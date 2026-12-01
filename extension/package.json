@@ -4,6 +4,7 @@
   "description": "%extension.description%",
   "version": "0.2.0",
   "publisher": "saropa",
+  "icon": "media/icon.png",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -373,6 +374,7 @@
         {
           "id": "saropaUtils.findings",
           "name": "%view.findings.name%",
+          "icon": "media/icon-activitybar.svg",
           "visibility": "collapsed",
           "when": "saropaUtils.isDartProject"
         }

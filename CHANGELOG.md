@@ -45,6 +45,7 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 ### Added
 
 - Optional `saropa_scan` tool in the repository (not part of the published package): finds hand-written code that a `saropa_dart_utils` call replaces, finds repeated code worth extracting (useful with or without this package), and applies fixes with undo. A companion VS Code extension, "Saropa Utils", shows both results and can suggest adding or upgrading `saropa_dart_utils`. See the README section "Finding opportunities with saropa_scan"
+- "Saropa Utils" VS Code extension now has its own store icon (a dart in a target, in the same style as the other Saropa extensions) and a matching sidebar glyph
 
 ### Changed
 
