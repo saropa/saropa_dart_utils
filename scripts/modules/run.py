@@ -24,6 +24,7 @@ def run_command(
     result = subprocess.run(
         cmd,
         cwd=cwd,
+        stdin=subprocess.DEVNULL,  # never wait on a human (non-interactive policy)
         capture_output=capture_output,
         text=True,
         shell=use_shell,
@@ -57,6 +58,7 @@ def run_capture(
     return subprocess.run(
         cmd,
         cwd=cwd,
+        stdin=subprocess.DEVNULL,  # never wait on a human (non-interactive policy)
         capture_output=True,
         text=True,
         shell=platform_mod.get_shell_mode(),

@@ -36,6 +36,49 @@ def absolutize(text: str) -> str:
     return LINK.sub(repl, text)
 
 
+# vsce (`vsce package`) rejects ANY svg image in the packaged README/CHANGELOG
+# except from its trusted badge hosts ("SVGs are restricted in README.md"). The
+# root docs keep their SVG badges for GitHub/pub.dev, so the EXTENSION COPY is
+# rewritten instead. shields.io is on vsce's trusted list; everything else
+# (e.g. raw.githubusercontent.com coverage badge) is not.
+TRUSTED_SVG_HOSTS = ("img.shields.io", "badgen.net", "api.travis-ci.com", "travis-ci.com")
+MD_IMG = re.compile(r"!\[([^\]]*)\]\(\s*([^)\s]+)[^)]*\)")
+HTML_IMG = re.compile(r"<img[^>]*>", re.IGNORECASE)
+
+
+def _is_bad_svg(url: str) -> bool:
+    """True for an .svg URL (query/fragment ignored) not on a trusted badge host."""
+    path = re.split(r"[?#]", url, maxsplit=1)[0].lower()
+    return path.endswith(".svg") and not any(
+        f"//{host}/" in url for host in TRUSTED_SVG_HOSTS)
+
+
+def strip_untrusted_svgs(text: str, doc: str = "") -> str:
+    """Replace untrusted-host SVG images by their alt text and print each change.
+
+    No PNG equivalents exist in assets/badges/, so the image is dropped and its alt
+    text kept as plain text. For a linked badge `[![alt](img.svg)](link)` the
+    result is `[alt](link)`: the link survives as a text link. Covers markdown
+    `![..](..)` and HTML `<img src=..>`.
+    """
+
+    def md(m: re.Match) -> str:
+        if not _is_bad_svg(m.group(2)):
+            return m.group(0)
+        print(f"sync-docs: {doc}: dropped svg image {m.group(2)} (kept alt '{m.group(1)}')")
+        return m.group(1)
+
+    def html(m: re.Match) -> str:
+        src = re.search(r"src\s*=\s*[\"']([^\"']+)[\"']", m.group(0), re.IGNORECASE)
+        if not src or not _is_bad_svg(src.group(1)):
+            return m.group(0)
+        alt = re.search(r"alt\s*=\s*[\"']([^\"']*)[\"']", m.group(0), re.IGNORECASE)
+        print(f"sync-docs: {doc}: dropped svg <img> {src.group(1)}")
+        return alt.group(1) if alt else ""
+
+    return HTML_IMG.sub(html, MD_IMG.sub(md, text))
+
+
 def sync_docs(project_dir: Path) -> None:
     """Copy the root docs into extension/ (overwriting any previous copy).
 
@@ -49,7 +92,7 @@ def sync_docs(project_dir: Path) -> None:
             raise SystemExit(f"sync-docs: missing {src}")
         text = src.read_text(encoding="utf-8")
         # newline="" keeps the LF endings produced by absolutize untouched on Windows.
-        (ext_dir / name).write_text(absolutize(text), encoding="utf-8", newline="")
+        (ext_dir / name).write_text(strip_untrusted_svgs(absolutize(text), name), encoding="utf-8", newline="")
         print(f"sync-docs: copied {name} from repo root")
 
 
@@ -79,23 +122,59 @@ def _npx() -> str | None:
     return shutil.which("npx") or shutil.which("npx.cmd")
 
 
-def vsce_argv() -> list[str] | None:
-    """Command line for `npx vsce publish`, or None when npx is missing.
+def extension_name(project_dir: Path) -> str:
+    """Read the `name` field of extension/package.json (vsce's file-name stem)."""
+    pkg = json.loads((project_dir / "extension" / "package.json").read_text(encoding="utf-8"))
+    return str(pkg.get("name", ""))
 
-    Single source for the command so the blocking and background runners cannot
-    drift apart. vscode:prepublish re-runs sync-docs and the production build, so
+
+def vsix_path(project_dir: Path, version: str) -> Path:
+    """THE single, stable location of the release .vsix (absolute).
+
+    `extension/<name>-<version>.vsix` is what `vsce package` names its output when
+    run in extension/, and matches the sibling Saropa extensions (the .vsix sits at
+    the extension root, gitignored via `*.vsix`). Every consumer (build, publish,
+    summary) derives the path HERE so the file that is built is provably the file
+    that is published.
+    """
+    return (project_dir / "extension" / f"{extension_name(project_dir)}-{version}.vsix").resolve()
+
+
+def vsce_package_argv(out: Path) -> list[str] | None:
+    """`npx vsce package --out <out>`, or None when npx is missing.
+
+    vscode:prepublish (sync-docs + production build) runs as part of packaging, so
     no separate build step is needed.
     """
     npx = _npx()
-    return [npx, "vsce", "publish"] if npx else None
+    return [npx, "vsce", "package", "--out", str(out)] if npx else None
 
 
-def run_vsce_publish(project_dir: Path) -> int:
-    """Run `npx vsce publish` in extension/ and return its exit code.
+def vsce_publish_argv(vsix: Path) -> list[str] | None:
+    """`npx vsce publish --packagePath <vsix>`, or None when npx is missing.
 
-    Returns -1 when npx is missing (nothing was run).
+    WHY --packagePath: publishes EXACTLY the file the release already built (and
+    printed), instead of letting vsce silently rebuild a different one.
     """
-    argv = vsce_argv()
+    npx = _npx()
+    return [npx, "vsce", "publish", "--packagePath", str(vsix)] if npx else None
+
+
+def build_vsix(project_dir: Path, version: str) -> tuple[bool, str]:
+    """Build the .vsix at `vsix_path`; return (ok, message). Never prompts.
+
+    The stale file is deleted first so a failed build can never leave an old
+    package that a later publish would ship. stdin is DEVNULL so a vsce question
+    (e.g. missing repository field) fails fast instead of waiting for a human.
+    """
+    out = vsix_path(project_dir, version)
+    argv = vsce_package_argv(out)
     if not argv:
-        return -1
-    return subprocess.call(argv, cwd=project_dir / "extension")
+        return False, "npx not found on PATH; install Node.js"
+    out.unlink(missing_ok=True)
+    proc = subprocess.run(argv, cwd=project_dir / "extension", stdin=subprocess.DEVNULL)
+    if proc.returncode != 0:
+        return False, f"vsce package exit {proc.returncode}"
+    if not out.is_file() or out.stat().st_size == 0:
+        return False, f"vsce reported success but {out} is missing or empty"
+    return True, str(out)

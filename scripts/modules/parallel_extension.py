@@ -32,7 +32,6 @@ from .test_runner import format_elapsed
 ExitCode = constants.ExitCode
 PREFIX = "[ext]"
 HEARTBEAT_SECONDS = 30  # vsce can be silent for a while; prove the task is alive.
-RETRY_CMD = "python scripts/publish.py --extension-only"
 
 
 def clock() -> str:
@@ -158,28 +157,14 @@ def install_line_safe_stdout() -> None:
         sys.stdout = LineSafeStdout(sys.stdout)
 
 
-def confirm_extension(project_dir: Path, version: str) -> bool:
-    """Up-front gate: lockstep re-check then the [y/N] prompt. True = publish later.
+def start_extension(project_dir: Path, vsix: Path) -> ExtensionJob:
+    """Start `vsce publish --packagePath <vsix>` in the background.
 
-    Asked BEFORE the tag push so nothing prompts while the pub.dev poll runs.
-    Default No: a Marketplace version cannot be reused once published.
+    Publishes the exact file the release built and printed (see
+    extension.vsix_path), never a silently rebuilt one.
     """
-    problem = extension.check_version_lockstep(project_dir, version)
-    if problem:
-        ui.print_error(problem)
-        return False
-    ui.print_info(f"Will run `npx vsce publish` in extension/ for v{version}.")
-    answer = input("  Publish the extension (alongside pub.dev)? [y/N]: ").strip().lower()
-    if answer != "y":
-        ui.print_warning(f"Extension will NOT be published. Publish later: {RETRY_CMD}")
-        return False
-    return True
-
-
-def start_extension(project_dir: Path) -> ExtensionJob:
-    """Create and start the background job (called right after the tag push)."""
     install_line_safe_stdout()
-    job = ExtensionJob(extension.vsce_argv(), project_dir / "extension")
+    job = ExtensionJob(extension.vsce_publish_argv(vsix), project_dir / "extension")
     job.start()
     return job
 
@@ -193,27 +178,4 @@ def report_extension(result: ExtensionResult, version: str) -> bool:
     why = "npx missing / could not start" if result.code == -1 else f"vsce exit {result.code}"
     ui.print_error(f"{PREFIX} Extension publish FAILED ({why}, {took}).")
     ui.print_info("Check the Marketplace token: VSCE_PAT or `npx vsce login saropa` in extension/.")
-    ui.print_warning(f"Retry only the extension: {RETRY_CMD}")
     return False
-
-
-def finish_release(job: ExtensionJob | None, pub_code: int, version: str) -> int:
-    """Join the background upload, report both outcomes, return the combined exit code.
-
-    pub.dev failure wins the exit code (7) because it is the primary artifact; an
-    extension-only failure returns EXTENSION_FAILED (11). Both are named in output.
-    With no job (skipped/declined) the pub.dev code passes through unchanged.
-    """
-    if job is None:
-        return pub_code
-    print()
-    ext_ok = report_extension(job.join(), version)
-    pub_ok = pub_code == ExitCode.SUCCESS.value
-    ui.print_colored("  Summary:", ui.Color.WHITE)
-    for name, ok in (("pub.dev:  ", pub_ok), ("extension:", ext_ok)):
-        ui.print_colored(
-            f"    {name} {'OK' if ok else 'FAILED'}", ui.Color.GREEN if ok else ui.Color.RED
-        )
-    if not pub_ok:
-        return pub_code
-    return ExitCode.SUCCESS.value if ext_ok else ExitCode.EXTENSION_FAILED.value

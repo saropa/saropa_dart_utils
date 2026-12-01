@@ -79,18 +79,10 @@ def check_working_tree(project_dir: Path) -> tuple[bool, bool]:
         ui.print_warning("You have uncommitted changes:")
         ui.print_colored(result.stdout, ui.Color.YELLOW)
         print()
-        response = (
-            input(
-                "  These changes will be included in the release commit. Continue? [Y/n] "
-            )
-            .strip()
-            .lower()
-        )
-        # Default to Yes: an empty (bare-Enter) response proceeds; only an
-        # explicit "n"/"no" aborts. The release workflow always commits the
-        # working tree anyway, so proceeding is the expected path.
-        if response.startswith("n"):
-            return False, True
+        # NON-INTERACTIVE: the script never asks. The release commit always
+        # stages the whole working tree (`git add -A`), so continuing is the only
+        # sensible automatic action; say so and go on.
+        ui.print_info("Continuing: these changes will be included in the release commit.")
         return True, True
 
     ui.print_success("Working tree is clean")
@@ -269,11 +261,10 @@ def validate_changelog(project_dir: Path, version: str) -> tuple[bool, str]:
 
     if not release_notes:
         ui.print_warning("Version header found but no release notes content.")
-        response = (
-            input(f"  Use generic message 'Release {version}'? [y/N] ").strip().lower()
-        )
-        if not response.startswith("y"):
-            return False, ""
+        # NON-INTERACTIVE: an empty section gets the generic note automatically
+        # (the previous [y/N] prompt is prohibited); a release without a body is
+        # still publishable and the decision is printed here.
+        ui.print_info(f"Using generic release notes 'Release {version}'.")
         release_notes = f"Release {version}"
     else:
         ui.print_colored("  Release notes preview:", ui.Color.CYAN)
