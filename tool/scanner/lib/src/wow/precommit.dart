@@ -6,18 +6,34 @@ import 'dart:io';
 /// Marker so we only ever overwrite/remove hooks we wrote.
 const String hookMarker = '# saropa_scan pre-commit hook';
 
-/// Hook script body (POSIX sh). Scans staged files only; blocks on exit 1.
-String hookScript({String command = 'dart run saropa_scan scan --format text --files'}) => '''#!/bin/sh
+/// Hook script body (POSIX sh). Scans only the staged Dart files (working-tree
+/// content of files that are staged) and blocks the commit when the scan exits
+/// non-zero. Uses `scan --files-from <list>` when the installed scanner
+/// supports it, else scans the staged files one by one.
+String hookScript({String command = 'dart run saropa_scan'}) {
+  if (RegExp(r'[\n\r\u0000]').hasMatch(command)) throw ArgumentError.value(command, 'command', 'must be a single line');
+  final String quoted = command.replaceAll("'", "'\\''");
+  return '''#!/bin/sh
 $hookMarker
-files=\$(git diff --cached --name-only --diff-filter=ACM -z | tr '\\0' '\\n' | grep '\\.dart\$')
-[ -z "\$files" ] && exit 0
-echo "\$files" | xargs $command
-status=\$?
+SAROPA_SCAN='$quoted'
+list=\$(mktemp) || exit 0
+trap 'rm -f "\$list"' EXIT
+git diff --cached --name-only --diff-filter=ACM | grep '\\.dart\$' > "\$list"
+[ -s "\$list" ] || exit 0
+status=0
+if \$SAROPA_SCAN scan --help 2>/dev/null | grep -q -- '--files-from'; then
+  \$SAROPA_SCAN scan --files-from "\$list" || status=\$?
+else
+  while IFS= read -r f; do
+    \$SAROPA_SCAN scan "\$f" || { s=\$?; [ \$s -gt \$status ] && status=\$s; }
+  done < "\$list"
+fi
 if [ \$status -eq 1 ]; then
-  echo "saropa_scan: replaceable code found in staged files. Fix, or commit with --no-verify." >&2
+  echo "saropa_scan: replaceable code found in staged files. Fix it, or commit with --no-verify." >&2
 fi
 exit \$status
 ''';
+}
 
 /// Parses `git diff --cached --name-only -z` output into .dart paths.
 List<String> parseStagedDart(String nulSeparated) => <String>[
@@ -61,6 +77,28 @@ HookResult installHook(String repoRoot, {bool force = false, String? script}) {
   f.writeAsStringSync(script ?? hookScript());
   if (!Platform.isWindows) Process.runSync('chmod', <String>['+x', f.path]);
   return res;
+}
+
+/// Like [installHook] but writes to the explicit hook file [f] (honours
+/// `core.hooksPath` and worktrees). Never overwrites a foreign hook unless [force].
+HookResult installHookFile(File f, {bool force = false, String? script}) {
+  f.parent.createSync(recursive: true);
+  HookResult res = HookResult.installed;
+  if (f.existsSync()) {
+    final bool ours = f.readAsStringSync().contains(hookMarker);
+    if (!ours && !force) return HookResult.alreadyForeign;
+    res = ours ? HookResult.updated : HookResult.installed;
+  }
+  f.writeAsStringSync(script ?? hookScript());
+  if (!Platform.isWindows) Process.runSync('chmod', <String>['+x', f.path]);
+  return res;
+}
+
+/// Removes [f] only if we wrote it.
+HookResult uninstallHookFile(File f) {
+  if (!f.existsSync() || !f.readAsStringSync().contains(hookMarker)) return HookResult.notInstalled;
+  f.deleteSync();
+  return HookResult.uninstalled;
 }
 
 /// Removes the hook only if we wrote it.

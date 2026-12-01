@@ -53,6 +53,16 @@ class CatalogMatcher {
     _buildVocab();
   }
 
+  /// Regex rules that look for text inside string literals (a quote, a
+  /// character class `\[`, or `#` in the pattern, e.g. RegExp sources, ordinals,
+  /// colors) may start inside strings; set the guard `matchInStrings` to
+  /// true/false to override.
+  static bool _matchesStringText(CatalogEntry e) {
+    final g = e.guards['matchInStrings'];
+    if (g is bool) return g;
+    return RegExp('[\'"#]|\\\\\\[').hasMatch(e.pattern);
+  }
+
   /// Ids of regex rules refused at load time (too long, nested quantifiers,
   /// or not a valid RegExp).
   final List<String> rejectedRules = <String>[];
@@ -113,6 +123,16 @@ class CatalogMatcher {
         } else {
           flush();
         }
+      } else if (c == '[' || c == '{') {
+        // Character class / counted quantifier: never part of a required literal.
+        flush();
+        final close = c == '[' ? ']' : '}';
+        var j = i + 1;
+        while (j < pat.length && pat[j] != close) {
+          if (pat[j] == '\\') j++;
+          j++;
+        }
+        i = j;
       } else if (c == '(') {
         flush();
         depth++;
@@ -363,7 +383,7 @@ class CatalogMatcher {
             error = 'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
             break;
           }
-          final inStrings = e.guards['matchInStrings'] == true;
+          final inStrings = _matchesStringText(e);
           for (final m in re.allMatches(source)) {
             if (unit.inComment(m.start)) continue;
             if (!inStrings && unit.inStringText(m.start)) continue;
@@ -479,7 +499,7 @@ class CatalogMatcher {
     var message = e.message.isEmpty ? 'Consider ${e.util}.' : e.message;
     if (e.replacement != null && e.replacement!.isNotEmpty) {
       final newText = applyTemplate(e.replacement!, caps);
-      if (_syntaxOk(text) && _syntaxOk(newText)) {
+      if (_syntaxOk(newText)) {
         final needsImport = e.import.isNotEmpty && !(_hasImport[e.import] ??= source.contains(e.import));
         fix = Fix(
           safety: e.safety,

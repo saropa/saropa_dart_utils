@@ -116,6 +116,7 @@ Future<EquivalenceResult> runEquivalence(
   Duration timeout = const Duration(seconds: 60),
   bool allowExec = false,
   int maxOutputBytes = 1 << 20,
+  String? packageRoot,
 }) async {
   if (!allowExec) {
     return EquivalenceResult(c.id, false, 0, <Map<String, dynamic>>[], 'execution disabled (allowExec: false)');
@@ -124,9 +125,26 @@ Future<EquivalenceResult> runEquivalence(
   try {
     final String nonce = newNonce();
     final File f = File('${tmp.path}/harness.dart')..writeAsStringSync(generateHarness(c, nonce: nonce));
+    // Only the saropa_dart_utils library itself is made resolvable (never the
+    // scanned repo's package_config).
+    String? cfg;
+    if (packageRoot != null) {
+      cfg = '${tmp.path}/package_config.json';
+      File(cfg).writeAsStringSync(jsonEncode(<String, dynamic>{
+        'configVersion': 2,
+        'packages': <Map<String, String>>[
+          <String, String>{
+            'name': 'saropa_dart_utils',
+            'rootUri': Directory(packageRoot).absolute.uri.toString(),
+            'packageUri': 'lib/',
+            'languageVersion': '3.5',
+          },
+        ],
+      }));
+    }
     final SandboxResult r = await runSandboxed(
       dartExe ?? Platform.resolvedExecutable,
-      <String>[f.path],
+      <String>[if (cfg != null) '--packages=$cfg', f.path],
       workingDirectory: tmp.path,
       timeout: timeout,
       maxOutputBytes: maxOutputBytes,

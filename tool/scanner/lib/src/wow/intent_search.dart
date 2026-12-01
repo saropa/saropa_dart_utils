@@ -56,6 +56,13 @@ const Map<String, String> _synonyms = <String, String>{
   'cut': 'truncate',
   'shorten': 'truncate',
   'strip': 'trim',
+  'trimmed': 'trim',
+  'trimming': 'trim',
+  'nullify': 'null',
+  'nullable': 'null',
+  'missing': 'null',
+  'none': 'null',
+  'emptied': 'empty',
   'uppercase': 'capitalize',
   'dedupe': 'unique',
   'distinct': 'unique',
@@ -66,6 +73,7 @@ const Map<String, String> _expansions = <String, String>{'trim': 'whitespace'};
 
 String _stem(String w) {
   String r = w;
+  if (w.length > 4 && w.endsWith('ies')) return '${w.substring(0, w.length - 3)}y';
   for (final String suf in <String>['ing', 'ed', 'es', 's']) {
     if (w.length > suf.length + 3 && w.endsWith(suf)) {
       r = w.substring(0, w.length - suf.length);
@@ -90,6 +98,14 @@ List<String> tokenize(String text) {
   }
   return out;
 }
+
+/// Lowercase words of [text] (camelCase split, stop words kept) joined by ' '.
+String _words(String text) => text
+    .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (Match m) => '${m[1]} ${m[2]}')
+    .toLowerCase()
+    .split(RegExp(r'[^a-z0-9]+'))
+    .where((String w) => w.isNotEmpty)
+    .join(' ');
 
 /// TF-IDF index with cosine scoring. Symbol-name tokens are weighted x3.
 class IntentIndex {
@@ -120,6 +136,12 @@ class IntentIndex {
     }
   }
   final List<CatalogDoc> docs;
+  late final List<Set<String>> _symbolTokens = <Set<String>>[
+    for (final CatalogDoc d in docs) tokenize(d.symbol).toSet(),
+  ];
+  late final List<String> _symbolPhrase = <String>[
+    for (final CatalogDoc d in docs) _words(d.symbol),
+  ];
   final List<Map<String, double>> _tf = <Map<String, double>>[];
   final List<double> _norm = <double>[];
   final Map<String, int> _df = <String, int>{};
@@ -139,6 +161,10 @@ class IntentIndex {
       qn += w * w;
     });
     qn = math.sqrt(qn);
+    // Words that only make sense for text: prefer the String variant of a name
+    // shared with list/map helpers (nullIfEmpty on String vs List vs Map).
+    final bool stringHint = q.keys.any(const <String>{'trim', 'whitespace', 'text', 'char', 'letter', 'case'}.contains);
+    final String queryPhrase = ' ${_words(query)} ';
     final List<SearchHit> hits = <SearchHit>[];
     for (int i = 0; i < docs.length; i++) {
       double dot = 0, covered = 0, all = 0;
@@ -154,7 +180,27 @@ class IntentIndex {
       // docs matching every concept beat docs matching one concept strongly.
       if (dot > 0 && _norm[i] > 0) {
         final double coverage = all == 0 ? 0 : covered / all;
-        hits.add(SearchHit(docs[i], dot / (qn * _norm[i]) * coverage * coverage));
+        double score = dot / (qn * _norm[i]) * coverage * coverage;
+        // Name-phrase boost: a symbol whose name tokens (e.g. nullIfEmpty ->
+        // null, empty) are all spoken in the query is almost certainly the
+        // intent, even when its prose description is short.
+        final Set<String> sym = _symbolTokens[i];
+        final int inQuery = sym.where(q.containsKey).length;
+        if (sym.length >= 2 && inQuery == sym.length) {
+          score = score * 4 + 1.5 * sym.length / q.length;
+        } else if (sym.length == 1 && inQuery == 1) {
+          score *= 1.3;
+        } else if (sym.length >= 2) {
+          // Name tokens the query never mentioned are noise: damp by precision.
+          final double precision = inQuery / sym.length;
+          score *= 0.5 + 0.5 * precision;
+        }
+        // Exact phrase: the symbol's words (stop words kept) appear verbatim
+        // in the query, e.g. "... null if empty" for nullIfEmpty.
+        final String phrase = _symbolPhrase[i];
+        if (phrase.contains(' ') && queryPhrase.contains(' $phrase ')) score += 1.0;
+        if (stringHint && docs[i].path.startsWith('string/')) score += 0.15;
+        hits.add(SearchHit(docs[i], score));
       }
     }
     hits.sort((SearchHit a, SearchHit b) => b.score.compareTo(a.score));

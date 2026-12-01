@@ -2,6 +2,8 @@
 // CLI: scan --format sarif | --format github ; scan --baseline f ; ci-init.
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import 'common.dart';
 
 String _level(Finding f) => f['severity'] == 'warning' ? 'warning' : 'note';
@@ -76,7 +78,7 @@ List<String> githubAnnotations(List<Finding> findings) => <String>[
 /// Line-number independent identity so baselines survive unrelated edits.
 String baselineKey(Finding f) {
   final String basis = (f['hash'] as String?) ?? ((f['snippet'] as String?) ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
-  return fnv1a64Hex('${f['ruleId']}|${findingFile(f)}|$basis');
+  return sha256.convert(utf8.encode('v1|${f['ruleId']}|${findingFile(f)}|$basis')).toString().substring(0, 32);
 }
 
 /// Baseline JSON: multiset of keys (key -> accepted count).

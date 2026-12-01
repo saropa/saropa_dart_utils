@@ -47,6 +47,9 @@ class IncrementalCache {
       }));
   }
 
+  /// Files that currently have cache entries.
+  Iterable<String> get knownFiles => _files.keys;
+
   /// True if [file] with [content] has cached findings.
   bool isFresh(String file, String content) => _files[file]?.hash == hashContent(content);
 
