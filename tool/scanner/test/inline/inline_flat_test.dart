@@ -16,7 +16,8 @@ String _flatHash(String src) {
   return levelHashes(Expander(ix), f).first.exact;
 }
 
-Set<String> _hashes(Expander ex, FnDef f) => levelHashes(ex, f).map((h) => h.exact).toSet();
+Set<String> _hashes(Expander ex, FnDef f) =>
+    levelHashes(ex, f).map((h) => h.exact).toSet();
 
 void main() {
   group('synthetic inlining equals hand-flattened code', () {
@@ -41,7 +42,9 @@ String slug(String name) {
 }
 ''');
       final f = ix.byName['slug']!.single;
-      final flat = _flatHash('String slug(String name) { final q = name.trim(); return q.toLowerCase(); }');
+      final flat = _flatHash(
+        'String slug(String name) { final q = name.trim(); return q.toLowerCase(); }',
+      );
       expect(_hashes(Expander(ix), f), contains(flat));
     });
 
@@ -89,7 +92,12 @@ int ping(int n) => n == 0 ? 0 : pong(n - 1);
 int pong(int n) => n == 0 ? 1 : ping(n - 1);
 int top(int n) => fact(n) + ping(n);
 ''');
-      expect(ix.recursive, containsAll(<String>[for (final f in ix.fns.where((f) => f.name != 'top')) f.id]));
+      expect(
+        ix.recursive,
+        containsAll(<String>[
+          for (final f in ix.fns.where((f) => f.name != 'top')) f.id,
+        ]),
+      );
       final e = Expander(ix, maxDepth: 3).expand(ix.byName['top']!.single, 3);
       expect(e.inlined, isEmpty);
       expect(e.refused.join(), contains('recursion'));
@@ -100,7 +108,10 @@ int top(int n) => fact(n) + ping(n);
 int _big(int a) { final b = a + 1; final c = b * 2; final d = c - 3; return d + a * b * c; }
 int top(int a) => _big(a);
 ''');
-      final e = Expander(ix, budgetTokens: 10).expand(ix.byName['top']!.single, 1);
+      final e = Expander(
+        ix,
+        budgetTokens: 10,
+      ).expand(ix.byName['top']!.single, 1);
       expect(e.budgetHit, isTrue);
       expect(e.inlined, isEmpty);
     });
@@ -126,26 +137,43 @@ int a(int x) => _b(x) - 1;
     late Expander ex;
     setUpAll(() {
       lib = FnIndex('lib');
-      for (final f in libDir.listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      for (final f
+          in libDir
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.dart'))) {
         lib.addSource(f.path, f.readAsStringSync());
       }
       lib.finish();
       ex = Expander(lib);
     });
-    FnDef get(String owner, String name) =>
-        lib.byName[name]!.firstWhere((f) => (f.owner ?? '') == owner, orElse: () => throw StateError('$owner.$name'));
+    FnDef get(String owner, String name) => lib.byName[name]!.firstWhere(
+      (f) => (f.owner ?? '') == owner,
+      orElse: () => throw StateError('$owner.$name'),
+    );
 
     final cases = <(String, String, String)>[
       // (owner, name, flat version)
-      ('', 'mapRange', '''
+      (
+        '',
+        'mapRange',
+        '''
 double mapRange(double value, double fromMin, double fromMax, double toMin, double toMax) {
   final double t = inverseLerp(fromMin, fromMax, value);
   return toMin + (toMax - toMin) * t;
-}'''),
-      ('', 'isNearDuplicate', '''
+}''',
+      ),
+      (
+        '',
+        'isNearDuplicate',
+        '''
 bool isNearDuplicate(String a, String b, {double threshold = 0.85}) =>
-    cosineSimilarity(textToTf(a), textToTf(b)) >= threshold;'''),
-      ('StringTextExtensions', 'compressSpaces', '''
+    cosineSimilarity(textToTf(a), textToTf(b)) >= threshold;''',
+      ),
+      (
+        'StringTextExtensions',
+        'compressSpaces',
+        '''
 final RegExp _consecutiveSpacesRegex = RegExp(r'\\s+');
 extension X on String {
   String? compressSpaces({bool trim = true}) {
@@ -155,16 +183,24 @@ extension X on String {
     final String replaced = replaceAll(_consecutiveSpacesRegex, ' ');
     return replaced.nullIfEmpty(trimFirst: trim);
   }
-}'''),
-      ('StringManipulationExtensions', 'removeEndNullable', '''
+}''',
+      ),
+      (
+        'StringManipulationExtensions',
+        'removeEndNullable',
+        '''
 extension X on String {
   String? removeEndNullable(String? find) => find == null || find.isEmpty
       ? this
       : isEmpty
       ? null
       : (endsWith(find) ? substring(0, length - find.length) : this);
-}'''),
-      ('StringAnalysisExtensions', 'endsWithPunctuation', '''
+}''',
+      ),
+      (
+        'StringAnalysisExtensions',
+        'endsWithPunctuation',
+        '''
 extension X on String {
   bool endsWithPunctuation() {
     if (isEmpty || const <String>['.', '?', '!'].isEmpty) {
@@ -173,12 +209,17 @@ extension X on String {
     final String lastChar = last(1);
     return const <String>['.', '?', '!'].any((String e) => e == lastChar);
   }
-}'''),
-      ('FoldedSortExtension', 'sortedFolded', '''
+}''',
+      ),
+      (
+        'FoldedSortExtension',
+        'sortedFolded',
+        '''
 extension X on List<String> {
   List<String> sortedFolded({bool natural = false}) =>
       List<String>.of(this)..sort((String a, String b) => a.compareStringFolded(b, caseSensitive: false, nullsLast: false, natural: natural));
-}'''),
+}''',
+      ),
     ];
     for (final (owner, name, flat) in cases) {
       test('$owner.$name', () {
@@ -187,7 +228,12 @@ extension X on List<String> {
         final f = get(owner, name);
         final hs = levelHashes(ex, f);
         final hit = hs.where((h) => h.exact == fh).toList();
-        expect(hit, isNotEmpty, reason: 'levels: ${hs.map((h) => h.level)}\n${hs.last.text}\n-----\n${levelHashes(Expander(fi), fi.fns.first).first.text}');
+        expect(
+          hit,
+          isNotEmpty,
+          reason:
+              'levels: ${hs.map((h) => h.level)}\n${hs.last.text}\n-----\n${levelHashes(Expander(fi), fi.fns.first).first.text}',
+        );
         expect(hit.first.level, greaterThan(0));
       }, skip: libDir.existsSync() ? null : 'library not present');
     }
@@ -204,14 +250,17 @@ int f(int a) { final r = _pick(a); return r + 1; }
       expect(e.refused.join(), contains('single trailing return'));
     });
 
-    test('no constant folding: omitted optional parameter leaves dead null checks', () {
-      final ix = _snippet('''
+    test(
+      'no constant folding: omitted optional parameter leaves dead null checks',
+      () {
+        final ix = _snippet('''
 int _g(int s, [int? e]) { if (e != null && e < s) return 0; return s; }
 int f(int a) { return _g(a); }
 ''');
-      final e = Expander(ix).expand(ix.byName['f']!.single, 1);
-      expect(e.text, contains('null != null'));
-    });
+        final e = Expander(ix).expand(ix.byName['f']!.single, 1);
+        expect(e.text, contains('null != null'));
+      },
+    );
 
     test('call under a conditional is never hoisted (evaluation order)', () {
       final ix = _snippet('''
@@ -238,7 +287,9 @@ int _h(int a) { final b = a + 1; return b * 2; }
 int f(int a) { return a + _h(a); }
 ''');
       final f = ix.byName['f']!.single;
-      final flat = _flatHash('int f(int a) { final b = a + 1; return a + b * 2; }');
+      final flat = _flatHash(
+        'int f(int a) { final b = a + 1; return a + b * 2; }',
+      );
       expect(_hashes(Expander(ix), f), contains(flat));
     });
   });

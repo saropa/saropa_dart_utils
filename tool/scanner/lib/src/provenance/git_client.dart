@@ -14,7 +14,8 @@ class GitResult {
   final String stderr;
   bool get ok => exitCode == 0;
   @override
-  String toString() => 'git exit $exitCode: ${stderr.trim().isEmpty ? stdout.trim() : stderr.trim()}';
+  String toString() =>
+      'git exit $exitCode: ${stderr.trim().isEmpty ? stdout.trim() : stderr.trim()}';
 }
 
 /// Runs git with the working directory [workDir].
@@ -22,7 +23,11 @@ abstract class GitClient {
   String get workDir;
 
   /// Runs `git <args>`; [stdin] is written as UTF-8. Never throws on non-zero.
-  Future<GitResult> run(List<String> args, {String? stdin, Map<String, String>? env});
+  Future<GitResult> run(
+    List<String> args, {
+    String? stdin,
+    Map<String, String>? env,
+  });
 }
 
 /// Real implementation (`Process.start`).
@@ -34,7 +39,11 @@ class ProcessGitClient implements GitClient {
   final String executable;
 
   @override
-  Future<GitResult> run(List<String> args, {String? stdin, Map<String, String>? env}) async {
+  Future<GitResult> run(
+    List<String> args, {
+    String? stdin,
+    Map<String, String>? env,
+  }) async {
     final Process proc = await Process.start(
       executable,
       <String>['-c', 'core.quotepath=off', ...args],
@@ -47,8 +56,12 @@ class ProcessGitClient implements GitClient {
         ...?env,
       },
     );
-    final Future<String> out = proc.stdout.transform(const Utf8Decoder(allowMalformed: true)).join();
-    final Future<String> err = proc.stderr.transform(const Utf8Decoder(allowMalformed: true)).join();
+    final Future<String> out = proc.stdout
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .join();
+    final Future<String> err = proc.stderr
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .join();
     try {
       if (stdin != null) proc.stdin.add(utf8.encode(stdin));
       await proc.stdin.close();
@@ -68,21 +81,41 @@ class FakeGitClient implements GitClient {
   final String workDir;
   final List<List<String>> calls = <List<String>>[];
   final List<String?> stdins = <String?>[];
-  final List<({bool Function(List<String>) test, GitResult Function(List<String>, String?) answer})>
-      _handlers = <({bool Function(List<String>) test, GitResult Function(List<String>, String?) answer})>[];
+  final List<
+    ({
+      bool Function(List<String>) test,
+      GitResult Function(List<String>, String?) answer,
+    })
+  >
+  _handlers =
+      <
+        ({
+          bool Function(List<String>) test,
+          GitResult Function(List<String>, String?) answer,
+        })
+      >[];
 
   /// Answers calls whose args start with [prefix] (after the global `-c` pairs).
   void on(List<String> prefix, GitResult result) => onCall(
-      (List<String> a) => _startsWith(a, prefix), (List<String> a, String? s) => result);
+    (List<String> a) => _startsWith(a, prefix),
+    (List<String> a, String? s) => result,
+  );
 
-  void onCall(bool Function(List<String>) test, GitResult Function(List<String>, String?) answer) =>
-      _handlers.add((test: test, answer: answer));
+  void onCall(
+    bool Function(List<String>) test,
+    GitResult Function(List<String>, String?) answer,
+  ) => _handlers.add((test: test, answer: answer));
 
   /// True if a recorded call starts with [prefix].
-  bool called(List<String> prefix) => calls.any((List<String> a) => _startsWith(a, prefix));
+  bool called(List<String> prefix) =>
+      calls.any((List<String> a) => _startsWith(a, prefix));
 
   @override
-  Future<GitResult> run(List<String> args, {String? stdin, Map<String, String>? env}) async {
+  Future<GitResult> run(
+    List<String> args, {
+    String? stdin,
+    Map<String, String>? env,
+  }) async {
     calls.add(args);
     stdins.add(stdin);
     for (final h in _handlers) {

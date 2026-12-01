@@ -52,10 +52,10 @@ class IntervalTree<T> {
 }
 
 int _kindRank(BlockKind k) => switch (k) {
-      BlockKind.function => 2,
-      BlockKind.statements => 1,
-      BlockKind.expression => 0,
-    };
+  BlockKind.function => 2,
+  BlockKind.statements => 1,
+  BlockKind.expression => 0,
+};
 
 /// Marks clusters explained by a bigger cluster and returns the reported
 /// roots (explained clusters are kept as `children`, never deleted).
@@ -63,7 +63,10 @@ int _kindRank(BlockKind k) => switch (k) {
 /// C is explained by P when at least `explainRatio` of C's members lie inside
 /// P's members and `occ(C) <= occ(P) * (1 + slack)`. Otherwise, when C still
 /// sits inside P but has more occurrences, C is `independent`.
-List<CloneCluster> subsumeClusters(List<CloneCluster> clusters, CloneOptions o) {
+List<CloneCluster> subsumeClusters(
+  List<CloneCluster> clusters,
+  CloneOptions o,
+) {
   final n = clusters.length;
   if (n < 2) return List<CloneCluster>.of(clusters);
   // Total order, bigger first: avg tokens, kind, occurrences, index.
@@ -89,7 +92,7 @@ List<CloneCluster> subsumeClusters(List<CloneCluster> clusters, CloneOptions o) 
     }
   }
   final trees = {
-    for (final e in byFile.entries) e.key: IntervalTree<int>(e.value)
+    for (final e in byFile.entries) e.key: IntervalTree<int>(e.value),
   };
   for (final ci in order) {
     final c = clusters[ci];
@@ -125,6 +128,6 @@ List<CloneCluster> subsumeClusters(List<CloneCluster> clusters, CloneOptions o) 
   }
   return [
     for (final i in order)
-      if (clusters[i].parent == null) clusters[i]
+      if (clusters[i].parent == null) clusters[i],
   ];
 }

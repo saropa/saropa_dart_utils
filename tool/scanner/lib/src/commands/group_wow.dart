@@ -15,14 +15,14 @@ import 'wow_verify.dart';
 import 'wow_watch.dart';
 
 Map<String, SubcommandRunner> wowCommands() => <String, SubcommandRunner>{
-      'stats': StatsCommand(),
-      'heatmap': HeatmapCommand(),
-      'ci': CiCommand(),
-      'hooks': HooksCommand(),
-      'verify-equivalence': VerifyEquivalenceCommand(),
-      'helpers': HelpersCommand(),
-      'search': SearchCommand(),
-      'share': ShareCommand(),
-      'pr-description': PrDescriptionCommand(),
-      'watch': WatchCommand(),
-    };
+  'stats': StatsCommand(),
+  'heatmap': HeatmapCommand(),
+  'ci': CiCommand(),
+  'hooks': HooksCommand(),
+  'verify-equivalence': VerifyEquivalenceCommand(),
+  'helpers': HelpersCommand(),
+  'search': SearchCommand(),
+  'share': ShareCommand(),
+  'pr-description': PrDescriptionCommand(),
+  'watch': WatchCommand(),
+};

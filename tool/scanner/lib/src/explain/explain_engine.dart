@@ -61,8 +61,11 @@ class Explanation {
   bool get flagged => rules.any((r) => r.survived);
 
   String render() {
-    final b = StringBuffer('$file:$line\n  normalised: ${lineTokens.join(' ')}\n');
-    if (rules.isEmpty) b.writeln('  no rule matches here (try: why-not <rule> $file:$line)');
+    final b = StringBuffer(
+      '$file:$line\n  normalised: ${lineTokens.join(' ')}\n',
+    );
+    if (rules.isEmpty)
+      b.writeln('  no rule matches here (try: why-not <rule> $file:$line)');
     for (final r in rules) {
       b.writeln('  rule ${r.entry.id}${r.survived ? '' : ' (DROPPED)'}');
       for (final s in r.steps) {
@@ -85,10 +88,22 @@ Explanation explainAt(
   Set<String> ignoreRules = const {},
   double minConfidence = 0.0,
 }) {
-  final unit = normalizeSource(source, options: const NormalizeOptions(renameLocals: false));
-  final sup = Suppressions.fromComments(source, unit.commentRanges, (o) => unit.lineInfo.getLocation(o).lineNumber);
-  final survivors = CatalogMatcher(catalog)
-      .scanSource(source, relPath, severities: severities, ignoreRules: ignoreRules, minConfidence: minConfidence);
+  final unit = normalizeSource(
+    source,
+    options: const NormalizeOptions(renameLocals: false),
+  );
+  final sup = Suppressions.fromComments(
+    source,
+    unit.commentRanges,
+    (o) => unit.lineInfo.getLocation(o).lineNumber,
+  );
+  final survivors = CatalogMatcher(catalog).scanSource(
+    source,
+    relPath,
+    severities: severities,
+    ignoreRules: ignoreRules,
+    minConfidence: minConfidence,
+  );
   final lineToks = <String>[
     for (final t in unit.tokens)
       if (unit.lineInfo.getLocation(t.offset).lineNumber == line) t.text,
@@ -99,10 +114,28 @@ Explanation explainAt(
     final pat = CompiledPattern.compile(e.pattern);
     if (pat == null) continue;
     for (final m in findMatches(unit, pat, guards: e.guards)) {
-      final s = unit.lineInfo.getLocation(unit.tokens[m.start].offset).lineNumber;
-      final en = unit.lineInfo.getLocation(unit.tokens[m.end - 1].end).lineNumber;
+      final s = unit.lineInfo
+          .getLocation(unit.tokens[m.start].offset)
+          .lineNumber;
+      final en = unit.lineInfo
+          .getLocation(unit.tokens[m.end - 1].end)
+          .lineNumber;
       if (line < s || line > en) continue;
-      out.add(_explainOne(e, pat, unit, m, s, sup, survivors, severities, ignoreRules, minConfidence, relPath));
+      out.add(
+        _explainOne(
+          e,
+          pat,
+          unit,
+          m,
+          s,
+          sup,
+          survivors,
+          severities,
+          ignoreRules,
+          minConfidence,
+          relPath,
+        ),
+      );
     }
   }
   return Explanation(relPath, line, lineToks, out);
@@ -123,8 +156,15 @@ RuleExplanation _explainOne(
 ) {
   final steps = <ExplainStep>[];
   final toks = [for (var i = m.start; i < m.end; i++) unit.tokens[i].text];
-  steps.add(ExplainStep('normalise', 'tokens ${m.start}..${m.end}: ${toks.join(' ')}'));
-  steps.add(ExplainStep('match', 'pattern `${e.pattern}` (${pat.tokens.length} tokens, matcher ${e.matcher})'));
+  steps.add(
+    ExplainStep('normalise', 'tokens ${m.start}..${m.end}: ${toks.join(' ')}'),
+  );
+  steps.add(
+    ExplainStep(
+      'match',
+      'pattern `${e.pattern}` (${pat.tokens.length} tokens, matcher ${e.matcher})',
+    ),
+  );
   final holes = Map<String, String>.of(m.captures);
   for (final k in holes.keys.toList()..sort()) {
     steps.add(ExplainStep('holes', '\$$k = `${holes[k]}`'));
@@ -140,20 +180,48 @@ RuleExplanation _explainOne(
     dropped = true;
   }
   if (e.confidence < minConf) {
-    steps.add(ExplainStep('guard', 'FAIL confidence ${e.confidence} < minConfidence $minConf'));
+    steps.add(
+      ExplainStep(
+        'guard',
+        'FAIL confidence ${e.confidence} < minConfidence $minConf',
+      ),
+    );
     dropped = true;
   }
   if (sup.isSuppressed(e.id, startLine)) {
-    steps.add(const ExplainStep('guard', 'FAIL suppressed by // saropa_scan:ignore'));
+    steps.add(
+      const ExplainStep('guard', 'FAIL suppressed by // saropa_scan:ignore'),
+    );
     dropped = true;
   }
-  steps.add(ExplainStep('guard', 'boundary ok (findMatches accepted token before/after)'));
-  steps.add(ExplainStep('confidence',
-      '${e.confidence} = catalog value (no runtime adjustment recorded; see 14_explainability.md Gap 1)'));
-  steps.add(ExplainStep('safety', 'tier ${e.safety} = catalog value; import ${e.import.isEmpty ? '(none)' : e.import}'));
-  final survived = !dropped && survivors.any((f) => f.ruleId == e.id && f.range.startLine == startLine);
+  steps.add(
+    ExplainStep(
+      'guard',
+      'boundary ok (findMatches accepted token before/after)',
+    ),
+  );
+  steps.add(
+    ExplainStep(
+      'confidence',
+      '${e.confidence} = catalog value (no runtime adjustment recorded; see 14_explainability.md Gap 1)',
+    ),
+  );
+  steps.add(
+    ExplainStep(
+      'safety',
+      'tier ${e.safety} = catalog value; import ${e.import.isEmpty ? '(none)' : e.import}',
+    ),
+  );
+  final survived =
+      !dropped &&
+      survivors.any((f) => f.ruleId == e.id && f.range.startLine == startLine);
   if (!dropped && !survived) {
-    steps.add(const ExplainStep('guard', 'FAIL lost overlap resolution to a higher-confidence / longer fix'));
+    steps.add(
+      const ExplainStep(
+        'guard',
+        'FAIL lost overlap resolution to a higher-confidence / longer fix',
+      ),
+    );
   }
   return RuleExplanation(
     entry: e,

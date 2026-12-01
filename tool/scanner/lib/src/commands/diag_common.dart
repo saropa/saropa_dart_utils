@@ -42,12 +42,16 @@ class DiagTarget {
 /// Returns null when the file does not exist.
 DiagTarget? resolveTarget(RunContext c, String path, {String? rootOverride}) {
   final candidates = <String>[
-    if (p.isAbsolute(path)) path else ...<String>[p.absolute(path), p.join(rootOverride ?? c.root, path)],
+    if (p.isAbsolute(path))
+      path
+    else ...<String>[p.absolute(path), p.join(rootOverride ?? c.root, path)],
   ];
   for (final cand in candidates) {
     if (!File(cand).existsSync()) continue;
     final abs = p.normalize(cand);
-    final root = rootOverride != null ? p.normalize(p.absolute(rootOverride)) : findProjectRoot(abs);
+    final root = rootOverride != null
+        ? p.normalize(p.absolute(rootOverride))
+        : findProjectRoot(abs);
     final cfg = p.equals(root, c.root) ? c.config : ScanConfig.load(root);
     final rel = p.posix.joinAll(p.split(p.relative(abs, from: root)));
     return DiagTarget(root, cfg, abs, rel);
@@ -56,20 +60,31 @@ DiagTarget? resolveTarget(RunContext c, String path, {String? rootOverride}) {
 }
 
 /// Pretty JSON writer shared by `--json` outputs.
-void writeJson(StringSink out, Object? doc) => out.writeln(const JsonEncoder.withIndent('  ').convert(doc));
+void writeJson(StringSink out, Object? doc) =>
+    out.writeln(const JsonEncoder.withIndent('  ').convert(doc));
 
 /// Adds `--json` and `--root` flags.
 void addDiagFlags(ArgParser parser) {
   parser
     ..addFlag('help', abbr: 'h', negatable: false)
-    ..addFlag('json', negatable: false, help: 'Machine-readable JSON output (used by the VS Code extension)')
-    ..addOption('root', help: 'Project root (default: nearest folder with pubspec.yaml / saropa_scan.yaml)');
+    ..addFlag(
+      'json',
+      negatable: false,
+      help: 'Machine-readable JSON output (used by the VS Code extension)',
+    )
+    ..addOption(
+      'root',
+      help: 'Project root (default: nearest folder with pubspec.yaml / saropa_scan.yaml)',
+    );
 }
 
 /// Normalises [source] the way the matcher does; null when it cannot be parsed.
 NormalizedUnit? tryNormalize(String source) {
   try {
-    return normalizeSource(source, options: const NormalizeOptions(renameLocals: false));
+    return normalizeSource(
+      source,
+      options: const NormalizeOptions(renameLocals: false),
+    );
   } on Object {
     return null;
   }

@@ -11,10 +11,17 @@ import 'dart:convert';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:crypto/crypto.dart' show sha1;
 
-const Set<String> _nonDeterministic = <String>{'now', 'random', 'nextInt', 'nextDouble', 'nextBool'};
+const Set<String> _nonDeterministic = <String>{
+  'now',
+  'random',
+  'nextInt',
+  'nextDouble',
+  'nextBool',
+};
 const Set<String> _numTypes = <String>{'double', 'int', 'num'};
 
-bool _upperFirst(String s) => s.isNotEmpty && s[0].toUpperCase() == s[0] && s[0].toLowerCase() != s[0];
+bool _upperFirst(String s) =>
+    s.isNotEmpty && s[0].toUpperCase() == s[0] && s[0].toLowerCase() != s[0];
 
 String quoteDart(String v) {
   final b = StringBuffer("'");
@@ -92,7 +99,8 @@ String? litText(Expression? e) {
   }
   if (e is PrefixedIdentifier) {
     final pre = e.prefix.name;
-    if (_numTypes.contains(pre) || _upperFirst(pre)) return '$pre.${e.identifier.name}';
+    if (_numTypes.contains(pre) || _upperFirst(pre))
+      return '$pre.${e.identifier.name}';
     return null;
   }
   if (e is InstanceCreationExpression) {
@@ -104,7 +112,9 @@ String? litText(Expression? e) {
     final name = e.methodName.name;
     if (_nonDeterministic.contains(name)) return null;
     final t = e.target;
-    final isCtor = (t == null && _upperFirst(name)) || (t is SimpleIdentifier && _upperFirst(t.name));
+    final isCtor =
+        (t == null && _upperFirst(name)) ||
+        (t is SimpleIdentifier && _upperFirst(t.name));
     if (!isCtor) return null;
     final args = _litArgs(e.argumentList);
     if (args == null) return null;
@@ -142,9 +152,11 @@ Set<String> literalClasses(String t) {
   if (t == 'null') return <String>{'null'};
   if (t == "''" || t == '[]' || t == '{}') return <String>{'empty'};
   if (t == '0' || t == '0.0') c.add('zero');
-  if (t.startsWith('-') && t.length > 1 && RegExp(r'^-[0-9]').hasMatch(t)) c.add('negative');
+  if (t.startsWith('-') && t.length > 1 && RegExp(r'^-[0-9]').hasMatch(t))
+    c.add('negative');
   if (t == 'double.nan' || t.contains('infinity')) c.add('special-number');
-  if (RegExp(r'^-?[0-9]+$').hasMatch(t) && t.replaceAll('-', '').length >= 10) c.add('large-number');
+  if (RegExp(r'^-?[0-9]+$').hasMatch(t) && t.replaceAll('-', '').length >= 10)
+    c.add('large-number');
   if (t.startsWith("'")) {
     final inner = t.substring(1, t.length - 1);
     if (inner.trim().isEmpty) c.add('whitespace');

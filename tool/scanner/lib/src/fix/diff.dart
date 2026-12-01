@@ -5,7 +5,9 @@ List<String> _lines(String s) {
   if (s.isEmpty) return <String>[];
   final List<String> out = s.split('\n');
   if (out.last.isEmpty) out.removeLast();
-  return out.map((String l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l).toList();
+  return out
+      .map((String l) => l.endsWith('\r') ? l.substring(0, l.length - 1) : l)
+      .toList();
 }
 
 /// Returns a unified diff between [a] and [b] for [path], or '' if equal.
@@ -37,8 +39,10 @@ String unifiedDiff(String path, String a, String b, {int context = 3}) {
     }
   } else {
     final int n = mx.length, m = my.length;
-    final List<List<int>> t =
-        List<List<int>>.generate(n + 1, (_) => List<int>.filled(m + 1, 0));
+    final List<List<int>> t = List<List<int>>.generate(
+      n + 1,
+      (_) => List<int>.filled(m + 1, 0),
+    );
     for (int i = n - 1; i >= 0; i--) {
       for (int j = m - 1; j >= 0; j--) {
         t[i][j] = mx[i] == my[j]
@@ -101,8 +105,10 @@ String unifiedDiff(String path, String a, String b, {int context = 3}) {
       if (all[k].$1 != '+') oldLen++;
       if (all[k].$1 != '-') newLen++;
     }
-    sb.writeln('@@ -${oldLen == 0 ? oldStart - 1 : oldStart},$oldLen '
-        '+${newLen == 0 ? newStart - 1 : newStart},$newLen @@');
+    sb.writeln(
+      '@@ -${oldLen == 0 ? oldStart - 1 : oldStart},$oldLen '
+      '+${newLen == 0 ? newStart - 1 : newStart},$newLen @@',
+    );
     for (int k = start; k < end; k++) {
       sb.writeln('${all[k].$1}${all[k].$2}');
     }

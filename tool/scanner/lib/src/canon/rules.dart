@@ -58,7 +58,8 @@ class Rule {
 /// Rules documented but intentionally not implemented yet.
 const Map<String, String> deferredRules = <String, String>{
   'concat': 'CL2 string interpolation / `+` / join -> Concat (measured 0-1.0% for `+`/join)',
-  'fold': 'CL2 loop accumulate vs fold (reduce stays distinct: throws on empty)',
+  'fold':
+      'CL2 loop accumulate vs fold (reduce stays distinct: throws on empty)',
   'match': 'CL2 switch stmt/expr/const-map lowering (0-2%)',
   'cascade': 'CL1 cascade vs sequential statements (0%)',
   'then_await': 'CL2 Future.then vs async/await (D, 0%)',
@@ -74,7 +75,8 @@ const Map<String, String> deferredRules = <String, String>{
 
 // ------------------------------------------------------------------ helpers
 bool _isNull(N n) => n.k == 'lit' && n.ty == 'null';
-bool _isBoolLit(N n, [bool? v]) => n.k == 'lit' && n.ty == 'bool' && (v == null || n.s == '$v');
+bool _isBoolLit(N n, [bool? v]) =>
+    n.k == 'lit' && n.ty == 'bool' && (v == null || n.s == '$v');
 N _not(N x, N from) => from.mk('not', <N>[x]);
 N _bin(String op, N l, N r, N from) => from.mk('bin', <N>[l, r], s: op);
 
@@ -89,7 +91,8 @@ N _bin(String op, N l, N r, N from) => from.mk('bin', <N>[l, r], s: op);
   return null;
 }
 
-bool _simpleRef(N n) => n.k == 'id' || (n.k == 'prop' && n.s == '.' && _simpleRef(u(n.kids[0])));
+bool _simpleRef(N n) =>
+    n.k == 'id' || (n.k == 'prop' && n.s == '.' && _simpleRef(u(n.kids[0])));
 
 N? _nullAwareChain(N e, N x) {
   if (e.k != 'inv' && e.k != 'prop') return null;
@@ -102,7 +105,12 @@ N? _nullAwareChain(N e, N x) {
 
 /// Single `ret e` inside a block, or null.
 N? _onlyReturn(N b) =>
-    b.k == 'block' && b.kids.length == 1 && b.kids[0].k == 'ret' && b.kids[0].kids.isNotEmpty ? b.kids[0].kids[0] : null;
+    b.k == 'block' &&
+        b.kids.length == 1 &&
+        b.kids[0].k == 'ret' &&
+        b.kids[0].kids.isNotEmpty
+    ? b.kids[0].kids[0]
+    : null;
 
 N _subst(N n, String from, N to) {
   if (n.k == 'id' && n.s == from) return to;
@@ -121,15 +129,18 @@ N _subst(N n, String from, N to) {
   return (ps.kids[0].s, b, ps.kids[0]);
 }
 
-N _fn1(N from, N param, N body) =>
-    from.mk('fn', <N>[from.mk('params', <N>[param]), body]);
+N _fn1(N from, N param, N body) => from.mk('fn', <N>[
+  from.mk('params', <N>[param]),
+  body,
+]);
 
 // ------------------------------------------------------------------- rules
 Rewrite? _litLeft(N n, TypeEnv env) {
   if (n.s != '==' && n.s != '!=') return null;
   final l = u(n.kids[0]);
   final r = u(n.kids[1]);
-  if ((_isNull(l) || _isBoolLit(l)) && r.k != 'lit') return Rewrite(_bin(n.s, r, l, n));
+  if ((_isNull(l) || _isBoolLit(l)) && r.k != 'lit')
+    return Rewrite(_bin(n.s, r, l, n));
   return null;
 }
 
@@ -162,10 +173,19 @@ Rewrite? _nullAware(N n, TypeEnv env) {
 
 Rewrite? _condOrient(N n, TypeEnv env) {
   final c = u(n.kids[0]);
-  if (c.k == 'not') return Rewrite(n.copy(kids: <N>[u(c.kids[0]), n.kids[2], n.kids[1]]));
+  if (c.k == 'not')
+    return Rewrite(n.copy(kids: <N>[u(c.kids[0]), n.kids[2], n.kids[1]]));
   final t = _nullTest(c);
   if (t != null && !t.$2) {
-    return Rewrite(n.copy(kids: <N>[_bin('==', t.$1, c.mk('lit', const <N>[], s: 'null', ty: 'null'), c), n.kids[2], n.kids[1]]));
+    return Rewrite(
+      n.copy(
+        kids: <N>[
+          _bin('==', t.$1, c.mk('lit', const <N>[], s: 'null', ty: 'null'), c),
+          n.kids[2],
+          n.kids[1],
+        ],
+      ),
+    );
   }
   return null;
 }
@@ -174,7 +194,8 @@ Rewrite? _boolRetCond(N n, TypeEnv env) {
   final a = u(n.kids[1]);
   final b = u(n.kids[2]);
   if (_isBoolLit(a, true) && _isBoolLit(b, false)) return Rewrite(u(n.kids[0]));
-  if (_isBoolLit(a, false) && _isBoolLit(b, true)) return Rewrite(_not(u(n.kids[0]), n));
+  if (_isBoolLit(a, false) && _isBoolLit(b, true))
+    return Rewrite(_not(u(n.kids[0]), n));
   return null;
 }
 
@@ -225,7 +246,8 @@ Rewrite? _foldBool(N n, TypeEnv env) {
 
 Rewrite? _nnf(N n, TypeEnv env) {
   final x = u(n.kids[0]);
-  if (x.k == 'lit' && x.ty == 'bool') return Rewrite(x.lit(x.s == 'true' ? 'false' : 'true', 'bool'));
+  if (x.k == 'lit' && x.ty == 'bool')
+    return Rewrite(x.lit(x.s == 'true' ? 'false' : 'true', 'bool'));
   if (x.k != 'bin') return null;
   final a = u(x.kids[0]);
   final b = u(x.kids[1]);
@@ -260,7 +282,11 @@ Rewrite? _nestedIf(N n, TypeEnv env) {
   if (b.k != 'block' || b.kids.length != 1) return null;
   final inner = b.kids[0];
   if (inner.k != 'if' || inner.kids.length != 2) return null;
-  return Rewrite(n.copy(kids: <N>[_bin('&&', u(n.kids[0]), u(inner.kids[0]), n), inner.kids[1]]));
+  return Rewrite(
+    n.copy(
+      kids: <N>[_bin('&&', u(n.kids[0]), u(inner.kids[0]), n), inner.kids[1]],
+    ),
+  );
 }
 
 /// Block-level: `if (c) return a; [else] return b;` -> `return c ? a : b;`
@@ -276,13 +302,19 @@ Rewrite? _condLower(N n, TypeEnv env) {
     if (s.kids.length == 3) {
       if (s.kids[2].k != 'block') continue;
       b = _onlyReturn(s.kids[2]);
-    } else if (i + 1 < ss.length && ss[i + 1].k == 'ret' && ss[i + 1].kids.isNotEmpty) {
+    } else if (i + 1 < ss.length &&
+        ss[i + 1].k == 'ret' &&
+        ss[i + 1].kids.isNotEmpty) {
       b = ss[i + 1].kids[0];
       used = 2;
     }
     if (b == null) continue;
-    final r = s.mk('ret', <N>[s.mk('cond', <N>[u(s.kids[0]), a, b])]);
-    return Rewrite(n.copy(kids: <N>[...ss.sublist(0, i), r, ...ss.sublist(i + used)]));
+    final r = s.mk('ret', <N>[
+      s.mk('cond', <N>[u(s.kids[0]), a, b]),
+    ]);
+    return Rewrite(
+      n.copy(kids: <N>[...ss.sublist(0, i), r, ...ss.sublist(i + used)]),
+    );
   }
   return null;
 }
@@ -295,10 +327,16 @@ Rewrite? _foldIf(N n, TypeEnv env) {
     if (s.k != 'if') continue;
     final c = u(s.kids[0]);
     if (!_isBoolLit(c)) continue;
-    final N? pick = c.s == 'true' ? s.kids[1] : (s.kids.length > 2 ? s.kids[2] : null);
-    if (pick != null && (pick.k != 'block' || pick.kids.any((x) => x.k == 'decl'))) continue;
+    final N? pick = c.s == 'true'
+        ? s.kids[1]
+        : (s.kids.length > 2 ? s.kids[2] : null);
+    if (pick != null &&
+        (pick.k != 'block' || pick.kids.any((x) => x.k == 'decl')))
+      continue;
     final repl = pick == null ? const <N>[] : pick.kids;
-    return Rewrite(n.copy(kids: <N>[...ss.sublist(0, i), ...repl, ...ss.sublist(i + 1)]));
+    return Rewrite(
+      n.copy(kids: <N>[...ss.sublist(0, i), ...repl, ...ss.sublist(i + 1)]),
+    );
   }
   return null;
 }
@@ -309,7 +347,10 @@ Rewrite? _deadCode(N n, TypeEnv env) {
   final ss = n.kids;
   for (var i = 0; i + 1 < ss.length; i++) {
     final s = ss[i];
-    final jumps = s.k == 'ret' || s.k == 'jump' || (s.k == 'expr' && u(s.kids[0]).k == 'throw');
+    final jumps =
+        s.k == 'ret' ||
+        s.k == 'jump' ||
+        (s.k == 'expr' && u(s.kids[0]).k == 'throw');
     if (jumps) return Rewrite(n.copy(kids: ss.sublist(0, i + 1)));
   }
   return null;
@@ -326,7 +367,15 @@ Rewrite? _tempRet(N n, TypeEnv env) {
     if (r.k != 'ret' || r.kids.isEmpty) continue;
     final e = r.kids[0];
     if (e.k != 'id' || e.s != name || usesName(d.kids[1], name)) continue;
-    return Rewrite(n.copy(kids: <N>[...ss.sublist(0, i), d.mk('ret', <N>[d.kids[1]]), ...ss.sublist(i + 2)]));
+    return Rewrite(
+      n.copy(
+        kids: <N>[
+          ...ss.sublist(0, i),
+          d.mk('ret', <N>[d.kids[1]]),
+          ...ss.sublist(i + 2),
+        ],
+      ),
+    );
   }
   return null;
 }
@@ -342,7 +391,10 @@ Rewrite? _anyAllLoop(N n, TypeEnv env) {
     final iff = body.kids[0];
     if (iff.k != 'if' || iff.kids.length != 2) continue;
     final inner = iff.kids[1];
-    if (inner.kids.length != 1 || inner.kids[0].k != 'ret' || inner.kids[0].kids.isEmpty) continue;
+    if (inner.kids.length != 1 ||
+        inner.kids[0].k != 'ret' ||
+        inner.kids[0].kids.isEmpty)
+      continue;
     final v = u(inner.kids[0].kids[0]);
     final after = ss[i + 1];
     if (!_isBoolLit(v) || after.k != 'ret' || after.kids.isEmpty) continue;
@@ -356,7 +408,15 @@ Rewrite? _anyAllLoop(N n, TypeEnv env) {
       f.tk(isAny ? 'any' : 'every', kind: kIdent),
       f.mk('args', <N>[_fn1(f, p, isAny ? cnd : _not(cnd, f))]),
     ], s: '.');
-    return Rewrite(n.copy(kids: <N>[...ss.sublist(0, i), f.mk('ret', <N>[call]), ...ss.sublist(i + 2)]));
+    return Rewrite(
+      n.copy(
+        kids: <N>[
+          ...ss.sublist(0, i),
+          f.mk('ret', <N>[call]),
+          ...ss.sublist(i + 2),
+        ],
+      ),
+    );
   }
   return null;
 }
@@ -373,18 +433,27 @@ Rewrite? _quantNot(N n, TypeEnv env) {
   if (lam == null) return null;
   final fnN = u(args.kids[0]);
   final other = name == 'any' ? 'every' : 'any';
-  return Rewrite(c.copy(kids: <N>[
-    c.kids[0],
-    c.kids[1].tk(other, kind: kIdent),
-    args.copy(kids: <N>[fnN.copy(kids: <N>[fnN.kids[0], _not(lam.$2, n)])]),
-  ]));
+  return Rewrite(
+    c.copy(
+      kids: <N>[
+        c.kids[0],
+        c.kids[1].tk(other, kind: kIdent),
+        args.copy(
+          kids: <N>[
+            fnN.copy(kids: <N>[fnN.kids[0], _not(lam.$2, n)]),
+          ],
+        ),
+      ],
+    ),
+  );
 }
 
 bool _isName(N n, String name) => n.k == 'inv' && n.kids[1].t?.lex == name;
 
 /// `s.where(p).map(f).toList()` (typed Iterable) -> `[for (x in s) if (p) f]`.
 Rewrite? _collectHof(N n, TypeEnv env) {
-  if (!_isName(n, 'toList') || n.s != '.' || n.kids[2].kids.isNotEmpty) return null;
+  if (!_isName(n, 'toList') || n.s != '.' || n.kids[2].kids.isNotEmpty)
+    return null;
   var t = u(n.kids[0]);
   (String, N, N)? mapL;
   (String, N, N)? whereL;
@@ -401,21 +470,30 @@ Rewrite? _collectHof(N n, TypeEnv env) {
   if (mapL == null && whereL == null) return null;
   final src = t;
   final ty = env.typeOf(src);
-  if (ty == null || ty.nullable || !const <String>{'List', 'Set', 'Iterable'}.contains(ty.base)) return null;
+  if (ty == null ||
+      ty.nullable ||
+      !const <String>{'List', 'Set', 'Iterable'}.contains(ty.base))
+    return null;
   final binder = (whereL ?? mapL!);
   final bName = binder.$1;
   final bParam = binder.$3;
   N elem;
   if (mapL != null) {
     if (mapL.$1 != bName && usesName(mapL.$2, bName)) return null;
-    elem = mapL.$1 == bName ? mapL.$2 : _subst(mapL.$2, mapL.$1, n.idn(bName, local: true));
+    elem = mapL.$1 == bName
+        ? mapL.$2
+        : _subst(mapL.$2, mapL.$1, n.idn(bName, local: true));
   } else {
     elem = n.idn(bName, local: true);
   }
   N body = elem;
   if (whereL != null) body = n.mk('eif', <N>[whereL.$2, elem]);
   final decl = N('tok', t: bParam.t, off: bParam.off, end: bParam.end);
-  return Rewrite(n.mk('list', <N>[n.mk('efor', <N>[decl, src, body])]));
+  return Rewrite(
+    n.mk('list', <N>[
+      n.mk('efor', <N>[decl, src, body]),
+    ]),
+  );
 }
 
 /// Block-level: `r = []; for (x in s) { [if (p)] r.add(f); } return r;`
@@ -430,7 +508,11 @@ Rewrite? _collectLoop(N n, TypeEnv env) {
     final r = ss[i + 2];
     if (f.k != 'foreach' || f.s == 'await') continue;
     final name = d.kids[0].t!.lex;
-    if (r.k != 'ret' || r.kids.isEmpty || r.kids[0].k != 'id' || r.kids[0].s != name) continue;
+    if (r.k != 'ret' ||
+        r.kids.isEmpty ||
+        r.kids[0].k != 'id' ||
+        r.kids[0].s != name)
+      continue;
     final body = f.kids[2];
     if (body.kids.length != 1) continue;
     var st = body.kids[0];
@@ -441,25 +523,42 @@ Rewrite? _collectLoop(N n, TypeEnv env) {
     }
     if (st.k != 'expr') continue;
     final call = u(st.kids[0]);
-    if (call.k != 'inv' || call.s != '.' || call.kids[1].t?.lex != 'add') continue;
+    if (call.k != 'inv' || call.s != '.' || call.kids[1].t?.lex != 'add')
+      continue;
     final tg = u(call.kids[0]);
     if (tg.k != 'id' || tg.s != name || call.kids[2].kids.length != 1) continue;
     final elem = u(call.kids[2].kids[0]);
     if (elem.k == 'named') continue;
     final src = u(f.kids[1]);
-    if (usesName(elem, name) || usesName(src, name) || (cnd != null && usesName(cnd, name))) continue;
+    if (usesName(elem, name) ||
+        usesName(src, name) ||
+        (cnd != null && usesName(cnd, name)))
+      continue;
     final pure = isPure(elem) && isPure(src) && (cnd == null || isPure(cnd));
     final list = f.mk('list', <N>[
-      f.mk('efor', <N>[f.kids[0], src, cnd == null ? elem : f.mk('eif', <N>[cnd, elem])]),
+      f.mk('efor', <N>[
+        f.kids[0],
+        src,
+        cnd == null ? elem : f.mk('eif', <N>[cnd, elem]),
+      ]),
     ]);
     return Rewrite(
-        n.copy(kids: <N>[...ss.sublist(0, i), d.mk('ret', <N>[list]), ...ss.sublist(i + 3)]),
-        d: !pure);
+      n.copy(
+        kids: <N>[
+          ...ss.sublist(0, i),
+          d.mk('ret', <N>[list]),
+          ...ss.sublist(i + 3),
+        ],
+      ),
+      d: !pure,
+    );
   }
   return null;
 }
 
-N _spreadList(N from, N x) => from.mk('list', <N>[from.mk('spread', <N>[x], s: '...')]);
+N _spreadList(N from, N x) => from.mk('list', <N>[
+  from.mk('spread', <N>[x], s: '...'),
+]);
 
 /// `List.of(x)`, typed `x.toList()` and `List.from(x)` (D) -> `[...x]`.
 Rewrite? _copyList(N n, TypeEnv env) {
@@ -467,15 +566,23 @@ Rewrite? _copyList(N n, TypeEnv env) {
   final name = n.kids[1].t?.lex;
   final args = n.kids[2].kids;
   final tg = u(n.kids[0]);
-  if (tg.k == 'id' && tg.s == 'List' && tg.ty != 'L' && args.length == 1 && args[0].k != 'named') {
+  if (tg.k == 'id' &&
+      tg.s == 'List' &&
+      tg.ty != 'L' &&
+      args.length == 1 &&
+      args[0].k != 'named') {
     if (name == 'of') return Rewrite(_spreadList(n, args[0]));
     if (name == 'from') return Rewrite(_spreadList(n, args[0]), d: true);
     return null;
   }
   if (name == 'toList' && args.isEmpty) {
-    if (_isName(tg, 'map') || _isName(tg, 'where')) return null; // Collect owns these
+    if (_isName(tg, 'map') || _isName(tg, 'where'))
+      return null; // Collect owns these
     final t = env.typeOf(tg);
-    if (t == null || t.nullable || !const <String>{'List', 'Set', 'Iterable'}.contains(t.base)) return null;
+    if (t == null ||
+        t.nullable ||
+        !const <String>{'List', 'Set', 'Iterable'}.contains(t.base))
+      return null;
     return Rewrite(_spreadList(n, tg));
   }
   return null;
@@ -490,7 +597,15 @@ Rewrite? _extStatic(N n, TypeEnv env) {
   final args = n.kids[2].kids;
   if (name == null || args.isEmpty || args.first.k == 'named') return null;
   if (!env.isExtension(tg.s, name)) return null;
-  return Rewrite(n.copy(kids: <N>[args.first, n.kids[1], n.kids[2].copy(kids: args.sublist(1))]));
+  return Rewrite(
+    n.copy(
+      kids: <N>[
+        args.first,
+        n.kids[1],
+        n.kids[2].copy(kids: args.sublist(1)),
+      ],
+    ),
+  );
 }
 
 String _ord(N n) => (u(n).k == 'lit' ? '1' : '0') + u(n).shape;
@@ -500,7 +615,8 @@ Rewrite? _commSort(N n, TypeEnv env) {
   if (n.s != '+' && n.s != '*' && n.s != '==' && n.s != '!=') return null;
   final l = u(n.kids[0]);
   final r = u(n.kids[1]);
-  if (!env.isNumeric(l) || !env.isNumeric(r) || !isPure(l) || !isPure(r)) return null;
+  if (!env.isNumeric(l) || !env.isNumeric(r) || !isPure(l) || !isPure(r))
+    return null;
   if (_ord(r).compareTo(_ord(l)) >= 0) return null;
   return Rewrite(_bin(n.s, r, l, n));
 }
@@ -513,11 +629,13 @@ Rewrite? _relFlip(N n, TypeEnv env) {
   if (op == null) return null;
   final l = u(n.kids[0]);
   final r = u(n.kids[1]);
-  if (!env.isNumeric(l) || !env.isNumeric(r) || !isPure(l) || !isPure(r)) return null;
+  if (!env.isNumeric(l) || !env.isNumeric(r) || !isPure(l) || !isPure(r))
+    return null;
   final ll = l.k == 'lit';
   final rl = r.k == 'lit';
   if (ll && !rl) return Rewrite(_bin(op, r, l, n));
-  if (!ll && !rl && (n.s == '>' || n.s == '>=')) return Rewrite(_bin(op, r, l, n));
+  if (!ll && !rl && (n.s == '>' || n.s == '>='))
+    return Rewrite(_bin(op, r, l, n));
   return null;
 }
 
@@ -542,9 +660,20 @@ Rewrite? _emptyPred(N n, TypeEnv env) {
       final t = l;
       l = r;
       r = t;
-      op = const <String, String>{'<': '>', '<=': '>=', '>': '<', '>=': '<='}[op] ?? op;
+      op =
+          const <String, String>{
+            '<': '>',
+            '<=': '>=',
+            '>': '<',
+            '>=': '<=',
+          }[op] ??
+          op;
     }
-    if (l.k == 'prop' && l.s == '.' && l.kids[1].t?.lex == 'length' && r.k == 'lit' && r.ty == 'int') {
+    if (l.k == 'prop' &&
+        l.s == '.' &&
+        l.kids[1].t?.lex == 'length' &&
+        r.k == 'lit' &&
+        r.ty == 'int') {
       final v = int.tryParse(r.s);
       final String? p = switch ((op, v)) {
         ('==', 0) || ('<=', 0) || ('<', 1) => 'isEmpty',
@@ -578,48 +707,166 @@ Rewrite? _nullOrEmpty(N n, TypeEnv env) {
   final ty = env.typeOf(t.$1);
   if (ty == null || !collectionTypes.contains(ty.base)) return null;
   final safe = r.copy(s: '?.');
-  return Rewrite(_bin('??', safe, n.lit(isOr ? 'true' : 'false', 'bool'), n), d: ty.base == 'Iterable');
+  return Rewrite(
+    _bin('??', safe, n.lit(isOr ? 'true' : 'false', 'bool'), n),
+    d: ty.base == 'Iterable',
+  );
 }
 
 /// The rule table. Order = default application order (priority by measured
 /// frequency); results must not depend on it (confluence test).
 final List<Rule> canonRules = <Rule>[
-  Rule(0, 'lit_left', _litLeft,
-      kinds: const {'bin'}, negativeTwin: 'only null/bool literals move; `==` on other types untouched'),
-  Rule(1, 'coalesce', _coalesce,
-      kinds: const {'cond'}, negativeTwin: 'x must be a simple reference; `x != null ? y : d` is not `??`'),
-  Rule(2, 'null_aware', _nullAware,
-      kinds: const {'cond'}, negativeTwin: 'receiver must be an identifier (getter would be re-evaluated)'),
-  Rule(3, 'null_or_empty', _nullOrEmpty,
-      typed: true, kinds: const {'bin'}, negativeTwin: 'receiver type must be a proven collection; Iterable is D'),
-  Rule(4, 'empty_pred', _emptyPred,
-      typed: true, kinds: const {'bin', 'not'}, negativeTwin: 'unknown receiver (custom length) does not fire; Iterable is D'),
-  Rule(5, 'bool_ret', _boolRetCond, kinds: const {'cond'}, negativeTwin: 'only literal true/false arms'),
-  Rule(6, 'fold_bool', _foldBool,
-      kinds: const {'not', 'bin', 'cond'}, negativeTwin: '`x == true` on bool? is not x; `x && false` keeps x evaluation'),
-  Rule(7, 'cond_lower', _condLower,
-      kinds: const {'block'}, negativeTwin: 'only single-return branches; extra statements stay'),
+  Rule(
+    0,
+    'lit_left',
+    _litLeft,
+    kinds: const {'bin'},
+    negativeTwin: 'only null/bool literals move; `==` on other types untouched',
+  ),
+  Rule(
+    1,
+    'coalesce',
+    _coalesce,
+    kinds: const {'cond'},
+    negativeTwin:
+        'x must be a simple reference; `x != null ? y : d` is not `??`',
+  ),
+  Rule(
+    2,
+    'null_aware',
+    _nullAware,
+    kinds: const {'cond'},
+    negativeTwin:
+        'receiver must be an identifier (getter would be re-evaluated)',
+  ),
+  Rule(
+    3,
+    'null_or_empty',
+    _nullOrEmpty,
+    typed: true,
+    kinds: const {'bin'},
+    negativeTwin: 'receiver type must be a proven collection; Iterable is D',
+  ),
+  Rule(
+    4,
+    'empty_pred',
+    _emptyPred,
+    typed: true,
+    kinds: const {'bin', 'not'},
+    negativeTwin:
+        'unknown receiver (custom length) does not fire; Iterable is D',
+  ),
+  Rule(
+    5,
+    'bool_ret',
+    _boolRetCond,
+    kinds: const {'cond'},
+    negativeTwin: 'only literal true/false arms',
+  ),
+  Rule(
+    6,
+    'fold_bool',
+    _foldBool,
+    kinds: const {'not', 'bin', 'cond'},
+    negativeTwin:
+        '`x == true` on bool? is not x; `x && false` keeps x evaluation',
+  ),
+  Rule(
+    7,
+    'cond_lower',
+    _condLower,
+    kinds: const {'block'},
+    negativeTwin: 'only single-return branches; extra statements stay',
+  ),
   Rule(8, 'cond_orient', _condOrient, kinds: const {'cond'}),
-  Rule(9, 'nnf', _nnf,
-      kinds: const {'not'}, negativeTwin: '`!(x<y)` on double/num/unknown is NOT `x>=y` (NaN)'),
-  Rule(10, 'nested_if', _nestedIf, kinds: const {'if'}, negativeTwin: 'neither if may have an else'),
+  Rule(
+    9,
+    'nnf',
+    _nnf,
+    kinds: const {'not'},
+    negativeTwin: '`!(x<y)` on double/num/unknown is NOT `x>=y` (NaN)',
+  ),
+  Rule(
+    10,
+    'nested_if',
+    _nestedIf,
+    kinds: const {'if'},
+    negativeTwin: 'neither if may have an else',
+  ),
   Rule(11, 'lambda_arrow', _lambdaArrow, kinds: const {'fn'}),
-  Rule(12, 'copy_list', _copyList,
-      typed: true, kinds: const {'inv'}, negativeTwin: 'toList(growable: false) and unknown receivers untouched; List.from is D'),
-  Rule(13, 'ext_static', _extStatic,
-      typed: true, kinds: const {'inv'}, negativeTwin: 'a plain static `Util.m(x)` is not rewritten'),
+  Rule(
+    12,
+    'copy_list',
+    _copyList,
+    typed: true,
+    kinds: const {'inv'},
+    negativeTwin: 'toList(growable: false) and unknown receivers untouched; List.from is D',
+  ),
+  Rule(
+    13,
+    'ext_static',
+    _extStatic,
+    typed: true,
+    kinds: const {'inv'},
+    negativeTwin: 'a plain static `Util.m(x)` is not rewritten',
+  ),
   Rule(14, 'fold_if', _foldIf, kinds: const {'block'}),
-  Rule(22, 'dead_code', _deadCode, kinds: const {'block'}, negativeTwin: 'only code after a jump in the same block'),
-  Rule(15, 'temp_ret', _tempRet,
-      level: CanonLevel.cl2, kinds: const {'block'}, negativeTwin: 'temp used elsewhere / not adjacent stays'),
-  Rule(16, 'any_all', _anyAllLoop, level: CanonLevel.cl2, kinds: const {'block'}),
+  Rule(
+    22,
+    'dead_code',
+    _deadCode,
+    kinds: const {'block'},
+    negativeTwin: 'only code after a jump in the same block',
+  ),
+  Rule(
+    15,
+    'temp_ret',
+    _tempRet,
+    level: CanonLevel.cl2,
+    kinds: const {'block'},
+    negativeTwin: 'temp used elsewhere / not adjacent stays',
+  ),
+  Rule(
+    16,
+    'any_all',
+    _anyAllLoop,
+    level: CanonLevel.cl2,
+    kinds: const {'block'},
+  ),
   Rule(17, 'quant_not', _quantNot, level: CanonLevel.cl2, kinds: const {'not'}),
-  Rule(18, 'collect_hof', _collectHof,
-      typed: true, level: CanonLevel.cl2, kinds: const {'inv'}, negativeTwin: 'lazy where/map without toList is NOT a collection-for'),
-  Rule(19, 'collect_loop', _collectLoop,
-      level: CanonLevel.cl2, kinds: const {'block'}, negativeTwin: 'impure element/filter/source => D (detection only)'),
-  Rule(20, 'comm_sort', _commSort,
-      typed: true, level: CanonLevel.cl2, kinds: const {'bin'}, negativeTwin: 'String/List `+`, impure operands, && || never reordered'),
-  Rule(21, 'rel_flip', _relFlip,
-      typed: true, level: CanonLevel.cl2, kinds: const {'bin'}, negativeTwin: 'unknown/non-numeric operands untouched'),
+  Rule(
+    18,
+    'collect_hof',
+    _collectHof,
+    typed: true,
+    level: CanonLevel.cl2,
+    kinds: const {'inv'},
+    negativeTwin: 'lazy where/map without toList is NOT a collection-for',
+  ),
+  Rule(
+    19,
+    'collect_loop',
+    _collectLoop,
+    level: CanonLevel.cl2,
+    kinds: const {'block'},
+    negativeTwin: 'impure element/filter/source => D (detection only)',
+  ),
+  Rule(
+    20,
+    'comm_sort',
+    _commSort,
+    typed: true,
+    level: CanonLevel.cl2,
+    kinds: const {'bin'},
+    negativeTwin: 'String/List `+`, impure operands, && || never reordered',
+  ),
+  Rule(
+    21,
+    'rel_flip',
+    _relFlip,
+    typed: true,
+    level: CanonLevel.cl2,
+    kinds: const {'bin'},
+    negativeTwin: 'unknown/non-numeric operands untouched',
+  ),
 ];

@@ -11,7 +11,10 @@ import 'package:_fe_analyzer_shared/src/scanner/scanner.dart' as fe;
 /// result lazily: [visit] receives offset, length and a thunk for the lexeme.
 /// Throws when the lexer rejects the input (e.g. some non-ASCII identifiers);
 /// callers fall back to a full parse.
-void lexTokens(String source, void Function(int offset, int length, String Function() lexeme) visit) {
+void lexTokens(
+  String source,
+  void Function(int offset, int length, String Function() lexeme) visit,
+) {
   var t = fe.scanString(source, includeComments: false).tokens;
   while (!t.isEof) {
     final tok = t;

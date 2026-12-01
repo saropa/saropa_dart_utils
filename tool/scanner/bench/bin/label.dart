@@ -45,14 +45,18 @@ String sizeBucket(int n) {
 
 String _sig(String repo, Finding f) {
   final body = f.snippet.replaceAll(RegExp(r'\s+'), '');
-  return sha1.convert(utf8.encode('$repo|${f.file}|${f.ruleId}|${f.member}|$body')).toString().substring(0, 12);
+  return sha1
+      .convert(utf8.encode('$repo|${f.file}|${f.ruleId}|${f.member}|$body'))
+      .toString()
+      .substring(0, 12);
 }
 
 String _snippetFrom(String repoDir, Finding f) {
   final file = File('$repoDir/${f.file}');
   if (!file.existsSync()) return f.snippet;
   final lines = file.readAsLinesSync();
-  final a = max(1, f.startLine - 1), b = min(lines.length, min(f.endLine + 1, f.startLine + 40));
+  final a = max(1, f.startLine - 1),
+      b = min(lines.length, min(f.endLine + 1, f.startLine + 40));
   final out = <String>[];
   for (var i = a; i <= b; i++) {
     final mark = i >= f.startLine && i <= f.endLine ? '>' : ' ';
@@ -66,8 +70,10 @@ Future<void> main(List<String> argv) async {
     ..addOption('out', mandatory: true)
     ..addOption('n', defaultsTo: '100')
     ..addOption('seed', defaultsTo: '1')
-    ..addOption('repos',
-        defaultsTo: '/home/user/saropa/saropa_lints,/home/user/saropa/saropa_drift_advisor')
+    ..addOption(
+      'repos',
+      defaultsTo: '/home/user/saropa/saropa_lints,/home/user/saropa/saropa_drift_advisor',
+    )
     ..addOption('detector', defaultsTo: 'scan', allowed: ['scan', 'libmatch'])
     ..addOption('cmd')
     ..addOption('exe')
@@ -77,10 +83,13 @@ Future<void> main(List<String> argv) async {
   final n = int.parse(a['n'] as String);
   final seed = int.parse(a['seed'] as String);
   final sc = resolveScanner(a['exe'] as String?);
-  final repos = (a['repos'] as String).split(',').where((s) => s.isNotEmpty).toList();
+  final repos = (a['repos'] as String)
+      .split(',')
+      .where((s) => s.isNotEmpty)
+      .toList();
   final fromJson = <String, String>{
     for (final kv in (a['from-json'] as String? ?? '').split(','))
-      if (kv.contains('=')) kv.split('=')[0]: kv.split('=')[1]
+      if (kv.contains('=')) kv.split('=')[0]: kv.split('=')[1],
   };
 
   final all = <Map<String, dynamic>>[];
@@ -90,7 +99,9 @@ Future<void> main(List<String> argv) async {
     if (fromJson.containsKey(name)) {
       final j = jsonDecode(File(fromJson[name]!).readAsStringSync());
       final list = j is List ? j : (j as Map)['findings'] as List;
-      findings = [for (final f in list) Finding((f as Map).cast<String, dynamic>())];
+      findings = [
+        for (final f in list) Finding((f as Map).cast<String, dynamic>()),
+      ];
     } else {
       final cmd = a['cmd'] != null
           ? splitCommand(a['cmd'] as String)
@@ -99,7 +110,7 @@ Future<void> main(List<String> argv) async {
               a['detector'] as String,
               '--format',
               'json',
-              if (a['detector'] == 'scan') ...['--no-log', '--no-cache']
+              if (a['detector'] == 'scan') ...['--no-log', '--no-cache'],
             ];
       stdout.writeln('running ${cmd.join(' ')} on $repo ...');
       final r = await runDetector(cmd, repo, workDir: sc.workDir);
@@ -108,7 +119,9 @@ Future<void> main(List<String> argv) async {
         exit(2);
       }
       findings = r.findings;
-      stdout.writeln('  ${findings.length} findings in ${r.seconds.toStringAsFixed(1)}s');
+      stdout.writeln(
+        '  ${findings.length} findings in ${r.seconds.toStringAsFixed(1)}s',
+      );
     }
     for (final f in findings) {
       all.add({
@@ -141,11 +154,18 @@ Future<void> main(List<String> argv) async {
   final rng = Random(seed);
   final strata = <String, List<Map<String, dynamic>>>{};
   for (final f in all) {
-    strata.putIfAbsent('${f['tier']}|${f['simBucket']}|${f['sizeBucket']}', () => []).add(f);
+    strata
+        .putIfAbsent(
+          '${f['tier']}|${f['simBucket']}|${f['sizeBucket']}',
+          () => [],
+        )
+        .add(f);
   }
   final keys = strata.keys.toList()..sort();
   for (final k in keys) {
-    strata[k]!.sort((x, y) => (x['sig'] as String).compareTo(y['sig'] as String));
+    strata[k]!.sort(
+      (x, y) => (x['sig'] as String).compareTo(y['sig'] as String),
+    );
     strata[k]!.shuffle(rng);
   }
   final picked = <Map<String, dynamic>>[];
@@ -173,11 +193,13 @@ Future<void> main(List<String> argv) async {
 
   // carry labels forward
   final carried = <String, Map<String, dynamic>>{};
-  for (final path in (a['carry'] as String? ?? '').split(',').where((s) => s.isNotEmpty)) {
+  for (final path
+      in (a['carry'] as String? ?? '').split(',').where((s) => s.isNotEmpty)) {
     final j = jsonDecode(File(path).readAsStringSync()) as Map<String, dynamic>;
     for (final e in j['findings'] as List) {
       final m = (e as Map).cast<String, dynamic>();
-      if ((m['verdict'] as String? ?? '').isNotEmpty) carried[m['sig'] as String] = m;
+      if ((m['verdict'] as String? ?? '').isNotEmpty)
+        carried[m['sig'] as String] = m;
     }
   }
 
@@ -190,32 +212,61 @@ Future<void> main(List<String> argv) async {
     final old = carried[f['sig']];
     rows.add({
       'id': id,
-      'finding': '${f['ruleId']}${f['member'] != null ? ' -> ${f['member']}' : ''} @ ${f['repo']}/${f['file']}:${f['startLine']}-${f['endLine']}',
+      'finding':
+          '${f['ruleId']}${f['member'] != null ? ' -> ${f['member']}' : ''} @ ${f['repo']}/${f['file']}:${f['startLine']}-${f['endLine']}',
       'snippet': _snippetFrom(f['repoDir'] as String, fi),
       'verdict': old?['verdict'] ?? '',
       'reason': old?['reason'] ?? '',
       'note': old?['note'] ?? '',
-      for (final k in ['repo', 'file', 'startLine', 'endLine', 'ruleId', 'member', 'tier', 'similarity', 'size', 'simBucket', 'sizeBucket', 'message', 'replacement', 'imports', 'sig'])
+      for (final k in [
+        'repo',
+        'file',
+        'startLine',
+        'endLine',
+        'ruleId',
+        'member',
+        'tier',
+        'similarity',
+        'size',
+        'simBucket',
+        'sizeBucket',
+        'message',
+        'replacement',
+        'imports',
+        'sig',
+      ])
         k: f[k],
     });
   }
   final out = a['out'] as String;
-  File('$out.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert({
-    'version': 1,
-    'seed': seed,
-    'detector': a['detector'],
-    'population': all.length,
-    'findings': rows,
-  }));
+  File('$out.json').writeAsStringSync(
+    const JsonEncoder.withIndent(' ').convert({
+      'version': 1,
+      'seed': seed,
+      'detector': a['detector'],
+      'population': all.length,
+      'findings': rows,
+    }),
+  );
 
   final md = StringBuffer()
     ..writeln('# Precision labelling worksheet')
     ..writeln()
-    ..writeln('Population ${all.length} findings, sample ${rows.length}, seed $seed. For each finding fill')
-    ..writeln('`verdict` with one of `accept` (apply as suggested), `accept-edit` (right idea, needs edits),')
-    ..writeln('`real-but-skip` (genuine duplicate, not worth replacing), `false` (not a duplicate / wrong member).')
-    ..writeln('Optional `reason` for real-but-skip / false: boilerplate, getter-chain, test-fixture, generated,')
-    ..writeln('intentionally-parallel, wrong-member, wrong-params, behaviour-differs, other.')
+    ..writeln(
+      'Population ${all.length} findings, sample ${rows.length}, seed $seed. For each finding fill',
+    )
+    ..writeln(
+      '`verdict` with one of `accept` (apply as suggested), `accept-edit` (right idea, needs edits),',
+    )
+    ..writeln(
+      '`real-but-skip` (genuine duplicate, not worth replacing), `false` (not a duplicate / wrong member).',
+    )
+    ..writeln(
+      'Optional `reason` for real-but-skip / false: boilerplate, getter-chain, test-fixture, generated,',
+    )
+    ..writeln(
+      'intentionally-parallel, wrong-member, wrong-params, behaviour-differs, other.',
+    )
     ..writeln('Do not edit the HTML comment lines (calibrate.dart reads them).')
     ..writeln();
   for (final r in rows) {
@@ -223,17 +274,13 @@ Future<void> main(List<String> argv) async {
       ..writeln('---')
       ..writeln()
       ..writeln('### ${r['id']}  ${r['finding']}')
-      ..writeln('<!-- ${jsonEncode({
-            'id': r['id'],
-            'sig': r['sig'],
-            'tier': r['tier'],
-            'similarity': r['similarity'],
-            'size': r['size'],
-            'rule': r['ruleId'],
-            'repo': r['repo']
-          })} -->')
+      ..writeln(
+        '<!-- ${jsonEncode({'id': r['id'], 'sig': r['sig'], 'tier': r['tier'], 'similarity': r['similarity'], 'size': r['size'], 'rule': r['ruleId'], 'repo': r['repo']})} -->',
+      )
       ..writeln()
-      ..writeln('tier `${r['tier']}`, similarity ${r['similarity'] ?? 'n/a'}, ${r['size']} line(s)')
+      ..writeln(
+        'tier `${r['tier']}`, similarity ${r['similarity'] ?? 'n/a'}, ${r['size']} line(s)',
+      )
       ..writeln()
       ..writeln('```dart')
       ..writeln(r['snippet'])
@@ -241,10 +288,15 @@ Future<void> main(List<String> argv) async {
     if ((r['replacement'] as String).isNotEmpty) {
       md
         ..writeln()
-        ..writeln('Suggested replacement: `${(r['replacement'] as String).replaceAll('\n', ' ')}`'
-            '${(r['imports'] as List).isEmpty ? '' : ' (import ${(r['imports'] as List).join(', ')})'}');
+        ..writeln(
+          'Suggested replacement: `${(r['replacement'] as String).replaceAll('\n', ' ')}`'
+          '${(r['imports'] as List).isEmpty ? '' : ' (import ${(r['imports'] as List).join(', ')})'}',
+        );
     }
-    if ((r['message'] as String).isNotEmpty) md..writeln()..writeln('> ${(r['message'] as String).replaceAll('\n', ' ')}');
+    if ((r['message'] as String).isNotEmpty)
+      md
+        ..writeln()
+        ..writeln('> ${(r['message'] as String).replaceAll('\n', ' ')}');
     md
       ..writeln()
       ..writeln('**verdict:** ${r['verdict']}')
@@ -257,7 +309,9 @@ Future<void> main(List<String> argv) async {
   for (final r in rows) {
     byTier['${r['tier']}'] = (byTier['${r['tier']}'] ?? 0) + 1;
   }
-  stdout.writeln('wrote $out.json and $out.md: ${rows.length} of ${all.length} findings '
-      '(${byTier.entries.map((e) => '${e.key}=${e.value}').join(' ')}), '
-      '${strata.length} strata, ${carried.length} labels carried');
+  stdout.writeln(
+    'wrote $out.json and $out.md: ${rows.length} of ${all.length} findings '
+    '(${byTier.entries.map((e) => '${e.key}=${e.value}').join(' ')}), '
+    '${strata.length} strata, ${carried.length} labels carried',
+  );
 }

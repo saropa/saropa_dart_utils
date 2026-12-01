@@ -9,9 +9,12 @@ import 'package:test/test.dart';
 
 FunctionMetrics fn(String src, String name) {
   final fm = analyzeMetrics(file: 'a.dart', source: src);
-  return fm.functions.firstWhere((f) => f.name == name,
-      orElse: () => throw StateError(
-          'no $name in ${fm.functions.map((f) => f.name).toList()}'));
+  return fm.functions.firstWhere(
+    (f) => f.name == name,
+    orElse: () => throw StateError(
+      'no $name in ${fm.functions.map((f) => f.name).toList()}',
+    ),
+  );
 }
 
 void main() {
@@ -59,7 +62,8 @@ int s(int x) {
 
     test('flat dispatch switch uses 0.2 per case and truncates', () {
       final cases = [for (var i = 0; i < 10; i++) 'case $i: return $i;'];
-      final src = 'int s(int x) { switch (x) { ${cases.join(' ')} '
+      final src =
+          'int s(int x) { switch (x) { ${cases.join(' ')} '
           'default: return 0; } }';
       // 11 members: 1 + 11*0.2 = 3.2 -> 3, +1 for the function.
       expect(fn(src, 's').cyclomatic, 4);
@@ -103,12 +107,19 @@ class A {
 mixin M { void mm() { print(1); } }
 extension E on int { int d() { return this * 2; } }
 int top() { return 1; }''';
-      final names = analyzeMetrics(file: 'a.dart', source: src)
-          .functions
-          .map((f) => f.name)
-          .toList();
-      expect(names,
-          <String>['A', 'A.named', 'A.g', 'A.m', 'M.mm', 'E.d', 'top']);
+      final names = analyzeMetrics(
+        file: 'a.dart',
+        source: src,
+      ).functions.map((f) => f.name).toList();
+      expect(names, <String>[
+        'A',
+        'A.named',
+        'A.g',
+        'A.m',
+        'M.mm',
+        'E.d',
+        'top',
+      ]);
     });
 
     test('syntax errors do not throw', () {
@@ -158,7 +169,10 @@ void c(int y) { if (y > 0) {} }''';
 
     test('weight is 1 + log2(cyclomatic); unknown is 1', () {
       const all = Range(startLine: 1, startCol: 1, endLine: 8, endCol: 2);
-      expect(index.complexityOf('a.dart', all).weight, closeTo(1 + 1.585, 0.01));
+      expect(
+        index.complexityOf('a.dart', all).weight,
+        closeTo(1 + 1.585, 0.01),
+      );
       const r = Range(startLine: 1, startCol: 1, endLine: 2, endCol: 1);
       final c = index.complexityOf('nope.dart', r);
       expect(c.isKnown, isFalse);
@@ -168,32 +182,41 @@ void c(int y) { if (y > 0) {} }''';
     test('JSON round trip keeps points and answers identically', () {
       final fm = analyzeMetrics(file: 'a.dart', source: src);
       final back = FileMetrics.fromJson(
-          jsonDecode(jsonEncode(fm.toJson())) as Map<String, dynamic>);
+        jsonDecode(jsonEncode(fm.toJson())) as Map<String, dynamic>,
+      );
       const ifs = Range(startLine: 3, startCol: 3, endLine: 7, endCol: 4);
       expect(MetricsIndex([back]).complexityOf('a.dart', ifs).cyclomatic, 3);
-      expect(fm.toJson(withPoints: false).toString(),
-          isNot(contains('points')));
+      expect(
+        fm.toJson(withPoints: false).toString(),
+        isNot(contains('points')),
+      );
     });
 
     test('recordPoints false yields no points', () {
       final fm = analyzeMetrics(
-          file: 'a.dart', source: src, recordPoints: false);
+        file: 'a.dart',
+        source: src,
+        recordPoints: false,
+      );
       expect(fm.functions.every((f) => f.points.isEmpty), isTrue);
     });
   });
 
   test('results are sendable across isolates', () async {
-    final fm = await Isolate.run(() => analyzeMetrics(
-          file: 'a.dart',
-          source: 'int f(int a) { if (a > 0) { return 1; } return 0; }',
-        ));
+    final fm = await Isolate.run(
+      () => analyzeMetrics(
+        file: 'a.dart',
+        source: 'int f(int a) { if (a > 0) { return 1; } return 0; }',
+      ),
+    );
     expect(fm.functions.single.cyclomatic, 2);
   });
 
   group('clone ranking weight', () {
     // Two families of 3 near-identical functions; the second family branches
     // heavily, so it gains a larger score multiplier than the flat family.
-    String flat(int i) => '''
+    String flat(int i) =>
+        '''
 int flat$i(List<int> xs) {
   final out = <int>[];
   final a = xs.length;
@@ -208,7 +231,8 @@ int flat$i(List<int> xs) {
   return out.length;
 }
 ''';
-    String branchy(int i) => '''
+    String branchy(int i) =>
+        '''
 int branchy$i(int a, int b) {
   if (a > 0) { a++; } else { a--; }
   if (b > 0) { b++; } else { b--; }
@@ -229,29 +253,44 @@ int branchy$i(int a, int b) {
     });
     tearDown(() => dir.deleteSync(recursive: true));
 
-    test('weight raises complex clusters more; opt-out restores plain score', () async {
-      final plain = await CloneRunner(jobs: 1).detectClusters(
-          root: dir.path, minStatements: 3, complexityWeight: false);
-      final weighted = await CloneRunner(jobs: 1)
-          .detectClusters(root: dir.path, minStatements: 3);
-      expect(plain.$1, hasLength(2));
-      expect(weighted.$1, hasLength(2));
-      expect(weighted.$1.map((c) => c.id), <String>['clone-001', 'clone-002']);
-      double scoreOf(List<CloneCluster> cs, String file) =>
-          cs.firstWhere((c) => c.blocks.first.file.startsWith(file)).score;
-      // Weights are >= 1, so no score shrinks; the branchy family grows more.
-      expect(scoreOf(weighted.$1, 'branchy'),
-          greaterThan(scoreOf(plain.$1, 'branchy')));
-      expect(scoreOf(weighted.$1, 'flat'),
-          greaterThanOrEqualTo(scoreOf(plain.$1, 'flat')));
-      final gainBranchy =
-          scoreOf(weighted.$1, 'branchy') / scoreOf(plain.$1, 'branchy');
-      final gainFlat = scoreOf(weighted.$1, 'flat') / scoreOf(plain.$1, 'flat');
-      expect(gainBranchy, greaterThan(gainFlat));
-    });
+    test(
+      'weight raises complex clusters more; opt-out restores plain score',
+      () async {
+        final plain = await CloneRunner(jobs: 1).detectClusters(
+          root: dir.path,
+          minStatements: 3,
+          complexityWeight: false,
+        );
+        final weighted = await CloneRunner(jobs: 1)
+            .detectClusters(root: dir.path, minStatements: 3);
+        expect(plain.$1, hasLength(2));
+        expect(weighted.$1, hasLength(2));
+        expect(weighted.$1.map((c) => c.id), <String>[
+          'clone-001',
+          'clone-002',
+        ]);
+        double scoreOf(List<CloneCluster> cs, String file) =>
+            cs.firstWhere((c) => c.blocks.first.file.startsWith(file)).score;
+        // Weights are >= 1, so no score shrinks; the branchy family grows more.
+        expect(
+          scoreOf(weighted.$1, 'branchy'),
+          greaterThan(scoreOf(plain.$1, 'branchy')),
+        );
+        expect(
+          scoreOf(weighted.$1, 'flat'),
+          greaterThanOrEqualTo(scoreOf(plain.$1, 'flat')),
+        );
+        final gainBranchy =
+            scoreOf(weighted.$1, 'branchy') / scoreOf(plain.$1, 'branchy');
+        final gainFlat =
+            scoreOf(weighted.$1, 'flat') / scoreOf(plain.$1, 'flat');
+        expect(gainBranchy, greaterThan(gainFlat));
+      },
+    );
 
     test('run() exposes complexityWeight, default true', () async {
-      final on = await CloneRunner(jobs: 1).run(root: dir.path, minStatements: 3);
+      final on = await CloneRunner(jobs: 1)
+          .run(root: dir.path, minStatements: 3);
       final off = await CloneRunner(jobs: 1)
           .run(root: dir.path, minStatements: 3, complexityWeight: false);
       expect(on, hasLength(off.length));

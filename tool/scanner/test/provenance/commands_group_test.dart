@@ -11,7 +11,11 @@ import 'util.dart';
 
 void main() {
   test('provenanceCommands registers the three subcommands', () {
-    expect(provenanceCommands().keys, <String>{'comments', 'verify-provenance', 'revert'});
+    expect(provenanceCommands().keys, <String>{
+      'comments',
+      'verify-provenance',
+      'revert',
+    });
     for (final c in provenanceCommands().values) {
       expect(c.description, isNot(contains('WS-')));
     }
@@ -35,6 +39,9 @@ void main() {
     );
     expect(rep.applied, 2);
     expect(rep.steps.single.fix.applied.length, 2);
-    expect(File('${d.path}/lib/b.dart').readAsStringSync(), contains("x ?? ''"));
+    expect(
+      File('${d.path}/lib/b.dart').readAsStringSync(),
+      contains("x ?? ''"),
+    );
   });
 }

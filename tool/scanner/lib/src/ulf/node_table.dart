@@ -82,7 +82,20 @@ class NodeTable {
 
   /// Drops every node (keeps the allocated buffers). Used by one-file scratch corpora.
   void clear() {
-    for (final b in <IntBuf>[file, start, end, parent, parent2, tokens, kind, depth, fvOff, fvCnt, flags, fvPool]) {
+    for (final b in <IntBuf>[
+      file,
+      start,
+      end,
+      parent,
+      parent2,
+      tokens,
+      kind,
+      depth,
+      fvOff,
+      fvCnt,
+      flags,
+      fvPool,
+    ]) {
       b.length = 0;
     }
     hLo.length = 0;

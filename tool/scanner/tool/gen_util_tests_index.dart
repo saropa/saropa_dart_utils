@@ -11,11 +11,15 @@ void main(List<String> a) {
   final root = a.isNotEmpty ? a[0] : '../..';
   final out = File(a.length > 1 ? a[1] : 'assets/catalog/$utilTestsIndexFile');
   if (!Directory('$root/test').existsSync()) {
-    stderr.writeln('No test/ directory under $root (pass the saropa_dart_utils checkout as the first argument).');
+    stderr.writeln(
+      'No test/ directory under $root (pass the saropa_dart_utils checkout as the first argument).',
+    );
     exit(2);
   }
   final idx = buildUtilTestsIndex(root);
   out.parent.createSync(recursive: true);
   out.writeAsStringSync(jsonEncode(idx.toJson()));
-  stdout.writeln('${idx.members.length} members, ${idx.caseCount} cases, version ${idx.utilVersion} -> ${out.path} (${out.lengthSync()} bytes)');
+  stdout.writeln(
+    '${idx.members.length} members, ${idx.caseCount} cases, version ${idx.utilVersion} -> ${out.path} (${out.lengthSync()} bytes)',
+  );
 }

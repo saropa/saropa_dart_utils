@@ -68,7 +68,13 @@ class ParsedTest {
 }
 
 class ParsedTestFile {
-  ParsedTestFile(this.path, this.source, this.imports, this.tests, [this.declared = const <String>{}]);
+  ParsedTestFile(
+    this.path,
+    this.source,
+    this.imports,
+    this.tests, [
+    this.declared = const <String>{},
+  ]);
 
   /// Top-level functions declared in the test file itself (shadow imported names).
   final Set<String> declared;
@@ -79,8 +85,21 @@ class ParsedTestFile {
 }
 
 const Set<String> _mockNames = <String>{
-  'when', 'verify', 'verifyNever', 'verifyInOrder', 'mock', 'any', 'anyNamed', 'thenReturn', 'thenAnswer',
-  'thenThrow', 'registerFallbackValue', 'captureAny', 'Mock', 'Fake', 'MockClient',
+  'when',
+  'verify',
+  'verifyNever',
+  'verifyInOrder',
+  'mock',
+  'any',
+  'anyNamed',
+  'thenReturn',
+  'thenAnswer',
+  'thenThrow',
+  'registerFallbackValue',
+  'captureAny',
+  'Mock',
+  'Fake',
+  'MockClient',
 };
 const Map<String, String> _throwsNamed = <String, String>{
   'throwsException': 'throws:Exception',
@@ -92,19 +111,49 @@ const Map<String, String> _throwsNamed = <String, String>{
   'throwsA': 'throws',
 };
 const Set<String> _predicateIds = <String>{
-  'isNotNull', 'isNotEmpty', 'isZero', 'isNaN', 'isPositive', 'isNegative', 'isNonZero', 'isNonNegative',
-  'isNonPositive', 'isFinite', 'isInfinite', 'anything', 'returnsNormally', 'isEmpty',
+  'isNotNull',
+  'isNotEmpty',
+  'isZero',
+  'isNaN',
+  'isPositive',
+  'isNegative',
+  'isNonZero',
+  'isNonNegative',
+  'isNonPositive',
+  'isFinite',
+  'isInfinite',
+  'anything',
+  'returnsNormally',
+  'isEmpty',
 };
 const Set<String> _predicateCalls = <String>{
-  'contains', 'startsWith', 'endsWith', 'closeTo', 'hasLength', 'containsAll', 'orderedEquals',
-  'unorderedEquals', 'greaterThan', 'lessThan', 'greaterThanOrEqualTo', 'lessThanOrEqualTo', 'inInclusiveRange',
-  'containsPair', 'isA', 'isIn', 'equalsIgnoringCase',
+  'contains',
+  'startsWith',
+  'endsWith',
+  'closeTo',
+  'hasLength',
+  'containsAll',
+  'orderedEquals',
+  'unorderedEquals',
+  'greaterThan',
+  'lessThan',
+  'greaterThanOrEqualTo',
+  'lessThanOrEqualTo',
+  'inInclusiveRange',
+  'containsPair',
+  'isA',
+  'isIn',
+  'equalsIgnoringCase',
 };
 
 ParsedTestFile? parseTestFile(String path, String source) {
   final ParseStringResult res;
   try {
-    res = parseString(content: source, throwIfDiagnostics: false, featureSet: FeatureSet.latestLanguageVersion());
+    res = parseString(
+      content: source,
+      throwIfDiagnostics: false,
+      featureSet: FeatureSet.latestLanguageVersion(),
+    );
   } on Object {
     return null;
   }
@@ -124,7 +173,10 @@ ParsedTestFile? parseTestFile(String path, String source) {
 
 String _titleOf(Expression e) {
   if (e is SimpleStringLiteral) return e.value;
-  if (e is AdjacentStrings) return e.strings.map((s) => s is SimpleStringLiteral ? s.value : s.toSource()).join();
+  if (e is AdjacentStrings)
+    return e.strings
+        .map((s) => s is SimpleStringLiteral ? s.value : s.toSource())
+        .join();
   return e.toSource();
 }
 
@@ -146,7 +198,8 @@ class _TestVisitor extends RecursiveAstVisitor<void> {
         return;
       }
     }
-    if (node.target == null && (name == 'test' || name == 'testWidgets' || name == 'testGoldens')) {
+    if (node.target == null &&
+        (name == 'test' || name == 'testWidgets' || name == 'testGoldens')) {
       final args = node.argumentList.arguments;
       FunctionExpression? fn;
       for (final a in args) {
@@ -160,7 +213,12 @@ class _TestVisitor extends RecursiveAstVisitor<void> {
     super.visitMethodInvocation(node);
   }
 
-  void _addTest(MethodInvocation call, String kind, String title, FunctionExpression fn) {
+  void _addTest(
+    MethodInvocation call,
+    String kind,
+    String title,
+    FunctionExpression fn,
+  ) {
     final b = _BodyScan();
     fn.body.accept(b);
     final flags = <String>{...b.flags};
@@ -168,22 +226,25 @@ class _TestVisitor extends RecursiveAstVisitor<void> {
     if (fn.body.isAsynchronous) flags.add('async');
     final s = lineInfo.getLocation(call.offset);
     final e = lineInfo.getLocation(call.end);
-    tests.add(ParsedTest(
-      title: title,
-      groups: List<String>.of(_groups),
-      kind: kind,
-      startLine: s.lineNumber as int,
-      startCol: s.columnNumber as int,
-      endLine: e.lineNumber as int,
-      endCol: e.columnNumber as int,
-      offset: call.offset,
-      end: call.end,
-      cases: <UnitCase>[
-        for (final x in b.expects) _caseOf(x, lineInfo.getLocation(x.offset).lineNumber as int),
-      ],
-      names: b.names,
-      flags: flags,
-    ));
+    tests.add(
+      ParsedTest(
+        title: title,
+        groups: List<String>.of(_groups),
+        kind: kind,
+        startLine: s.lineNumber as int,
+        startCol: s.columnNumber as int,
+        endLine: e.lineNumber as int,
+        endCol: e.columnNumber as int,
+        offset: call.offset,
+        end: call.end,
+        cases: <UnitCase>[
+          for (final x in b.expects)
+            _caseOf(x, lineInfo.getLocation(x.offset).lineNumber as int),
+        ],
+        names: b.names,
+        flags: flags,
+      ),
+    );
   }
 }
 
@@ -196,16 +257,22 @@ class _BodyScan extends RecursiveAstVisitor<void> {
   void visitSimpleIdentifier(SimpleIdentifier node) {
     names.add(node.name);
     if (_mockNames.contains(node.name) && node.name != 'any') {
-      flags.add(node.name == 'verify' || node.name == 'verifyNever' ? 'verify' : 'mock');
+      flags.add(
+        node.name == 'verify' || node.name == 'verifyNever' ? 'verify' : 'mock',
+      );
     }
-    if (node.name == 'matchesGoldenFile' || node.name == 'matchesReferenceImage') flags.add('golden');
+    if (node.name == 'matchesGoldenFile' ||
+        node.name == 'matchesReferenceImage')
+      flags.add('golden');
     super.visitSimpleIdentifier(node);
   }
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
     final n = node.methodName.name;
-    if (node.target == null && (n == 'expect' || n == 'expectLater') && node.argumentList.arguments.length >= 2) {
+    if (node.target == null &&
+        (n == 'expect' || n == 'expectLater') &&
+        node.argumentList.arguments.length >= 2) {
       expects.add(node);
     }
     super.visitMethodInvocation(node);
@@ -323,7 +390,11 @@ UnitCase _caseOf(MethodInvocation expectCall, int line) {
 List<String>? _callInputs(Expression? target, ArgumentList l) {
   final inputs = <String>[];
   if (target != null) {
-    final isStatic = target is SimpleIdentifier && target.name.isNotEmpty && target.name[0].toUpperCase() == target.name[0] && target.name[0].toLowerCase() != target.name[0];
+    final isStatic =
+        target is SimpleIdentifier &&
+        target.name.isNotEmpty &&
+        target.name[0].toUpperCase() == target.name[0] &&
+        target.name[0].toLowerCase() != target.name[0];
     if (!isStatic) {
       final t = litText(target);
       if (t == null) return null;
@@ -360,10 +431,15 @@ String? matcherText(Expression m) {
   }
   if (e is MethodInvocation && e.target == null) {
     final n = e.methodName.name;
-    if (n == 'equals' && e.argumentList.arguments.length == 1) return matcherText(e.argumentList.arguments.first);
+    if (n == 'equals' && e.argumentList.arguments.length == 1)
+      return matcherText(e.argumentList.arguments.first);
     if (n == 'throwsA') {
-      final inner = e.argumentList.arguments.isEmpty ? null : e.argumentList.arguments.first;
-      if (inner is MethodInvocation && inner.methodName.name == 'isA' && inner.typeArguments != null) {
+      final inner = e.argumentList.arguments.isEmpty
+          ? null
+          : e.argumentList.arguments.first;
+      if (inner is MethodInvocation &&
+          inner.methodName.name == 'isA' &&
+          inner.typeArguments != null) {
         return 'throws:${inner.typeArguments!.arguments.first.toSource()}';
       }
       return 'throws';
@@ -375,7 +451,9 @@ String? matcherText(Expression m) {
         if (t == null) return null;
         parts.add(t);
       }
-      final tp = e.typeArguments == null ? '' : '<${e.typeArguments!.arguments.map((t) => t.toSource()).join(', ')}>';
+      final tp = e.typeArguments == null
+          ? ''
+          : '<${e.typeArguments!.arguments.map((t) => t.toSource()).join(', ')}>';
       return '$n$tp(${parts.join(', ')})';
     }
     return null;

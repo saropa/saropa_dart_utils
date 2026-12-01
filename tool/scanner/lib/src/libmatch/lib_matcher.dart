@@ -3,6 +3,7 @@
 library;
 
 import '../verify/exec_sandbox.dart' show isAllowedImportUri;
+
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart' show sha1;
@@ -83,55 +84,59 @@ class LibFinding {
 
   /// Contract Finding JSON (kind `replaceable`) plus a `libmatch` evidence map.
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'kind': 'replaceable',
-        'ruleId': ruleId,
-        'file': rel,
-        'range': <String, dynamic>{
-          'startLine': startLine,
-          'startCol': startCol,
-          'endLine': endLine,
-          'endCol': endCol,
-        },
-        'severity': diverges ? 'warning' : 'info',
-        'message': message,
-        'snippet': snippet,
-        'hash': hash,
-        'fix': replacement == null
-            ? null
-            : <String, dynamic>{
-                'safety': safety,
-                'edits': <Map<String, dynamic>>[
-                  <String, dynamic>{
-                    'file': rel,
-                    'range': <String, dynamic>{
-                      'startLine': startLine,
-                      'startCol': startCol,
-                      'endLine': endLine,
-                      'endCol': endCol,
-                    },
-                    'newText': replacement,
-                  },
-                ],
-                // A hostile index must not inject imports: only allow-listed URIs reach a fix.
-                'addImports': <String>[if (isAllowedImportUri(member.importUri)) member.importUri],
-                'importSymbols': <String>[member.container.isEmpty ? member.name : member.container],
+    'kind': 'replaceable',
+    'ruleId': ruleId,
+    'file': rel,
+    'range': <String, dynamic>{
+      'startLine': startLine,
+      'startCol': startCol,
+      'endLine': endLine,
+      'endCol': endCol,
+    },
+    'severity': diverges ? 'warning' : 'info',
+    'message': message,
+    'snippet': snippet,
+    'hash': hash,
+    'fix': replacement == null
+        ? null
+        : <String, dynamic>{
+            'safety': safety,
+            'edits': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'file': rel,
+                'range': <String, dynamic>{
+                  'startLine': startLine,
+                  'startCol': startCol,
+                  'endLine': endLine,
+                  'endCol': endCol,
+                },
+                'newText': replacement,
               },
-        'related': const <Map<String, dynamic>>[],
-        'confidence': double.parse(confidence.toStringAsFixed(3)),
-        'libmatch': <String, dynamic>{
-          'util': member.qualified,
-          'memberId': member.id,
-          'utilFile': 'lib/${member.file}',
-          'tier': tier.name,
-          'similarity': double.parse(similarity.toStringAsFixed(3)),
-          'proof': proof,
-          'windowKind': windowKind.name,
-          'tokens': windowTokens,
-          if (bindings.isNotEmpty) 'bindings': bindings,
-          if (diffs.isNotEmpty) 'diffs': diffs,
-          if (corroboratedBy != null) 'corroboratedBy': corroboratedBy,
-        },
-      };
+            ],
+            // A hostile index must not inject imports: only allow-listed URIs reach a fix.
+            'addImports': <String>[
+              if (isAllowedImportUri(member.importUri)) member.importUri,
+            ],
+            'importSymbols': <String>[
+              member.container.isEmpty ? member.name : member.container,
+            ],
+          },
+    'related': const <Map<String, dynamic>>[],
+    'confidence': double.parse(confidence.toStringAsFixed(3)),
+    'libmatch': <String, dynamic>{
+      'util': member.qualified,
+      'memberId': member.id,
+      'utilFile': 'lib/${member.file}',
+      'tier': tier.name,
+      'similarity': double.parse(similarity.toStringAsFixed(3)),
+      'proof': proof,
+      'windowKind': windowKind.name,
+      'tokens': windowTokens,
+      if (bindings.isNotEmpty) 'bindings': bindings,
+      if (diffs.isNotEmpty) 'diffs': diffs,
+      if (corroboratedBy != null) 'corroboratedBy': corroboratedBy,
+    },
+  };
 }
 
 /// A candidate that was found but rejected (kept for `--include-unproven`
@@ -163,7 +168,15 @@ class FileMatchResult {
 }
 
 class _Cand {
-  _Cand(this.mi, this.win, this.tier, this.similarity, {this.ur, this.aln, this.nearBind});
+  _Cand(
+    this.mi,
+    this.win,
+    this.tier,
+    this.similarity, {
+    this.ur,
+    this.aln,
+    this.nearBind,
+  });
   final int mi;
   final Win win;
   final MatchTier tier;
@@ -176,21 +189,51 @@ class _Cand {
 }
 
 const Set<String> _keywords = <String>{
-  'return', 'if', 'else', 'for', 'while', 'do', 'switch', 'case', 'break', 'continue', 'final', 'var', 'const',
-  'new', 'in', 'is', 'as', 'try', 'catch', 'throw', 'null', 'true', 'false', 'await', 'async', 'yield',
+  'return',
+  'if',
+  'else',
+  'for',
+  'while',
+  'do',
+  'switch',
+  'case',
+  'break',
+  'continue',
+  'final',
+  'var',
+  'const',
+  'new',
+  'in',
+  'is',
+  'as',
+  'try',
+  'catch',
+  'throw',
+  'null',
+  'true',
+  'false',
+  'await',
+  'async',
+  'yield',
 };
 
 bool _holeLike(String t) {
   if (t.isEmpty) return false;
-  if (t == 'INT' || t == 'DBL' || t == 'STR' || t == 'STRI' || t == r'$L') return true;
+  if (t == 'INT' || t == 'DBL' || t == 'STR' || t == 'STRI' || t == r'$L')
+    return true;
   final c = t.codeUnitAt(0);
-  final ident = (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || c == 0x5f;
+  final ident =
+      (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || c == 0x5f;
   return ident && !_keywords.contains(t);
 }
 
 class LibMatcher {
-  LibMatcher(this.index,
-      {this.options = const LibMatchOptions(), this.unifier = const SimpleUnifier(), this.projectPackage});
+  LibMatcher(
+    this.index, {
+    this.options = const LibMatchOptions(),
+    this.unifier = const SimpleUnifier(),
+    this.projectPackage,
+  });
 
   /// `name:` of the scanned project's pubspec. A project must not be told to use a util that its own
   /// `lib/` defines (the util package itself, or a package that ships the same member).
@@ -206,15 +249,21 @@ class LibMatcher {
   /// Matches one project file. [rel] is the `/` separated path under the scan root.
   FileMatchResult matchSource(String rel, String source) {
     stats.files++;
-    final pu = ProjectUnit.build(rel, source, maxRunStatements: options.maxRunStatements);
-    if (pu == null) return FileMatchResult(const <LibFinding>[], const <LibReject>[]);
+    final pu = ProjectUnit.build(
+      rel,
+      source,
+      maxRunStatements: options.maxRunStatements,
+    );
+    if (pu == null)
+      return FileMatchResult(const <LibFinding>[], const <LibReject>[]);
     final k = options.gramK;
     final cands = <_Cand>[];
     final rejects = <LibReject>[];
     final seen = <String>{};
     final mode = options.candidates;
     if (mode != CandidateMode.ulf) _kgramCandidates(pu, k, cands, seen);
-    if (mode != CandidateMode.kgram) _ulfCandidates(pu, rel, source, cands, seen);
+    if (mode != CandidateMode.kgram)
+      _ulfCandidates(pu, rel, source, cands, seen);
     if (cands.isEmpty) return FileMatchResult(const <LibFinding>[], rejects);
     stats.filesWithCandidates++;
 
@@ -225,7 +274,9 @@ class LibMatcher {
       final s = b.similarity.compareTo(a.similarity);
       if (s != 0) return s;
       final w = (b.win.e - b.win.s).compareTo(a.win.e - a.win.s);
-      return w != 0 ? w : index.members[a.mi].id.compareTo(index.members[b.mi].id);
+      return w != 0
+          ? w
+          : index.members[a.mi].id.compareTo(index.members[b.mi].id);
     });
     final taken = <(int, int)>[];
     final out = <LibFinding>[];
@@ -242,9 +293,13 @@ class LibMatcher {
     return FileMatchResult(out, rejects);
   }
 
-
   /// Original retrieval: anchor k-gram voting -> candidate regions -> windows.
-  void _kgramCandidates(ProjectUnit pu, int k, List<_Cand> cands, Set<String> seen) {
+  void _kgramCandidates(
+    ProjectUnit pu,
+    int k,
+    List<_Cand> cands,
+    Set<String> seen,
+  ) {
     final grams = gramHashes(pu.l3, k);
     final inv = index.inverted(options);
     final positions = <int, List<int>>{};
@@ -288,8 +343,18 @@ class LibMatcher {
   }
 
   /// ULF retrieval: structural hash hits -> windows lying inside the hit node.
-  void _ulfCandidates(ProjectUnit pu, String rel, String source, List<_Cand> cands, Set<String> seen) {
-    final regions = index.ulf.regionsFor(rel, source, maxLevel: options.ulfLevels);
+  void _ulfCandidates(
+    ProjectUnit pu,
+    String rel,
+    String source,
+    List<_Cand> cands,
+    Set<String> seen,
+  ) {
+    final regions = index.ulf.regionsFor(
+      rel,
+      source,
+      maxLevel: options.ulfLevels,
+    );
     stats.ulfRegions += regions.length;
     // best candidate per member and region
     for (final r in regions) {
@@ -332,7 +397,9 @@ class LibMatcher {
   static bool _better(_Cand c, _Cand best) =>
       c.tier.index > best.tier.index ||
       (c.tier == best.tier && c.similarity > best.similarity) ||
-      (c.tier == best.tier && c.similarity == best.similarity && (c.win.e - c.win.s) < (best.win.e - best.win.s));
+      (c.tier == best.tier &&
+          c.similarity == best.similarity &&
+          (c.win.e - c.win.s) < (best.win.e - best.win.s));
 
   static int _lowerBound(List<int> a, int x) {
     var lo = 0;
@@ -348,7 +415,13 @@ class LibMatcher {
     return lo;
   }
 
-  _Cand? _bestWindow(ProjectUnit pu, int mi, List<int> cluster, int k, Set<String> seen) {
+  _Cand? _bestWindow(
+    ProjectUnit pu,
+    int mi,
+    List<int> cluster,
+    int k,
+    Set<String> seen,
+  ) {
     final regionS = cluster.first;
     final m = index.members[mi];
     final tl = m.tokens.length;
@@ -360,7 +433,8 @@ class LibMatcher {
     for (; i < wins.length && wins[i].s <= regionS + 60; i++) {
       final w = wins[i];
       // The window must contain most of the evidence (anchor hits).
-      final inside = _lowerBound(cluster, w.e - k + 1) - _lowerBound(cluster, w.s);
+      final inside =
+          _lowerBound(cluster, w.e - k + 1) - _lowerBound(cluster, w.s);
       if (inside < cover) continue;
       final len = w.e - w.s;
       if (len < tl * 0.5 || len > tl * 4 + 40) continue;
@@ -373,7 +447,13 @@ class LibMatcher {
 
   /// Unify / literal-unify / near-align util [mi] against window [w]. [seen]
   /// de-duplicates (member, window) pairs reached from several providers.
-  _Cand? _evalWindow(ProjectUnit pu, int mi, Win w, Set<String> seen, {bool ulf = false}) {
+  _Cand? _evalWindow(
+    ProjectUnit pu,
+    int mi,
+    Win w,
+    Set<String> seen, {
+    bool ulf = false,
+  }) {
     final m = index.members[mi];
     final tl = m.tokens.length;
     final len = w.e - w.s;
@@ -394,9 +474,13 @@ class LibMatcher {
       final ur = unifier.unify(tmpl, target, exactLiterals: true);
       if (ur != null) {
         c = _Cand(mi, w, MatchTier.exact, 1.0, ur: ur);
-      } else if (options.includeLiteralChanged && tl >= options.minLiteralTokens && index.informative(mi) >= 3) {
+      } else if (options.includeLiteralChanged &&
+          tl >= options.minLiteralTokens &&
+          index.informative(mi) >= 3) {
         final ur2 = unifier.unify(tmpl, target, exactLiterals: false);
-        if (ur2 != null && ur2.litDiffs.isNotEmpty && ur2.litDiffs.length <= (tl ~/ 12 < 1 ? 1 : tl ~/ 12)) {
+        if (ur2 != null &&
+            ur2.litDiffs.isNotEmpty &&
+            ur2.litDiffs.length <= (tl ~/ 12 < 1 ? 1 : tl ~/ 12)) {
           final sim = 1.0 - 0.02 * ur2.litDiffs.length;
           c = _Cand(mi, w, MatchTier.literal, sim < 0.9 ? 0.9 : sim, ur: ur2);
         }
@@ -436,28 +520,43 @@ class LibMatcher {
       final h = m.holeOfToken[i];
       if (h < 0) continue;
       final txt = pu.text[w.s + j];
-      votes.putIfAbsent(h, () => <String, int>{}).update(txt, (v) => v + 1, ifAbsent: () => 1);
-      first.putIfAbsent(h, () => <String, int>{}).putIfAbsent(txt, () => w.s + j);
+      votes
+          .putIfAbsent(h, () => <String, int>{})
+          .update(txt, (v) => v + 1, ifAbsent: () => 1);
+      first
+          .putIfAbsent(h, () => <String, int>{})
+          .putIfAbsent(txt, () => w.s + j);
     }
     final cands = <int, List<String>>{};
     for (final e in votes.entries) {
-      final sorted = e.value.entries.where((x) => pu.isExprSpan(first[e.key]![x.key]!, first[e.key]![x.key]! + 1)).toList()
-        ..sort((a, b) => b.value.compareTo(a.value));
-      if (sorted.isNotEmpty) cands[e.key] = <String>[for (final x in sorted.take(3)) x.key];
+      final sorted =
+          e.value.entries
+              .where(
+                (x) => pu.isExprSpan(
+                  first[e.key]![x.key]!,
+                  first[e.key]![x.key]! + 1,
+                ),
+              )
+              .toList()
+            ..sort((a, b) => b.value.compareTo(a.value));
+      if (sorted.isNotEmpty)
+        cands[e.key] = <String>[for (final x in sorted.take(3)) x.key];
     }
     // Pass 2: holes must match their own binding (no accidental operand matches).
     Alignment? alignWith(Map<int, String> bt) => alignTokens(tl, len, (i, j) {
-          final pj = pu.l3[w.s + j];
-          final ti = tl3[i];
-          final h = m.holeOfToken[i];
-          if (h >= 0) {
-            final b = bt[h];
-            return b != null ? pu.text[w.s + j] == b : _holeLike(pj);
-          }
-          if (tp.contains(ti)) return _holeLike(pj);
-          return ti == pj;
-        });
-    final bindText = <int, String>{for (final e in cands.entries) e.key: e.value.first};
+      final pj = pu.l3[w.s + j];
+      final ti = tl3[i];
+      final h = m.holeOfToken[i];
+      if (h >= 0) {
+        final b = bt[h];
+        return b != null ? pu.text[w.s + j] == b : _holeLike(pj);
+      }
+      if (tp.contains(ti)) return _holeLike(pj);
+      return ti == pj;
+    });
+    final bindText = <int, String>{
+      for (final e in cands.entries) e.key: e.value.first,
+    };
     var aln = alignWith(bindText);
     if (aln == null) return null;
     for (final e in cands.entries) {
@@ -477,7 +576,9 @@ class LibMatcher {
     final ratio = fa.ratio(tl, len);
     if (ratio < thr || ratio >= 0.999) return null;
     if (fa.lcs < options.minMatchedTokens) return null;
-    final big = fa.aOnly.where((r) => r.$2 - r.$1 >= 3).length + fa.bOnly.where((r) => r.$2 - r.$1 >= 3).length;
+    final big =
+        fa.aOnly.where((r) => r.$2 - r.$1 >= 3).length +
+        fa.bOnly.where((r) => r.$2 - r.$1 >= 3).length;
     final small = fa.aOnly.length + fa.bOnly.length - big;
     if (big + (small + 2) ~/ 3 > options.maxDiffRuns) return null;
     // A usable binding needs every hole the util uses.
@@ -486,7 +587,14 @@ class LibMatcher {
     for (var h = 0; h < uses.length; h++) {
       if (uses[h] > 0 && !bind.containsKey(h)) complete = false;
     }
-    return _Cand(mi, w, MatchTier.near, ratio, aln: fa, nearBind: complete ? bind : null);
+    return _Cand(
+      mi,
+      w,
+      MatchTier.near,
+      ratio,
+      aln: fa,
+      nearBind: complete ? bind : null,
+    );
   }
 
   // ---- finalising -------------------------------------------------------
@@ -508,7 +616,9 @@ class LibMatcher {
     final member = w.memberIdx >= 0 ? pu.members[w.memberIdx] : null;
     // The code is (part of) the definition of a util, not a use site that should call one.
     final pkg = projectPackage;
-    if (pkg != null && pu.rel.startsWith('lib/') && m.importUri.startsWith('package:$pkg/')) {
+    if (pkg != null &&
+        pu.rel.startsWith('lib/') &&
+        m.importUri.startsWith('package:$pkg/')) {
       stats.selfSkipped++;
       reject('own-package: this file belongs to $pkg, which defines the util');
       return null;
@@ -518,22 +628,32 @@ class LibMatcher {
       reject('own-definition: the enclosing member is the util itself');
       return null;
     }
-    if (member != null && member.inExtension && member.name.isNotEmpty && (member.e - member.s) - (w.e - w.s) <= 16) {
+    if (member != null &&
+        member.inExtension &&
+        member.name.isNotEmpty &&
+        (member.e - member.s) - (w.e - w.s) <= 16) {
       // An extension member that consists of nothing but the util's body is the project's own helper.
       stats.selfSkipped++;
       reject('own-helper: the enclosing extension member only wraps this code');
       return null;
     }
     final windowText = pu.source.substring(startOff, endOff);
-    final snippet = windowText.length <= 400 ? windowText : '${windowText.substring(0, 400)}...';
-    final hash = sha1.convert(utf8.encode('${m.id}|${pu.text.sublist(w.s, w.e).join(' ')}')).toString().substring(0, 16);
+    final snippet = windowText.length <= 400
+        ? windowText
+        : '${windowText.substring(0, 400)}...';
+    final hash = sha1
+        .convert(utf8.encode('${m.id}|${pu.text.sublist(w.s, w.e).join(' ')}'))
+        .toString()
+        .substring(0, 16);
 
     // Holes -> project expressions.
     Map<int, (int, int)> ranges = <int, (int, int)>{};
     if (c.ur != null) {
       ranges = c.ur!.holes;
     } else if (c.nearBind != null) {
-      ranges = <int, (int, int)>{for (final e in c.nearBind!.entries) e.key: (e.value, e.value + 1)};
+      ranges = <int, (int, int)>{
+        for (final e in c.nearBind!.entries) e.key: (e.value, e.value + 1),
+      };
     }
     final holes = <int, BoundHole>{};
     for (final e in ranges.entries) {
@@ -543,7 +663,9 @@ class LibMatcher {
     }
     final bindings = <String, String>{
       for (final e in holes.entries)
-        if (e.key < m.holeNames.length) (m.holeNames[e.key] == '__recv' ? 'this' : m.holeNames[e.key]): e.value.text,
+        if (e.key < m.holeNames.length)
+          (m.holeNames[e.key] == '__recv' ? 'this' : m.holeNames[e.key]):
+              e.value.text,
     };
 
     // Leaks: variables declared in the replaced code and used elsewhere.
@@ -553,7 +675,8 @@ class LibMatcher {
       if (declared.isNotEmpty) {
         for (var i = w.e; i < member.e && i < pu.text.length; i++) {
           if (declared.contains(pu.text[i])) {
-            leak = 'variable `${pu.text[i]}` declared in the replaced code is used afterwards';
+            leak =
+                'variable `${pu.text[i]}` declared in the replaced code is used afterwards';
             break;
           }
         }
@@ -563,7 +686,9 @@ class LibMatcher {
       final declared = pu.declaredTexts(w.s, w.e);
       for (final r in ranges.values) {
         for (var i = r.$1; i < r.$2 && leak == null; i++) {
-          if (declared.contains(pu.text[i])) leak = 'argument uses `${pu.text[i]}`, declared inside the replaced code';
+          if (declared.contains(pu.text[i]))
+            leak =
+                'argument uses `${pu.text[i]}`, declared inside the replaced code';
         }
       }
     }
@@ -575,7 +700,8 @@ class LibMatcher {
     } else if (member != null && member.name == m.name) {
       noFix = 'enclosing function has the util\'s name; the call could recurse';
     } else if (c.tier == MatchTier.near && c.nearBind == null) {
-      noFix = 'operands of the near copy could not be bound to the util parameters';
+      noFix =
+          'operands of the near copy could not be bound to the util parameters';
     } else {
       plan = planCall(
         m,
@@ -620,12 +746,17 @@ class LibMatcher {
         }
         if (ok) {
           safety = 'safe';
-          confidence = (0.93 + (m.tokens.length / 1000).clamp(0.0, 0.04)).clamp(0.0, 0.99);
-          message = 'This code reimplements saropa_dart_utils `$what`; replace it with `$replacement`'
+          confidence = (0.93 + (m.tokens.length / 1000).clamp(0.0, 0.04)).clamp(
+            0.0,
+            0.99,
+          );
+          message =
+              'This code reimplements saropa_dart_utils `$what`; replace it with `$replacement`'
               '${_asFn(w.kind)}. Verified: inlining the util at this call site reproduces the code exactly.';
         } else if (options.includeUnproven) {
           confidence = 0.78;
-          message = 'This code looks like a copy of saropa_dart_utils `$what` (${proof.isEmpty ? 'unverified' : proof}); '
+          message =
+              'This code looks like a copy of saropa_dart_utils `$what` (${proof.isEmpty ? 'unverified' : proof}); '
               'consider `$replacement`.';
         } else {
           reject('unproven: $proof');
@@ -634,10 +765,13 @@ class LibMatcher {
       case MatchTier.literal:
         final ds = c.ur!.litDiffs;
         for (final d in ds) {
-          diffs.add('literal ${_show(d.targetValue)} here vs ${_show(d.templateValue)} in the util');
+          diffs.add(
+            'literal ${_show(d.targetValue)} here vs ${_show(d.templateValue)} in the util',
+          );
         }
         confidence = (0.55 + 0.2 * c.similarity).clamp(0.0, 0.8);
-        message = 'Near copy of saropa_dart_utils `$what` except literal(s): ${diffs.join('; ')}. '
+        message =
+            'Near copy of saropa_dart_utils `$what` except literal(s): ${diffs.join('; ')}. '
             'Check the literal is intended before replacing with `$replacement`.';
         proof = 'literals-differ';
       case MatchTier.near:
@@ -646,7 +780,8 @@ class LibMatcher {
         final tl3 = index.l3Of_(c.mi);
         final miss = <String>[
           for (final r in al.aOnly)
-            if (r.$2 - r.$1 >= 3 && _describeRun(m, r) != null) _describeRun(m, r)!,
+            if (r.$2 - r.$1 >= 3 && _describeRun(m, r) != null)
+              _describeRun(m, r)!,
         ];
         final extra = <String>[
           for (final r in al.bOnly)
@@ -656,15 +791,21 @@ class LibMatcher {
           diffs.add('your version lacks `$x`');
         }
         for (final x in extra) {
-          diffs.add('your version has extra `${x.length > 60 ? '${x.substring(0, 57)}...' : x}`');
+          diffs.add(
+            'your version has extra `${x.length > 60 ? '${x.substring(0, 57)}...' : x}`',
+          );
         }
         if (diffs.isEmpty) {
           reject('near-miss differs only in operands');
           return null;
         }
-        confidence = (0.45 + 0.4 * ((c.similarity - 0.75) / 0.25)).clamp(0.4, 0.85);
+        confidence = (0.45 + 0.4 * ((c.similarity - 0.75) / 0.25)).clamp(
+          0.4,
+          0.85,
+        );
         if (replacement == null) confidence *= 0.9;
-        message = 'Near copy of saropa_dart_utils `$what` (${(c.similarity * 100).round()}% similar) that is not '
+        message =
+            'Near copy of saropa_dart_utils `$what` (${(c.similarity * 100).round()}% similar) that is not '
             'identical: ${diffs.take(3).join('; ')}. Possible missing edge-case handling'
             '${replacement != null ? '; `$replacement` has the util behaviour' : ''}.';
         proof = 'not-identical';
@@ -697,7 +838,8 @@ class LibMatcher {
     );
   }
 
-  String _asFn(WinKind k) => k == WinKind.run ? ' (replaces the statements)' : '';
+  String _asFn(WinKind k) =>
+      k == WinKind.run ? ' (replaces the statements)' : '';
 
   String _show(String v) {
     if (v.startsWith('s:')) return "'${v.substring(2)}'";
@@ -716,12 +858,24 @@ class LibMatcher {
         parts.add(names[h] == '__recv' ? 'this' : names[h]);
       } else {
         final t = m.tokens[i];
-        parts.add(m.lits[i] != null ? _show(m.lits[i]!) : (localTokenRe.hasMatch(t) ? '_' : t));
+        parts.add(
+          m.lits[i] != null
+              ? _show(m.lits[i]!)
+              : (localTokenRe.hasMatch(t) ? '_' : t),
+        );
         real = true;
       }
     }
     if (!real) return null;
-    final s = parts.join(' ').replaceAll(' (', '(').replaceAll('( ', '(').replaceAll(' )', ')').replaceAll(' .', '.').replaceAll('. ', '.').replaceAll(' ;', ';').replaceAll(' ,', ',');
+    final s = parts
+        .join(' ')
+        .replaceAll(' (', '(')
+        .replaceAll('( ', '(')
+        .replaceAll(' )', ')')
+        .replaceAll(' .', '.')
+        .replaceAll('. ', '.')
+        .replaceAll(' ;', ';')
+        .replaceAll(' ,', ',');
     return s.length > 80 ? '${s.substring(0, 77)}...' : s;
   }
 }

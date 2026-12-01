@@ -38,7 +38,7 @@ cspell:disable
 
 ---
 
-## [2.1.0] - Unreleased
+## [2.1.0]
 
 Changelog links and the package homepage now point to saropa.com, and there is a new optional `saropa_scan` tool and "Saropa Utils" VS Code extension that find code you could replace with this library. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-0)
 
@@ -86,6 +86,7 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 
 - The publish script writes saropa.com `[log]` links and, on a major bump, retargets the previous major's links to its `N.x/` page
 - Upgraded the `saropa_lints` dev dependency to 17.10.0 or later, reused an already-built month start in the nth-weekday range check, and added date-arithmetic comments
+- The publish audit's duplicate-class check now ignores private (`_`-prefixed) classes and the `tool/` and `test/` directories, which cannot collide in the published API, and counts a class once per file
 
 <details>
 <summary>Maintenance</summary>

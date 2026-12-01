@@ -28,10 +28,13 @@ void main() {
   late List<String> lines;
   setUpAll(() {
     dir = Directory.systemTemp.createTempSync('resolve_fx');
-    File(p.join(dir.path, 'pubspec.yaml')).writeAsStringSync('name: fx\nenvironment:\n  sdk: ">=3.5.0 <4.0.0"\n');
+    File(p.join(dir.path, 'pubspec.yaml'))
+        .writeAsStringSync('name: fx\nenvironment:\n  sdk: ">=3.5.0 <4.0.0"\n');
     Directory(p.join(dir.path, '.dart_tool')).createSync();
-    File(p.join(dir.path, '.dart_tool', 'package_config.json')).writeAsStringSync(
-        '{"configVersion":2,"packages":[{"name":"fx","rootUri":"../","packageUri":"lib/","languageVersion":"3.5"}]}');
+    File(p.join(dir.path, '.dart_tool', 'package_config.json'))
+        .writeAsStringSync(
+          '{"configVersion":2,"packages":[{"name":"fx","rootUri":"../","packageUri":"lib/","languageVersion":"3.5"}]}',
+        );
     Directory(p.join(dir.path, 'lib')).createSync();
     File(p.join(dir.path, 'lib', 'a.dart')).writeAsStringSync(_src);
     lines = _src.split('\n');
@@ -40,25 +43,41 @@ void main() {
 
   Finding finding(int line, String needle, {String safety = 'safe'}) {
     final col = lines[line - 1].indexOf(needle) + 1;
-    final r = Range(startLine: line, startCol: col, endLine: line, endCol: col + needle.length);
+    final r = Range(
+      startLine: line,
+      startCol: col,
+      endLine: line,
+      endCol: col + needle.length,
+    );
     return Finding(
-        kind: 'replaceable',
-        ruleId: 'string.isEmpty',
-        file: 'lib/a.dart',
-        range: r,
-        severity: 'info',
-        message: 'm',
-        confidence: 0.8,
-        fix: Fix(safety: safety, edits: const <Edit>[]));
+      kind: 'replaceable',
+      ruleId: 'string.isEmpty',
+      file: 'lib/a.dart',
+      range: r,
+      severity: 'info',
+      message: 'm',
+      confidence: 0.8,
+      fix: Fix(safety: safety, edits: const <Edit>[]),
+    );
   }
 
-  const cat = [CatalogEntry(id: 'string.isEmpty', util: 'u', import: '', receiverType: 'String?')];
+  const cat = [
+    CatalogEntry(
+      id: 'string.isEmpty',
+      util: 'u',
+      import: '',
+      receiverType: 'String?',
+    ),
+  ];
 
   test('verdicts per receiver kind', () async {
     final v = TypeVerifier(dir.path);
     Future<bool?> m(int line, String needle) {
       final f = finding(line, needle);
-      final off = lines.take(line - 1).fold<int>(0, (a, l) => a + l.length + 1) + f.range.startCol - 1;
+      final off =
+          lines.take(line - 1).fold<int>(0, (a, l) => a + l.length + 1) +
+          f.range.startCol -
+          1;
       return v.receiverMatches('lib/a.dart', off, needle.length, 'String?');
     }
 
@@ -75,7 +94,11 @@ void main() {
   });
 
   test('verifyFindings drops, upgrades, downgrades', () async {
-    final fs = [finding(4, 's.isEmpty'), finding(5, 'x.isEmpty'), finding(8, 'x.isEmpty')];
+    final fs = [
+      finding(4, 's.isEmpty'),
+      finding(5, 'x.isEmpty'),
+      finding(8, 'x.isEmpty'),
+    ];
     final out = await verifyFindings(fs, dir.path, catalog: cat);
     expect(out.length, 2);
     expect(out[0].confidence, closeTo(0.85, 1e-9));
@@ -86,17 +109,27 @@ void main() {
 
   test('rules without receiverType pass through', () async {
     final f = finding(5, 'x.isEmpty');
-    final out = await verifyFindings([f], dir.path, catalog: const [CatalogEntry(id: 'string.isEmpty', util: '', import: '')]);
+    final out = await verifyFindings(
+      [f],
+      dir.path,
+      catalog: const [CatalogEntry(id: 'string.isEmpty', util: '', import: '')],
+    );
     expect(out.single, same(f));
   });
 
   test('missing package config warns but still resolves core types', () async {
     final d = Directory.systemTemp.createTempSync('resolve_nopub');
     Directory(p.join(d.path, 'lib')).createSync();
-    File(p.join(d.path, 'pubspec.yaml')).writeAsStringSync('name: np\nenvironment:\n  sdk: ">=3.5.0 <4.0.0"\n');
+    File(p.join(d.path, 'pubspec.yaml'))
+        .writeAsStringSync('name: np\nenvironment:\n  sdk: ">=3.5.0 <4.0.0"\n');
     File(p.join(d.path, 'lib', 'a.dart')).writeAsStringSync(_src);
     final warns = <String>[];
-    final out = await verifyFindings([finding(5, 'x.isEmpty'), finding(4, 's.isEmpty')], d.path, catalog: cat, onWarning: warns.add);
+    final out = await verifyFindings(
+      [finding(5, 'x.isEmpty'), finding(4, 's.isEmpty')],
+      d.path,
+      catalog: cat,
+      onWarning: warns.add,
+    );
     expect(warns.any((w) => w.contains('dart pub get')), isTrue);
     expect(out.length, 1);
     d.deleteSync(recursive: true);

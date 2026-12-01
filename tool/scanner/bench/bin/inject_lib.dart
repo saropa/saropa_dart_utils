@@ -32,7 +32,7 @@ class _Op {
 
 class _Case {
   _Case(this.code, this.call, {this.regionStart = 0, int? regionEnd})
-      : regionEnd = regionEnd ?? '\n'.allMatches(code.trimRight()).length;
+    : regionEnd = regionEnd ?? '\n'.allMatches(code.trimRight()).length;
   final String code;
   final String call;
   final int regionStart, regionEnd; // 0-based lines within code
@@ -69,7 +69,12 @@ final List<_Op> _ops = [
     if (c == null) return null;
     final i = inlineSite(c, r, 'process${_cap(n)}');
     if (i == null) return null;
-    return _Case(i.text, i.call, regionStart: i.startLine, regionEnd: i.endLine);
+    return _Case(
+      i.text,
+      i.call,
+      regionStart: i.startLine,
+      regionEnd: i.endLine,
+    );
   }),
   _Op('reorder_indep', 'T3', 'match', (m, r, n) {
     final c = canonical(m, fname: n);
@@ -104,7 +109,8 @@ const _fieldNames = [('id', 'int'), ('label', 'String')];
 _Case? _nameClash(LibMember m, Random rng, int k) {
   final def = defaultFor(m.ret);
   if (def == null && m.ret != 'void') return null;
-  final cls = '${_cap(['Ticket', 'Badge', 'Token', 'Crate', 'Widget'][rng.nextInt(5)])}$k';
+  final cls =
+      '${_cap(['Ticket', 'Badge', 'Token', 'Crate', 'Widget'][rng.nextInt(5)])}$k';
   final params = <P>[for (final p in m.params) p.copy()];
   final plist = _paramList(params);
   final b = StringBuffer()
@@ -125,7 +131,8 @@ _Case? _nameClash(LibMember m, Random rng, int k) {
   }
   b.writeln('}');
   var code = b.toString();
-  if (!m.isGetter && m.params.every((p) => p.kind != 'req' && p.kind != 'reqnamed')) {
+  if (!m.isGetter &&
+      m.params.every((p) => p.kind != 'req' && p.kind != 'reqnamed')) {
     code += '\nvoid use$cls($cls t) {\n  t.${m.name}();\n}\n';
   } else if (m.isGetter) {
     code += '\nvoid use$cls($cls t) {\n  t.${m.name};\n}\n';
@@ -134,17 +141,21 @@ _Case? _nameClash(LibMember m, Random rng, int k) {
 }
 
 String _paramList(List<P> ps) {
-  final req = [for (final p in ps) if (p.kind == 'req') '${p.type} ${p.name}'];
+  final req = [
+    for (final p in ps)
+      if (p.kind == 'req') '${p.type} ${p.name}',
+  ];
   final opt = [
     for (final p in ps)
-      if (p.kind == 'opt') '${p.type} ${p.name}${p.def != null ? ' = ${p.def}' : ''}'
+      if (p.kind == 'opt')
+        '${p.type} ${p.name}${p.def != null ? ' = ${p.def}' : ''}',
   ];
   final named = [
     for (final p in ps)
       if (p.kind == 'named')
         '${p.type} ${p.name}${p.def != null ? ' = ${p.def}' : ''}'
       else if (p.kind == 'reqnamed')
-        'required ${p.type} ${p.name}'
+        'required ${p.type} ${p.name}',
   ];
   final parts = [...req];
   if (opt.isNotEmpty) parts.add('[${opt.join(', ')}]');
@@ -170,7 +181,10 @@ _Case? _partial(LibMember m, Random rng, String n) {
   final fd = parseFn(c.text);
   final body = fd?.functionExpression.body;
   final def = defaultFor(m.ret);
-  if (fd == null || body is! BlockFunctionBody || body.block.statements.length < 3) return null;
+  if (fd == null ||
+      body is! BlockFunctionBody ||
+      body.block.statements.length < 3)
+    return null;
   final st = body.block.statements;
   final keep = max(1, st.length ~/ 2);
   final head = c.text.substring(0, body.offset);
@@ -189,13 +203,18 @@ _Case? _partial(LibMember m, Random rng, String n) {
 }
 
 List<String> _imports(String code) => [
-      if (RegExp(r'\b(Random|Point|Rectangle)\b|\b(min|max|pow|sqrt)\(').hasMatch(code))
-        "import 'dart:math';",
-      if (RegExp(r'\b(Uint8List|Int32List|ByteData|Uint16List|Float64List|Uint32List)\b').hasMatch(code))
-        "import 'dart:typed_data';",
-      if (RegExp(r'\b(LinkedHashSet|LinkedHashMap|Queue|SplayTreeMap|SplayTreeSet|ListQueue)\b').hasMatch(code))
-        "import 'dart:collection';",
-    ];
+  if (RegExp(r'\b(Random|Point|Rectangle)\b|\b(min|max|pow|sqrt)\(')
+      .hasMatch(code))
+    "import 'dart:math';",
+  if (RegExp(
+    r'\b(Uint8List|Int32List|ByteData|Uint16List|Float64List|Uint32List)\b',
+  ).hasMatch(code))
+    "import 'dart:typed_data';",
+  if (RegExp(
+    r'\b(LinkedHashSet|LinkedHashMap|Queue|SplayTreeMap|SplayTreeSet|ListQueue)\b',
+  ).hasMatch(code))
+    "import 'dart:collection';",
+];
 
 // ------------------------------------------------------------------ main
 
@@ -207,24 +226,38 @@ Future<void> main(List<String> argv) async {
     ..addOption('members', defaultsTo: '150')
     ..addOption('per-op', defaultsTo: '16')
     ..addOption('decoys', defaultsTo: '100')
-    ..addOption('fn-style',
-        defaultsTo: 'project',
-        allowed: ['project', 'same'],
-        help: 'project: injected function is named my<Member> (a project helper); same: named exactly like the util '
-            '(libmatch then rejects it as possible self recursion)')
-    ..addFlag('verify', negatable: false, help: 'run dart analyze on the corpus and list failing members')
-    ..addFlag('update-denylist', negatable: false, help: 'with --verify: append failing members to src/lib_denylist.txt');
+    ..addOption(
+      'fn-style',
+      defaultsTo: 'project',
+      allowed: ['project', 'same'],
+      help:
+          'project: injected function is named my<Member> (a project helper); same: named exactly like the util '
+          '(libmatch then rejects it as possible self recursion)',
+    )
+    ..addFlag(
+      'verify',
+      negatable: false,
+      help: 'run dart analyze on the corpus and list failing members',
+    )
+    ..addFlag(
+      'update-denylist',
+      negatable: false,
+      help: 'with --verify: append failing members to src/lib_denylist.txt',
+    );
   final a = p.parse(argv);
   final seed = int.parse(a['seed'] as String);
-  final libDir = Directory(a['lib'] as String).absolute.path.replaceAll(RegExp(r'[\\/]\.?$'), '');
+  final libDir = Directory(a['lib'] as String).absolute.path
+      .replaceAll(RegExp(r'[\\/]\.?$'), '');
   final libResolved = Directory(libDir).resolveSymbolicLinksSync();
   final ex = Extractor(libResolved)..run();
-  stdout.writeln('extracted ${ex.members.length} pure-Dart public members from $libDir');
+  stdout.writeln(
+    'extracted ${ex.members.length} pure-Dart public members from $libDir',
+  );
 
   // keep only members that canonicalise
   final usable = <LibMember>[
     for (final m in ex.members)
-      if (canonical(m) != null) m
+      if (canonical(m) != null) m,
   ];
   stdout.writeln('usable (canonicalise cleanly): ${usable.length}');
 
@@ -238,10 +271,21 @@ Future<void> main(List<String> argv) async {
     byCat[c]!.shuffle(Random(seed * 7919 + _h(c) % 1000));
   }
   // priority categories first (they hold the most commonly duplicated code)
-  const prio = ['string', 'list', 'map', 'datetime', 'num', 'iterable', 'int', 'double', 'json'];
+  const prio = [
+    'string',
+    'list',
+    'map',
+    'datetime',
+    'num',
+    'iterable',
+    'int',
+    'double',
+    'json',
+  ];
   cats.sort((x, y) {
     final ix = prio.indexOf(x), iy = prio.indexOf(y);
-    if (ix >= 0 || iy >= 0) return (ix < 0 ? 99 : ix).compareTo(iy < 0 ? 99 : iy);
+    if (ix >= 0 || iy >= 0)
+      return (ix < 0 ? 99 : ix).compareTo(iy < 0 ? 99 : iy);
     return x.compareTo(y);
   });
   final want = int.parse(a['members'] as String);
@@ -254,7 +298,11 @@ Future<void> main(List<String> argv) async {
       if (selected.length >= want) break;
       // priority categories get 3 picks per round, the long tail 1
       final take = prio.contains(c) ? 3 : 1;
-      for (var t = 0; t < take && cursor[c]! < byCat[c]!.length && selected.length < want; t++) {
+      for (
+        var t = 0;
+        t < take && cursor[c]! < byCat[c]!.length && selected.length < want;
+        t++
+      ) {
         selected.add(byCat[c]![cursor[c]!]);
         cursor[c] = cursor[c]! + 1;
         progressed = true;
@@ -265,28 +313,39 @@ Future<void> main(List<String> argv) async {
   for (final m in selected) {
     catCount[m.category] = (catCount[m.category] ?? 0) + 1;
   }
-  stdout.writeln('selected ${selected.length} members: ${catCount.entries.map((e) => '${e.key}=${e.value}').join(' ')}');
+  stdout.writeln(
+    'selected ${selected.length} members: ${catCount.entries.map((e) => '${e.key}=${e.value}').join(' ')}',
+  );
 
   final out = Directory(a['out'] as String);
   if (out.existsSync()) out.deleteSync(recursive: true);
   Directory('${out.path}/corpus/lib').createSync(recursive: true);
   File('${out.path}/corpus/pubspec.yaml').writeAsStringSync(
-      'name: libbench_project\npublish_to: none\nenvironment:\n  sdk: ">=3.5.0 <4.0.0"\n');
+    'name: libbench_project\npublish_to: none\nenvironment:\n  sdk: ">=3.5.0 <4.0.0"\n',
+  );
   File('${out.path}/corpus/analysis_options.yaml').writeAsStringSync(
-      'analyzer:\n  errors:\n    unused_element: ignore\n    unused_local_variable: ignore\n    unused_import: ignore\n');
+    'analyzer:\n  errors:\n    unused_element: ignore\n    unused_local_variable: ignore\n    unused_import: ignore\n',
+  );
 
   final entries = <Map<String, dynamic>>[];
   final perOp = int.parse(a['per-op'] as String);
   var caseNo = 0;
 
   // each file holds <= 8 cases from distinct members; one operator per file group
-  void emitFiles(String dir, List<(LibMember, String, _Case, Map<String, dynamic>)> cases) {
+  void emitFiles(
+    String dir,
+    List<(LibMember, String, _Case, Map<String, dynamic>)> cases,
+  ) {
     for (var i = 0; i < cases.length; i += 8) {
       final chunk = cases.sublist(i, min(i + 8, cases.length));
       final allCode = chunk.map((c) => c.$3.code).join('\n');
       final b = StringBuffer()
-        ..writeln('// Generated by bench/bin/inject_lib.dart (seed $seed). Project code; it does')
-        ..writeln('// NOT import saropa_dart_utils. Each case re-implements one library member.');
+        ..writeln(
+          '// Generated by bench/bin/inject_lib.dart (seed $seed). Project code; it does',
+        )
+        ..writeln(
+          '// NOT import saropa_dart_utils. Each case re-implements one library member.',
+        );
       var line = 3;
       for (final imp in _imports(allCode)) {
         b.writeln(imp);
@@ -309,7 +368,8 @@ Future<void> main(List<String> argv) async {
         meta['startLine'] = startLine + c.regionStart;
         meta['endLine'] = startLine + c.regionEnd;
         meta['fnStartLine'] = startLine;
-        meta['fnEndLine'] = startLine + '\n'.allMatches(code.trimRight()).length;
+        meta['fnEndLine'] =
+            startLine + '\n'.allMatches(code.trimRight()).length;
         entries.add(meta);
         usedNames.add(meta['id'] as String);
       }
@@ -371,10 +431,12 @@ Future<void> main(List<String> argv) async {
           },
           'import': m.import,
           'expectedCall': c.call,
-        }
+        },
       ));
     }
-    stdout.writeln('${op.name.padRight(16)} ${cases.length} cases (${na}/${tried} members not applicable)');
+    stdout.writeln(
+      '${op.name.padRight(16)} ${cases.length} cases (${na}/${tried} members not applicable)',
+    );
     emitFiles(op.name, cases);
   }
 
@@ -382,13 +444,20 @@ Future<void> main(List<String> argv) async {
   final decoyTarget = int.parse(a['decoys'] as String);
   final pool = [...usable]..shuffle(Random(seed * 977));
   // prefer members from the selected set, then the rest
-  final decoyPool = [...selected.reversed, ...pool.where((m) => !selected.contains(m))];
+  final decoyPool = [
+    ...selected.reversed,
+    ...pool.where((m) => !selected.contains(m)),
+  ];
   final kinds = ['name_clash', 'flip2', 'partial'];
   final decoyCases = <(LibMember, String, _Case, Map<String, dynamic>)>[];
   final dr = Random(seed * 4243);
   final usedD = <String>{};
   var di = 0, idx = 0;
-  final quota = {'name_clash': (decoyTarget * 0.4).round(), 'flip2': (decoyTarget * 0.4).round(), 'partial': 0};
+  final quota = {
+    'name_clash': (decoyTarget * 0.4).round(),
+    'flip2': (decoyTarget * 0.4).round(),
+    'partial': 0,
+  };
   quota['partial'] = decoyTarget - quota['name_clash']! - quota['flip2']!;
   final got = {for (final k in kinds) k: 0};
   while (decoyCases.length < decoyTarget && idx < decoyPool.length * 3) {
@@ -396,7 +465,8 @@ Future<void> main(List<String> argv) async {
     final lap = idx ~/ decoyPool.length;
     idx++;
     // choose the kind with the largest remaining quota that has not been exhausted for this lap
-    final order = [...kinds]..sort((x, y) => (quota[y]! - got[y]!).compareTo(quota[x]! - got[x]!));
+    final order = [...kinds]
+      ..sort((x, y) => (quota[y]! - got[y]!).compareTo(quota[x]! - got[x]!));
     for (final k in order) {
       if (got[k]! >= quota[k]!) continue;
       if (k == 'partial' && lap > 0) continue;
@@ -436,31 +506,47 @@ Future<void> main(List<String> argv) async {
           },
           'import': m.import,
           'expectedCall': '',
-        }
+        },
       ));
       break;
     }
   }
-  stdout.writeln('decoys: ${decoyCases.length} ${got.entries.map((e) => '${e.key}=${e.value}').join(' ')}');
+  stdout.writeln(
+    'decoys: ${decoyCases.length} ${got.entries.map((e) => '${e.key}=${e.value}').join(' ')}',
+  );
   // decoys go in one file group per kind so the file path says what they are
   for (final k in kinds) {
-    emitFiles('decoy_$k', [for (final c in decoyCases) if (c.$2 == k) c]);
+    emitFiles('decoy_$k', [
+      for (final c in decoyCases)
+        if (c.$2 == k) c,
+    ]);
   }
 
   entries.sort((x, y) => (x['id'] as String).compareTo(y['id'] as String));
-  File('${out.path}/truth.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert({
-    'version': 1,
-    'seed': seed,
-    'libDir': libDir,
-    'entries': entries,
-  }));
-  File('${out.path}/members.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert([
-    for (final m in selected) {'id': m.id, 'ret': m.ret, 'category': m.category, 'kind': m.kind}
-  ]));
+  File('${out.path}/truth.json').writeAsStringSync(
+    const JsonEncoder.withIndent(' ').convert({
+      'version': 1,
+      'seed': seed,
+      'libDir': libDir,
+      'entries': entries,
+    }),
+  );
+  File('${out.path}/members.json').writeAsStringSync(
+    const JsonEncoder.withIndent(' ').convert([
+      for (final m in selected)
+        {'id': m.id, 'ret': m.ret, 'category': m.category, 'kind': m.kind},
+    ]),
+  );
   final dups = entries.where((e) => e['kind'] == 'dup').length;
-  stdout.writeln('wrote ${entries.length} entries ($dups duplicates, ${entries.length - dups} decoys) to ${out.path}');
+  stdout.writeln(
+    'wrote ${entries.length} entries ($dups duplicates, ${entries.length - dups} decoys) to ${out.path}',
+  );
   if (a['verify'] as bool) {
-    final r = await Process.run('dart', ['analyze', '--format=machine', '${out.path}/corpus']);
+    final r = await Process.run('dart', [
+      'analyze',
+      '--format=machine',
+      '${out.path}/corpus',
+    ]);
     final bad = <String>{};
     var nErr = 0;
     for (final l in '${r.stdout}\n${r.stderr}'.split('\n')) {
@@ -482,7 +568,9 @@ Future<void> main(List<String> argv) async {
       stdout.writeln('  $b');
     }
     if (a['update-denylist'] as bool && bad.isNotEmpty) {
-      final f = File(Platform.script.resolve('../src/lib_denylist.txt').toFilePath());
+      final f = File(
+        Platform.script.resolve('../src/lib_denylist.txt').toFilePath(),
+      );
       f.writeAsStringSync('${bad.join('\n')}\n', mode: FileMode.append);
     }
     if (nErr > 0) exitCode = 1;

@@ -30,11 +30,21 @@ void main() {
 
   test('exit codes: 1 with findings, 0 when clean, 2 on bad path', () async {
     expect((await cli(['scan', proj.path, '--no-log'])).$1, 1);
-    expect((await cli(['scan', p.join(proj.path, 'lib', 'clean.dart'), '--no-log'])).$1, 0);
+    expect(
+      (await cli(['scan', p.join(proj.path, 'lib', 'clean.dart'), '--no-log']))
+          .$1,
+      0,
+    );
     expect((await cli(['scan', p.join(proj.path, 'nope'), '--no-log'])).$1, 2);
     expect((await cli(['bogus'])).$1, 2);
-    expect((await cli(['scan', proj.path, '--no-log', '--fail-on', 'warning'])).$1, 0);
-    expect((await cli(['scan', proj.path, '--no-log', '--fail-on', 'none'])).$1, 0);
+    expect(
+      (await cli(['scan', proj.path, '--no-log', '--fail-on', 'warning'])).$1,
+      0,
+    );
+    expect(
+      (await cli(['scan', proj.path, '--no-log', '--fail-on', 'none'])).$1,
+      0,
+    );
   });
 
   test('json output has contract shape and summary', () async {
@@ -49,25 +59,50 @@ void main() {
   });
 
   test('jsonl, sarif, md, html, text render', () async {
-    final jl = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log'])).$2.trim().split('\n');
-    expect(jl.every((l) => (jsonDecode(l) as Map).containsKey('ruleId')), isTrue);
-    final sarif = jsonDecode((await cli(['scan', proj.path, '-f', 'sarif', '--no-log'])).$2) as Map;
+    final jl = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log'])).$2
+        .trim()
+        .split('\n');
+    expect(
+      jl.every((l) => (jsonDecode(l) as Map).containsKey('ruleId')),
+      isTrue,
+    );
+    final sarif = jsonDecode(
+      (await cli(['scan', proj.path, '-f', 'sarif', '--no-log'])).$2,
+    ) as Map;
     expect(sarif['version'], '2.1.0');
     final results = ((sarif['runs'] as List).first as Map)['results'] as List;
     expect(results, isNotEmpty);
-    expect(((results.first as Map)['locations'] as List).first['physicalLocation']['region']['startLine'], isA<int>());
-    expect((await cli(['scan', proj.path, '-f', 'md', '--no-log'])).$2, contains('| Rule | Count |'));
-    expect((await cli(['scan', proj.path, '-f', 'html', '--no-log'])).$2, contains('<table>'));
-    expect((await cli(['scan', proj.path, '--no-log'])).$3, contains('fixable'));
+    expect(
+      ((results.first as Map)['locations'] as List)
+          .first['physicalLocation']['region']['startLine'],
+      isA<int>(),
+    );
+    expect(
+      (await cli(['scan', proj.path, '-f', 'md', '--no-log'])).$2,
+      contains('| Rule | Count |'),
+    );
+    expect(
+      (await cli(['scan', proj.path, '-f', 'html', '--no-log'])).$2,
+      contains('<table>'),
+    );
+    expect(
+      (await cli(['scan', proj.path, '--no-log'])).$3,
+      contains('fixable'),
+    );
   });
 
   test('project log is written', () async {
     await cli(['scan', proj.path]);
     final dir = p.join(proj.path, '.saropa_scan');
-    final last = jsonDecode(File(p.join(dir, 'last_run.json')).readAsStringSync()) as Map;
+    final last = jsonDecode(
+      File(p.join(dir, 'last_run.json')).readAsStringSync(),
+    ) as Map;
     expect(last['command'], 'scan');
     expect(last['exitCode'], 1);
-    expect(File(p.join(dir, 'run.log')).readAsStringSync(), contains('scan exit=1'));
+    expect(
+      File(p.join(dir, 'run.log')).readAsStringSync(),
+      contains('scan exit=1'),
+    );
     expect(Directory(p.join(dir, 'history')).listSync(), hasLength(1));
     // second run appends to run.log
     await cli(['scan', proj.path]);
@@ -86,7 +121,10 @@ exclude:
   - lib/a.dart
 ''');
     // The sample's b.dart only ignores the catalog id; libmatch legitimately offers lib.datetime.isSameDateOnly.
-    expect((await cli(['scan', proj.path, '--no-log', '--no-lib-match'])).$1, 0);
+    expect(
+      (await cli(['scan', proj.path, '--no-log', '--no-lib-match'])).$1,
+      0,
+    );
     File(p.join(proj.path, 'saropa_scan.yaml')).writeAsStringSync('''
 severities:
   string.capitalize: warning
@@ -96,28 +134,53 @@ failOn: warning
 ''');
     final r = await cli(['scan', proj.path, '-f', 'json', '--no-log']);
     final fs = ((jsonDecode(r.$2) as Map)['findings'] as List).cast<Map>();
-    expect(fs.firstWhere((f) => f['ruleId'] == 'string.capitalize')['severity'], 'warning');
+    expect(
+      fs.firstWhere((f) => f['ruleId'] == 'string.capitalize')['severity'],
+      'warning',
+    );
     expect(fs.any((f) => f['ruleId'] == 'datetime.isSameDay'), isFalse);
     expect(fs.any((f) => f['ruleId'] == 'string.orEmpty'), isFalse);
     expect(r.$1, 1); // a warning exists and failOn=warning
   });
 
   test('--min-confidence filters', () async {
-    final all = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log'])).$2.trim().split('\n').length;
-    final hi = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log', '--min-confidence', '0.92'])).$2.trim().split('\n');
+    final all = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log'])).$2
+        .trim()
+        .split('\n')
+        .length;
+    final hi = (await cli([
+      'scan',
+      proj.path,
+      '-f',
+      'jsonl',
+      '--no-log',
+      '--min-confidence',
+      '0.92',
+    ])).$2.trim().split('\n');
     expect(hi.length, lessThan(all));
   });
 
   test('baseline suppresses known findings; new ones still fail', () async {
     final base = p.join(proj.path, 'base.json');
     await cli(['scan', proj.path, '--no-log', '--write-baseline', base]);
-    expect((await cli(['scan', proj.path, '--no-log', '--baseline', base])).$1, 0);
+    expect(
+      (await cli(['scan', proj.path, '--no-log', '--baseline', base])).$1,
+      0,
+    );
     // Moving code to another line keeps the fingerprint (baseline is line independent).
     final a = File(p.join(proj.path, 'lib', 'a.dart'));
     a.writeAsStringSync('\n\n${a.readAsStringSync()}');
-    expect((await cli(['scan', proj.path, '--no-log', '--baseline', base])).$1, 0);
-    a.writeAsStringSync('${a.readAsStringSync()}\nString cap2(String t) => t[0].toUpperCase() + t.substring(1);\n');
-    expect((await cli(['scan', proj.path, '--no-log', '--baseline', base])).$1, 1);
+    expect(
+      (await cli(['scan', proj.path, '--no-log', '--baseline', base])).$1,
+      0,
+    );
+    a.writeAsStringSync(
+      '${a.readAsStringSync()}\nString cap2(String t) => t[0].toUpperCase() + t.substring(1);\n',
+    );
+    expect(
+      (await cli(['scan', proj.path, '--no-log', '--baseline', base])).$1,
+      1,
+    );
   });
 
   test('--changed-since limits to git-changed files', () async {
@@ -131,9 +194,29 @@ failOn: warning
     await git(['config', 'user.name', 't']);
     await git(['add', '.']);
     await git(['commit', '-qm', 'init']);
-    expect((await cli(['scan', proj.path, '--no-log', '--changed-since', 'HEAD', '--no-lib-match'])).$1, 0);
-    File(p.join(proj.path, 'lib', 'clean.dart')).writeAsStringSync('String c(String s) => s[0].toUpperCase() + s.substring(1);\n');
-    final r = await cli(['scan', proj.path, '-f', 'json', '--no-log', '--changed-since', 'HEAD']);
+    expect(
+      (await cli([
+        'scan',
+        proj.path,
+        '--no-log',
+        '--changed-since',
+        'HEAD',
+        '--no-lib-match',
+      ])).$1,
+      0,
+    );
+    File(p.join(proj.path, 'lib', 'clean.dart')).writeAsStringSync(
+      'String c(String s) => s[0].toUpperCase() + s.substring(1);\n',
+    );
+    final r = await cli([
+      'scan',
+      proj.path,
+      '-f',
+      'json',
+      '--no-log',
+      '--changed-since',
+      'HEAD',
+    ]);
     final fs = ((jsonDecode(r.$2) as Map)['findings'] as List).cast<Map>();
     expect(fs.map((f) => f['file']).toSet(), {'lib/clean.dart'});
   });
@@ -149,8 +232,19 @@ failOn: warning
     await git(['config', 'user.name', 't']);
     await git(['add', '.']);
     await git(['commit', '-qm', 'init']);
-    File(p.join(proj.path, 'lib', 'caf\u00e9.dart')).writeAsStringSync('String c(String s) => s[0].toUpperCase() + s.substring(1);\n');
-    final r = await cli(['scan', proj.path, '-f', 'json', '--no-log', '--no-lib-match', '--changed-since', 'HEAD']);
+    File(p.join(proj.path, 'lib', 'caf\u00e9.dart')).writeAsStringSync(
+      'String c(String s) => s[0].toUpperCase() + s.substring(1);\n',
+    );
+    final r = await cli([
+      'scan',
+      proj.path,
+      '-f',
+      'json',
+      '--no-log',
+      '--no-lib-match',
+      '--changed-since',
+      'HEAD',
+    ]);
     final fs = ((jsonDecode(r.$2) as Map)['findings'] as List).cast<Map>();
     expect(fs.map((f) => f['file']).toSet(), {'lib/caf\u00e9.dart'});
   });

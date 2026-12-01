@@ -71,22 +71,88 @@ class _Kind {
 }
 
 const Set<String> _lowerTypes = <String>{
-  'int', 'double', 'num', 'bool', 'dynamic', 'void', 'identical', 'print',
+  'int',
+  'double',
+  'num',
+  'bool',
+  'dynamic',
+  'void',
+  'identical',
+  'print',
 };
 
 /// Members commonly called unqualified inside extensions on core types.
 const Set<String> kCoreMembers = <String>{
-  'length', 'isEmpty', 'isNotEmpty', 'first', 'last', 'single', 'runes',
-  'codeUnits', 'hashCode', 'trim', 'trimLeft', 'trimRight', 'substring',
-  'split', 'contains', 'startsWith', 'endsWith', 'toLowerCase',
-  'toUpperCase', 'replaceAll', 'replaceFirst', 'indexOf', 'lastIndexOf',
-  'codeUnitAt', 'padLeft', 'padRight', 'sublist', 'where', 'map', 'toList',
-  'toSet', 'any', 'every', 'fold', 'reduce', 'skip', 'take', 'join',
-  'elementAt', 'isNaN', 'isFinite', 'abs', 'round', 'floor', 'ceil',
-  'toInt', 'toDouble', 'toString', 'compareTo', 'keys', 'values', 'entries',
-  'containsKey', 'add', 'remove', 'addAll', 'isNegative', 'sign', 'year',
-  'month', 'day', 'hour', 'minute', 'second', 'difference', 'isBefore',
-  'isAfter', 'millisecondsSinceEpoch', 'inMilliseconds', 'inSeconds',
+  'length',
+  'isEmpty',
+  'isNotEmpty',
+  'first',
+  'last',
+  'single',
+  'runes',
+  'codeUnits',
+  'hashCode',
+  'trim',
+  'trimLeft',
+  'trimRight',
+  'substring',
+  'split',
+  'contains',
+  'startsWith',
+  'endsWith',
+  'toLowerCase',
+  'toUpperCase',
+  'replaceAll',
+  'replaceFirst',
+  'indexOf',
+  'lastIndexOf',
+  'codeUnitAt',
+  'padLeft',
+  'padRight',
+  'sublist',
+  'where',
+  'map',
+  'toList',
+  'toSet',
+  'any',
+  'every',
+  'fold',
+  'reduce',
+  'skip',
+  'take',
+  'join',
+  'elementAt',
+  'isNaN',
+  'isFinite',
+  'abs',
+  'round',
+  'floor',
+  'ceil',
+  'toInt',
+  'toDouble',
+  'toString',
+  'compareTo',
+  'keys',
+  'values',
+  'entries',
+  'containsKey',
+  'add',
+  'remove',
+  'addAll',
+  'isNegative',
+  'sign',
+  'year',
+  'month',
+  'day',
+  'hour',
+  'minute',
+  'second',
+  'difference',
+  'isBefore',
+  'isAfter',
+  'millisecondsSinceEpoch',
+  'inMilliseconds',
+  'inSeconds',
 };
 
 class UlfHasher {
@@ -147,7 +213,8 @@ class UlfHasher {
     var name = t.toString();
     if (name.endsWith('Impl')) name = name.substring(0, name.length - 4);
     if (name == 'PrefixedIdentifier' || name == 'PropertyAccess') name = 'Prop';
-    final record = n is! SimpleIdentifier &&
+    final record =
+        n is! SimpleIdentifier &&
         (n is Statement ||
             n is Expression ||
             n is CollectionElement ||
@@ -158,7 +225,8 @@ class UlfHasher {
             n is CatchClause ||
             n is VariableDeclaration ||
             n is SwitchExpressionCase);
-    final closing = n is Block ||
+    final closing =
+        n is Block ||
         n is SwitchMember ||
         n is ForStatement ||
         n is ForElement ||
@@ -212,7 +280,11 @@ class UlfHasher {
 
   // debug canonical strings
   final List<String> canon = <String>[];
-  final List<StringBuffer?> _sb = List<StringBuffer?>.filled(0, null, growable: true);
+  final List<StringBuffer?> _sb = List<StringBuffer?>.filled(
+    0,
+    null,
+    growable: true,
+  );
 
   // library members
   final List<UlfMember> members = <UlfMember>[];
@@ -266,13 +338,19 @@ class UlfHasher {
   // ---- public API ---------------------------------------------------------------
 
   /// Hashes every top-level declaration of [unit]. Returns first node index of file.
-  int addUnit(CompilationUnit unit, {required int fileId, required String source, bool lib = false}) {
+  int addUnit(
+    CompilationUnit unit, {
+    required int fileId,
+    required String source,
+    bool lib = false,
+  }) {
     _file = fileId;
     _libFlag = lib ? 1 : 0;
     _fileMembers.clear();
     _prefixes.clear();
     for (final d in unit.directives) {
-      if (d is ImportDirective && d.prefix != null) _prefixes.add(_intern(d.prefix!.name));
+      if (d is ImportDirective && d.prefix != null)
+        _prefixes.add(_intern(d.prefix!.name));
     }
     final first = table.length;
     for (final d in unit.declarations) {
@@ -306,7 +384,8 @@ class UlfHasher {
     }
     for (final m in _fileMembers) {
       m.bodyNode = range[m.bodyStart * 4294967296 + m.bodyEnd] ?? -1;
-      if (m.retStart >= 0) m.retNode = range[m.retStart * 4294967296 + m.retEnd] ?? -1;
+      if (m.retStart >= 0)
+        m.retNode = range[m.retStart * 4294967296 + m.retEnd] ?? -1;
       if (m.stmtCount >= 2) {
         m.seqNode = seqs[m.stmtStart * 4294967296 + m.stmtEnd] ?? -1;
       } else if (m.stmtCount == 1) {
@@ -517,11 +596,17 @@ class UlfHasher {
       return;
     }
     final ki = _kindOf(n);
-    final isLibMember = _libFlag == 1 && (n is MethodDeclaration || (n is FunctionDeclaration && n.parent is CompilationUnit));
+    final isLibMember =
+        _libFlag == 1 &&
+        (n is MethodDeclaration ||
+            (n is FunctionDeclaration && n.parent is CompilationUnit));
     final savedImplicit = _implicitThis;
     if (isLibMember) {
       _registerMember(n);
-      if (n is MethodDeclaration && n.parent is ExtensionDeclaration && !n.isStatic && opt.implicitThis) {
+      if (n is MethodDeclaration &&
+          n.parent is ExtensionDeclaration &&
+          !n.isStatic &&
+          opt.implicitThis) {
         _implicitThis = true;
       }
     }
@@ -546,8 +631,11 @@ class UlfHasher {
         ents = <SyntacticEntity>[n.rightOperand, n.operator, n.leftOperand];
       }
     }
-    final declLike = opt.normalizeDecls &&
-        (n is VariableDeclarationList || n is SimpleFormalParameter || n is DeclaredIdentifier);
+    final declLike =
+        opt.normalizeDecls &&
+        (n is VariableDeclarationList ||
+            n is SimpleFormalParameter ||
+            n is DeclaredIdentifier);
     List<Statement>? seqStmts;
     AstNode? skipUntil;
     if (n is SwitchMember) {
@@ -560,13 +648,18 @@ class UlfHasher {
       }
       if (e is AstNode) {
         if (e is Annotation || e is Comment) continue;
-        if (seqStmts != null && seqStmts.isNotEmpty && identical(e, seqStmts.first)) {
+        if (seqStmts != null &&
+            seqStmts.isNotEmpty &&
+            identical(e, seqStmts.first)) {
           _visitSeqOwner(seqStmts, n);
           skipUntil = seqStmts.last;
           if (identical(seqStmts.first, seqStmts.last)) skipUntil = null;
           continue;
         }
-        if (_implicitThis && n is MethodInvocation && n.target == null && identical(e, n.methodName)) {
+        if (_implicitThis &&
+            n is MethodInvocation &&
+            n.target == null &&
+            identical(e, n.methodName)) {
           final nm = n.methodName.name;
           if (kCoreMembers.contains(nm) && !_inScope(_intern(nm))) {
             final cs0 = _fvTop;
@@ -597,7 +690,8 @@ class UlfHasher {
     if (n is CatchClauseParameter) return n.name;
     if (n is DeclaredVariablePattern) return n.name;
     if (n is DeclaredIdentifier) return n.name;
-    if (n is FunctionDeclaration && n.parent is FunctionDeclarationStatement) return n.name;
+    if (n is FunctionDeclaration && n.parent is FunctionDeclarationStatement)
+      return n.name;
     return null;
   }
 
@@ -629,8 +723,8 @@ class UlfHasher {
           final String v = n is SimpleStringLiteral
               ? n.value
               : n is InterpolationString
-                  ? n.value
-                  : t.lexeme;
+              ? n.value
+              : t.lexeme;
           final h = hashString(v);
           _p[0] = _p[1] = h;
           _p[2] = _p[3] = _litStr;
@@ -705,19 +799,24 @@ class UlfHasher {
     final bool isVar;
     if (parent is MethodInvocation && identical(parent.methodName, n)) {
       isVar = parent.target == null && _inScope(nameId);
-    } else if (parent is PrefixedIdentifier && identical(parent.identifier, n)) {
+    } else if (parent is PrefixedIdentifier &&
+        identical(parent.identifier, n)) {
       isVar = false;
     } else if (parent is PropertyAccess && identical(parent.propertyName, n)) {
       isVar = false;
     } else if (parent is Label ||
         parent is ConstructorName ||
         parent is ExtensionOverride ||
-        (parent is ConstructorFieldInitializer && identical(parent.fieldName, n)) ||
-        (parent is SuperConstructorInvocation && identical(parent.constructorName, n)) ||
-        (parent is RedirectingConstructorInvocation && identical(parent.constructorName, n))) {
+        (parent is ConstructorFieldInitializer &&
+            identical(parent.fieldName, n)) ||
+        (parent is SuperConstructorInvocation &&
+            identical(parent.constructorName, n)) ||
+        (parent is RedirectingConstructorInvocation &&
+            identical(parent.constructorName, n))) {
       isVar = false;
     } else {
-      isVar = _inScope(nameId) || (_looksVar(lex) && !_prefixes.contains(nameId));
+      isVar =
+          _inScope(nameId) || (_looksVar(lex) && !_prefixes.contains(nameId));
     }
     if (!isVar) {
       _leafName(nameId);
@@ -743,11 +842,12 @@ class UlfHasher {
   }
 
   int? _propSeed;
-  int _prop() => _propSeed ??= _kindsById[_kindByName.putIfAbsent('Prop', () {
-        final id = _kindsById.length;
-        _kindsById.add(_Kind(id, 'Prop', hashString('Prop'), true, false));
-        return id;
-      })]
+  int _prop() => _propSeed ??=
+      _kindsById[_kindByName.putIfAbsent('Prop', () {
+            final id = _kindsById.length;
+            _kindsById.add(_Kind(id, 'Prop', hashString('Prop'), true, false));
+            return id;
+          })]
           .seed;
 
   // ---- statement sequences -------------------------------------------------------------
@@ -774,7 +874,8 @@ class UlfHasher {
     }
     fs[m] = _fvTop;
     final w = opt.window;
-    final recIdx = Int32List(m == 0 ? 1 : m * (w + 2))..fillRange(0, m == 0 ? 1 : m * (w + 2), -1);
+    final recIdx = Int32List(m == 0 ? 1 : m * (w + 2))
+      ..fillRange(0, m == 0 ? 1 : m * (w + 2), -1);
     var wu = Int32List(64);
     var seqFullLo = Int64List(8);
     var exported = Int32List(0);
@@ -812,7 +913,8 @@ class UlfHasher {
           }
           fvMergeSteps += wul;
           if (idx < 0) {
-            if (2 * wul + 2 > wu.length) wu = Int32List(wu.length * 2)..setRange(0, wul * 2, wu);
+            if (2 * wul + 2 > wu.length)
+              wu = Int32List(wu.length * 2)..setRange(0, wul * 2, wu);
             idx = wul;
             wu[2 * wul] = nameId;
             wu[2 * wul + 1] = info;
@@ -839,12 +941,14 @@ class UlfHasher {
         }
         if (len >= 2 && (len <= w || isFull)) {
           // record window
-          final hasNext = (len + 1 <= w && j + 1 <= limit) || (i == 0 && len + 1 > w && j + 1 == m - 1 && len + 1 >= 2);
+          final hasNext =
+              (len + 1 <= w && j + 1 <= limit) ||
+              (i == 0 && len + 1 > w && j + 1 == m - 1 && len + 1 >= 2);
           final idx0 = table.length;
           final p2 = i >= 1
               ? ((len + 1) <= w
-                  ? recIdx[(i - 1) * (w + 2) + len + 1]
-                  : (i == 1 && j == m - 1 ? fullIdx : -1))
+                    ? recIdx[(i - 1) * (w + 2) + len + 1]
+                    : (i == 1 && j == m - 1 ? fullIdx : -1))
               : -1;
           // exported = union minus declared
           var ec = 0;
@@ -1003,7 +1107,8 @@ class UlfHasher {
         _sigDirty[d - 1] = 1;
       } else {
         for (var i = 0; i < 64; i++) {
-          if (_sigAcc[base + i] < _sigAcc[pb + i]) _sigAcc[pb + i] = _sigAcc[base + i];
+          if (_sigAcc[base + i] < _sigAcc[pb + i])
+            _sigAcc[pb + i] = _sigAcc[base + i];
         }
       }
     }
@@ -1061,22 +1166,24 @@ class UlfHasher {
     } else {
       return;
     }
-    _fileMembers.add(UlfMember(
-      name: name,
-      owner: owner,
-      params: params,
-      isExtension: isExt,
-      isStatic: isStatic,
-      file: _file,
-      bodyStart: bs,
-      bodyEnd: be,
-      single: single,
-      retStart: rs,
-      retEnd: re,
-      stmtCount: sc,
-      stmtStart: ss,
-      stmtEnd: se,
-    ));
+    _fileMembers.add(
+      UlfMember(
+        name: name,
+        owner: owner,
+        params: params,
+        isExtension: isExt,
+        isStatic: isStatic,
+        file: _file,
+        bodyStart: bs,
+        bodyEnd: be,
+        single: single,
+        retStart: rs,
+        retEnd: re,
+        stmtCount: sc,
+        stmtStart: ss,
+        stmtEnd: se,
+      ),
+    );
   }
 
   List<String> _paramNames(FormalParameterList? l) {

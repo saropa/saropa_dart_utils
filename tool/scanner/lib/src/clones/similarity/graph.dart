@@ -12,8 +12,13 @@ import 'options.dart';
 /// One candidate block (function, whole statement list, statement run,
 /// expression) in the graph.
 class GraphNode {
-  GraphNode(this.block, this.tokens,
-      {this.interest = 1, this.boilerplate = false, this.isTest = false});
+  GraphNode(
+    this.block,
+    this.tokens, {
+    this.interest = 1,
+    this.boilerplate = false,
+    this.isTest = false,
+  });
 
   final CloneBlock block;
 
@@ -26,8 +31,14 @@ class GraphNode {
 
 /// A verified pair. `exact` edges (S = 1) come from hash buckets.
 class GraphEdge {
-  GraphEdge(this.a, this.b, this.s, this.edits, this.maxInsert,
-      {this.exact = false});
+  GraphEdge(
+    this.a,
+    this.b,
+    this.s,
+    this.edits,
+    this.maxInsert, {
+    this.exact = false,
+  });
 
   final int a;
   final int b;
@@ -70,86 +81,105 @@ class SimilarityGraph {
   // ---- persistence --------------------------------------------------------
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'version': 1,
-        'floor': floor,
-        'buildKey': buildKey,
-        'digest': digest,
-        'nodes': [
-          for (final n in nodes)
-            <Object?>[
-              n.block.file,
-              n.block.kind.index,
-              n.block.tokStart,
-              n.block.tokEnd,
-              n.block.offset,
-              n.block.end,
-              n.block.range.startLine,
-              n.block.range.startCol,
-              n.block.range.endLine,
-              n.block.range.endCol,
-              n.block.statementCount,
-              n.block.blockId,
-              n.block.windowStart,
-              n.block.enclosingName,
-              n.block.nameOffset,
-              n.block.nameEnd,
-              n.block.bodyOffset,
-              n.block.exactHash,
-              n.block.structHash,
-              n.tokens,
-              n.interest,
-              n.boilerplate ? 1 : 0,
-              n.isTest ? 1 : 0,
-            ]
+    'version': 1,
+    'floor': floor,
+    'buildKey': buildKey,
+    'digest': digest,
+    'nodes': [
+      for (final n in nodes)
+        <Object?>[
+          n.block.file,
+          n.block.kind.index,
+          n.block.tokStart,
+          n.block.tokEnd,
+          n.block.offset,
+          n.block.end,
+          n.block.range.startLine,
+          n.block.range.startCol,
+          n.block.range.endLine,
+          n.block.range.endCol,
+          n.block.statementCount,
+          n.block.blockId,
+          n.block.windowStart,
+          n.block.enclosingName,
+          n.block.nameOffset,
+          n.block.nameEnd,
+          n.block.bodyOffset,
+          n.block.exactHash,
+          n.block.structHash,
+          n.tokens,
+          n.interest,
+          n.boilerplate ? 1 : 0,
+          n.isTest ? 1 : 0,
         ],
-        'edges': [
-          for (final e in edges)
-            <Object?>[
-              e.a,
-              e.b,
-              double.parse(e.s.toStringAsFixed(4)),
-              e.edits,
-              e.maxInsert,
-              e.exact ? 1 : 0
-            ]
+    ],
+    'edges': [
+      for (final e in edges)
+        <Object?>[
+          e.a,
+          e.b,
+          double.parse(e.s.toStringAsFixed(4)),
+          e.edits,
+          e.maxInsert,
+          e.exact ? 1 : 0,
         ],
-      };
+    ],
+  };
 
   static SimilarityGraph fromJson(Map<String, dynamic> j) {
     final g = SimilarityGraph(
-        floor: (j['floor'] as num).toDouble(),
-        buildKey: j['buildKey'] as String,
-        digest: j['digest'] as String);
+      floor: (j['floor'] as num).toDouble(),
+      buildKey: j['buildKey'] as String,
+      digest: j['digest'] as String,
+    );
     for (final raw in j['nodes'] as List) {
       final r = raw as List;
-      final b = CloneBlock(
-        file: r[0] as String,
-        kind: BlockKind.values[r[1] as int],
-        tokStart: r[2] as int,
-        tokEnd: r[3] as int,
-        offset: r[4] as int,
-        end: r[5] as int,
-        range: CodeRange(r[6] as int, r[7] as int, r[8] as int, r[9] as int),
-        statementCount: r[10] as int,
-        blockId: r[11] as int,
-        windowStart: r[12] as int,
-        enclosingName: r[13] as String?,
-        nameOffset: r[14] as int,
-        nameEnd: r[15] as int,
-        bodyOffset: r[16] as int,
-      )
-        ..exactHash = r[17] as String
-        ..structHash = r[18] as String;
-      g.nodes.add(GraphNode(b, r[19] as int,
+      final b =
+          CloneBlock(
+              file: r[0] as String,
+              kind: BlockKind.values[r[1] as int],
+              tokStart: r[2] as int,
+              tokEnd: r[3] as int,
+              offset: r[4] as int,
+              end: r[5] as int,
+              range: CodeRange(
+                r[6] as int,
+                r[7] as int,
+                r[8] as int,
+                r[9] as int,
+              ),
+              statementCount: r[10] as int,
+              blockId: r[11] as int,
+              windowStart: r[12] as int,
+              enclosingName: r[13] as String?,
+              nameOffset: r[14] as int,
+              nameEnd: r[15] as int,
+              bodyOffset: r[16] as int,
+            )
+            ..exactHash = r[17] as String
+            ..structHash = r[18] as String;
+      g.nodes.add(
+        GraphNode(
+          b,
+          r[19] as int,
           interest: (r[20] as num).toDouble(),
           boilerplate: r[21] == 1,
-          isTest: r[22] == 1));
+          isTest: r[22] == 1,
+        ),
+      );
     }
     for (final raw in j['edges'] as List) {
       final r = raw as List;
-      g.edges.add(GraphEdge(r[0] as int, r[1] as int, (r[2] as num).toDouble(),
-          r[3] as int, r[4] as int,
-          exact: r[5] == 1));
+      g.edges.add(
+        GraphEdge(
+          r[0] as int,
+          r[1] as int,
+          (r[2] as num).toDouble(),
+          r[3] as int,
+          r[4] as int,
+          exact: r[5] == 1,
+        ),
+      );
     }
     return g;
   }
@@ -210,7 +240,8 @@ bool _overlap(CloneBlock a, CloneBlock b) =>
 
 /// Non-overlapping subset, deterministic (file, offset order).
 List<int> _dedupe(List<int> ids, SimilarityGraph g) {
-  final sorted = [...ids]..sort((x, y) {
+  final sorted = [...ids]
+    ..sort((x, y) {
       final a = g.nodes[x].block, b = g.nodes[y].block;
       final c = a.file.compareTo(b.file);
       return c != 0 ? c : a.offset.compareTo(b.offset);
@@ -229,35 +260,42 @@ List<int> _dedupe(List<int> ids, SimilarityGraph g) {
 
 /// Leader / medoid clustering of the edges that pass [o] (no single-linkage
 /// chaining: every member is directly similar to the leader). Pure.
-List<CloneCluster> clustersFromGraph(SimilarityGraph g, CloneOptions o,
-    {int maxClusterSize = 60}) {
+List<CloneCluster> clustersFromGraph(
+  SimilarityGraph g,
+  CloneOptions o, {
+  int maxClusterSize = 60,
+}) {
   final adj = List<List<(int, GraphEdge)>>.generate(
-      g.nodes.length, (_) => <(int, GraphEdge)>[]);
+    g.nodes.length,
+    (_) => <(int, GraphEdge)>[],
+  );
   for (final e in g.edges) {
     if (!_passes(g, e, o)) continue;
     adj[e.a].add((e.b, e));
     adj[e.b].add((e.a, e));
   }
-  final order = <int>[
-    for (var i = 0; i < adj.length; i++)
-      if (adj[i].isNotEmpty) i
-  ]..sort((x, y) {
-      final d = adj[y].length.compareTo(adj[x].length);
-      if (d != 0) return d;
-      final t = g.nodes[y].tokens.compareTo(g.nodes[x].tokens);
-      return t != 0 ? t : x.compareTo(y);
-    });
+  final order =
+      <int>[
+        for (var i = 0; i < adj.length; i++)
+          if (adj[i].isNotEmpty) i,
+      ]..sort((x, y) {
+        final d = adj[y].length.compareTo(adj[x].length);
+        if (d != 0) return d;
+        final t = g.nodes[y].tokens.compareTo(g.nodes[x].tokens);
+        return t != 0 ? t : x.compareTo(y);
+      });
   final assigned = List<bool>.filled(g.nodes.length, false);
   final out = <CloneCluster>[];
   for (final leader in order) {
     if (assigned[leader]) continue;
-    final cand = <(int, GraphEdge)>[
-      for (final p in adj[leader])
-        if (!assigned[p.$1]) p
-    ]..sort((x, y) {
-        final d = y.$2.s.compareTo(x.$2.s);
-        return d != 0 ? d : x.$1.compareTo(y.$1);
-      });
+    final cand =
+        <(int, GraphEdge)>[
+          for (final p in adj[leader])
+            if (!assigned[p.$1]) p,
+        ]..sort((x, y) {
+          final d = y.$2.s.compareTo(x.$2.s);
+          return d != 0 ? d : x.$1.compareTo(y.$1);
+        });
     // Exact (hash-bucket) members are unbounded; fuzzy ones are capped so a
     // cluster's diameter stays bounded.
     final take = <(int, GraphEdge)>[];
@@ -274,7 +312,8 @@ List<CloneCluster> clustersFromGraph(SimilarityGraph g, CloneOptions o,
         ..add(leader);
     }
     final lb = g.nodes[leader].block;
-    if (ids.length < o.requiredOccurrences(lb.statementCount, lb.tokenCount)) continue;
+    if (ids.length < o.requiredOccurrences(lb.statementCount, lb.tokenCount))
+      continue;
     for (final i in ids) {
       assigned[i] = true;
     }
@@ -299,19 +338,21 @@ List<CloneCluster> clustersFromGraph(SimilarityGraph g, CloneOptions o,
       if (e.s < minS) minS = e.s;
       if (!e.exact) exactAll = false;
     }
-    final c = CloneCluster(
-      id: '',
-      blocks: [for (final i in ids) g.nodes[i].block],
-      nearMiss: !exactAll,
-      similarity: ids.length == 1 ? 1.0 : minS,
-    )
-      ..medoidIndex = ids.indexOf(leader)
-      ..minSimilarity = minS
-      ..meanSimilarity = sum / ids.length
-      ..memberSimilarity = msim
-      ..memberEdits = medits
-      ..interest = ids.fold<double>(0, (a, i) => a + g.nodes[i].interest) /
-          ids.length;
+    final c =
+        CloneCluster(
+            id: '',
+            blocks: [for (final i in ids) g.nodes[i].block],
+            nearMiss: !exactAll,
+            similarity: ids.length == 1 ? 1.0 : minS,
+          )
+          ..medoidIndex = ids.indexOf(leader)
+          ..minSimilarity = minS
+          ..meanSimilarity = sum / ids.length
+          ..memberSimilarity = msim
+          ..memberEdits = medits
+          ..interest =
+              ids.fold<double>(0, (a, i) => a + g.nodes[i].interest) /
+              ids.length;
     out.add(c);
   }
   return out;
@@ -319,8 +360,13 @@ List<CloneCluster> clustersFromGraph(SimilarityGraph g, CloneOptions o,
 
 /// One row of a threshold sweep.
 class SweepRow {
-  SweepRow(this.similarity, this.clusters, this.blocks, this.roots,
-      this.linesSaved);
+  SweepRow(
+    this.similarity,
+    this.clusters,
+    this.blocks,
+    this.roots,
+    this.linesSaved,
+  );
   final double similarity;
   final int clusters;
   final int blocks;
@@ -330,11 +376,14 @@ class SweepRow {
 
 /// Cluster counts for each similarity in `[from, to]` (inclusive, step).
 /// [reduce] post-processes clusters (e.g. subsumption) and returns roots.
-List<SweepRow> sweepGraph(SimilarityGraph g, CloneOptions o,
-    {required double from,
-    required double to,
-    double step = 0.05,
-    List<CloneCluster> Function(List<CloneCluster>)? reduce}) {
+List<SweepRow> sweepGraph(
+  SimilarityGraph g,
+  CloneOptions o, {
+  required double from,
+  required double to,
+  double step = 0.05,
+  List<CloneCluster> Function(List<CloneCluster>)? reduce,
+}) {
   final rows = <SweepRow>[];
   for (var s = from; s <= to + 1e-9; s += step) {
     final sv = double.parse(s.toStringAsFixed(4));
@@ -352,11 +401,15 @@ List<SweepRow> sweepGraph(SimilarityGraph g, CloneOptions o,
 
 /// Plain-text table of [rows] ("0.80 -> 41 clusters, ...").
 String formatSweep(List<SweepRow> rows) {
-  final sb = StringBuffer('similarity  clusters  reported  blocks  ~lines saved\n');
+  final sb = StringBuffer(
+    'similarity  clusters  reported  blocks  ~lines saved\n',
+  );
   for (final r in rows) {
-    sb.writeln('${r.similarity.toStringAsFixed(2).padLeft(10)}  '
-        '${'${r.clusters}'.padLeft(8)}  ${'${r.roots}'.padLeft(8)}  '
-        '${'${r.blocks}'.padLeft(6)}  ${'${r.linesSaved}'.padLeft(12)}');
+    sb.writeln(
+      '${r.similarity.toStringAsFixed(2).padLeft(10)}  '
+      '${'${r.clusters}'.padLeft(8)}  ${'${r.roots}'.padLeft(8)}  '
+      '${'${r.blocks}'.padLeft(6)}  ${'${r.linesSaved}'.padLeft(12)}',
+    );
   }
   return sb.toString();
 }

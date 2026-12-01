@@ -10,8 +10,12 @@ import 'block_normalizer.dart';
 
 /// Canonical token strings for `[start, end)` with locals renumbered `$0..`
 /// by first use inside the slice. [struct] selects the abstracted form.
-List<String> sliceTokens(List<NormToken> toks, int start, int end,
-    {required bool struct}) {
+List<String> sliceTokens(
+  List<NormToken> toks,
+  int start,
+  int end, {
+  required bool struct,
+}) {
   final map = <String, int>{};
   final out = <String>[];
   for (var i = start; i < end; i++) {
@@ -31,7 +35,10 @@ String sha1Of(List<String> tokens) =>
 
 /// Exact and structural hashes of a slice.
 ({String exact, String struct}) hashSlice(
-    List<NormToken> toks, int start, int end) {
+  List<NormToken> toks,
+  int start,
+  int end,
+) {
   return (
     exact: sha1Of(sliceTokens(toks, start, end, struct: false)),
     struct: sha1Of(sliceTokens(toks, start, end, struct: true)),

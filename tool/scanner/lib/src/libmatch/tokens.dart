@@ -59,7 +59,12 @@ class Alignment {
 
 /// Full LCS alignment of two sequences (sizes [na], [nb]) using [eq]; null
 /// when the table would be too large.
-Alignment? alignTokens(int na, int nb, bool Function(int, int) eq, {int maxCells = 400000}) {
+Alignment? alignTokens(
+  int na,
+  int nb,
+  bool Function(int, int) eq, {
+  int maxCells = 400000,
+}) {
   if (na * nb > maxCells) return null;
   final w = nb + 1;
   final dp = List<int>.filled((na + 1) * w, 0);

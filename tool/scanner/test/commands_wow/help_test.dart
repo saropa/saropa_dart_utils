@@ -3,7 +3,18 @@ import 'package:test/test.dart';
 import 'support.dart';
 
 void main() {
-  const List<String> commands = <String>['stats', 'heatmap', 'ci', 'hooks', 'verify-equivalence', 'helpers', 'search', 'share', 'pr-description', 'watch'];
+  const List<String> commands = <String>[
+    'stats',
+    'heatmap',
+    'ci',
+    'hooks',
+    'verify-equivalence',
+    'helpers',
+    'search',
+    'share',
+    'pr-description',
+    'watch',
+  ];
 
   for (final String cmd in commands) {
     test('$cmd --help documents flags without internal names', () async {
@@ -11,7 +22,14 @@ void main() {
       expect(r.code, 0);
       expect(r.out, startsWith('saropa_scan $cmd - '));
       expect(r.out, contains('--help'));
-      expect(r.out, isNot(matches(RegExp(r'\bWS-[A-Z]\b|workstream|Feature \d', caseSensitive: false))));
+      expect(
+        r.out,
+        isNot(
+          matches(
+            RegExp(r'\bWS-[A-Z]\b|workstream|Feature \d', caseSensitive: false),
+          ),
+        ),
+      );
     });
   }
 

@@ -17,22 +17,37 @@ class ExplainClusterCommand implements SubcommandRunner {
   @override
   String get name => 'explain-cluster';
   @override
-  String get description => 'Explain why code blocks were grouped as one duplicate cluster: explain-cluster <id>';
+  String get description =>
+      'Explain why code blocks were grouped as one duplicate cluster: explain-cluster <id>';
 
   @override
   void configure(ArgParser parser) {
     addDiagFlags(parser);
     parser
-      ..addOption('min-statements', defaultsTo: '6', help: 'Minimum statements per block (statements)')
-      ..addOption('min-occurrences', defaultsTo: '3', help: 'Minimum copies per cluster (count)')
-      ..addOption('similarity', defaultsTo: '0.85', help: 'Near-duplicate threshold (0-1)');
+      ..addOption(
+        'min-statements',
+        defaultsTo: '6',
+        help: 'Minimum statements per block (statements)',
+      )
+      ..addOption(
+        'min-occurrences',
+        defaultsTo: '3',
+        help: 'Minimum copies per cluster (count)',
+      )
+      ..addOption(
+        'similarity',
+        defaultsTo: '0.85',
+        help: 'Near-duplicate threshold (0-1)',
+      );
   }
 
   @override
   Future<int> run(ArgResults args, RunContext c) async {
     final json = args['json'] == true;
     if (args.rest.isEmpty) {
-      c.err.writeln('Usage: saropa_scan explain-cluster <id> [--min-statements N --min-occurrences N --similarity X] [--json]');
+      c.err.writeln(
+        'Usage: saropa_scan explain-cluster <id> [--min-statements N --min-occurrences N --similarity X] [--json]',
+      );
       return 2;
     }
     final id = args.rest.first;
@@ -40,7 +55,9 @@ class ExplainClusterCommand implements SubcommandRunner {
     final minOcc = int.tryParse(args['min-occurrences'] as String);
     final sim = double.tryParse(args['similarity'] as String);
     if (minSt == null || minOcc == null || sim == null) {
-      c.err.writeln('--min-statements/--min-occurrences must be integers and --similarity a number.');
+      c.err.writeln(
+        '--min-statements/--min-occurrences must be integers and --similarity a number.',
+      );
       return 2;
     }
     final root = p.normalize(p.absolute((args['root'] as String?) ?? c.root));
@@ -69,13 +86,17 @@ class ExplainClusterCommand implements SubcommandRunner {
       similarity: sim,
       isCancelled: () => c.cancel?.isCancelled ?? false,
     );
-    final hits = clusters.where((k) => k.id == id || (id.length >= 4 && k.id.startsWith(id))).toList();
+    final hits = clusters
+        .where((k) => k.id == id || (id.length >= 4 && k.id.startsWith(id)))
+        .toList();
     if (hits.length != 1) {
       final sample = clusters.take(10).map((k) => k.id).join(', ');
-      c.err.writeln(hits.isEmpty
-          ? 'No cluster "$id" among ${clusters.length} cluster(s) with --min-statements $minSt --min-occurrences $minOcc '
-              '--similarity $sim. Ids are only stable for identical options.${sample.isEmpty ? '' : ' Known: $sample'}'
-          : 'Id prefix "$id" is ambiguous (${hits.map((k) => k.id).join(', ')}).');
+      c.err.writeln(
+        hits.isEmpty
+            ? 'No cluster "$id" among ${clusters.length} cluster(s) with --min-statements $minSt --min-occurrences $minOcc '
+                  '--similarity $sim. Ids are only stable for identical options.${sample.isEmpty ? '' : ' Known: $sample'}'
+            : 'Id prefix "$id" is ambiguous (${hits.map((k) => k.id).join(', ')}).',
+      );
       return 2;
     }
     final cl = hits.single;
@@ -83,15 +104,20 @@ class ExplainClusterCommand implements SubcommandRunner {
     List<String> toks(CloneBlock b) {
       final u = units[b.file];
       if (u == null) return const <String>[];
-      return <String>[for (var i = b.tokStart; i < b.tokEnd && i < u.tokens.length; i++) u.tokens[i].exact];
+      return <String>[
+        for (var i = b.tokStart; i < b.tokEnd && i < u.tokens.length; i++)
+          u.tokens[i].exact,
+      ];
     }
 
     final base = toks(first);
     final members = <Map<String, dynamic>>[];
     final text = StringBuffer()
-      ..writeln('cluster ${cl.id}: ${cl.nearMiss ? 'near-duplicate' : 'duplicate'} x${cl.occurrences} in '
-          '${cl.distinctFiles} file(s), block kind ${first.kind.name}, cluster similarity '
-          '${(cl.similarity * 100).toStringAsFixed(1)}%');
+      ..writeln(
+        'cluster ${cl.id}: ${cl.nearMiss ? 'near-duplicate' : 'duplicate'} x${cl.occurrences} in '
+        '${cl.distinctFiles} file(s), block kind ${first.kind.name}, cluster similarity '
+        '${(cl.similarity * 100).toStringAsFixed(1)}%',
+      );
     for (var i = 0; i < cl.blocks.length; i++) {
       final b = cl.blocks[i];
       final al = alignTexts(base, toks(b));
@@ -107,16 +133,22 @@ class ExplainClusterCommand implements SubcommandRunner {
         'similarity': al.similarity,
         'matchedTokens': al.matched,
         'diffCount': al.diffs.length,
-        'byCause': <String, int>{for (final e in al.byCause.entries) e.key.name: e.value},
+        'byCause': <String, int>{
+          for (final e in al.byCause.entries) e.key.name: e.value,
+        },
         'inferredHoles': holes,
         'aboveThreshold': al.similarity >= sim,
       });
-      text.writeln('  [${i + 1}] ${b.file}:${b.range}${i == 0 ? '  (reference)' : ''}');
+      text.writeln(
+        '  [${i + 1}] ${b.file}:${b.range}${i == 0 ? '  (reference)' : ''}',
+      );
       if (i > 0) {
         text
           ..writeln('      ${al.explainSimilarity()}')
-          ..writeln('      ladder: exact-hash ${_ok(exactEq)}, struct-hash ${_ok(structEq)}, '
-              'alignment >= $sim ${_ok(al.similarity >= sim)}');
+          ..writeln(
+            '      ladder: exact-hash ${_ok(exactEq)}, struct-hash ${_ok(structEq)}, '
+            'alignment >= $sim ${_ok(al.similarity >= sim)}',
+          );
         for (final h in holes.entries.take(8)) {
           text.writeln('      hole candidate: ${h.key} (x${h.value})');
         }
@@ -134,7 +166,11 @@ class ExplainClusterCommand implements SubcommandRunner {
         'occurrences': cl.occurrences,
         'files': cl.distinctFiles,
         'similarity': cl.similarity,
-        'options': <String, dynamic>{'minStatements': minSt, 'minOccurrences': minOcc, 'similarity': sim},
+        'options': <String, dynamic>{
+          'minStatements': minSt,
+          'minOccurrences': minOcc,
+          'similarity': sim,
+        },
         'members': members,
         if (sug != null) 'suggestion': sug.toJson(),
       });

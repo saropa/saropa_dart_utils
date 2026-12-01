@@ -12,12 +12,12 @@ class UtilParam {
   });
 
   factory UtilParam.fromJson(Map<String, dynamic> j) => UtilParam(
-        name: j['n'] as String,
-        type: (j['t'] as String?) ?? 'dynamic',
-        named: (j['named'] as bool?) ?? false,
-        required: (j['req'] as bool?) ?? true,
-        defaultText: j['def'] as String?,
-      );
+    name: j['n'] as String,
+    type: (j['t'] as String?) ?? 'dynamic',
+    named: (j['named'] as bool?) ?? false,
+    required: (j['req'] as bool?) ?? true,
+    defaultText: j['def'] as String?,
+  );
 
   final String name;
   final String type;
@@ -31,12 +31,12 @@ class UtilParam {
   bool get nullable => type.endsWith('?') || type == 'dynamic';
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'n': name,
-        if (type != 'dynamic') 't': type,
-        if (named) 'named': true,
-        if (!required) 'req': false,
-        if (defaultText != null) 'def': defaultText,
-      };
+    'n': name,
+    if (type != 'dynamic') 't': type,
+    if (named) 'named': true,
+    if (!required) 'req': false,
+    if (defaultText != null) 'def': defaultText,
+  };
 }
 
 /// Kind of util member.
@@ -72,8 +72,14 @@ class UtilMember {
   });
 
   factory UtilMember.fromJson(Map<String, dynamic> j) {
-    final tk = <String>[for (final t in (j['tk'] as List<dynamic>? ?? const <dynamic>[])) t as String];
-    final hl = <int>[for (final t in (j['hole'] as List<dynamic>? ?? const <dynamic>[])) t as int];
+    final tk = <String>[
+      for (final t in (j['tk'] as List<dynamic>? ?? const <dynamic>[]))
+        t as String,
+    ];
+    final hl = <int>[
+      for (final t in (j['hole'] as List<dynamic>? ?? const <dynamic>[]))
+        t as int,
+    ];
     final lits = <int, String>{};
     final rawLits = j['lits'] as Map<String, dynamic>?;
     rawLits?.forEach((k, v) => lits[int.parse(k)] = v as String);
@@ -101,9 +107,14 @@ class UtilMember {
       skipReason: (j['skip'] as String?) ?? '',
       tokens: tk,
       lits: lits,
-      holeOfToken: hl.length == tk.length ? hl : List<int>.filled(tk.length, -1),
+      holeOfToken: hl.length == tk.length
+          ? hl
+          : List<int>.filled(tk.length, -1),
       exportedFromBarrel: (j['barrel'] as bool?) ?? false,
-      typeParams: <String>[for (final t in (j['tp'] as List<dynamic>? ?? const <dynamic>[])) t as String],
+      typeParams: <String>[
+        for (final t in (j['tp'] as List<dynamic>? ?? const <dynamic>[]))
+          t as String,
+      ],
       since: j['since'] as String?,
     );
   }
@@ -162,17 +173,18 @@ class UtilMember {
 
   /// Hole names in `$k` order: `__recv` first for instance members.
   List<String> get holeNames => <String>[
-        if (hasReceiver) '__recv',
-        for (final p in params) p.name,
-      ];
+    if (hasReceiver) '__recv',
+    for (final p in params) p.name,
+  ];
 
   /// Identifier used for each hole inside [body]: parameters named like a
   /// contextual keyword (`source`, `get`, ...) are renamed `__p<i>` because
   /// the shared normaliser never renames those.
   List<String> get bodyNames => <String>[
-        if (hasReceiver) '__recv',
-        for (var i = 0; i < params.length; i++) unrenamedNames.contains(params[i].name) ? '__p$i' : params[i].name,
-      ];
+    if (hasReceiver) '__recv',
+    for (var i = 0; i < params.length; i++)
+      unrenamedNames.contains(params[i].name) ? '__p$i' : params[i].name,
+  ];
 
   /// Rule id: `lib.<category>.<member>`.
   String get ruleId => 'lib.$category.$name';
@@ -181,31 +193,34 @@ class UtilMember {
   String get qualified => container.isEmpty ? name : '$container.$name';
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'cat': category,
-        'name': name,
-        'kind': kind.name,
-        if (container.isNotEmpty) 'ctr': container,
-        if (receiverType.isNotEmpty) 'recv': receiverType,
-        'params': params.map((p) => p.toJson()).toList(),
-        'ret': returnType,
-        'file': file,
-        'import': importUri,
-        'body': body,
-        'expr': bodyIsExpr,
-        if (isAsync) 'async': true,
-        if (doc.isNotEmpty) 'doc': doc,
-        if (flutter) 'flutter': true,
-        if (deprecated) 'dep': true,
-        if (since != null) 'since': since,
-        if (exportedFromBarrel) 'barrel': true,
-        if (typeParams.isNotEmpty) 'tp': typeParams,
-        if (!matchable) 'match': false,
-        if (skipReason.isNotEmpty) 'skip': skipReason,
-        if (tokens.isNotEmpty) 'tk': tokens,
-        if (lits.isNotEmpty) 'lits': <String, String>{for (final e in lits.entries) '${e.key}': e.value},
-        if (holeOfToken.any((h) => h >= 0)) 'hole': holeOfToken,
-      };
+    'id': id,
+    'cat': category,
+    'name': name,
+    'kind': kind.name,
+    if (container.isNotEmpty) 'ctr': container,
+    if (receiverType.isNotEmpty) 'recv': receiverType,
+    'params': params.map((p) => p.toJson()).toList(),
+    'ret': returnType,
+    'file': file,
+    'import': importUri,
+    'body': body,
+    'expr': bodyIsExpr,
+    if (isAsync) 'async': true,
+    if (doc.isNotEmpty) 'doc': doc,
+    if (flutter) 'flutter': true,
+    if (deprecated) 'dep': true,
+    if (since != null) 'since': since,
+    if (exportedFromBarrel) 'barrel': true,
+    if (typeParams.isNotEmpty) 'tp': typeParams,
+    if (!matchable) 'match': false,
+    if (skipReason.isNotEmpty) 'skip': skipReason,
+    if (tokens.isNotEmpty) 'tk': tokens,
+    if (lits.isNotEmpty)
+      'lits': <String, String>{
+        for (final e in lits.entries) '${e.key}': e.value,
+      },
+    if (holeOfToken.any((h) => h >= 0)) 'hole': holeOfToken,
+  };
 }
 
 /// Normalised literal value used for exact-literal comparison.
@@ -220,7 +235,9 @@ String litValue(String raw) {
   if (s.length >= 6 && (s.startsWith("'''") || s.startsWith('"""'))) {
     return 's:${s.substring(3, s.length - 3)}';
   }
-  if (s.length >= 2 && (s[0] == "'" || s[0] == '"') && s[s.length - 1] == s[0]) {
+  if (s.length >= 2 &&
+      (s[0] == "'" || s[0] == '"') &&
+      s[s.length - 1] == s[0]) {
     final inner = s.substring(1, s.length - 1);
     if (!inner.contains(r'$')) return 's:$inner';
     // Interpolation: expand `$x` to `${x}` and drop whitespace.
@@ -251,10 +268,42 @@ final RegExp localTokenRe = RegExp(r'^\$\d+$');
 
 /// Contextual identifiers the shared normaliser never renames as locals.
 const Set<String> unrenamedNames = <String>{
-  'abstract', 'async', 'base', 'covariant', 'deferred', 'export', 'extension', 'external', 'factory',
-  'get', 'hide', 'implements', 'import', 'inout', 'interface', 'late', 'library', 'mixin', 'native',
-  'of', 'on', 'operator', 'out', 'part', 'patch', 'required', 'sealed', 'set', 'show', 'source',
-  'static', 'sync', 'typedef', 'when', 'with', 'yield',
+  'abstract',
+  'async',
+  'base',
+  'covariant',
+  'deferred',
+  'export',
+  'extension',
+  'external',
+  'factory',
+  'get',
+  'hide',
+  'implements',
+  'import',
+  'inout',
+  'interface',
+  'late',
+  'library',
+  'mixin',
+  'native',
+  'of',
+  'on',
+  'operator',
+  'out',
+  'part',
+  'patch',
+  'required',
+  'sealed',
+  'set',
+  'show',
+  'source',
+  'static',
+  'sync',
+  'typedef',
+  'when',
+  'with',
+  'yield',
 };
 
 final RegExp _identRe = RegExp(r'[A-Za-z_$][A-Za-z0-9_$]*');
@@ -262,16 +311,20 @@ final RegExp _identRe = RegExp(r'[A-Za-z_$][A-Za-z0-9_$]*');
 /// Interpolated-string literal value (`i:...`, see [litValue]) with every
 /// plain identifier replaced by `_`: equal shapes may still differ in which
 /// variable is used, so a shape match alone never proves equivalence.
-String interpShape(String v) =>
-    v.replaceAllMapped(_identRe, (m) {
-      final before = m.start > 0 ? v[m.start - 1] : '';
-      return before == '.' ? m[0]! : '_';
-    });
+String interpShape(String v) => v.replaceAllMapped(_identRe, (m) {
+  final before = m.start > 0 ? v[m.start - 1] : '';
+  return before == '.' ? m[0]! : '_';
+});
 
 /// True when interpolated literals [a] and [b] are equal after consistently
 /// renaming identifiers of [a] to those of [b] (one-to-one, recorded in [map]).
 /// Identifiers after a `.` must be equal.
-bool interpAlphaEqual(String a, String b, Map<String, String> map, Set<String> mapped) {
+bool interpAlphaEqual(
+  String a,
+  String b,
+  Map<String, String> map,
+  Set<String> mapped,
+) {
   final ta = _identRe.allMatches(a).toList();
   final tb = _identRe.allMatches(b).toList();
   if (ta.length != tb.length) return false;

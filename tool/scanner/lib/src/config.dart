@@ -93,38 +93,46 @@ class ScanConfig {
     bool? strictVerification,
     bool? repeatedCode,
   }) => ScanConfig(
-        include: include,
-        exclude: exclude ?? this.exclude,
-        severities: severities,
-        ignoreRules: ignoreRules,
-        minConfidence: minConfidence,
-        failOn: failOn,
-        catalogDirs: catalogDirs,
-        lowPriority: lowPriority,
-        lowPriorityMode: lowPriorityMode ?? this.lowPriorityMode,
-        lowPriorityFactor: lowPriorityFactor,
-        libMatch: libMatch ?? this.libMatch,
-        strictVerification: strictVerification ?? this.strictVerification,
-        repeatedCode: repeatedCode ?? this.repeatedCode,
-        dupes: dupes,
-      );
+    include: include,
+    exclude: exclude ?? this.exclude,
+    severities: severities,
+    ignoreRules: ignoreRules,
+    minConfidence: minConfidence,
+    failOn: failOn,
+    catalogDirs: catalogDirs,
+    lowPriority: lowPriority,
+    lowPriorityMode: lowPriorityMode ?? this.lowPriorityMode,
+    lowPriorityFactor: lowPriorityFactor,
+    libMatch: libMatch ?? this.libMatch,
+    strictVerification: strictVerification ?? this.strictVerification,
+    repeatedCode: repeatedCode ?? this.repeatedCode,
+    dupes: dupes,
+  );
 
   static ScanConfig load(String root, {String? path}) {
     final f = File(path ?? p.join(root, configFileName));
     if (!f.existsSync()) return const ScanConfig();
     if (f.lengthSync() > maxConfigBytes) {
-      stderr.writeln('saropa_scan: ${f.path} is larger than $maxConfigBytes bytes; ignoring it');
+      stderr.writeln(
+        'saropa_scan: ${f.path} is larger than $maxConfigBytes bytes; ignoring it',
+      );
       return const ScanConfig();
     }
     final text = f.readAsStringSync();
     // YAML anchors/aliases enable "billion laughs" expansion; configs never need them.
-    if (RegExp(r'(?:^|[\s\[,{])[&*][A-Za-z_]', multiLine: true).hasMatch(text)) {
-      stderr.writeln('saropa_scan: ${f.path} uses YAML anchors/aliases, which are not allowed; ignoring it');
+    if (RegExp(
+      r'(?:^|[\s\[,{])[&*][A-Za-z_]',
+      multiLine: true,
+    ).hasMatch(text)) {
+      stderr.writeln(
+        'saropa_scan: ${f.path} uses YAML anchors/aliases, which are not allowed; ignoring it',
+      );
       return const ScanConfig();
     }
     final doc = loadYaml(text);
     if (doc is! YamlMap) return const ScanConfig();
-    List<String> strs(dynamic v) => v is YamlList ? v.map((e) => '$e').toList() : <String>[];
+    List<String> strs(dynamic v) =>
+        v is YamlList ? v.map((e) => '$e').toList() : <String>[];
     final sev = <String, String>{};
     final rawSev = doc['severities'];
     if (rawSev is YamlMap) {
@@ -133,7 +141,10 @@ class ScanConfig {
     bool boolKey(String key, bool dflt) {
       final v = doc[key];
       if (v == null) return dflt;
-      if (v is! bool) throw FormatException('$key in ${f.path} must be true or false, got "$v"');
+      if (v is! bool)
+        throw FormatException(
+          '$key in ${f.path} must be true or false, got "$v"',
+        );
       return v;
     }
 
@@ -148,7 +159,10 @@ class ScanConfig {
     final rawScan = doc['scan'];
     if (rawScan is YamlMap && rawScan['repeatedCode'] != null) {
       final v = rawScan['repeatedCode'];
-      if (v is! bool) throw FormatException('scan.repeatedCode in ${f.path} must be true or false, got "$v"');
+      if (v is! bool)
+        throw FormatException(
+          'scan.repeatedCode in ${f.path} must be true or false, got "$v"',
+        );
       repeated = v;
     }
     return ScanConfig(
@@ -163,7 +177,9 @@ class ScanConfig {
       minConfidence: ((doc['minConfidence'] as num?) ?? 0).toDouble(),
       failOn: (doc['failOn'] as String?) ?? 'info',
       catalogDirs: strs(doc['catalog']),
-      lowPriority: doc['lowPriority'] is YamlList ? strs(doc['lowPriority']) : defaultLowPriority,
+      lowPriority: doc['lowPriority'] is YamlList
+          ? strs(doc['lowPriority'])
+          : defaultLowPriority,
       lowPriorityMode: (doc['lowPriorityMode'] as String?) ?? 'low',
       lowPriorityFactor: ((doc['lowPriorityFactor'] as num?) ?? 0.5).toDouble(),
     );
@@ -228,7 +244,8 @@ const int maxGlobPathLength = 4096;
 /// globs such as `**/**/**/x` or `*a*a*a*a*b` cannot trigger catastrophic
 /// regex backtracking. Other [RegExp] members use a collapsed, length-capped
 /// regular expression.
-RegExp globToRegExp(String glob) => _globCache.putIfAbsent(glob, () => _GlobRegExp(glob));
+RegExp globToRegExp(String glob) =>
+    _globCache.putIfAbsent(glob, () => _GlobRegExp(glob));
 
 enum _Tk { lit, one, star, dstar, dstarSlash }
 
@@ -291,7 +308,8 @@ bool _globMatches(List<_Token> tk, String s) {
     for (var i = 0; i < m; i++) {
       if (!a[i]) continue;
       final k = tk[i].kind;
-      if (k == _Tk.star || k == _Tk.dstar || (k == _Tk.dstarSlash && segStart)) a[i + 1] = true;
+      if (k == _Tk.star || k == _Tk.dstar || (k == _Tk.dstarSlash && segStart))
+        a[i + 1] = true;
     }
   }
 
@@ -338,7 +356,9 @@ String _globToRegexSource(List<_Token> tk) {
       case _Tk.one:
         sb.write('[^/]');
       case _Tk.lit:
-        sb.write(RegExp(r'[.+^${}()|\[\]\\]').hasMatch(t.ch) ? '\\${t.ch}' : t.ch);
+        sb.write(
+          RegExp(r'[.+^${}()|\[\]\\]').hasMatch(t.ch) ? '\\${t.ch}' : t.ch,
+        );
     }
   }
   sb.write(r'$');
@@ -354,7 +374,8 @@ class _GlobRegExp implements RegExp {
   RegExp? _re;
 
   // An over-long glob compiles to a pattern that can never match.
-  RegExp get _regex => _re ??= RegExp(_tokens == null ? r'(?!)' : _globToRegexSource(_tokens));
+  RegExp get _regex =>
+      _re ??= RegExp(_tokens == null ? r'(?!)' : _globToRegexSource(_tokens));
 
   @override
   bool hasMatch(String input) {
@@ -373,11 +394,14 @@ class _GlobRegExp implements RegExp {
   @override
   bool get isDotAll => false;
   @override
-  RegExpMatch? firstMatch(String input) => hasMatch(input) ? _regex.firstMatch(input) : null;
+  RegExpMatch? firstMatch(String input) =>
+      hasMatch(input) ? _regex.firstMatch(input) : null;
   @override
-  Iterable<RegExpMatch> allMatches(String input, [int start = 0]) => hasMatch(input) ? _regex.allMatches(input, start) : const <RegExpMatch>[];
+  Iterable<RegExpMatch> allMatches(String input, [int start = 0]) =>
+      hasMatch(input) ? _regex.allMatches(input, start) : const <RegExpMatch>[];
   @override
-  Match? matchAsPrefix(String string, [int start = 0]) => hasMatch(string) ? _regex.matchAsPrefix(string, start) : null;
+  Match? matchAsPrefix(String string, [int start = 0]) =>
+      hasMatch(string) ? _regex.matchAsPrefix(string, start) : null;
   @override
   String? stringMatch(String input) => hasMatch(input) ? input : null;
   @override

@@ -13,11 +13,14 @@ import 'rules.dart';
 import 'types.dart';
 
 class CanonEngine {
-  CanonEngine({required CanonLevel level, List<Rule>? rules, this.maxPasses = 4})
-      : rules = <Rule>[
-          for (final r in rules ?? canonRules)
-            if (r.level.n <= level.effective.n) r,
-        ];
+  CanonEngine({
+    required CanonLevel level,
+    List<Rule>? rules,
+    this.maxPasses = 4,
+  }) : rules = <Rule>[
+         for (final r in rules ?? canonRules)
+           if (r.level.n <= level.effective.n) r,
+       ];
 
   /// Active rules in application order.
   final List<Rule> rules;
@@ -26,9 +29,9 @@ class CanonEngine {
   final Map<String, List<Rule>> _byKind = <String, List<Rule>>{};
 
   List<Rule> _rulesFor(String kind) => _byKind[kind] ??= <Rule>[
-        for (final r in rules)
-          if (r.kinds == null || r.kinds!.contains(kind)) r,
-      ];
+    for (final r in rules)
+      if (r.kinds == null || r.kinds!.contains(kind)) r,
+  ];
   final int maxPasses;
 
   /// Times a pass cap or node-step guard was hit (non-confluent / looping).
@@ -41,7 +44,8 @@ class CanonEngine {
     var cur = root;
     for (var pass = 0; pass < maxPasses; pass++) {
       final nx = _pass(cur, env, 0);
-      if (identical(nx, cur)) return nx; // _pass returns the same node when nothing fired
+      if (identical(nx, cur))
+        return nx; // _pass returns the same node when nothing fired
       cur = nx;
     }
     final nx = _pass(cur, env, 0);

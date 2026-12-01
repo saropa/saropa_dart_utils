@@ -15,12 +15,13 @@ const Set<String> _litKinds = <String>{'STR', 'STRI', 'INT', 'DBL'};
 /// A compiled template (e.g. `$1.startsWith($2) ? $1 : $2 + $1`).
 class CompiledPattern {
   CompiledPattern._(this.tokens, this.source, this.looseTop, this.isStatement)
-      : holes = <String?>[for (final t in tokens) _holeName(t.text)],
-        level = _topLevel(tokens),
-        topOp = _topOp(tokens);
+    : holes = <String?>[for (final t in tokens) _holeName(t.text)],
+      level = _topLevel(tokens),
+      topOp = _topOp(tokens);
 
-  static final RegExp _stmtStart =
-      RegExp(r'^(if|for|while|do|switch|try|return|throw|final|var|const|late|break|continue|assert)\b');
+  static final RegExp _stmtStart = RegExp(
+    r'^(if|for|while|do|switch|try|return|throw|final|var|const|late|break|continue|assert)\b',
+  );
 
   /// Compiles [template]; returns null when it cannot be tokenised.
   ///
@@ -35,7 +36,10 @@ class CompiledPattern {
     final needsSemi = braceExpr || !(t.endsWith(';') || t.endsWith('}'));
     final prefix = braceExpr ? '_p = ' : '';
     final src = 'f(){ $prefix$template${needsSemi ? ';' : ''}\n}';
-    final u = normalizeSource(src, options: const NormalizeOptions(renameLocals: false));
+    final u = normalizeSource(
+      src,
+      options: const NormalizeOptions(renameLocals: false),
+    );
     // Drop synthetic (zero-width) recovery tokens.
     var toks = u.tokens.where((x) => x.end > x.offset).toList();
     if (toks.length < 6) return null;
@@ -55,7 +59,8 @@ class CompiledPattern {
     for (final t in toks) {
       if (t.text == '(' || t.text == '[' || t.text == '{') depth++;
       if (t.text == ')' || t.text == ']' || t.text == '}') depth--;
-      if (depth == 0 && (t.text == '?' || t.text == '??' || t.text == '||')) loose = true;
+      if (depth == 0 && (t.text == '?' || t.text == '??' || t.text == '||'))
+        loose = true;
     }
     return CompiledPattern._(toks, src, loose, isStatement);
   }
@@ -102,17 +107,28 @@ bool _isIdent(String s) {
   if (s.isEmpty) return false;
   for (var i = 0; i < s.length; i++) {
     final c = s.codeUnitAt(i);
-    final ok = c == 0x24 || c == 0x5F || (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A) || (i > 0 && c >= 0x30 && c <= 0x39);
+    final ok =
+        c == 0x24 ||
+        c == 0x5F ||
+        (c >= 0x41 && c <= 0x5A) ||
+        (c >= 0x61 && c <= 0x7A) ||
+        (i > 0 && c >= 0x30 && c <= 0x39);
     if (!ok) return false;
   }
   return true;
 }
 
-bool _startsDigit(String s) => s.isNotEmpty && s.codeUnitAt(0) >= 0x30 && s.codeUnitAt(0) <= 0x39;
+bool _startsDigit(String s) =>
+    s.isNotEmpty && s.codeUnitAt(0) >= 0x30 && s.codeUnitAt(0) <= 0x39;
 
 /// A successful match: token range `[start, end)` and captured text.
 class TokenMatch {
-  TokenMatch(this.start, this.end, this.captures, [this.spans = const <String, (int, int)>{}]);
+  TokenMatch(
+    this.start,
+    this.end,
+    this.captures, [
+    this.spans = const <String, (int, int)>{},
+  ]);
   final int start;
   final int end;
   final Map<String, String> captures;
@@ -125,11 +141,25 @@ const Set<String> _before = <String>{
   '(', '[', '{', ',', ';', '=', '=>', 'return', ':', '?', '&&', '||', '}', //
   'else', '...', '+=', '-=', 'await', 'throw',
 };
-const Set<String> _after = <String>{')', ']', '}', ',', ';', ':', '?', '&&', '||'};
+const Set<String> _after = <String>{
+  ')',
+  ']',
+  '}',
+  ',',
+  ';',
+  ':',
+  '?',
+  '&&',
+  '||',
+};
 
 /// Finds non-overlapping matches of [pattern] in [unit]. Optional [guards]
 /// (see `guards.dart`) veto matches whose captures are unsuitable.
-List<TokenMatch> findMatches(NormalizedUnit unit, CompiledPattern pattern, {Map<String, dynamic>? guards}) {
+List<TokenMatch> findMatches(
+  NormalizedUnit unit,
+  CompiledPattern pattern, {
+  Map<String, dynamic>? guards,
+}) {
   final out = <TokenMatch>[];
   final toks = unit.tokens;
   var i = 0;
@@ -154,7 +184,15 @@ List<TokenMatch> findMatches(NormalizedUnit unit, CompiledPattern pattern, {Map<
 const Map<String, int> _prec = <String, int>{
   '?': 1, ':': 1, '??': 2, '||': 3, '&&': 4, '==': 5, '!=': 5, //
   '<': 6, '>': 6, '<=': 6, '>=': 6, 'is': 6, 'as': 6, '|': 7, '^': 8, '&': 9,
-  '<<': 10, '>>': 10, '>>>': 10, '+': 11, '-': 12, '*': 13, '/': 13, '%': 13, '~/': 13,
+  '<<': 10,
+  '>>': 10,
+  '>>>': 10,
+  '+': 11,
+  '-': 12,
+  '*': 13,
+  '/': 13,
+  '%': 13,
+  '~/': 13,
 };
 
 /// Lowest precedence of an operator at bracket depth 0 of [toks] (prefix
@@ -170,7 +208,9 @@ int _topLevel(List<CanonToken> toks) {
     var lv = _prec[t] ?? 0;
     if (t == '..' || t == '?..') lv = 1;
     if (lv == 0) continue;
-    if ((t == '-' || t == '+') && (i == 0 || (_prec[toks[i - 1].text] ?? 0) > 0)) continue; // unary
+    if ((t == '-' || t == '+') &&
+        (i == 0 || (_prec[toks[i - 1].text] ?? 0) > 0))
+      continue; // unary
     if (lv < lowest) lowest = lv;
   }
   return lowest;
@@ -179,11 +219,11 @@ int _topLevel(List<CanonToken> toks) {
 /// Precedence of the operator token that sits next to a match (0 = the
 /// neighbour is a bracket/separator/statement boundary that accepts anything).
 int _ctxLevel(String t) => switch (t) {
-      '&&' => 4,
-      '||' => 3,
-      '?' => 1,
-      _ => 0,
-    };
+  '&&' => 4,
+  '||' => 3,
+  '?' => 1,
+  _ => 0,
+};
 
 bool _boundaryOk(NormalizedUnit u, CompiledPattern pat, int s, int e) {
   final toks = u.tokens;
@@ -198,7 +238,8 @@ bool _boundaryOk(NormalizedUnit u, CompiledPattern pat, int s, int e) {
       if (l > 0 && level <= l) {
         // Same associative boolean operator on the left (`x || a || b`) is
         // value- and short-circuit-equivalent, so it is allowed.
-        if (!(level == l && (b == '||' || b == '&&') && pat.topOp == b)) return false;
+        if (!(level == l && (b == '||' || b == '&&') && pat.topOp == b))
+          return false;
       }
     }
   }
@@ -214,22 +255,31 @@ bool _boundaryOk(NormalizedUnit u, CompiledPattern pat, int s, int e) {
     if (!pat.isStatement) {
       final r = _ctxLevel(n);
       // `a || b && c` / `c ? x : y ? z : w`: the neighbour binds into our last operand.
-      if (r > 0 && level <= r && !(level == r && (n == '||' || n == '&&') && pat.topOp == n)) return false;
+      if (r > 0 &&
+          level <= r &&
+          !(level == r && (n == '||' || n == '&&') && pat.topOp == n))
+        return false;
     }
   }
   return true;
 }
 
-String _raw(NormalizedUnit u, int i) =>
-    u.source.substring(u.tokens[i].offset, u.tokens[i].end).replaceAll('"', "'");
+String _raw(NormalizedUnit u, int i) => u.source
+    .substring(u.tokens[i].offset, u.tokens[i].end)
+    .replaceAll('"', "'");
 
-String _capText(NormalizedUnit u, int from, int to) =>
-    u.textOf(from, to);
+String _capText(NormalizedUnit u, int from, int to) => u.textOf(from, to);
 
 String _norm(String s) => s.replaceAll(RegExp(r'\s+'), '');
 
-int _match(NormalizedUnit u, CompiledPattern pat, int pi, int ti, Map<String, String> caps,
-    [Map<String, (int, int)>? spans]) {
+int _match(
+  NormalizedUnit u,
+  CompiledPattern pat,
+  int pi,
+  int ti,
+  Map<String, String> caps, [
+  Map<String, (int, int)>? spans,
+]) {
   final p = pat.tokens;
   final toks = u.tokens;
   if (pi == p.length) return ti;
@@ -238,11 +288,15 @@ int _match(NormalizedUnit u, CompiledPattern pat, int pi, int ti, Map<String, St
   if (name != null) {
     final isArg = name.codeUnitAt(0) >= 0x41;
     // Look-ahead: the next concrete pattern token must follow the capture.
-    final nextConcrete = pi + 1 < p.length && pat.holes[pi + 1] == null ? p[pi + 1].text : null;
+    final nextConcrete = pi + 1 < p.length && pat.holes[pi + 1] == null
+        ? p[pi + 1].text
+        : null;
     final ends = isArg ? _argEnds(toks, ti) : _operandEnds(u, ti);
     for (var k = ends.length - 1; k >= 0; k--) {
       final e = ends[k];
-      if (nextConcrete != null && (e >= toks.length || toks[e].text != nextConcrete)) continue;
+      if (nextConcrete != null &&
+          (e >= toks.length || toks[e].text != nextConcrete))
+        continue;
       final text = _capText(u, ti, e);
       final prior = caps[name];
       if (prior != null && _norm(prior) != _norm(text)) continue;
@@ -282,7 +336,9 @@ List<int> _operandEnds(NormalizedUnit u, int i) {
     final c = _balanced(toks, i);
     if (c < 0) return const <int>[];
     j = c;
-  } else if (_litKinds.contains(first) || _startsDigit(first) || first == "''") {
+  } else if (_litKinds.contains(first) ||
+      _startsDigit(first) ||
+      first == "''") {
     j = i + 1;
   } else if (_isIdent(first) && !_reserved.contains(first)) {
     j = i + 1;
@@ -292,7 +348,9 @@ List<int> _operandEnds(NormalizedUnit u, int i) {
   final ends = <int>[j];
   while (j < toks.length) {
     final t = toks[j].text;
-    if ((t == '.' || t == '?.') && j + 1 < toks.length && _isIdent(toks[j + 1].text)) {
+    if ((t == '.' || t == '?.') &&
+        j + 1 < toks.length &&
+        _isIdent(toks[j + 1].text)) {
       j += 2;
     } else if (t == '(' || t == '[') {
       final c = _balanced(toks, j);
@@ -343,12 +401,15 @@ List<int> _argEnds(List<CanonToken> toks, int i) {
 /// fully parenthesised is not wrapped in a second pair when the template puts
 /// its own bare parentheses around the hole (`!($3)` with `$3` = `(a && b)`).
 String applyTemplate(String template, Map<String, String> caps) {
-  return template.replaceAllMapped(RegExp(r'(\(\s*)?\$([1-9A-F])(\s*\))?'), (m) {
+  return template.replaceAllMapped(RegExp(r'(\(\s*)?\$([1-9A-F])(\s*\))?'), (
+    m,
+  ) {
     final cap = caps[m.group(2)];
     if (cap == null) return m.group(0)!;
     final open = m.group(1);
     final close = m.group(3);
-    if (open != null && close != null && _fullyParenthesised(cap.trim())) return cap.trim();
+    if (open != null && close != null && _fullyParenthesised(cap.trim()))
+      return cap.trim();
     return '${open ?? ''}$cap${close ?? ''}';
   });
 }

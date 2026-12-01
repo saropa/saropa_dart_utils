@@ -72,9 +72,7 @@ List<String>? splitStatements(String body) {
   final fn = u.declarations.first as FunctionDeclaration;
   final b = fn.functionExpression.body;
   if (b is! BlockFunctionBody) return null;
-  return [
-    for (final s in b.block.statements) src.substring(s.offset, s.end),
-  ];
+  return [for (final s in b.block.statements) src.substring(s.offset, s.end)];
 }
 
 // ---------------------------------------------------------------- token ops
@@ -97,8 +95,11 @@ Unit? _resplit(String out) {
   final open = out.indexOf('{', _headerBraceSearchStart(out));
   final close = out.lastIndexOf('}');
   if (open < 0 || close <= open) return null;
-  return Unit(out.substring(0, open + 1), out.substring(open + 2, close - 1),
-      out.substring(close));
+  return Unit(
+    out.substring(0, open + 1),
+    out.substring(open + 2, close - 1),
+    out.substring(close),
+  );
 }
 
 int _headerBraceSearchStart(String s) {
@@ -163,23 +164,23 @@ class _Names extends RecursiveAstVisitor<void> {
 }
 
 Unit? renameLocals(Unit u, Random rng) => _tokenEdit(u, (unit, edits) {
-      final v = _Names();
-      unit.accept(v);
-      if (v.declared.isEmpty) return;
-      final fnName = (unit.declarations.first is FunctionDeclaration)
-          ? (unit.declarations.first as FunctionDeclaration).name.lexeme
-          : '';
-      String fresh(String n) => 'q${v.declared[n]}z${n.length}';
-      for (final d in v.declTokens) {
-        if (d.$3 == fnName) continue;
-        edits.add(_Edit(d.$1, d.$2, fresh(d.$3)));
-      }
-      for (final s in v.uses) {
-        if (v.declared.containsKey(s.name) && s.name != fnName) {
-          edits.add(_Edit(s.offset, s.end, fresh(s.name)));
-        }
-      }
-    });
+  final v = _Names();
+  unit.accept(v);
+  if (v.declared.isEmpty) return;
+  final fnName = (unit.declarations.first is FunctionDeclaration)
+      ? (unit.declarations.first as FunctionDeclaration).name.lexeme
+      : '';
+  String fresh(String n) => 'q${v.declared[n]}z${n.length}';
+  for (final d in v.declTokens) {
+    if (d.$3 == fnName) continue;
+    edits.add(_Edit(d.$1, d.$2, fresh(d.$3)));
+  }
+  for (final s in v.uses) {
+    if (v.declared.containsKey(s.name) && s.name != fnName) {
+      edits.add(_Edit(s.offset, s.end, fresh(s.name)));
+    }
+  }
+});
 
 class _Lits extends RecursiveAstVisitor<void> {
   final List<AstNode> lits = <AstNode>[];
@@ -197,27 +198,27 @@ class _Lits extends RecursiveAstVisitor<void> {
 
 Unit? Function(Unit, Random) changeLiterals(double fraction) =>
     (Unit u, Random rng) => _tokenEdit(u, (unit, edits) {
-          final v = _Lits();
-          unit.accept(v);
-          for (final l in v.lits) {
-            if (rng.nextDouble() > fraction) continue;
-            if (l is IntegerLiteral && l.value != null) {
-              edits.add(_Edit(l.offset, l.end, '${l.value! + 7}'));
-            } else if (l is DoubleLiteral) {
-              edits.add(_Edit(l.offset, l.end, '${l.value + 0.5}'));
-            } else if (l is SimpleStringLiteral) {
-              edits.add(_Edit(l.end - 1, l.end - 1, 'Z'));
-            }
-          }
-          if (edits.isEmpty && v.lits.isNotEmpty && fraction > 0) {
-            final l = v.lits.first;
-            if (l is IntegerLiteral && l.value != null) {
-              edits.add(_Edit(l.offset, l.end, '${l.value! + 7}'));
-            } else if (l is SimpleStringLiteral) {
-              edits.add(_Edit(l.end - 1, l.end - 1, 'Z'));
-            }
-          }
-        });
+      final v = _Lits();
+      unit.accept(v);
+      for (final l in v.lits) {
+        if (rng.nextDouble() > fraction) continue;
+        if (l is IntegerLiteral && l.value != null) {
+          edits.add(_Edit(l.offset, l.end, '${l.value! + 7}'));
+        } else if (l is DoubleLiteral) {
+          edits.add(_Edit(l.offset, l.end, '${l.value + 0.5}'));
+        } else if (l is SimpleStringLiteral) {
+          edits.add(_Edit(l.end - 1, l.end - 1, 'Z'));
+        }
+      }
+      if (edits.isEmpty && v.lits.isNotEmpty && fraction > 0) {
+        final l = v.lits.first;
+        if (l is IntegerLiteral && l.value != null) {
+          edits.add(_Edit(l.offset, l.end, '${l.value! + 7}'));
+        } else if (l is SimpleStringLiteral) {
+          edits.add(_Edit(l.end - 1, l.end - 1, 'Z'));
+        }
+      }
+    });
 
 class _Types extends RecursiveAstVisitor<void> {
   final List<NamedType> types = <NamedType>[];
@@ -239,13 +240,13 @@ const Map<String, String> _typeSwap = <String, String>{
 };
 
 Unit? changeTypes(Unit u, Random rng) => _tokenEdit(u, (unit, edits) {
-      final v = _Types();
-      unit.accept(v);
-      for (final t in v.types) {
-        final to = _typeSwap[t.name2.lexeme];
-        if (to != null) edits.add(_Edit(t.name2.offset, t.name2.end, to));
-      }
-    });
+  final v = _Types();
+  unit.accept(v);
+  for (final t in v.types) {
+    final to = _typeSwap[t.name2.lexeme];
+    if (to != null) edits.add(_Edit(t.name2.offset, t.name2.end, to));
+  }
+});
 
 class _Bins extends RecursiveAstVisitor<void> {
   final List<BinaryExpression> bins = <BinaryExpression>[];
@@ -272,17 +273,17 @@ const Map<String, String> _opSwap = <String, String>{
 
 Unit? Function(Unit, Random) swapOps(int k) =>
     (Unit u, Random rng) => _tokenEdit(u, (unit, edits) {
-          final v = _Bins();
-          unit.accept(v);
-          final el = v.bins
-              .where((b) => _opSwap.containsKey(b.operator.lexeme))
-              .toList()
+      final v = _Bins();
+      unit.accept(v);
+      final el =
+          v.bins.where((b) => _opSwap.containsKey(b.operator.lexeme)).toList()
             ..shuffle(rng);
-          for (final b in el.take(k)) {
-            edits.add(_Edit(b.operator.offset, b.operator.end,
-                _opSwap[b.operator.lexeme]!));
-          }
-        });
+      for (final b in el.take(k)) {
+        edits.add(
+          _Edit(b.operator.offset, b.operator.end, _opSwap[b.operator.lexeme]!),
+        );
+      }
+    });
 
 // ----------------------------------------------------------- text-level ops
 
@@ -310,41 +311,73 @@ Unit? reformat(Unit u, Random rng) {
 Unit? exact(Unit u, Random rng) => u.copy();
 
 Unit? Function(Unit, Random) deleteStmts(int k) => (Unit u, Random rng) {
-      final s = splitStatements(u.body);
-      if (s == null || s.length < 6 + k) return null;
-      final idx = List<int>.generate(s.length, (i) => i)..shuffle(rng);
-      final del = idx.take(k).toSet();
-      return Unit(u.header,
-          [for (var i = 0; i < s.length; i++) if (!del.contains(i)) s[i]].join('\n'),
-          u.footer);
-    };
+  final s = splitStatements(u.body);
+  if (s == null || s.length < 6 + k) return null;
+  final idx = List<int>.generate(s.length, (i) => i)..shuffle(rng);
+  final del = idx.take(k).toSet();
+  return Unit(
+    u.header,
+    [
+      for (var i = 0; i < s.length; i++)
+        if (!del.contains(i)) s[i],
+    ].join('\n'),
+    u.footer,
+  );
+};
 
 Unit? Function(Unit, Random) insertStmts(int k) => (Unit u, Random rng) {
-      final s = splitStatements(u.body);
-      if (s == null) return null;
-      for (var j = 0; j < k; j++) {
-        final n = rng.nextInt(1000);
-        final ins = <String>[
-          'final int _ins$n = $n;',
-          'assert($n > 0);',
-          "debugPrint('step $n');",
-          '_log$n();',
-        ][rng.nextInt(4)];
-        s.insert(rng.nextInt(s.length + 1), ins);
-      }
-      final r = Unit(u.header, s.join('\n'), u.footer);
-      return parsesClean(r.text) ? r : null;
-    };
+  final s = splitStatements(u.body);
+  if (s == null) return null;
+  for (var j = 0; j < k; j++) {
+    final n = rng.nextInt(1000);
+    final ins = <String>[
+      'final int _ins$n = $n;',
+      'assert($n > 0);',
+      "debugPrint('step $n');",
+      '_log$n();',
+    ][rng.nextInt(4)];
+    s.insert(rng.nextInt(s.length + 1), ins);
+  }
+  final r = Unit(u.header, s.join('\n'), u.footer);
+  return parsesClean(r.text) ? r : null;
+};
 
 final RegExp _word = RegExp(r'[A-Za-z_]\w*');
 const Set<String> _kw = <String>{
-  'final', 'var', 'const', 'await', 'null', 'true', 'false', 'this', 'if',
-  'else', 'for', 'in', 'is', 'as', 'new', 'int', 'double', 'String', 'bool',
-  'num', 'List', 'Map', 'Set', 'dynamic', 'void', 'return', 'late',
+  'final',
+  'var',
+  'const',
+  'await',
+  'null',
+  'true',
+  'false',
+  'this',
+  'if',
+  'else',
+  'for',
+  'in',
+  'is',
+  'as',
+  'new',
+  'int',
+  'double',
+  'String',
+  'bool',
+  'num',
+  'List',
+  'Map',
+  'Set',
+  'dynamic',
+  'void',
+  'return',
+  'late',
 };
 
-Set<String> _idents(String s) =>
-    _word.allMatches(s).map((m) => m.group(0)!).where((w) => !_kw.contains(w)).toSet();
+Set<String> _idents(String s) => _word
+    .allMatches(s)
+    .map((m) => m.group(0)!)
+    .where((w) => !_kw.contains(w))
+    .toSet();
 
 bool _simpleStmt(String s) =>
     !s.startsWith('return') &&
@@ -392,8 +425,9 @@ Unit? reorderAny(Unit u, Random rng) {
     for (var j = a; j < a + len; j++) {
       final t = s[j];
       if (!_simpleStmt(t) ||
-          RegExp(r'^(final|var|const|late|int|double|String|bool|num|List|Map|Set|[A-Z]\w*(<[^>]*>)?\??)\s+\w+\s*(=|;)')
-              .hasMatch(t)) {
+          RegExp(
+            r'^(final|var|const|late|int|double|String|bool|num|List|Map|Set|[A-Z]\w*(<[^>]*>)?\??)\s+\w+\s*(=|;)',
+          ).hasMatch(t)) {
         ok = false;
         break;
       }
@@ -435,7 +469,8 @@ Unit? loopToForEach(Unit u, Random rng) {
     if (RegExp(r'\b(break|continue|return|await|yield)\b').hasMatch(bodySrc)) {
       continue;
     }
-    s[i] = '${parts.iterable.toSource()}.forEach((${parts.loopVariable.name.lexeme}) $bodySrc);';
+    s[i] =
+        '${parts.iterable.toSource()}.forEach((${parts.loopVariable.name.lexeme}) $bodySrc);';
     final r = Unit(u.header, s.join('\n'), u.footer);
     return parsesClean(r.text) ? r : null;
   }
@@ -455,14 +490,27 @@ Unit? Function(Unit, Random) chain(List<Unit? Function(Unit, Random)> ops) =>
 /// The operator catalogue, in report order.
 final List<Operator> operators = <Operator>[
   const Operator('exact', 'T1', exact),
-  const Operator('reformat', 'T1', reformat, note: 'whitespace, comments, blank lines'),
+  const Operator(
+    'reformat',
+    'T1',
+    reformat,
+    note: 'whitespace, comments, blank lines',
+  ),
   const Operator('rename_locals', 'T2', renameLocals),
   Operator('literals_30pct', 'T2', changeLiterals(0.3)),
   Operator('literals_all', 'T2', changeLiterals(1.0)),
-  const Operator('change_types', 'T2', changeTypes, note: 'int->num, String->Object ...'),
-  Operator('combo_t2', 'T2',
-      chain([renameLocals, changeLiterals(1.0), reformat]),
-      note: 'rename + all literals + reformat'),
+  const Operator(
+    'change_types',
+    'T2',
+    changeTypes,
+    note: 'int->num, String->Object ...',
+  ),
+  Operator(
+    'combo_t2',
+    'T2',
+    chain([renameLocals, changeLiterals(1.0), reformat]),
+    note: 'rename + all literals + reformat',
+  ),
   Operator('swap_ops_1', 'T3', swapOps(1), note: 'one binary operator flipped'),
   Operator('swap_ops_3', 'T3', swapOps(3)),
   Operator('delete_1', 'T3', deleteStmts(1)),
@@ -474,13 +522,27 @@ final List<Operator> operators = <Operator>[
   const Operator('reorder_indep', 'T3', reorderIndependent),
   const Operator('reorder_any', 'T3', reorderAny),
   Operator('wrap_if', 'T3', wrapRun('if (_cond) {', '}')),
-  Operator('wrap_if_else', 'T3',
-      wrapRun('if (_cond) {', '} else {\n_other();\n}')),
-  Operator('combo_t3', 'T3',
-      chain([renameLocals, deleteStmts(1), insertStmts(1)]),
-      note: 'rename + delete 1 + insert 1'),
-  Operator('extract_callback', 'T4', wrapRun('(() {', '})();'),
-      note: 'statements moved into an immediately invoked closure'),
-  const Operator('loop_to_foreach', 'T4', loopToForEach,
-      note: 'for-in rewritten as forEach'),
+  Operator(
+    'wrap_if_else',
+    'T3',
+    wrapRun('if (_cond) {', '} else {\n_other();\n}'),
+  ),
+  Operator(
+    'combo_t3',
+    'T3',
+    chain([renameLocals, deleteStmts(1), insertStmts(1)]),
+    note: 'rename + delete 1 + insert 1',
+  ),
+  Operator(
+    'extract_callback',
+    'T4',
+    wrapRun('(() {', '})();'),
+    note: 'statements moved into an immediately invoked closure',
+  ),
+  const Operator(
+    'loop_to_foreach',
+    'T4',
+    loopToForEach,
+    note: 'for-in rewritten as forEach',
+  ),
 ];

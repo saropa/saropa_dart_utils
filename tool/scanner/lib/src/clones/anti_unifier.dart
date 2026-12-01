@@ -78,7 +78,10 @@ UtilSuggestion? suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
   }
 }
 
-UtilSuggestion? _suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
+UtilSuggestion? _suggestUtil(
+  CloneCluster cluster,
+  Map<String, FileUnit> files,
+) {
   final legacy = _suggestUtilTokens(cluster, files);
   final aligned = _isAligned(cluster, files);
   if (aligned) return legacy;
@@ -103,7 +106,9 @@ bool _isAligned(CloneCluster cluster, Map<String, FileUnit> files) {
 }
 
 UtilSuggestion? _suggestUtilTokens(
-    CloneCluster cluster, Map<String, FileUnit> files) {
+  CloneCluster cluster,
+  Map<String, FileUnit> files,
+) {
   final blocks = cluster.blocks;
   final first = blocks.first;
   final ffile = files[first.file];
@@ -111,7 +116,7 @@ UtilSuggestion? _suggestUtilTokens(
 
   final seqs = <List<String>>[
     for (final b in blocks)
-      sliceTokens(files[b.file]!.tokens, b.tokStart, b.tokEnd, struct: false)
+      sliceTokens(files[b.file]!.tokens, b.tokStart, b.tokEnd, struct: false),
   ];
   final len = seqs.first.length;
   final aligned = seqs.every((s) => s.length == len);
@@ -122,9 +127,8 @@ UtilSuggestion? _suggestUtilTokens(
     for (var i = 0; i < len; i++) {
       final base = seqs.first[i];
       if (seqs.any((s) => s[i] != base)) {
-        final key = [
-          for (final b in blocks) _tokText(files[b.file]!, b, i),
-        ].join('\u0001');
+        final key = [for (final b in blocks) _tokText(files[b.file]!, b, i)]
+            .join('\u0001');
         holeGroups.putIfAbsent(key, () => []).add(i);
       }
     }
@@ -150,7 +154,7 @@ UtilSuggestion? _suggestUtilTokens(
     final vals = entry.key.split('\u0001');
     final kinds = <String>{
       for (final b in blocks)
-        files[b.file]!.tokens[b.tokStart + pos.first].litKind ?? 'dynamic'
+        files[b.file]!.tokens[b.tokStart + pos.first].litKind ?? 'dynamic',
     };
     String type;
     if (kinds.length == 1) {
@@ -160,8 +164,9 @@ UtilSuggestion? _suggestUtilTokens(
     } else {
       type = 'dynamic';
     }
-    final name = uniq(_hintName(
-        ffile, first, pos.first, pIdx, type == 'dynamic' ? '' : type));
+    final name = uniq(
+      _hintName(ffile, first, pos.first, pIdx, type == 'dynamic' ? '' : type),
+    );
     pIdx++;
     params.add(CloneParameter(name: name, type: type, values: vals));
     for (final p in pos) {
@@ -180,10 +185,13 @@ UtilSuggestion? _suggestUtilTokens(
       if (t.isDecl) {
         declared.add(l);
       } else if (!declared.contains(l) && inputSeen.add(l)) {
-        params.add(CloneParameter(
+        params.add(
+          CloneParameter(
             name: uniq(_ident.hasMatch(l) ? l : 'input${inputSeen.length}'),
             type: 'dynamic',
-            values: [for (final _ in blocks) l]));
+            values: [for (final _ in blocks) l],
+          ),
+        );
       }
     }
   }
@@ -198,12 +206,16 @@ UtilSuggestion? _suggestUtilTokens(
     edits.add((t.offset - first.offset, t.end - first.offset, e.value));
   }
   if (first.kind == BlockKind.function && first.nameOffset >= 0) {
-    edits.add(
-        (first.nameOffset - first.offset, first.nameEnd - first.offset, name));
+    edits.add((
+      first.nameOffset - first.offset,
+      first.nameEnd - first.offset,
+      name,
+    ));
   }
   edits.sort((a, b) => b.$1.compareTo(a.$1));
-  var bodyRel =
-      first.kind == BlockKind.function ? first.bodyOffset - first.offset : 0;
+  var bodyRel = first.kind == BlockKind.function
+      ? first.bodyOffset - first.offset
+      : 0;
   for (final e in edits) {
     if (e.$2 <= (first.bodyOffset - first.offset)) {
       bodyRel += e.$3.length - (e.$2 - e.$1);
@@ -214,8 +226,9 @@ UtilSuggestion? _suggestUtilTokens(
     text = text.replaceRange(e.$1, e.$2, e.$3);
   }
 
-  final holeParams =
-      params.where((p) => p.values.any((v) => v != p.name)).toList();
+  final holeParams = params
+      .where((p) => p.values.any((v) => v != p.name))
+      .toList();
   final paramList = params.map((p) => '${p.type} ${p.name}').join(', ');
 
   String signature;
@@ -236,8 +249,11 @@ UtilSuggestion? _suggestUtilTokens(
         if (c == '(') {
           header = header.replaceRange(close, close, extra.join(', '));
         } else if (c == '}') {
-          header = header.replaceRange(j, j,
-              ', ${params.map((p) => 'required ${p.type} ${p.name}').join(', ')}');
+          header = header.replaceRange(
+            j,
+            j,
+            ', ${params.map((p) => 'required ${p.type} ${p.name}').join(', ')}',
+          );
         } else if (c == ']') {
           note = 'Add parameters (${extra.join(', ')}) manually.';
         } else {
@@ -257,7 +273,8 @@ UtilSuggestion? _suggestUtilTokens(
   }
 
   if (!aligned) {
-    note = 'Occurrences differ structurally (Type-3); parameters could not be '
+    note =
+        'Occurrences differ structurally (Type-3); parameters could not be '
         'inferred automatically. ${cluster.nearMiss ? 'Review the diffs.' : ''}';
   }
 
@@ -271,7 +288,8 @@ UtilSuggestion? _suggestUtilTokens(
       final inner = first.kind == BlockKind.expression
           ? '    final ${p0.name} = this;\n    return $text;'
           : '    final ${p0.name} = this;\n$text';
-      ext = 'extension ${_cap(name)}On${_cap(p0.type)} on ${p0.type} {\n'
+      ext =
+          'extension ${_cap(name)}On${_cap(p0.type)} on ${p0.type} {\n'
           '  dynamic $name($rest) {\n$inner\n  }\n}';
     }
   }
@@ -298,12 +316,12 @@ String _hintName(FileUnit f, CloneBlock b, int pos, int idx, String kind) {
   }
 
   String fallback() => switch (kind) {
-        'int' => 'count$idx',
-        'double' => 'factor$idx',
-        'String' => 'text$idx',
-        'bool' => 'flag$idx',
-        _ => 'value$idx',
-      };
+    'int' => 'count$idx',
+    'double' => 'factor$idx',
+    'String' => 'text$idx',
+    'bool' => 'flag$idx',
+    _ => 'value$idx',
+  };
   final id = RegExp(r'^[a-zA-Z_]\w*$');
   if (pos >= 2 && text(pos - 1) == '(' && id.hasMatch(text(pos - 2))) {
     final c = text(pos - 2);
@@ -320,7 +338,7 @@ String _hintName(FileUnit f, CloneBlock b, int pos, int idx, String kind) {
 String _suggestName(CloneCluster c, Map<String, FileUnit> files) {
   final names = <String>{
     for (final b in c.blocks)
-      if (b.enclosingName != null) b.enclosingName!
+      if (b.enclosingName != null) b.enclosingName!,
   };
   if (c.blocks.first.kind == BlockKind.function) {
     if (names.length == 1 && _ident.hasMatch(names.first)) return names.first;

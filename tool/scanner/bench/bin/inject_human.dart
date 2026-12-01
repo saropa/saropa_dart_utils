@@ -21,14 +21,20 @@ void main(List<String> argv) {
   final a = p.parse(argv);
   final data = LibIndexBuilder().build(a['lib'] as String);
   final text = File(a['cases'] as String).readAsStringSync();
-  final head = RegExp(r'^// @@ (H\d+) \| ([^|]+) \| ([^|]+) \| (.*)$', multiLine: true);
+  final head = RegExp(
+    r'^// @@ (H\d+) \| ([^|]+) \| ([^|]+) \| (.*)$',
+    multiLine: true,
+  );
   final ms = head.allMatches(text).toList();
   final out = Directory(a['out'] as String);
   if (out.existsSync()) out.deleteSync(recursive: true);
   Directory('${out.path}/corpus/lib/human').createSync(recursive: true);
-  File('${out.path}/corpus/pubspec.yaml')
-      .writeAsStringSync('name: humanbench_project\npublish_to: none\nenvironment:\n  sdk: ">=3.5.0 <4.0.0"\n');
-  final code = StringBuffer('// Hand-written cases (bench/human/cases.dart.txt). Does not import saropa_dart_utils.\n\n');
+  File('${out.path}/corpus/pubspec.yaml').writeAsStringSync(
+    'name: humanbench_project\npublish_to: none\nenvironment:\n  sdk: ">=3.5.0 <4.0.0"\n',
+  );
+  final code = StringBuffer(
+    '// Hand-written cases (bench/human/cases.dart.txt). Does not import saropa_dart_utils.\n\n',
+  );
   var line = 3;
   final entries = <Map<String, dynamic>>[];
   for (var i = 0; i < ms.length; i++) {
@@ -68,7 +74,9 @@ void main(List<String> argv) {
       'expect': 'match',
       'style': m.group(4)!.trim(),
       'member': <String, dynamic>{
-        'id': mem.id.contains('(') ? mem.id.substring(0, mem.id.indexOf('(')) : mem.id,
+        'id': mem.id.contains('(')
+            ? mem.id.substring(0, mem.id.indexOf('('))
+            : mem.id,
         'name': mem.name,
         'container': mem.container,
         'category': mem.category,
@@ -77,7 +85,11 @@ void main(List<String> argv) {
       'expectedCall': m.group(3)!.trim(),
     });
   }
-  File('${out.path}/corpus/lib/human/cases_1.dart').writeAsStringSync(code.toString());
-  File('${out.path}/truth.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(<String, dynamic>{'entries': entries}));
+  File('${out.path}/corpus/lib/human/cases_1.dart')
+      .writeAsStringSync(code.toString());
+  File('${out.path}/truth.json').writeAsStringSync(
+    const JsonEncoder.withIndent(' ')
+        .convert(<String, dynamic>{'entries': entries}),
+  );
   stdout.writeln('wrote ${entries.length} human cases to ${out.path}');
 }

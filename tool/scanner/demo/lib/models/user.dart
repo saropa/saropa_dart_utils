@@ -32,7 +32,9 @@ class User {
   /// True when the user was created on the same calendar day as [other].
   bool createdSameDayAs(DateTime other) {
     // DEMO: expect datetime.isSameDay
-    return createdAt.year == other.year && createdAt.month == other.month && createdAt.day == other.day;
+    return createdAt.year == other.year &&
+        createdAt.month == other.month &&
+        createdAt.day == other.day;
   }
 
   /// Last tag, if any.

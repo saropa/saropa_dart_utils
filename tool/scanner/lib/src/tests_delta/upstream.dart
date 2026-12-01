@@ -9,7 +9,10 @@ import 'delta.dart';
 /// Heuristics that decide whether project data may leave the project.
 class Scrubber {
   Scrubber(Iterable<String> projectWords)
-      : words = <String>{for (final w in projectWords) if (w.trim().length >= 3) w.toLowerCase()};
+    : words = <String>{
+        for (final w in projectWords)
+          if (w.trim().length >= 3) w.toLowerCase(),
+      };
 
   final Set<String> words;
 
@@ -30,12 +33,16 @@ class Scrubber {
   }
 
   /// True when [literal] looks like personal / project data.
-  bool isPii(String literal) => mentionsProject(literal) || _pii.any((r) => r.hasMatch(literal));
+  bool isPii(String literal) =>
+      mentionsProject(literal) || _pii.any((r) => r.hasMatch(literal));
 
   String clean(String s) {
     var out = s;
     for (final w in words) {
-      out = out.replaceAll(RegExp(RegExp.escape(w), caseSensitive: false), 'the helper');
+      out = out.replaceAll(
+        RegExp(RegExp.escape(w), caseSensitive: false),
+        'the helper',
+      );
     }
     return out;
   }
@@ -50,7 +57,15 @@ class UpstreamCase {
 }
 
 class UpstreamCandidate {
-  UpstreamCandidate(this.utilId, this.member, this.import, this.template, this.cases, this.dropped, [this.getter = false]);
+  UpstreamCandidate(
+    this.utilId,
+    this.member,
+    this.import,
+    this.template,
+    this.cases,
+    this.dropped, [
+    this.getter = false,
+  ]);
   final String utilId;
   final String member;
   final String import;
@@ -60,11 +75,20 @@ class UpstreamCandidate {
   final bool getter;
 }
 
-String? _callExpr(String member, String? template, List<String> inputs, {bool getter = false}) {
+String? _callExpr(
+  String member,
+  String? template,
+  List<String> inputs, {
+  bool getter = false,
+}) {
   if (inputs.any((i) => RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i))) {
     // Named args: only the receiver-less/extension fallback supports them.
-    final pos = inputs.where((i) => !RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i)).toList();
-    final named = inputs.where((i) => RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i)).toList();
+    final pos = inputs
+        .where((i) => !RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i))
+        .toList();
+    final named = inputs
+        .where((i) => RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i))
+        .toList();
     if (template != null || pos.isEmpty) return null;
     return '${pos.first}.$member(${<String>[...pos.skip(1), ...named].join(', ')})';
   }
@@ -93,8 +117,10 @@ String _matcher(String out) {
   }
   if (out == 'throws') return 'throwsA(anything)';
   if (out.startsWith('throws:')) return 'throwsA(isA<${out.substring(7)}>())';
-  if (RegExp(r'^[a-z]\w*$').hasMatch(out) && out != 'null') return out; // isNotNull, anything, ...
-  if (RegExp(r'^[a-z]\w*(<[^>]*>)?\(').hasMatch(out)) return out; // contains('x'), closeTo(1, 2)
+  if (RegExp(r'^[a-z]\w*$').hasMatch(out) && out != 'null')
+    return out; // isNotNull, anything, ...
+  if (RegExp(r'^[a-z]\w*(<[^>]*>)?\(').hasMatch(out))
+    return out; // contains('x'), closeTo(1, 2)
   return out;
 }
 
@@ -108,18 +134,30 @@ String _unitLine(UpstreamCase c, String call, bool throwsCase) {
       : "    test(\n      $title,\n      () => expect($actual, $m),\n    );";
 }
 
-String _dartString(String s) => s.contains("'") ? '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll(r'$', r'\$')}"' : "'${s.replaceAll(r'\', r'\\').replaceAll(r'$', r'\$')}'";
+String _dartString(String s) => s.contains("'")
+    ? '"${s.replaceAll(r'\', r'\\').replaceAll('"', r'\"').replaceAll(r'$', r'\$')}"'
+    : "'${s.replaceAll(r'\', r'\\').replaceAll(r'$', r'\$')}'";
 
 String _describe(String lit) {
   if (lit == "''") return 'an empty string';
   if (lit == 'null') return 'null';
   if (lit == '[]') return 'an empty list';
-  if (lit.startsWith("'") && lit.length > 2 && lit.substring(1, lit.length - 1).trim().isEmpty) return 'a whitespace-only string';
+  if (lit.startsWith("'") &&
+      lit.length > 2 &&
+      lit.substring(1, lit.length - 1).trim().isEmpty)
+    return 'a whitespace-only string';
   return lit.length > 24 ? '${lit.substring(0, 21)}...' : lit;
 }
 
-String _titleFor(TestDelta d, Map<String, dynamic> c, String member, List<String> localNames, Scrubber s) {
-  final classes = (c['classes'] as List<dynamic>? ?? <dynamic>[]).cast<String>();
+String _titleFor(
+  TestDelta d,
+  Map<String, dynamic> c,
+  String member,
+  List<String> localNames,
+  Scrubber s,
+) {
+  final classes = (c['classes'] as List<dynamic>? ?? <dynamic>[])
+      .cast<String>();
   final out = c['out'] as String;
   final ins = (c['in'] as List<dynamic>).cast<String>();
   var user = d.test.title.trim();
@@ -127,10 +165,17 @@ String _titleFor(TestDelta d, Map<String, dynamic> c, String member, List<String
     user = user.replaceAll(RegExp('\\b${RegExp.escape(n)}\\b'), member);
   }
   user = s.clean(user);
-  final usable = user.isNotEmpty && !s.isPii(user) && user.length <= 80 && !user.contains('\n');
+  final usable =
+      user.isNotEmpty &&
+      !s.isPii(user) &&
+      user.length <= 80 &&
+      !user.contains('\n');
   if (usable) {
     var t = user[0].toLowerCase() + user.substring(1);
-    t = t.replaceFirst(RegExp('^${RegExp.escape(member)}\\s+(returns?|should return)\\s+'), 'return ');
+    t = t.replaceFirst(
+      RegExp('^${RegExp.escape(member)}\\s+(returns?|should return)\\s+'),
+      'return ',
+    );
     if (!t.startsWith('should')) t = 'should $t';
     return t;
   }
@@ -158,23 +203,50 @@ List<UpstreamCandidate> collectCandidates(
   final seen = <String, Set<String>>{};
   for (final r in result.records) {
     final tg = r.target;
-    if (only.isNotEmpty && !only.contains(tg.utilId) && !only.contains(findingHash(tg.finding)) && !only.contains(tg.utilMember)) {
+    if (only.isNotEmpty &&
+        !only.contains(tg.utilId) &&
+        !only.contains(findingHash(tg.finding)) &&
+        !only.contains(tg.utilMember)) {
       continue;
     }
     if (tg.utilImport.isEmpty) continue;
     for (final d in r.deltas) {
       if (d.cls != 'upstream-candidate' || d.indirect) continue;
-      final cand = byUtil.putIfAbsent(tg.utilId, () => UpstreamCandidate(tg.utilId, tg.utilMember, tg.utilImport, tg.template, <UpstreamCase>[], 0, tg.getter));
+      final cand = byUtil.putIfAbsent(
+        tg.utilId,
+        () => UpstreamCandidate(
+          tg.utilId,
+          tg.utilMember,
+          tg.utilImport,
+          tg.template,
+          <UpstreamCase>[],
+          0,
+          tg.getter,
+        ),
+      );
       for (final c in d.cases.where((c) => c['status'] == 'novel')) {
         final ins = (c['in'] as List<dynamic>).cast<String>();
         final out = c['out'] as String;
         final key = '${ins.join('\u0001')}=>$out';
         if (!(seen[tg.utilId] ??= <String>{}).add(key)) continue;
-        if (ins.any(s.isPii) || s.isPii(out) || _callExpr(tg.utilMember, tg.template, ins, getter: tg.getter) == null) {
-          byUtil[tg.utilId] = UpstreamCandidate(cand.utilId, cand.member, cand.import, cand.template, cand.cases, cand.dropped + 1, cand.getter);
+        if (ins.any(s.isPii) ||
+            s.isPii(out) ||
+            _callExpr(tg.utilMember, tg.template, ins, getter: tg.getter) ==
+                null) {
+          byUtil[tg.utilId] = UpstreamCandidate(
+            cand.utilId,
+            cand.member,
+            cand.import,
+            cand.template,
+            cand.cases,
+            cand.dropped + 1,
+            cand.getter,
+          );
           continue;
         }
-        final title = _titleFor(d, c, tg.utilMember, <String>[if (tg.localName != null) tg.localName!], s);
+        final title = _titleFor(d, c, tg.utilMember, <String>[
+          if (tg.localName != null) tg.localName!,
+        ], s);
         final live = byUtil[tg.utilId]!;
         var t = title;
         var n = 2;
@@ -182,18 +254,32 @@ List<UpstreamCandidate> collectCandidates(
           t = '$title ($n)';
           n++;
         }
-        live.cases.add(UpstreamCase(t, ins, out, (c['classes'] as List<dynamic>? ?? <dynamic>[]).cast<String>()));
+        live.cases.add(
+          UpstreamCase(
+            t,
+            ins,
+            out,
+            (c['classes'] as List<dynamic>? ?? <dynamic>[]).cast<String>(),
+          ),
+        );
       }
     }
   }
-  return <UpstreamCandidate>[for (final c in byUtil.values) if (c.cases.isNotEmpty || c.dropped > 0) c];
+  return <UpstreamCandidate>[
+    for (final c in byUtil.values)
+      if (c.cases.isNotEmpty || c.dropped > 0) c,
+  ];
 }
 
 /// Test file text in this repo's style (flutter_test, group per member, 'should ...' titles).
 String renderTestFile(UpstreamCandidate c) {
   final b = StringBuffer()
-    ..writeln('// Candidate test coverage for ${c.member}, contributed from a downstream project.')
-    ..writeln('// Provenance: user-authored cases, scrubbed of project names and PII-looking values,')
+    ..writeln(
+      '// Candidate test coverage for ${c.member}, contributed from a downstream project.',
+    )
+    ..writeln(
+      '// Provenance: user-authored cases, scrubbed of project names and PII-looking values,',
+    )
     ..writeln('// reviewed and confirmed by the contributor before submission.')
     ..writeln("import 'package:flutter_test/flutter_test.dart';")
     ..writeln("import '${c.import}';")
@@ -202,7 +288,13 @@ String renderTestFile(UpstreamCandidate c) {
     ..writeln("  group('${c.member}', () {");
   for (final k in c.cases) {
     final call = _callExpr(c.member, c.template, k.inputs, getter: c.getter)!;
-    b.writeln(_unitLine(k, call, k.out.startsWith('throws')).replaceFirst(RegExp(r'^    '), '    '));
+    b.writeln(
+      _unitLine(
+        k,
+        call,
+        k.out.startsWith('throws'),
+      ).replaceFirst(RegExp(r'^    '), '    '),
+    );
   }
   b
     ..writeln('  });')
@@ -211,33 +303,48 @@ String renderTestFile(UpstreamCandidate c) {
 }
 
 String renderIssue(UpstreamCandidate c) {
-  final classes = <String>{for (final k in c.cases) ...k.classes}.toList()..sort();
+  final classes = <String>{for (final k in c.cases) ...k.classes}.toList()
+    ..sort();
   final inputClass = classes.isEmpty ? 'additional inputs' : classes.join(', ');
   final title = 'Add test coverage: ${c.member} for $inputClass';
   final b = StringBuffer()
     ..writeln('# $title')
     ..writeln()
-    ..writeln('`${c.utilId}` has no test for the input classes below. A downstream project asserts the behaviour in the table;')
-    ..writeln('the cases are in `test/` of this pack, in the library test style.')
+    ..writeln(
+      '`${c.utilId}` has no test for the input classes below. A downstream project asserts the behaviour in the table;',
+    )
+    ..writeln(
+      'the cases are in `test/` of this pack, in the library test style.',
+    )
     ..writeln()
     ..writeln('| # | Input | Expected | Input class |')
     ..writeln('|---|---|---|---|');
   var i = 1;
   for (final k in c.cases) {
-    b.writeln('| ${i++} | `${k.inputs.join(', ').replaceAll('|', r'\|')}` | `${k.out.replaceAll('|', r'\|')}` | ${k.classes.join(', ')} |');
+    b.writeln(
+      '| ${i++} | `${k.inputs.join(', ').replaceAll('|', r'\|')}` | `${k.out.replaceAll('|', r'\|')}` | ${k.classes.join(', ')} |',
+    );
   }
   b
     ..writeln()
-    ..writeln('Status against the current util: **not run** by saropa_scan. Run `flutter test` on the new file in a')
-    ..writeln('saropa_dart_utils checkout. If every case passes this is a coverage-only PR; if a case fails, it is a bug report')
+    ..writeln(
+      'Status against the current util: **not run** by saropa_scan. Run `flutter test` on the new file in a',
+    )
+    ..writeln(
+      'saropa_dart_utils checkout. If every case passes this is a coverage-only PR; if a case fails, it is a bug report',
+    )
     ..writeln('(reframe the title as "Bug: ${c.member} ...").')
     ..writeln()
-    ..writeln('Provenance: user-authored test content, scrubbed of project names and PII-looking values (${c.dropped} case(s) dropped by the scrubber).')
+    ..writeln(
+      'Provenance: user-authored test content, scrubbed of project names and PII-looking values (${c.dropped} case(s) dropped by the scrubber).',
+    )
     ..writeln()
     ..writeln('Prefilled command (shown, never executed by saropa_scan):')
     ..writeln()
     ..writeln('```')
-    ..writeln('gh issue create --repo saropa/saropa_dart_utils --title "$title" --body-file ISSUE.md')
+    ..writeln(
+      'gh issue create --repo saropa/saropa_dart_utils --title "$title" --body-file ISSUE.md',
+    )
     ..writeln('```');
   return b.toString();
 }
@@ -255,7 +362,8 @@ Map<String, String> buildPack(List<UpstreamCandidate> cands) {
       n++;
     }
     final rel = c.import.replaceFirst(RegExp(r'^package:[^/]+/'), '');
-    final testPath = 'test/${p.posix.dirname(rel) == '.' ? '' : '${p.posix.dirname(rel)}/'}${p.posix.basenameWithoutExtension(rel)}_test.dart';
+    final testPath =
+        'test/${p.posix.dirname(rel) == '.' ? '' : '${p.posix.dirname(rel)}/'}${p.posix.basenameWithoutExtension(rel)}_test.dart';
     files['$dir/$testPath'] = renderTestFile(c);
     files['$dir/ISSUE.md'] = renderIssue(c);
   }
@@ -265,7 +373,8 @@ Map<String, String> buildPack(List<UpstreamCandidate> cands) {
     'Generated locally by saropa_scan. Nothing was posted. Review every file, confirm the cases are yours to share,',
     'then copy the `test/` files into a saropa_dart_utils checkout and open the issue/PR yourself.',
     '',
-    for (final c in cands.where((c) => c.cases.isNotEmpty)) '- ${c.utilId}: ${c.cases.length} case(s)',
+    for (final c in cands.where((c) => c.cases.isNotEmpty))
+      '- ${c.utilId}: ${c.cases.length} case(s)',
     '',
   ].join('\n');
   return files;

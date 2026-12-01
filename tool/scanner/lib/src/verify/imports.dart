@@ -21,9 +21,23 @@ class ImportClosure {
   final Set<String> packages;
 }
 
-final RegExp _directiveRe = RegExp(r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''', multiLine: true);
-const Set<String> _blockedLibs = <String>{'dart:ui', 'dart:html', 'dart:js', 'dart:js_interop', 'dart:js_util'};
-const Set<String> _blockedPackages = <String>{'flutter', 'flutter_test', 'material_ui', 'flutter_web_plugins'};
+final RegExp _directiveRe = RegExp(
+  r'''^\s*(?:import|export)\s+['"]([^'"]+)['"]''',
+  multiLine: true,
+);
+const Set<String> _blockedLibs = <String>{
+  'dart:ui',
+  'dart:html',
+  'dart:js',
+  'dart:js_interop',
+  'dart:js_util',
+};
+const Set<String> _blockedPackages = <String>{
+  'flutter',
+  'flutter_test',
+  'material_ui',
+  'flutter_web_plugins',
+};
 
 /// Scans the closure of [importUri] (a `package:<pkg>/...` URI of the package
 /// rooted at [repoRoot]).
@@ -46,7 +60,11 @@ ImportClosure scanClosure(String importUri, String repoRoot, String pkgName) {
       final int slash = rest.indexOf('/');
       final String pkg = slash < 0 ? rest : rest.substring(0, slash);
       if (pkg == pkgName) {
-        path = p.join(repoRoot, 'lib', slash < 0 ? '' : rest.substring(slash + 1));
+        path = p.join(
+          repoRoot,
+          'lib',
+          slash < 0 ? '' : rest.substring(slash + 1),
+        );
       } else {
         if (_blockedPackages.contains(pkg)) {
           blocked = uri;
@@ -72,7 +90,9 @@ ImportClosure scanClosure(String importUri, String repoRoot, String pkgName) {
         stack.add(d);
       } else if (!d.contains(':')) {
         final String abs = p.normalize(p.join(p.dirname(path), d));
-        final String rel = p.posix.joinAll(p.split(p.relative(abs, from: p.join(repoRoot, 'lib'))));
+        final String rel = p.posix.joinAll(
+          p.split(p.relative(abs, from: p.join(repoRoot, 'lib'))),
+        );
         stack.add('package:$pkgName/$rel');
       }
     }
@@ -84,7 +104,10 @@ ImportClosure scanClosure(String importUri, String repoRoot, String pkgName) {
 String packageName(String repoRoot) {
   final File pub = File(p.join(repoRoot, 'pubspec.yaml'));
   if (pub.existsSync()) {
-    final RegExpMatch? m = RegExp(r'^name:\s*(\S+)', multiLine: true).firstMatch(pub.readAsStringSync());
+    final RegExpMatch? m = RegExp(
+      r'^name:\s*(\S+)',
+      multiLine: true,
+    ).firstMatch(pub.readAsStringSync());
     if (m != null) return m.group(1)!;
   }
   return p.basename(repoRoot);
@@ -95,7 +118,11 @@ String packageName(String repoRoot) {
 String _languageVersionOf(Directory pkgDir) {
   final File pub = File(p.join(pkgDir.path, 'pubspec.yaml'));
   if (pub.existsSync()) {
-    final RegExpMatch? m = RegExp(r'sdk:\s*[' "'" r'"]?\^?>?=?\s*(\d+)\.(\d+)').firstMatch(pub.readAsStringSync());
+    final RegExpMatch? m = RegExp(
+      r'sdk:\s*['
+      "'"
+      r'"]?\^?>?=?\s*(\d+)\.(\d+)',
+    ).firstMatch(pub.readAsStringSync());
     if (m != null) return '${m.group(1)}.${m.group(2)}';
   }
   return '3.0';
@@ -105,7 +132,8 @@ String _languageVersionOf(Directory pkgDir) {
 String pubCacheDir() {
   final String? pc = Platform.environment['PUB_CACHE'];
   if (pc != null && pc.isNotEmpty) return pc;
-  if (Platform.isWindows) return p.join(Platform.environment['LOCALAPPDATA'] ?? '', 'Pub', 'Cache');
+  if (Platform.isWindows)
+    return p.join(Platform.environment['LOCALAPPDATA'] ?? '', 'Pub', 'Cache');
   return p.join(Platform.environment['HOME'] ?? '', '.pub-cache');
 }
 
@@ -113,7 +141,9 @@ String pubCacheDir() {
 /// inside [dir].
 bool _rootWithin(String rootUri, String baseDir, String dir) {
   try {
-    final Uri u = rootUri.startsWith('file:') ? Uri.parse(rootUri) : Uri.directory(p.normalize(p.join(baseDir, rootUri)));
+    final Uri u = rootUri.startsWith('file:')
+        ? Uri.parse(rootUri)
+        : Uri.directory(p.normalize(p.join(baseDir, rootUri)));
     if (u.scheme != 'file') return false;
     final String path = p.normalize(u.toFilePath());
     return p.isWithin(p.normalize(p.absolute(dir)), path);
@@ -124,19 +154,27 @@ bool _rootWithin(String rootUri, String baseDir, String dir) {
 
 /// Reads a package_config.json. With [mustBeWithin], entries whose rootUri
 /// resolves outside that directory (e.g. `file:///etc`, `../..`) are dropped.
-Map<String, Map<String, String>> _readPackageConfig(File cfg, String baseDir, {String? mustBeWithin}) {
+Map<String, Map<String, String>> _readPackageConfig(
+  File cfg,
+  String baseDir, {
+  String? mustBeWithin,
+}) {
   final Map<String, Map<String, String>> out = <String, Map<String, String>>{};
   try {
-    final Map<String, dynamic> j = jsonDecode(cfg.readAsStringSync()) as Map<String, dynamic>;
+    final Map<String, dynamic> j =
+        jsonDecode(cfg.readAsStringSync()) as Map<String, dynamic>;
     for (final Object? e in j['packages'] as List<dynamic>) {
       final Map<String, dynamic> m = e! as Map<String, dynamic>;
       String root = m['rootUri'] as String;
-      if (mustBeWithin != null && !_rootWithin(root, baseDir, mustBeWithin)) continue;
-      if (!root.startsWith('file:')) root = Uri.directory(p.normalize(p.join(baseDir, root))).toString();
+      if (mustBeWithin != null && !_rootWithin(root, baseDir, mustBeWithin))
+        continue;
+      if (!root.startsWith('file:'))
+        root = Uri.directory(p.normalize(p.join(baseDir, root))).toString();
       out[m['name'] as String] = <String, String>{
         'rootUri': root,
         'packageUri': (m['packageUri'] as String?) ?? 'lib/',
-        if (m['languageVersion'] != null) 'languageVersion': m['languageVersion'] as String,
+        if (m['languageVersion'] != null)
+          'languageVersion': m['languageVersion'] as String,
       };
     }
   } on Object {
@@ -150,20 +188,30 @@ Map<String, Map<String, String>> _readPackageConfig(File cfg, String baseDir, {S
 /// (complete), else a throwaway `dart pub get` project built from the repo
 /// pubspec constraints (network, then `--offline`), else a pub-cache scan
 /// (no transitive deps). Unresolvable packages are returned in `missing`.
-Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolvePackages(
+Future<({Map<String, Map<String, String>> found, Set<String> missing})>
+resolvePackages(
   Set<String> packages,
   String repoRoot, {
   bool fetch = true,
   String? dartExe,
   bool trustRepoPackageConfig = false,
 }) async {
-  if (packages.isEmpty) return (found: <String, Map<String, String>>{}, missing: <String>{});
+  if (packages.isEmpty)
+    return (found: <String, Map<String, String>>{}, missing: <String>{});
   // Package names come from repo source; only plain identifiers may reach the
   // generated pubspec (blocks YAML injection such as `x:\n  path: /`).
   final RegExp nameRe = RegExp(r'^[a-z_][a-z0-9_]{0,63}$');
-  final Set<String> bad = packages.where((String k) => !nameRe.hasMatch(k)).toSet();
+  final Set<String> bad = packages
+      .where((String k) => !nameRe.hasMatch(k))
+      .toSet();
   if (bad.isNotEmpty) {
-    final r = await resolvePackages(packages.difference(bad), repoRoot, fetch: fetch, dartExe: dartExe, trustRepoPackageConfig: trustRepoPackageConfig);
+    final r = await resolvePackages(
+      packages.difference(bad),
+      repoRoot,
+      fetch: fetch,
+      dartExe: dartExe,
+      trustRepoPackageConfig: trustRepoPackageConfig,
+    );
     return (found: r.found, missing: <String>{...r.missing, ...bad});
   }
   // The repo's package_config is attacker-controlled data (rootUri can point
@@ -171,24 +219,38 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
   // entries that live in the pub cache.
   final File cfg = File(p.join(repoRoot, '.dart_tool', 'package_config.json'));
   if (trustRepoPackageConfig && cfg.existsSync()) {
-    final Map<String, Map<String, String>> all = _readPackageConfig(cfg, p.join(repoRoot, '.dart_tool'), mustBeWithin: pubCacheDir());
-    if (packages.every(all.containsKey)) return (found: all, missing: <String>{});
+    final Map<String, Map<String, String>> all = _readPackageConfig(
+      cfg,
+      p.join(repoRoot, '.dart_tool'),
+      mustBeWithin: pubCacheDir(),
+    );
+    if (packages.every(all.containsKey))
+      return (found: all, missing: <String>{});
   }
-  final Directory tmp = Directory.systemTemp.createTempSync('saropa_verify_deps_');
+  final Directory tmp = Directory.systemTemp.createTempSync(
+    'saropa_verify_deps_',
+  );
   try {
     final File rootPub = File(p.join(repoRoot, 'pubspec.yaml'));
-    final String rootSrc = rootPub.existsSync() ? rootPub.readAsStringSync() : '';
+    final String rootSrc = rootPub.existsSync()
+        ? rootPub.readAsStringSync()
+        : '';
     final StringBuffer y = StringBuffer()
       ..writeln('name: saropa_verify_deps')
       ..writeln('environment:')
       ..writeln('  sdk: ">=3.0.0 <4.0.0"')
       ..writeln('dependencies:');
     for (final String pkg in packages) {
-      final RegExpMatch? m = RegExp('^  ${RegExp.escape(pkg)}:\\s*([\\^>=<0-9][\\^>=<0-9A-Za-z.+\\-]{0,40})\\s*(?:#.*)?\$', multiLine: true).firstMatch(rootSrc);
+      final RegExpMatch? m = RegExp(
+        '^  ${RegExp.escape(pkg)}:\\s*([\\^>=<0-9][\\^>=<0-9A-Za-z.+\\-]{0,40})\\s*(?:#.*)?\$',
+        multiLine: true,
+      ).firstMatch(rootSrc);
       y.writeln('  $pkg: ${m != null ? "'${m.group(1)}'" : 'any'}');
     }
     File(p.join(tmp.path, 'pubspec.yaml')).writeAsStringSync(y.toString());
-    final File gen = File(p.join(tmp.path, '.dart_tool', 'package_config.json'));
+    final File gen = File(
+      p.join(tmp.path, '.dart_tool', 'package_config.json'),
+    );
     for (final List<String> args in <List<String>>[
       if (fetch) <String>['pub', 'get'],
       <String>['pub', 'get', '--offline'],
@@ -200,14 +262,29 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
           workingDirectory: tmp.path,
           extraEnv: <String, String>{
             'PUB_CACHE': pubCacheDir(),
-            for (final String k in <String>['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'SSL_CERT_FILE'])
+            for (final String k in <String>[
+              'HTTPS_PROXY',
+              'HTTP_PROXY',
+              'NO_PROXY',
+              'https_proxy',
+              'http_proxy',
+              'no_proxy',
+              'SSL_CERT_FILE',
+            ])
               if (Platform.environment[k] != null) k: Platform.environment[k]!,
           },
           timeout: const Duration(minutes: 3),
         );
         if (!r.killed && r.exitCode == 0 && gen.existsSync()) {
-          final Map<String, Map<String, String>> got = _readPackageConfig(gen, p.join(tmp.path, '.dart_tool'), mustBeWithin: pubCacheDir());
-          return (found: got, missing: packages.where((String k) => !got.containsKey(k)).toSet());
+          final Map<String, Map<String, String>> got = _readPackageConfig(
+            gen,
+            p.join(tmp.path, '.dart_tool'),
+            mustBeWithin: pubCacheDir(),
+          );
+          return (
+            found: got,
+            missing: packages.where((String k) => !got.containsKey(k)).toSet(),
+          );
         }
       } on Object {
         // try the next strategy
@@ -221,7 +298,8 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
     }
   }
   // Last resort: scan the pub cache (no transitive dependencies).
-  final Map<String, Map<String, String>> found = <String, Map<String, String>>{};
+  final Map<String, Map<String, String>> found =
+      <String, Map<String, String>>{};
   final Set<String> missing = <String>{};
   final String cache = pubCacheDir();
   final Directory hosted = Directory(p.join(cache, 'hosted'));
@@ -229,12 +307,16 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
     Directory? best;
     if (hosted.existsSync()) {
       for (final Directory host in hosted.listSync().whereType<Directory>()) {
-        final List<Directory> cands = host
-            .listSync()
-            .whereType<Directory>()
-            .where((Directory d) => p.basename(d.path).startsWith('$pkg-'))
-            .toList()
-          ..sort((Directory a, Directory b) => p.basename(a.path).compareTo(p.basename(b.path)));
+        final List<Directory> cands =
+            host
+                .listSync()
+                .whereType<Directory>()
+                .where((Directory d) => p.basename(d.path).startsWith('$pkg-'))
+                .toList()
+              ..sort(
+                (Directory a, Directory b) =>
+                    p.basename(a.path).compareTo(p.basename(b.path)),
+              );
         if (cands.isNotEmpty) best = cands.last;
       }
     }

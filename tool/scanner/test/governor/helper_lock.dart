@@ -6,7 +6,9 @@ import 'dart:io';
 import 'package:saropa_scan/src/governor/governor.dart';
 
 Future<void> main(List<String> args) async {
-  final a = <String, String>{for (final s in args) s.split('=').first: s.substring(s.indexOf('=') + 1)};
+  final a = <String, String>{
+    for (final s in args) s.split('=').first: s.substring(s.indexOf('=') + 1),
+  };
   final opts = GovernorOptions(
     lock: LockPolicy.parse(a['lock'] ?? 'fail'),
     lockTimeout: Duration(milliseconds: int.parse(a['timeoutMs'] ?? '0')),
@@ -16,7 +18,11 @@ Future<void> main(List<String> args) async {
     heartbeat: Duration(milliseconds: int.parse(a['hb'] ?? '3000')),
     changePriority: false,
   );
-  final g = Governor(options: opts, sampler: FixedSampler(cores: 4), lister: FakeLister(const <ProcSample>[]));
+  final g = Governor(
+    options: opts,
+    sampler: FixedSampler(cores: 4),
+    lister: FakeLister(const <ProcSample>[]),
+  );
   final s = await g.session(a['root']!, err: stderr, fingerprint: a['fp']);
   final r = await s.acquire();
   stdout.writeln('RESULT ${r.status.name} ${r.exitCode} ${r.notes.join('|')}');
@@ -24,9 +30,12 @@ Future<void> main(List<String> args) async {
     stdout.writeln('HOLDING');
     await stdout.flush();
     if (a['crash'] == '1') exit(0); // leave the lock behind: stale pid
-    await Future<void>.delayed(Duration(milliseconds: int.parse(a['hold'] ?? '500')));
+    await Future<void>.delayed(
+      Duration(milliseconds: int.parse(a['hold'] ?? '500')),
+    );
     if (a['lastrun'] == '1') {
-      File('${a['root']}/.saropa_scan/last_run.json').writeAsStringSync(jsonEncode(<String, dynamic>{'ok': true}));
+      File('${a['root']}/.saropa_scan/last_run.json')
+          .writeAsStringSync(jsonEncode(<String, dynamic>{'ok': true}));
     }
     s.release();
     stdout.writeln('RELEASED');

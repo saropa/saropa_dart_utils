@@ -12,7 +12,9 @@ import 'dart:io';
 void main(List<String> argv) {
   final sloppy = argv.contains('--sloppy');
   final root = argv.lastWhere((a) => !a.startsWith('--'));
-  final truth = jsonDecode(File('$root/../truth.json').readAsStringSync()) as Map<String, dynamic>;
+  final truth = jsonDecode(
+    File('$root/../truth.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final findings = <Map<String, dynamic>>[];
   for (final raw in truth['entries'] as List) {
     final e = (raw as Map).cast<String, dynamic>();
@@ -30,7 +32,7 @@ void main(List<String> argv) {
       'fix': {
         'safety': sloppy || (!diverge && !decoy) ? 'safe' : 'review',
         'edits': [
-          {'newText': decoy ? 'x.nothing()' : e['expectedCall']}
+          {'newText': decoy ? 'x.nothing()' : e['expectedCall']},
         ],
         'addImports': [e['import']],
       },

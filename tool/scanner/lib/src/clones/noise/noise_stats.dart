@@ -74,21 +74,23 @@ class NoiseStats {
   int get clustersDropped => clusters.values.fold(0, (a, b) => a + b);
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'filesSeen': filesSeen,
-        'filesKept': filesKept,
-        'filesDropped': files,
-        'clustersSeen': clustersSeen,
-        'clustersKept': clustersKept,
-        'clustersDropped': clusters,
-        'blocksDropped': blocks,
-        'examples': examples,
-      };
+    'filesSeen': filesSeen,
+    'filesKept': filesKept,
+    'filesDropped': files,
+    'clustersSeen': clustersSeen,
+    'clustersKept': clustersKept,
+    'clustersDropped': clusters,
+    'blocksDropped': blocks,
+    'examples': examples,
+  };
 
   /// Multi-line human summary for `--why-filtered`.
   String describe() {
     final sb = StringBuffer()
-      ..writeln('noise filters: $filesDropped of $filesSeen files dropped, '
-          '$clustersDropped of $clustersSeen candidate clusters dropped');
+      ..writeln(
+        'noise filters: $filesDropped of $filesSeen files dropped, '
+        '$clustersDropped of $clustersSeen candidate clusters dropped',
+      );
     for (final r in NoiseReason.fileReasons) {
       final n = files[r];
       if (n == null) continue;
@@ -97,8 +99,10 @@ class NoiseStats {
     for (final r in NoiseReason.clusterReasons) {
       final n = clusters[r];
       if (n == null) continue;
-      sb.writeln('  cluster $r: $n (${blocks[r]} members)  '
-          '(e.g. ${examples[r]!.take(2).join(', ')})');
+      sb.writeln(
+        '  cluster $r: $n (${blocks[r]} members)  '
+        '(e.g. ${examples[r]!.take(2).join(', ')})',
+      );
     }
     return sb.toString().trimRight();
   }

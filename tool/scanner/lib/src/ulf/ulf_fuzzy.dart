@@ -23,7 +23,12 @@ class FuzzyResult {
   double threshold = 0.7;
 }
 
-FuzzyResult fuzzyScan(UlfIndex ix, {double threshold = 0.7, int bucketCap = 80, int examples = 12}) {
+FuzzyResult fuzzyScan(
+  UlfIndex ix, {
+  double threshold = 0.7,
+  int bucketCap = 80,
+  int examples = 12,
+}) {
   final t = ix.table;
   final h = ix.corpus.hasher;
   final res = FuzzyResult()..threshold = threshold;
@@ -118,13 +123,21 @@ FuzzyResult fuzzyScan(UlfIndex ix, {double threshold = 0.7, int bucketCap = 80, 
 
 String fuzzyReport(UlfIndex ix, FuzzyResult r) {
   final sb = StringBuffer();
-  sb.writeln('fuzzy (MinHash k=64, LSH 16x4, est. Jaccard >= ${r.threshold}): sig-nodes=${r.nodes} '
-      'candidatePairs=${r.candidatePairs} skippedBigBuckets=${r.skippedBigBuckets}');
-  sb.writeln('  exact-only (equal L2 hash, non-nested): ${r.exactPairs} pairs (${r.exactMaximal} maximal)');
-  sb.writeln('  EXTRA near-miss (L2 differs): ${r.nearPairs} pairs (${r.nearMaximal} maximal)');
+  sb.writeln(
+    'fuzzy (MinHash k=64, LSH 16x4, est. Jaccard >= ${r.threshold}): sig-nodes=${r.nodes} '
+    'candidatePairs=${r.candidatePairs} skippedBigBuckets=${r.skippedBigBuckets}',
+  );
+  sb.writeln(
+    '  exact-only (equal L2 hash, non-nested): ${r.exactPairs} pairs (${r.exactMaximal} maximal)',
+  );
+  sb.writeln(
+    '  EXTRA near-miss (L2 differs): ${r.nearPairs} pairs (${r.nearMaximal} maximal)',
+  );
   for (final p in r.examples) {
-    sb.writeln('  J~${p.jaccard.toStringAsFixed(2)} tok=${ix.table.tokens[p.a]}/${ix.table.tokens[p.b]} '
-        '${ix.corpus.hasher.kindName(ix.table.kind[p.a])}');
+    sb.writeln(
+      '  J~${p.jaccard.toStringAsFixed(2)} tok=${ix.table.tokens[p.a]}/${ix.table.tokens[p.b]} '
+      '${ix.corpus.hasher.kindName(ix.table.kind[p.a])}',
+    );
     sb.writeln('     ${ix.corpus.where(p.a)}');
     sb.writeln('     ${ix.corpus.where(p.b)}');
   }

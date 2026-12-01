@@ -30,26 +30,50 @@ void main() {
 
   test('KNOWN_ISSUES #2: String rule wins the overlap, type check rejects it, the List rule is retried', () async {
     final r = await runPipeline(
-      ScanOptions(root: root.path, config: const ScanConfig(lowPriorityMode: 'normal'), useCache: false),
+      ScanOptions(
+        root: root.path,
+        config: const ScanConfig(lowPriorityMode: 'normal'),
+        useCache: false,
+      ),
       catalog,
       libMatch: false,
       showAll: true,
     );
-    final rules = r.findings.where((f) => f.range.startLine == 1).map((f) => f.ruleId).toList();
-    expect(rules, contains('list.nullIfEmpty'), reason: 'findings: ${r.findings.map((f) => '${f.range.startLine}:${f.ruleId}')}');
+    final rules = r.findings
+        .where((f) => f.range.startLine == 1)
+        .map((f) => f.ruleId)
+        .toList();
+    expect(
+      rules,
+      contains('list.nullIfEmpty'),
+      reason:
+          'findings: ${r.findings.map((f) => '${f.range.startLine}:${f.ruleId}')}',
+    );
     expect(rules, isNot(contains('string.nullIfEmpty')));
-    final string = r.findings.where((f) => f.range.startLine == 2).map((f) => f.ruleId);
+    final string = r.findings
+        .where((f) => f.range.startLine == 2)
+        .map((f) => f.ruleId);
     expect(string, contains('string.nullIfEmpty'));
     final list = r.findings.firstWhere((f) => f.ruleId == 'list.nullIfEmpty');
-    final rc = catalog.firstWhere((e) => e.id == 'list.nullIfEmpty').resolvedConfidence;
+    final rc = catalog
+        .firstWhere((e) => e.id == 'list.nullIfEmpty')
+        .resolvedConfidence;
     if (rc != null) expect(list.confidence, rc);
   }, timeout: const Timeout(Duration(minutes: 2)));
 
   group('syntactic type proofs (no SDK)', () {
     bool? verdict(String src, String needle, String expected) {
-      final m = RegExp('(?<![\\w.])${RegExp.escape(needle)}(?=\\.is|\\.x|\\.toString|\\)|;|\\]| *\\})').firstMatch(src);
+      final m = RegExp(
+        '(?<![\\w.])${RegExp.escape(needle)}(?=\\.is|\\.x|\\.toString|\\)|;|\\]| *\\})',
+      ).firstMatch(src);
       final off = m != null ? m.start : src.lastIndexOf(needle);
-      return SyntacticTypes().receiverMatches('k${src.hashCode}', src, off, needle.length, expected);
+      return SyntacticTypes().receiverMatches(
+        'k${src.hashCode}',
+        src,
+        off,
+        needle.length,
+        expected,
+      );
     }
 
     test('declared parameter / local / field / literal evidence', () {
@@ -74,7 +98,8 @@ class C {
     });
 
     test('well-known calls; user classes stay unknown', () {
-      const s = 'class Box {}\nvoid f(Box b, Object o) { b.toString().isEmpty; o.toString(); [1].isEmpty; b.x; }';
+      const s =
+          'class Box {}\nvoid f(Box b, Object o) { b.toString().isEmpty; o.toString(); [1].isEmpty; b.x; }';
       expect(verdict(s, 'b.toString()', 'String'), isTrue);
       expect(verdict(s, '[1]', 'String'), isFalse);
       expect(verdict(s, 'b', 'String'), isNull);

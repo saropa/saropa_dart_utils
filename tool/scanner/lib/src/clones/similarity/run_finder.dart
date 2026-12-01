@@ -22,7 +22,16 @@ class _L {
 }
 
 class _Hit {
-  _Hit(this.la, this.sa, this.ea, this.lb, this.sb, this.eb, this.v, this.exact);
+  _Hit(
+    this.la,
+    this.sa,
+    this.ea,
+    this.lb,
+    this.sb,
+    this.eb,
+    this.v,
+    this.exact,
+  );
   final int la, sa, ea, lb, sb, eb;
   final Verdict v;
   final bool exact;
@@ -43,13 +52,16 @@ bool isTestPath(String p) =>
 
 /// Finds statement-run clone pairs and adds them to a [SimilarityGraph].
 class RunFinder {
-  RunFinder(this.files, this.o,
-      {required this.floor,
-      this.seedLen = 2,
-      this.minSeedTokens = 14,
-      this.postingCap = 40,
-      this.maxPosting = 1500,
-      this.neighbourWindow = 4});
+  RunFinder(
+    this.files,
+    this.o, {
+    required this.floor,
+    this.seedLen = 2,
+    this.minSeedTokens = 14,
+    this.postingCap = 40,
+    this.maxPosting = 1500,
+    this.neighbourWindow = 4,
+  });
 
   final Map<String, FileUnit> files;
   final CloneOptions o;
@@ -65,9 +77,10 @@ class RunFinder {
 
   void run(SimilarityGraph g) {
     final abs = Abstraction(
-        level: o.effectiveLevel,
-        ignoreLiterals: o.ignoreLiterals,
-        ignoreIdentifiers: o.ignoreIdentifiers);
+      level: o.effectiveLevel,
+      ignoreLiterals: o.ignoreLiterals,
+      ignoreIdentifiers: o.ignoreIdentifiers,
+    );
     final seedAbs = abs.seed;
     final lists = <_L>[];
     final verCodes = <String, Int32List>{};
@@ -154,7 +167,11 @@ class RunFinder {
           pair(post[0], post[b]);
         }
         for (var a = 1; a < post.length; a++) {
-          for (var b = a + 1; b <= a + neighbourWindow && b < post.length; b++) {
+          for (
+            var b = a + 1;
+            b <= a + neighbourWindow && b < post.length;
+            b++
+          ) {
             pair(post[a], post[b]);
           }
         }
@@ -170,12 +187,13 @@ class RunFinder {
       final la = key ~/ nL, lb = key % nL;
       final A = lists[la], B = lists[lb];
       final hl = hits[key]!;
-      final pairs = <(int, int)>[
-        for (var i = 0; i < hl.length; i += 2) (hl[i], hl[i + 1])
-      ]..sort((x, y) {
-          final d = x.$1.compareTo(y.$1);
-          return d != 0 ? d : x.$2.compareTo(y.$2);
-        });
+      final pairs =
+          <(int, int)>[
+            for (var i = 0; i < hl.length; i += 2) (hl[i], hl[i + 1]),
+          ]..sort((x, y) {
+            final d = x.$1.compareTo(y.$1);
+            return d != 0 ? d : x.$2.compareTo(y.$2);
+          });
       final accepted = <List<int>>[];
       for (final (pa, pb) in pairs) {
         var inside = false;
@@ -199,8 +217,15 @@ class RunFinder {
 
   // ---- extension ----------------------------------------------------------
 
-  bool _confirm(Int32List ca, int x, int la, Int32List cb, int y, int lb,
-      int dir) {
+  bool _confirm(
+    Int32List ca,
+    int x,
+    int la,
+    Int32List cb,
+    int y,
+    int lb,
+    int dir,
+  ) {
     if (x < 0 || x >= la || y < 0 || y >= lb || ca[x] != cb[y]) return false;
     final nx = x + dir, ny = y + dir;
     if (nx < 0 || nx >= la || ny < 0 || ny >= lb) return true;
@@ -209,8 +234,15 @@ class RunFinder {
 
   /// Extends from (x, y) in direction [dir]; returns the last matched
   /// (a, b, count) or null when nothing matched.
-  (int, int, int) _walk(Int32List ca, int la, Int32List cb, int lb, int x,
-      int y, int dir) {
+  (int, int, int) _walk(
+    Int32List ca,
+    int la,
+    Int32List cb,
+    int lb,
+    int x,
+    int y,
+    int dir,
+  ) {
     final g = o.maxStmtGap;
     var lastA = x - dir, lastB = y - dir, matched = 0;
     var ia = x, ib = y;
@@ -264,8 +296,16 @@ class RunFinder {
     return [sa, ea, sb, eb, matched];
   }
 
-  _Hit? _verify(int la, int lb, _L A, _L B, List<int> r, Abstraction abs,
-      Map<String, Int32List> verCodes, int maxGap) {
+  _Hit? _verify(
+    int la,
+    int lb,
+    _L A,
+    _L B,
+    List<int> r,
+    Abstraction abs,
+    Map<String, Int32List> verCodes,
+    int maxGap,
+  ) {
     final sa = r[0], ea = r[1], sb = r[2], eb = r[3];
     final a0 = A.sl.tokStart[sa], a1 = A.sl.tokEnd[ea - 1];
     final b0 = B.sl.tokStart[sb], b1 = B.sl.tokEnd[eb - 1];
@@ -290,7 +330,17 @@ class RunFinder {
     }
     final mn = (x1 - x0) < (y1 - y0) ? x1 - x0 : y1 - y0;
     if (mn < o.minTokens && !(exactShape)) return null;
-    final v = verifyPair(ca, x0, x1, cb, y0, y1, o, floor: floor, maxGap: maxGap);
+    final v = verifyPair(
+      ca,
+      x0,
+      x1,
+      cb,
+      y0,
+      y1,
+      o,
+      floor: floor,
+      maxGap: maxGap,
+    );
     if (v == null) return null;
     return _Hit(la, sa, ea, lb, sb, eb, v, v.s >= 0.9999 && v.edits == 0);
   }
@@ -309,7 +359,8 @@ class RunFinder {
     final nodeOf = <int, List<int>>{}; // list -> node id per merged interval
     final lkeys = per.keys.toList()..sort();
     for (final li in lkeys) {
-      final iv = per[li]!..sort((a, b) {
+      final iv = per[li]!
+        ..sort((a, b) {
           final d = a.$1.compareTo(b.$1);
           return d != 0 ? d : a.$2.compareTo(b.$2);
         });
@@ -351,9 +402,16 @@ class RunFinder {
         final h = hashSlice(u.tokens, ts, te);
         b.exactHash = h.exact;
         b.structHash = h.struct;
-        ids.add(g.addNode(GraphNode(b, te - ts,
-            interest: interestOf(u.tokens, ts, te),
-            isTest: isTestPath(u.path))));
+        ids.add(
+          g.addNode(
+            GraphNode(
+              b,
+              te - ts,
+              interest: interestOf(u.tokens, ts, te),
+              isTest: isTestPath(u.path),
+            ),
+          ),
+        );
       }
       nodeOf[li] = ids;
     }
@@ -361,7 +419,8 @@ class RunFinder {
       final iv = merged[li]!;
       var best = 0, bestOv = -1;
       for (var i = 0; i < iv.length; i++) {
-        final ov = (iv[i].$2 < e ? iv[i].$2 : e) - (iv[i].$1 > s ? iv[i].$1 : s);
+        final ov =
+            (iv[i].$2 < e ? iv[i].$2 : e) - (iv[i].$1 > s ? iv[i].$1 : s);
         if (ov > bestOv) {
           bestOv = ov;
           best = i;
@@ -378,8 +437,14 @@ class RunFinder {
       final key = a * g.nodes.length + b;
       final old = best[key];
       if (old == null || h.v.s > old.s) {
-        best[key] =
-            GraphEdge(a, b, h.v.s, h.v.edits, h.v.maxInsert, exact: h.exact);
+        best[key] = GraphEdge(
+          a,
+          b,
+          h.v.s,
+          h.v.edits,
+          h.v.maxInsert,
+          exact: h.exact,
+        );
       }
     }
     final ks = best.keys.toList()..sort();

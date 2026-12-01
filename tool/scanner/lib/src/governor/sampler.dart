@@ -8,7 +8,14 @@ import 'platform.dart';
 
 /// One reading of machine state. Null fields mean "unknown on this platform".
 class SystemSample {
-  const SystemSample({required this.cores, this.load1, this.psiCpu10, this.freeMemMb, this.totalMemMb, this.source = 'fixed'});
+  const SystemSample({
+    required this.cores,
+    this.load1,
+    this.psiCpu10,
+    this.freeMemMb,
+    this.totalMemMb,
+    this.source = 'fixed',
+  });
 
   final int cores;
 
@@ -26,13 +33,13 @@ class SystemSample {
   final String source;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'cores': cores,
-        'load1': load1,
-        'psiCpu10': psiCpu10,
-        'freeMemMb': freeMemMb,
-        'totalMemMb': totalMemMb,
-        'source': source,
-      };
+    'cores': cores,
+    'load1': load1,
+    'psiCpu10': psiCpu10,
+    'freeMemMb': freeMemMb,
+    'totalMemMb': totalMemMb,
+    'source': source,
+  };
 }
 
 abstract class SystemSampler {
@@ -102,7 +109,9 @@ class LinuxSampler implements SystemSampler {
     int? free;
     int? total;
     try {
-      load = double.tryParse(File('/proc/loadavg').readAsStringSync().split(' ').first);
+      load = double.tryParse(
+        File('/proc/loadavg').readAsStringSync().split(' ').first,
+      );
     } on Object {
       // unknown
     }
@@ -124,7 +133,14 @@ class LinuxSampler implements SystemSampler {
     } on Object {
       // unknown
     }
-    return SystemSample(cores: cores, load1: load, psiCpu10: psi, freeMemMb: free, totalMemMb: total, source: 'linux');
+    return SystemSample(
+      cores: cores,
+      load1: load,
+      psiCpu10: psi,
+      freeMemMb: free,
+      totalMemMb: total,
+      source: 'linux',
+    );
   }
 
   static int? parseKb(String line) {
@@ -143,7 +159,12 @@ class MacSampler implements SystemSampler {
     if (la != null && la.exitCode == 0) load = parseMacLoad(la.stdout);
     final vm = await runQuiet('vm_stat', <String>[]);
     if (vm != null && vm.exitCode == 0) free = parseVmStat(vm.stdout);
-    return SystemSample(cores: cores, load1: load, freeMemMb: free, source: 'macos');
+    return SystemSample(
+      cores: cores,
+      load1: load,
+      freeMemMb: free,
+      source: 'macos',
+    );
   }
 
   /// `{ 1.52 1.40 1.35 }` -> 1.52
@@ -158,7 +179,11 @@ class MacSampler implements SystemSampler {
     final size = ps == null ? 4096 : int.parse(ps.group(1)!);
     var pages = 0;
     var any = false;
-    for (final key in <String>['Pages free', 'Pages inactive', 'Pages speculative']) {
+    for (final key in <String>[
+      'Pages free',
+      'Pages inactive',
+      'Pages speculative',
+    ]) {
       final m = RegExp('$key:\\s+(\\d+)').firstMatch(s);
       if (m != null) {
         pages += int.parse(m.group(1)!);
@@ -174,17 +199,14 @@ class WindowsSampler implements SystemSampler {
   @override
   Future<SystemSample> sample() async {
     final cores = Platform.numberOfProcessors;
-    final r = await runQuiet(
-      'powershell',
-      <String>[
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        r'$o=Get-CimInstance Win32_OperatingSystem; $c=(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average; "$($o.FreePhysicalMemory) $($o.TotalVisibleMemorySize) $c"',
-      ],
-      timeout: const Duration(seconds: 8),
-    );
-    if (r == null || r.exitCode != 0) return SystemSample(cores: cores, source: 'windows');
+    final r = await runQuiet('powershell', <String>[
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      r'$o=Get-CimInstance Win32_OperatingSystem; $c=(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average; "$($o.FreePhysicalMemory) $($o.TotalVisibleMemorySize) $c"',
+    ], timeout: const Duration(seconds: 8));
+    if (r == null || r.exitCode != 0)
+      return SystemSample(cores: cores, source: 'windows');
     return parseWindows(r.stdout, cores);
   }
 

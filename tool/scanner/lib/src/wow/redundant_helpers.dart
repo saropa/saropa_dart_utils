@@ -8,7 +8,14 @@ import 'common.dart';
 /// `$0` = first parameter. Bodies are normalised (whitespace removed,
 /// `return`/`;` stripped, params renamed) before matching.
 class HelperRule {
-  const HelperRule(this.id, this.bodyPattern, this.replacement, this.importUri, {this.paramCount = 1, this.safety = 'review'});
+  const HelperRule(
+    this.id,
+    this.bodyPattern,
+    this.replacement,
+    this.importUri, {
+    this.paramCount = 1,
+    this.safety = 'review',
+  });
   final String id;
   final String bodyPattern; // regex over normalised body
   final String replacement; // e.g. `$0.isNullOrEmpty`
@@ -17,18 +24,55 @@ class HelperRule {
   final String safety;
 }
 
-const String _s = 'package:saropa_dart_utils/string/string_nullable_extensions.dart';
-const String _sc = 'package:saropa_dart_utils/string/string_case_extensions.dart';
-const String _dt = 'package:saropa_dart_utils/datetime/date_time_more_extensions.dart';
+const String _s =
+    'package:saropa_dart_utils/string/string_nullable_extensions.dart';
+const String _sc =
+    'package:saropa_dart_utils/string/string_case_extensions.dart';
+const String _dt =
+    'package:saropa_dart_utils/datetime/date_time_more_extensions.dart';
 
 /// Built-in rules (seed set; WS-A's catalog supersedes when available).
 final List<HelperRule> builtinHelperRules = <HelperRule>[
-  const HelperRule('string.isNullOrEmpty', r'^\$0==null\|\|\$0\.isEmpty$', r'$0.isNullOrEmpty', _s, safety: 'safe'),
-  const HelperRule('string.isNotNullOrEmpty', r'^\$0!=null&&\$0\.isNotEmpty$', r'$0.isNotNullOrEmpty', _s, safety: 'safe'),
-  const HelperRule('string.isNotNullOrEmpty', r'^\$0!=null&&!\$0\.isEmpty$', r'$0.isNotNullOrEmpty', _s, safety: 'safe'),
-  const HelperRule('string.capitalize', r'^\$0\.isEmpty\?\$0:\$0\[0\]\.toUpperCase\(\)\+\$0\.substring\(1\)$', r'$0.capitalize()', _sc),
-  const HelperRule('string.capitalize', r'^\$0\.isEmpty\?\$0:\$0\.substring\(0,1\)\.toUpperCase\(\)\+\$0\.substring\(1\)$', r'$0.capitalize()', _sc),
-  const HelperRule('datetime.isSameDay', r'^\$0\.year==\$1\.year&&\$0\.month==\$1\.month&&\$0\.day==\$1\.day$', r'$0.isSameDay($1)', _dt, paramCount: 2),
+  const HelperRule(
+    'string.isNullOrEmpty',
+    r'^\$0==null\|\|\$0\.isEmpty$',
+    r'$0.isNullOrEmpty',
+    _s,
+    safety: 'safe',
+  ),
+  const HelperRule(
+    'string.isNotNullOrEmpty',
+    r'^\$0!=null&&\$0\.isNotEmpty$',
+    r'$0.isNotNullOrEmpty',
+    _s,
+    safety: 'safe',
+  ),
+  const HelperRule(
+    'string.isNotNullOrEmpty',
+    r'^\$0!=null&&!\$0\.isEmpty$',
+    r'$0.isNotNullOrEmpty',
+    _s,
+    safety: 'safe',
+  ),
+  const HelperRule(
+    'string.capitalize',
+    r'^\$0\.isEmpty\?\$0:\$0\[0\]\.toUpperCase\(\)\+\$0\.substring\(1\)$',
+    r'$0.capitalize()',
+    _sc,
+  ),
+  const HelperRule(
+    'string.capitalize',
+    r'^\$0\.isEmpty\?\$0:\$0\.substring\(0,1\)\.toUpperCase\(\)\+\$0\.substring\(1\)$',
+    r'$0.capitalize()',
+    _sc,
+  ),
+  const HelperRule(
+    'datetime.isSameDay',
+    r'^\$0\.year==\$1\.year&&\$0\.month==\$1\.month&&\$0\.day==\$1\.day$',
+    r'$0.isSameDay($1)',
+    _dt,
+    paramCount: 2,
+  ),
 ];
 
 final RegExp _header = RegExp(
@@ -36,7 +80,15 @@ final RegExp _header = RegExp(
   multiLine: true,
 );
 
-const Set<String> _notFunctions = <String>{'if', 'for', 'while', 'switch', 'catch', 'return', 'else'};
+const Set<String> _notFunctions = <String>{
+  'if',
+  'for',
+  'while',
+  'switch',
+  'catch',
+  'return',
+  'else',
+};
 
 /// Normalises a body expression: strips whitespace, `return`, `;`, `this.`,
 /// and renames parameter [params] to `$0..`.
@@ -53,10 +105,17 @@ String normalizeBody(String body, List<String> params) {
   if (early != null) {
     s = '${early.group(1)} ? ${early.group(2)} : ${early.group(3)}';
   }
-  if (s.startsWith('return ') || s.startsWith('return\n')) s = s.substring(6).trim();
-  s = s.replaceAll(RegExp(r';\s*$'), '').replaceAll(RegExp(r'\s+'), '').replaceAll('this.', '');
+  if (s.startsWith('return ') || s.startsWith('return\n'))
+    s = s.substring(6).trim();
+  s = s
+      .replaceAll(RegExp(r';\s*$'), '')
+      .replaceAll(RegExp(r'\s+'), '')
+      .replaceAll('this.', '');
   for (int i = 0; i < params.length; i++) {
-    s = s.replaceAllMapped(RegExp(r'(?<![\w.$])' + RegExp.escape(params[i]) + r'(?!\w)'), (Match _) => '\$$i');
+    s = s.replaceAllMapped(
+      RegExp(r'(?<![\w.$])' + RegExp.escape(params[i]) + r'(?!\w)'),
+      (Match _) => '\$$i',
+    );
   }
   return s;
 }
@@ -97,7 +156,9 @@ String _stripComments(String t) {
 
 /// Parses param names from a signature list like `String? s, int n`.
 List<String> parseParams(String sig) => <String>[
-  for (final String p in sig.split(',')) if (p.trim().isNotEmpty) p.trim().split(RegExp(r'\s+')).last.replaceAll('this.', ''),
+  for (final String p in sig.split(','))
+    if (p.trim().isNotEmpty)
+      p.trim().split(RegExp(r'\s+')).last.replaceAll('this.', ''),
 ];
 
 /// Index of the matching `}` for the `{` at [open] (string/comment naive but
@@ -138,7 +199,10 @@ String _fillArgs(String replacement, RegExpMatch c) {
 /// Scans [sources] (path -> text) for redundant helpers. Emits one finding per
 /// helper (kind `wow:redundant-helper`) whose fix deletes the function and
 /// rewrites single-argument call sites found in [sources].
-List<Finding> findRedundantHelpers(Map<String, String> sources, {List<HelperRule>? rules}) {
+List<Finding> findRedundantHelpers(
+  Map<String, String> sources, {
+  List<HelperRule>? rules,
+}) {
   final List<HelperRule> rs = rules ?? builtinHelperRules;
   final List<Finding> out = <Finding>[];
   sources.forEach((String file, String text) {
@@ -162,7 +226,9 @@ List<Finding> findRedundantHelpers(Map<String, String> sources, {List<HelperRule
       }
       final String norm = normalizeBody(body, params);
       for (final HelperRule r in rs) {
-        if (r.paramCount != params.length || !RegExp(r.bodyPattern).hasMatch(norm)) continue;
+        if (r.paramCount != params.length ||
+            !RegExp(r.bodyPattern).hasMatch(norm))
+          continue;
         final int startOff = text.lastIndexOf('\n', m.start) + 1;
         final ({int line, int col}) a = offsetToLineCol(text, m.start);
         final ({int line, int col}) z = offsetToLineCol(text, end);
@@ -172,7 +238,11 @@ List<Finding> findRedundantHelpers(Map<String, String> sources, {List<HelperRule
         ];
         final List<Map<String, dynamic>> related = <Map<String, dynamic>>[];
         final RegExp call = RegExp(
-          r'(?<![\w.])' + RegExp.escape(name) + r'\(\s*' + List<String>.filled(params.length, r'([\w.]+)').join(r'\s*,\s*') + r'\s*\)',
+          r'(?<![\w.])' +
+              RegExp.escape(name) +
+              r'\(\s*' +
+              List<String>.filled(params.length, r'([\w.]+)').join(r'\s*,\s*') +
+              r'\s*\)',
         );
         sources.forEach((String f2, String t2) {
           for (final RegExpMatch c in call.allMatches(t2)) {
@@ -181,12 +251,18 @@ List<Finding> findRedundantHelpers(Map<String, String> sources, {List<HelperRule
             final ({int line, int col}) s = offsetToLineCol(t2, c.start);
             final ({int line, int col}) e = offsetToLineCol(t2, c.end);
             final Map<String, int> cr = makeRange(s.line, s.col, e.line, e.col);
-            edits.add(<String, dynamic>{'file': f2, 'range': cr, 'newText': _fillArgs(r.replacement, c)});
+            edits.add(<String, dynamic>{
+              'file': f2,
+              'range': cr,
+              'newText': _fillArgs(r.replacement, c),
+            });
             related.add(<String, dynamic>{'file': f2, 'range': cr});
           }
         });
         // Callers we could not rewrite (complex args, tear-offs) make deletion unsafe.
-        final RegExp anyUse = RegExp(r'(?<![\w.])' + RegExp.escape(name) + r'\b');
+        final RegExp anyUse = RegExp(
+          r'(?<![\w.])' + RegExp.escape(name) + r'\b',
+        );
         int uses = 0;
         sources.forEach((String f2, String t2) {
           for (final RegExpMatch c in anyUse.allMatches(t2)) {
@@ -201,11 +277,16 @@ List<Finding> findRedundantHelpers(Map<String, String> sources, {List<HelperRule
           'file': file,
           'range': range,
           'severity': 'info',
-          'message': 'Local helper `$name` reimplements ${r.id}; delete it and use `${r.replacement}` (${related.length} caller(s)).',
+          'message':
+              'Local helper `$name` reimplements ${r.id}; delete it and use `${r.replacement}` (${related.length} caller(s)).',
           'snippet': text.substring(m.start, end).trim().split('\n').first,
           'hash': fnv1a64Hex(norm),
           'unredirectedUses': unredirected,
-          'fix': <String, dynamic>{'safety': unredirected > 0 ? 'review' : r.safety, 'edits': edits, 'addImports': <String>[r.importUri]},
+          'fix': <String, dynamic>{
+            'safety': unredirected > 0 ? 'review' : r.safety,
+            'edits': edits,
+            'addImports': <String>[r.importUri],
+          },
           'related': related,
           'confidence': 0.85,
         });

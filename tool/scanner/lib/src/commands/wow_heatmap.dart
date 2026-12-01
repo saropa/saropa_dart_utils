@@ -14,15 +14,25 @@ class HeatmapCommand implements SubcommandRunner {
   @override
   String get name => 'heatmap';
   @override
-  String get description => 'HTML treemap of the project: area = lines, red = replaceable code';
+  String get description =>
+      'HTML treemap of the project: area = lines, red = replaceable code';
 
   @override
   void configure(ArgParser parser) {
     parser
       ..addFlag('help', abbr: 'h', negatable: false)
-      ..addOption('output', abbr: 'o', defaultsTo: '.saropa_scan/heatmap.html', help: 'HTML file to write (relative to the project root)')
+      ..addOption(
+        'output',
+        abbr: 'o',
+        defaultsTo: '.saropa_scan/heatmap.html',
+        help: 'HTML file to write (relative to the project root)',
+      )
       ..addOption('title', defaultsTo: 'saropa_scan heatmap')
-      ..addFlag('json', negatable: false, help: 'Print a JSON summary instead of text');
+      ..addFlag(
+        'json',
+        negatable: false,
+        help: 'Print a JSON summary instead of text',
+      );
     addRootOption(parser);
   }
 
@@ -30,27 +40,45 @@ class HeatmapCommand implements SubcommandRunner {
   Future<int> run(ArgResults args, RunContext c) async {
     final String root = rootOf(args, c);
     final String? target = targetPath(args);
-    final WowScan scan = await scanProject(c, root: root, paths: <String>[if (target != null && !p.equals(target, root)) target]);
+    final WowScan scan = await scanProject(
+      c,
+      root: root,
+      paths: <String>[if (target != null && !p.equals(target, root)) target],
+    );
     if (scan.cancelCode != null) return scan.cancelCode!;
 
-    final Map<String, String> sources = readSources(root, projectDartFiles(root, configFor(root, c), useGitignore: c.useGitignore));
-    final Map<String, int> loc = <String, int>{for (final MapEntry<String, String> e in sources.entries) e.key: lineCount(e.value)};
-    final String html = renderHeatmapHtml(loc, scan.findings, title: args['title'] as String);
+    final Map<String, String> sources = readSources(
+      root,
+      projectDartFiles(root, configFor(root, c), useGitignore: c.useGitignore),
+    );
+    final Map<String, int> loc = <String, int>{
+      for (final MapEntry<String, String> e in sources.entries)
+        e.key: lineCount(e.value),
+    };
+    final String html = renderHeatmapHtml(
+      loc,
+      scan.findings,
+      title: args['title'] as String,
+    );
     final String out = userOutput(root, args['output'] as String);
     writeText(out, html);
 
     final int total = loc.values.fold(0, (int a, int b) => a + b);
     final int replaceable = scan.findings.where(w.isReplaceable).length;
     if (args['json'] == true) {
-      c.out.writeln(prettyJson.convert(<String, dynamic>{
-        'version': 1,
-        'output': out,
-        'files': loc.length,
-        'loc': total,
-        'replaceableFindings': replaceable,
-      }));
+      c.out.writeln(
+        prettyJson.convert(<String, dynamic>{
+          'version': 1,
+          'output': out,
+          'files': loc.length,
+          'loc': total,
+          'replaceableFindings': replaceable,
+        }),
+      );
     } else {
-      c.out.writeln('Heatmap for ${loc.length} file(s), $total LOC, $replaceable replaceable finding(s) written to $out');
+      c.out.writeln(
+        'Heatmap for ${loc.length} file(s), $total LOC, $replaceable replaceable finding(s) written to $out',
+      );
     }
     return 0;
   }

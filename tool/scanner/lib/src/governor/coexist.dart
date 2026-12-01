@@ -14,7 +14,11 @@ class ProcSample {
   final String cmd;
   final double cpuPercent;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{'pid': pid, 'cmd': cmd.length > 160 ? cmd.substring(0, 160) : cmd, 'cpu': cpuPercent};
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'pid': pid,
+    'cmd': cmd.length > 160 ? cmd.substring(0, 160) : cmd,
+    'cpu': cpuPercent,
+  };
 }
 
 /// Lists candidate processes (already filtered or not; the detector filters again).
@@ -41,11 +45,14 @@ ProcessLister platformLister() {
   return FakeLister(const <ProcSample>[]);
 }
 
-final RegExp _candidate = RegExp(r'analysis_server|saropa_lints|lsp_server|language-server|analyzer_plugin');
+final RegExp _candidate = RegExp(
+  r'analysis_server|saropa_lints|lsp_server|language-server|analyzer_plugin',
+);
 
 /// True when [cmd] looks like the analysis server or a saropa_lints plugin/LSP process.
 bool isAnalyzerCommand(String cmd) {
-  if (cmd.contains('saropa_scan')) return false; // a scanner, handled by locks/slots
+  if (cmd.contains('saropa_scan'))
+    return false; // a scanner, handled by locks/slots
   return _candidate.hasMatch(cmd);
 }
 
@@ -65,7 +72,8 @@ class LinuxProcLister implements ProcessLister {
         try {
           final raw = File('/proc/$id/cmdline').readAsBytesSync();
           if (raw.isEmpty) continue;
-          final cmd = String.fromCharCodes(raw.map((b) => b == 0 ? 32 : b)).trim();
+          final cmd = String.fromCharCodes(raw.map((b) => b == 0 ? 32 : b))
+              .trim();
           if (isAnalyzerCommand(cmd)) found[id] = cmd;
         } on Object {
           // process vanished or unreadable
@@ -84,11 +92,12 @@ class LinuxProcLister implements ProcessLister {
       final a = t0[p]!;
       final b = cpuTicks(p);
       if (a < 0 || b == null) continue;
-      out.add(ProcSample(p, found[p]!, (b - a) / 100.0 / secs * 100)); // CLK_TCK assumed 100
+      out.add(
+        ProcSample(p, found[p]!, (b - a) / 100.0 / secs * 100),
+      ); // CLK_TCK assumed 100
     }
     return out;
   }
-
 }
 
 /// macOS (and generic POSIX): `ps` with recent-CPU column.
@@ -107,7 +116,13 @@ class PsLister implements ProcessLister {
       if (m == null) continue;
       final cmd = m.group(3)!;
       if (int.parse(m.group(1)!) == pid || !isAnalyzerCommand(cmd)) continue;
-      out.add(ProcSample(int.parse(m.group(1)!), cmd, double.tryParse(m.group(2)!) ?? 0));
+      out.add(
+        ProcSample(
+          int.parse(m.group(1)!),
+          cmd,
+          double.tryParse(m.group(2)!) ?? 0,
+        ),
+      );
     }
     return out;
   }
@@ -117,16 +132,12 @@ class PsLister implements ProcessLister {
 class WindowsLister implements ProcessLister {
   @override
   Future<List<ProcSample>> list() async {
-    final r = await runQuiet(
-      'powershell',
-      <String>[
-        '-NoProfile',
-        '-NonInteractive',
-        '-Command',
-        r'''Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $_.Name -like 'dart*' } | ForEach-Object { $p=Get-CimInstance Win32_Process -Filter ('ProcessId='+$_.IDProcess); "$($_.IDProcess)`t$($_.PercentProcessorTime)`t$($p.CommandLine)" }''',
-      ],
-      timeout: const Duration(seconds: 10),
-    );
+    final r = await runQuiet('powershell', <String>[
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      r'''Get-CimInstance Win32_PerfFormattedData_PerfProc_Process | Where-Object { $_.Name -like 'dart*' } | ForEach-Object { $p=Get-CimInstance Win32_Process -Filter ('ProcessId='+$_.IDProcess); "$($_.IDProcess)`t$($_.PercentProcessorTime)`t$($p.CommandLine)" }''',
+    ], timeout: const Duration(seconds: 10));
     if (r == null || r.exitCode != 0) return const <ProcSample>[];
     return parseWindows(r.stdout);
   }
@@ -161,17 +172,21 @@ class Coexistence {
       : null;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'detected': detected,
-        'busy': busy,
-        'cpuPercent': double.parse(cpuPercent.toStringAsFixed(1)),
-        'thresholdPercent': threshold,
-        'processes': <Map<String, dynamic>>[for (final p in procs) p.toJson()],
-      };
+    'detected': detected,
+    'busy': busy,
+    'cpuPercent': double.parse(cpuPercent.toStringAsFixed(1)),
+    'thresholdPercent': threshold,
+    'processes': <Map<String, dynamic>>[for (final p in procs) p.toJson()],
+  };
 }
 
 /// Detects a busy analyzer; results are cached for [ttl] (cheap per-batch calls).
 class CoexistenceDetector {
-  CoexistenceDetector(this.lister, {this.busyPercent = 50, this.ttl = const Duration(seconds: 15)});
+  CoexistenceDetector(
+    this.lister, {
+    this.busyPercent = 50,
+    this.ttl = const Duration(seconds: 15),
+  });
 
   final ProcessLister lister;
 
@@ -186,7 +201,9 @@ class CoexistenceDetector {
     if (!force && l != null && _age.elapsed < ttl) return l;
     List<ProcSample> procs;
     try {
-      procs = (await lister.list()).where((p) => isAnalyzerCommand(p.cmd)).toList();
+      procs = (await lister.list())
+          .where((p) => isAnalyzerCommand(p.cmd))
+          .toList();
     } on Object {
       procs = const <ProcSample>[];
     }

@@ -70,21 +70,27 @@ class ScanOptions {
   final int maxFileBytes;
 
   /// Copy with some fields replaced (keeps new fields from being dropped by wrappers).
-  ScanOptions copyWith({List<String>? paths, String? baselinePath, bool clearBaseline = false, bool? useCache, bool quiet = false}) => ScanOptions(
-        root: root,
-        paths: paths ?? this.paths,
-        config: config,
-        minConfidence: minConfidence,
-        changedSince: changedSince,
-        baselinePath: clearBaseline ? null : (baselinePath ?? this.baselinePath),
-        jobs: jobs,
-        useCache: useCache ?? this.useCache,
-        useGitignore: useGitignore,
-        progress: quiet ? null : progress,
-        cancel: cancel,
-        governor: governor,
-        maxFileBytes: maxFileBytes,
-      );
+  ScanOptions copyWith({
+    List<String>? paths,
+    String? baselinePath,
+    bool clearBaseline = false,
+    bool? useCache,
+    bool quiet = false,
+  }) => ScanOptions(
+    root: root,
+    paths: paths ?? this.paths,
+    config: config,
+    minConfidence: minConfidence,
+    changedSince: changedSince,
+    baselinePath: clearBaseline ? null : (baselinePath ?? this.baselinePath),
+    jobs: jobs,
+    useCache: useCache ?? this.useCache,
+    useGitignore: useGitignore,
+    progress: quiet ? null : progress,
+    cancel: cancel,
+    governor: governor,
+    maxFileBytes: maxFileBytes,
+  );
 }
 
 /// Default per-file size cap of the main scan path (bytes).
@@ -153,7 +159,13 @@ const int _stSkipped = 2;
 const int _stError = 3;
 
 class _Env {
-  _Env(this.root, this.severities, this.ignoreRules, this.minConf, [this.maxBytes = defaultMaxFileBytes]);
+  _Env(
+    this.root,
+    this.severities,
+    this.ignoreRules,
+    this.minConf, [
+    this.maxBytes = defaultMaxFileBytes,
+  ]);
   final int maxBytes;
   final String root;
   final Map<String, String> severities;
@@ -165,26 +177,48 @@ class _Env {
 /// any exception or StackOverflowError is turned into an error entry so one
 /// pathological file cannot abort the scan. [note] (index 4) is a non-fatal
 /// message (syntax errors, partial results) for the errors list.
-List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cachedHash) {
+List<Object?> _processFile(
+  CatalogMatcher m,
+  _Env env,
+  String rel,
+  String? cachedHash,
+) {
   try {
     final file = File(p.join(env.root, rel));
     // Cap before reading: a multi-GB file must never be loaded.
     final size = file.lengthSync();
-    final limit = env.maxBytes < CatalogMatcher.maxSourceChars ? env.maxBytes : CatalogMatcher.maxSourceChars;
+    final limit = env.maxBytes < CatalogMatcher.maxSourceChars
+        ? env.maxBytes
+        : CatalogMatcher.maxSourceChars;
     if (size > limit) {
-      return <Object?>[rel, null, _stError, '$rel: skipped: too large ($size bytes, limit $limit)'];
+      return <Object?>[
+        rel,
+        null,
+        _stError,
+        '$rel: skipped: too large ($size bytes, limit $limit)',
+      ];
     }
     final bytes = file.readAsBytesSync();
     final h = contentHash(bytes);
-    if (cachedHash != null && cachedHash == h) return <Object?>[rel, h, _stHit, null];
+    if (cachedHash != null && cachedHash == h)
+      return <Object?>[rel, h, _stHit, null];
     // Provenance comments `(was: ...)` are blanked (same length/offsets) so a
     // rescan never re-matches the original code quoted inside them.
     final src = maskProvenanceComments(utf8.decode(bytes));
     final nesting = nestingProblem(src);
     if (nesting != null) {
-      return <Object?>[rel, null, _stError, '$rel: skipped: too deeply nested ($nesting)'];
+      return <Object?>[
+        rel,
+        null,
+        _stError,
+        '$rel: skipped: too deeply nested ($nesting)',
+      ];
     }
-    if (!m.mayMatchTokens(src, ignoreRules: env.ignoreRules, severities: env.severities)) {
+    if (!m.mayMatchTokens(
+      src,
+      ignoreRules: env.ignoreRules,
+      severities: env.severities,
+    )) {
       return <Object?>[rel, h, _stSkipped, const <Map<String, dynamic>>[]];
     }
     final out = m.scanChecked(
@@ -196,7 +230,8 @@ List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cache
     );
     final notes = <String>[
       if (out.error != null) '$rel: ${out.error}',
-      if (out.syntaxErrors && out.error == null) '$rel: has syntax errors (scanned best-effort)',
+      if (out.syntaxErrors && out.error == null)
+        '$rel: has syntax errors (scanned best-effort)',
     ];
     return <Object?>[
       rel,
@@ -208,23 +243,40 @@ List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cache
   } on FileSystemException catch (e) {
     return <Object?>[rel, null, _stError, '$rel: ${e.message}'];
   } on FormatException catch (e) {
-    return <Object?>[rel, null, _stError, '$rel: not valid UTF-8 (${e.message})'];
+    return <Object?>[
+      rel,
+      null,
+      _stError,
+      '$rel: not valid UTF-8 (${e.message})',
+    ];
   } on Object catch (e) {
     // Includes StackOverflowError / analyzer assertion failures.
     var t = e.toString().replaceAll(RegExp(r'\s+'), ' ');
     if (t.length > 160) t = '${t.substring(0, 157)}...';
-    return <Object?>[rel, null, _stError, '$rel: skipped: scan failed (${e.runtimeType}: $t)'];
+    return <Object?>[
+      rel,
+      null,
+      _stError,
+      '$rel: skipped: scan failed (${e.runtimeType}: $t)',
+    ];
   }
 }
 
-List<List<Object?>> _processBatch(CatalogMatcher m, _Env env, List<List<Object?>> items) =>
-    <List<Object?>>[for (final it in items) _processFile(m, env, it[0]! as String, it[1] as String?)];
+List<List<Object?>> _processBatch(
+  CatalogMatcher m,
+  _Env env,
+  List<List<Object?>> items,
+) => <List<Object?>>[
+  for (final it in items)
+    _processFile(m, env, it[0]! as String, it[1] as String?),
+];
 
 /// Worker isolate entry: `[SendPort, catalogJson, root, severities, ignore, minConf]`.
 void _workerMain(List<Object?> init) {
   final main = init[0]! as SendPort;
   final catalog = <CatalogEntry>[
-    for (final j in init[1]! as List<Object?>) CatalogEntry.fromJson((j! as Map).cast<String, dynamic>()),
+    for (final j in init[1]! as List<Object?>)
+      CatalogEntry.fromJson((j! as Map).cast<String, dynamic>()),
   ];
   final env = _Env(
     init[2]! as String,
@@ -265,7 +317,8 @@ ScanResult _assemble(
   for (var i = 0; i < files.length; i++) {
     final fs = perFile[i];
     if (fs == null) continue;
-    if (o.config.lowPriorityMode == 'low' && matchesAny(files[i], o.config.lowPriority)) {
+    if (o.config.lowPriorityMode == 'low' &&
+        matchesAny(files[i], o.config.lowPriority)) {
       for (final f in fs) {
         final d = _deprioritise(f, o.config.lowPriorityFactor);
         if (d.confidence >= minConf) findings.add(d);
@@ -291,7 +344,9 @@ ScanResult _assemble(
   return ScanResult(
     findings: result,
     incomplete: incomplete,
-    filesScanned: ((cancel?.isCancelled ?? false) || incomplete) ? perFile.where((e) => e != null).length : files.length,
+    filesScanned: ((cancel?.isCancelled ?? false) || incomplete)
+        ? perFile.where((e) => e != null).length
+        : files.length,
     suppressedByBaseline: suppressed,
     errors: errors,
     elapsed: sw.elapsed,
@@ -309,7 +364,13 @@ ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
   final errors = <String>[];
   final files = discoverFiles(o, errors);
   final minConf = o.minConfidence ?? o.config.minConfidence;
-  final env = _Env(o.root, o.config.severities, o.config.ignoreRules, minConf, o.maxFileBytes);
+  final env = _Env(
+    o.root,
+    o.config.severities,
+    o.config.ignoreRules,
+    minConf,
+    o.maxFileBytes,
+  );
   final perFile = List<List<Finding>?>.filled(files.length, null);
   var pre = 0;
   for (var i = 0; i < files.length; i++) {
@@ -326,13 +387,16 @@ ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
 }
 
 List<Finding> _findingsOf(Object? payload) => <Finding>[
-      for (final j in (payload as List<Object?>? ?? const <Object?>[]))
-        Finding.fromJson((j! as Map).cast<String, dynamic>()),
-    ];
+  for (final j in (payload as List<Object?>? ?? const <Object?>[]))
+    Finding.fromJson((j! as Map).cast<String, dynamic>()),
+];
 
 /// Runs the catalog scan with cache, isolates, progress and cancellation.
 /// Output ordering is deterministic (sorted by file, then position).
-Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async {
+Future<ScanResult> runScanAsync(
+  ScanOptions o,
+  List<CatalogEntry> catalog,
+) async {
   final sw = Stopwatch()..start();
   final progress = o.progress ?? ProgressReporter.none();
   final cancel = o.cancel;
@@ -343,9 +407,19 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
   progress.advance('discover', files.length, files.length, force: true);
 
   final minConf = o.minConfidence ?? o.config.minConfidence;
-  final env = _Env(o.root, o.config.severities, o.config.ignoreRules, minConf, o.maxFileBytes);
+  final env = _Env(
+    o.root,
+    o.config.severities,
+    o.config.ignoreRules,
+    minConf,
+    o.maxFileBytes,
+  );
   final cache = o.useCache
-      ? ScanCache.open(o.root, catalogKey: catalogHash(catalog), configKey: configHash(o.config, minConf))
+      ? ScanCache.open(
+          o.root,
+          catalogKey: catalogHash(catalog),
+          configKey: configHash(o.config, minConf),
+        )
       : null;
 
   final n = files.length;
@@ -354,12 +428,20 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
   var cached = 0;
   var pre = 0;
   final gov = o.governor;
-  final jobs = gov?.plan.maxJobs ?? o.jobs ?? defaultJobs(); // pool ceiling; --jobs N fixes it
-  final batchSize = n >= parallelMinFiles ? (n / (jobs * 8)).ceil().clamp(8, 64) : 64;
+  final jobs =
+      gov?.plan.maxJobs ??
+      o.jobs ??
+      defaultJobs(); // pool ceiling; --jobs N fixes it
+  final batchSize = n >= parallelMinFiles
+      ? (n / (jobs * 8)).ceil().clamp(8, 64)
+      : 64;
   final batches = <List<List<Object?>>>[];
   for (var i = 0; i < n; i += batchSize) {
     final end = (i + batchSize).clamp(0, n);
-    batches.add(<List<Object?>>[for (var k = i; k < end; k++) <Object?>[files[k], cache?.hashOf(files[k])]]);
+    batches.add(<List<Object?>>[
+      for (var k = i; k < end; k++)
+        <Object?>[files[k], cache?.hashOf(files[k])],
+    ]);
   }
 
   void consume(int batchIdx, List<List<Object?>> results) {
@@ -386,7 +468,13 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
       }
     }
     done += results.length;
-    progress.advance('scan', done, n, file: results.isEmpty ? null : results.last[0] as String?, cached: cached);
+    progress.advance(
+      'scan',
+      done,
+      n,
+      file: results.isEmpty ? null : results.last[0] as String?,
+      cached: cached,
+    );
   }
 
   progress.beginPhase('scan', total: n);
@@ -398,13 +486,18 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
         if (cancel?.isCancelled ?? false) break;
         final batchWatch = Stopwatch()..start();
         consume(b, _processBatch(matcher, env, batches[b]));
-        final adv = gov == null ? null : await gov.onBatch(BatchStats(elapsed: batchWatch.elapsed, done: done, total: n));
+        final adv = gov == null
+            ? null
+            : await gov.onBatch(
+                BatchStats(elapsed: batchWatch.elapsed, done: done, total: n),
+              );
         if (adv != null) {
           if (adv.stop) {
             incomplete = true;
             break;
           }
-          if (adv.sleepMs > 0) await Future<void>.delayed(Duration(milliseconds: adv.sleepMs));
+          if (adv.sleepMs > 0)
+            await Future<void>.delayed(Duration(milliseconds: adv.sleepMs));
         }
         await Future<void>.delayed(Duration.zero); // let signals / timers run
       }
@@ -426,10 +519,22 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
   }
   if (incomplete || (gov?.incomplete ?? false)) {
     incomplete = true;
-    errors.add('results may be incomplete (memory budget reached; scanned $done of $n files)');
+    errors.add(
+      'results may be incomplete (memory budget reached; scanned $done of $n files)',
+    );
   }
   errors.sort();
-  return _assemble(o, files, perFile, errors, sw, cached: cached, prefiltered: pre, cancel: cancel, incomplete: incomplete);
+  return _assemble(
+    o,
+    files,
+    perFile,
+    errors,
+    sw,
+    cached: cached,
+    prefiltered: pre,
+    cancel: cancel,
+    incomplete: incomplete,
+  );
 }
 
 /// Runs the worker pool; returns true when the governor stopped it early (incomplete results).
@@ -445,7 +550,9 @@ Future<bool> _runPool({
   int Function()? doneFiles,
 }) async {
   final nWorkers = jobs.clamp(1, batches.length);
-  final catalogJson = <Map<String, dynamic>>[for (final e in catalog) e.toJson()];
+  final catalogJson = <Map<String, dynamic>>[
+    for (final e in catalog) e.toJson(),
+  ];
   final isolates = <Isolate>[];
   final ports = <ReceivePort>[];
   final sends = List<SendPort?>.filled(nWorkers, null);
@@ -468,14 +575,23 @@ Future<bool> _runPool({
   // [admitted]: the gate already counted this worker (it was woken from the parked list).
   void feed(int i, {bool admitted = false}) {
     final w = sends[i];
-    if (w == null || stopped || (cancel?.isCancelled ?? false) || next >= batches.length) return;
-    if (gate != null && !admitted && !gate.admit(i)) return; // parked until the governor's limit allows it
+    if (w == null ||
+        stopped ||
+        (cancel?.isCancelled ?? false) ||
+        next >= batches.length)
+      return;
+    if (gate != null && !admitted && !gate.admit(i))
+      return; // parked until the governor's limit allows it
     final b = next++;
     startedAt[i] = Stopwatch()..start();
     w.send(<Object?>[b, batches[b]]);
   }
 
-  Future<void> handleResult(int i, int batchIdx, List<List<Object?>> results) async {
+  Future<void> handleResult(
+    int i,
+    int batchIdx,
+    List<List<Object?>> results,
+  ) async {
     onBatch(batchIdx, results);
     completed++;
     if (completed == batches.length) {
@@ -484,18 +600,21 @@ Future<bool> _runPool({
     }
     final adv = governor == null
         ? null
-        : await governor.onBatch(BatchStats(
-            elapsed: startedAt[i]?.elapsed ?? Duration.zero,
-            done: doneFiles?.call() ?? 0,
-            total: totalFiles,
-            busyWorkers: gate?.busy,
-          ));
+        : await governor.onBatch(
+            BatchStats(
+              elapsed: startedAt[i]?.elapsed ?? Duration.zero,
+              done: doneFiles?.call() ?? 0,
+              total: totalFiles,
+              busyWorkers: gate?.busy,
+            ),
+          );
     if (adv != null && adv.stop) {
       stopped = true;
       finish();
       return;
     }
-    if (adv != null && adv.sleepMs > 0) await Future<void>.delayed(Duration(milliseconds: adv.sleepMs));
+    if (adv != null && adv.sleepMs > 0)
+      await Future<void>.delayed(Duration(milliseconds: adv.sleepMs));
     final wake = gate?.done() ?? const <int>[];
     feed(i);
     for (final w in wake) {
@@ -512,14 +631,19 @@ Future<bool> _runPool({
         sends[idx] = msg;
         feed(idx);
       } else if (msg is List && msg.length == 2 && msg[0] is int) {
-        unawaited(handleResult(idx, msg[0] as int, (msg[1]! as List).cast<List<Object?>>()).catchError((Object e) => finish(e)));
+        unawaited(
+          handleResult(
+            idx,
+            msg[0] as int,
+            (msg[1]! as List).cast<List<Object?>>(),
+          ).catchError((Object e) => finish(e)),
+        );
       } else if (msg is List && msg.length == 2 && msg[0] is String) {
         finish(StateError('scan worker failed: ${msg[0]}'));
       }
     });
-    isolates.add(await Isolate.spawn(
-      _workerMain,
-      <Object?>[
+    isolates.add(
+      await Isolate.spawn(_workerMain, <Object?>[
         rp.sendPort,
         catalogJson,
         env.root,
@@ -527,9 +651,8 @@ Future<bool> _runPool({
         env.ignoreRules.toList(),
         env.minConf,
         env.maxBytes,
-      ],
-      onError: rp.sendPort,
-    ));
+      ], onError: rp.sendPort),
+    );
   }
   await governor?.workersSpawned(); // lowers the new threads' priority
   if (cancel != null) {
@@ -561,7 +684,9 @@ List<String> discoverFiles(ScanOptions o, List<String> errors) {
     starts.addAll(o.paths);
   } else if (o.config.include.isNotEmpty) {
     for (final inc in o.config.include) {
-      if (Directory(p.join(root, inc)).existsSync() || File(p.join(root, inc)).existsSync()) starts.add(inc);
+      if (Directory(p.join(root, inc)).existsSync() ||
+          File(p.join(root, inc)).existsSync())
+        starts.add(inc);
     }
   } else {
     starts.add(root);
@@ -587,24 +712,47 @@ Set<String>? gitChangedFiles(String root, String ref, List<String> errors) {
   // `-z`: NUL-separated, unquoted paths (non-ASCII names are not octal-escaped).
   List<String> run(List<String> args) {
     final r = Process.runSync(
-        'git',
-        <String>[
-          '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'diff.external=',
-          '-c', 'core.quotepath=off', ...args,
-        ],
-        workingDirectory: root,
-        stdoutEncoding: utf8);
-    if (r.exitCode != 0) throw StateError('git ${args.join(' ')}: ${(r.stderr as String).trim()}');
-    return (r.stdout as String).split('\u0000').where((s) => s.isNotEmpty).toList();
+      'git',
+      <String>[
+        '-c',
+        'core.fsmonitor=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        '-c',
+        'diff.external=',
+        '-c',
+        'core.quotepath=off',
+        ...args,
+      ],
+      workingDirectory: root,
+      stdoutEncoding: utf8,
+    );
+    if (r.exitCode != 0)
+      throw StateError('git ${args.join(' ')}: ${(r.stderr as String).trim()}');
+    return (r.stdout as String)
+        .split('\u0000')
+        .where((s) => s.isNotEmpty)
+        .toList();
   }
 
   try {
     // The ref must never be read by git as an option (`--output=FILE` would overwrite files).
-    if (ref.isEmpty || ref.startsWith('-') || ref.contains('\n') || ref.contains('\u0000')) {
+    if (ref.isEmpty ||
+        ref.startsWith('-') ||
+        ref.contains('\n') ||
+        ref.contains('\u0000')) {
       throw StateError('invalid ref "$ref"');
     }
     final names = <String>{
-      ...run(<String>['diff', '--name-only', '-z', '--relative', '--end-of-options', ref, '--']),
+      ...run(<String>[
+        'diff',
+        '--name-only',
+        '-z',
+        '--relative',
+        '--end-of-options',
+        ref,
+        '--',
+      ]),
       ...run(<String>['ls-files', '-z', '--others', '--exclude-standard']),
     };
     return names;
@@ -619,7 +767,9 @@ Set<String> loadBaseline(String path) {
   final f = File(path);
   if (!f.existsSync()) return <String>{};
   final j = jsonDecode(f.readAsStringSync());
-  final list = j is Map ? (j['fingerprints'] as List<dynamic>? ?? <dynamic>[]) : (j as List<dynamic>);
+  final list = j is Map
+      ? (j['fingerprints'] as List<dynamic>? ?? <dynamic>[])
+      : (j as List<dynamic>);
   return list.map((e) => '$e').toSet();
 }
 
@@ -629,10 +779,8 @@ Set<String> loadBaseline(String path) {
 /// traverse a symlink (throws [UnsafePathException], a [FileSystemException]).
 void writeBaseline(String path, List<Finding> findings, {String? root}) {
   final fps = occurrenceFingerprints(findings).toSet().toList()..sort();
-  final text = '${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{
-        'version': 1,
-        'fingerprints': fps,
-      })}\n';
+  final text =
+      '${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{'version': 1, 'fingerprints': fps})}\n';
   final target = root == null ? path : userOutputPath(root, p.absolute(path));
   Directory(p.dirname(target)).createSync(recursive: true);
   atomicWrite(target, utf8.encode(text));

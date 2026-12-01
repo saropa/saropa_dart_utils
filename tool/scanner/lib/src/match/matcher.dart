@@ -19,7 +19,14 @@ import 'token_matcher.dart';
 /// `TypeVerifier.receiverMatches(file, offset, length, receiverType)`.
 /// Null when the rule has no `$1` hole (regex rules, pure literals).
 class MatchedFinding {
-  const MatchedFinding(this.finding, this.entry, this.captures, this.receiverOffset, this.receiverLength, this.receiverRange);
+  const MatchedFinding(
+    this.finding,
+    this.entry,
+    this.captures,
+    this.receiverOffset,
+    this.receiverLength,
+    this.receiverRange,
+  );
   final Finding finding;
   final CatalogEntry entry;
   final Map<String, String> captures;
@@ -162,7 +169,8 @@ class CatalogMatcher {
   /// All anchor tokens of all token rules, with length/first-char masks so
   /// the hot loops can reject non-vocabulary tokens without hashing.
   final Set<String> _vocab = <String>{};
-  int _lenMask = 0; // bit n set: some anchor has length n (n < 62; longer -> bit 62)
+  int _lenMask =
+      0; // bit n set: some anchor has length n (n < 62; longer -> bit 62)
   final List<bool> _first = List<bool>.filled(128, false);
 
   void _buildVocab() {
@@ -198,7 +206,8 @@ class CatalogMatcher {
     final out = <String>[];
     for (final t in c.tokens) {
       final x = t.text;
-      if (x.isEmpty || _dropped.contains(x) || _canonKinds.contains(x)) continue;
+      if (x.isEmpty || _dropped.contains(x) || _canonKinds.contains(x))
+        continue;
       if (x.contains(RegExp('[\\s\$"\'`]'))) continue;
       out.add(x);
     }
@@ -208,7 +217,11 @@ class CatalogMatcher {
   /// Cheap pre-filter: false when no active rule can possibly match [source],
   /// so the file need not be parsed. Never a false negative: every token of a
   /// pattern must appear verbatim, and regex rules are run directly.
-  bool mayMatch(String source, {Set<String> ignoreRules = const <String>{}, Map<String, String> severities = const <String, String>{}}) {
+  bool mayMatch(
+    String source, {
+    Set<String> ignoreRules = const <String>{},
+    Map<String, String> severities = const <String, String>{},
+  }) {
     for (var i = 0; i < _tokens.length; i++) {
       final e = _tokens[i].$1;
       if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
@@ -238,12 +251,17 @@ class CatalogMatcher {
   /// Token-only pre-filter: lexes [source] (no parse) into a lexeme set and
   /// requires every anchor of at least one rule to be present. Sound: the raw
   /// lexeme set is a superset of the canonical token texts used by matching.
-  bool mayMatchTokens(String source,
-      {Set<String> ignoreRules = const <String>{}, Map<String, String> severities = const <String, String>{}}) {
+  bool mayMatchTokens(
+    String source, {
+    Set<String> ignoreRules = const <String>{},
+    Map<String, String> severities = const <String, String>{},
+  }) {
     final seen = <String>{};
     try {
       lexTokens(source, (offset, length, lexeme) {
-        if (length < 62 ? (_lenMask & (1 << length)) != 0 : (_lenMask & (1 << 62)) != 0) {
+        if (length < 62
+            ? (_lenMask & (1 << length)) != 0
+            : (_lenMask & (1 << 62)) != 0) {
           final c = source.codeUnitAt(offset);
           if (c >= 128 || _first[c]) {
             final lx = lexeme();
@@ -272,7 +290,10 @@ class CatalogMatcher {
   }
 
   /// True when [anchors] occur in order (strictly increasing token index).
-  static bool _orderedPresent(List<String> anchors, Map<String, List<int>> pos) {
+  static bool _orderedPresent(
+    List<String> anchors,
+    Map<String, List<int>> pos,
+  ) {
     var cur = -1;
     for (final a in anchors) {
       final l = pos[a];
@@ -301,12 +322,16 @@ class CatalogMatcher {
     Map<String, String> severities = const <String, String>{},
     Set<String> ignoreRules = const <String>{},
     double minConfidence = 0.0,
-  }) =>
-      <Finding>[
-        for (final m in scanSourceDetailed(source, relPath,
-            severities: severities, ignoreRules: ignoreRules, minConfidence: minConfidence))
-          m.finding,
-      ];
+  }) => <Finding>[
+    for (final m in scanSourceDetailed(
+      source,
+      relPath,
+      severities: severities,
+      ignoreRules: ignoreRules,
+      minConfidence: minConfidence,
+    ))
+      m.finding,
+  ];
 
   /// Like [scanSource] but keeps each finding's rule entry, captures and
   /// receiver (`$1`) range for later type verification.
@@ -316,9 +341,13 @@ class CatalogMatcher {
     Map<String, String> severities = const <String, String>{},
     Set<String> ignoreRules = const <String>{},
     double minConfidence = 0.0,
-  }) =>
-      scanChecked(source, relPath, severities: severities, ignoreRules: ignoreRules, minConfidence: minConfidence)
-          .findings;
+  }) => scanChecked(
+    source,
+    relPath,
+    severities: severities,
+    ignoreRules: ignoreRules,
+    minConfidence: minConfidence,
+  ).findings;
 
   /// Never throws: a file that overflows the analyzer, is too large or runs
   /// out of time yields [ScanOutcome.error] (with whatever was found so far).
@@ -330,20 +359,34 @@ class CatalogMatcher {
     double minConfidence = 0.0,
   }) {
     if (source.length > maxSourceChars) {
-      return ScanOutcome(const <MatchedFinding>[], 'skipped: too large (${source.length} chars, limit $maxSourceChars)');
+      return ScanOutcome(
+        const <MatchedFinding>[],
+        'skipped: too large (${source.length} chars, limit $maxSourceChars)',
+      );
     }
-    if (isGeneratedSource(source)) return ScanOutcome(const <MatchedFinding>[], null);
+    if (isGeneratedSource(source))
+      return ScanOutcome(const <MatchedFinding>[], null);
     final clock = Stopwatch()..start();
     _hasImport = <String, bool>{};
     NormalizedUnit unit;
     try {
-      unit = normalizeSource(source, options: const NormalizeOptions(renameLocals: false));
+      unit = normalizeSource(
+        source,
+        options: const NormalizeOptions(renameLocals: false),
+      );
     } on Object catch (e) {
-      return ScanOutcome(const <MatchedFinding>[], 'skipped: could not be parsed (${_short(e)})');
+      return ScanOutcome(
+        const <MatchedFinding>[],
+        'skipped: could not be parsed (${_short(e)})',
+      );
     }
     String? error;
     bool overBudget() => clock.elapsed > timeBudget;
-    final sup = Suppressions.fromComments(source, unit.commentRanges, (o) => unit.lineInfo.getLocation(o).lineNumber);
+    final sup = Suppressions.fromComments(
+      source,
+      unit.commentRanges,
+      (o) => unit.lineInfo.getLocation(o).lineNumber,
+    );
     final cands = <_Cand>[];
 
     try {
@@ -358,13 +401,24 @@ class CatalogMatcher {
         final anc = _anchors[ri];
         if (anc != null && !_orderedPresent(anc, pos)) continue;
         if (overBudget()) {
-          error = 'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
+          error =
+              'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
           break;
         }
         for (final m in findMatches(unit, pat, guards: e.guards)) {
           final from = unit.tokens[m.start].offset;
           final to = unit.tokens[m.end - 1].end;
-          final f = _make(e, source, unit, relPath, from, to, m.captures, m.start, m.end);
+          final f = _make(
+            e,
+            source,
+            unit,
+            relPath,
+            from,
+            to,
+            m.captures,
+            m.start,
+            m.end,
+          );
           final rs = m.spans['1'];
           int? ro;
           int? rl;
@@ -374,11 +428,14 @@ class CatalogMatcher {
             rl = unit.tokens[rs.$2 - 1].end - ro;
             rr = _range(unit, ro, ro + rl);
           }
-          cands.add(_Cand(f, from, to, MatchedFinding(f, e, m.captures, ro, rl, rr)));
+          cands.add(
+            _Cand(f, from, to, MatchedFinding(f, e, m.captures, ro, rl, rr)),
+          );
         }
       }
       if (error == null && _regex.isNotEmpty && hasHugeLine(source)) {
-        error = 'regex rules skipped: a line is longer than $maxRegexLineChars chars';
+        error =
+            'regex rules skipped: a line is longer than $maxRegexLineChars chars';
       } else if (error == null) {
         for (var ri = 0; ri < _regex.length; ri++) {
           final (e, re) = _regex[ri];
@@ -386,15 +443,33 @@ class CatalogMatcher {
           final lit = _regexLit[ri];
           if (lit != null && !source.contains(lit)) continue;
           if (overBudget()) {
-            error = 'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
+            error =
+                'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
             break;
           }
           final inStrings = _matchesStringText(e);
           for (final m in re.allMatches(source)) {
             if (unit.inComment(m.start)) continue;
             if (!inStrings && unit.inStringText(m.start)) continue;
-            final f = _make(e, source, unit, relPath, m.start, m.end, const {}, -1, -1);
-            cands.add(_Cand(f, m.start, m.end, MatchedFinding(f, e, const {}, null, null, null)));
+            final f = _make(
+              e,
+              source,
+              unit,
+              relPath,
+              m.start,
+              m.end,
+              const {},
+              -1,
+              -1,
+            );
+            cands.add(
+              _Cand(
+                f,
+                m.start,
+                m.end,
+                MatchedFinding(f, e, const {}, null, null, null),
+              ),
+            );
           }
         }
       }
@@ -439,9 +514,12 @@ class CatalogMatcher {
           }
         }
         at = lo;
-        if ((lo > 0 && fixEnds[lo - 1] > c.from) || (lo < fixStarts.length && fixStarts[lo] < c.to)) {
+        if ((lo > 0 && fixEnds[lo - 1] > c.from) ||
+            (lo < fixStarts.length && fixStarts[lo] < c.to)) {
           // Lost the overlap: keep it aside so a type check that rejects the winner can retry it.
-          if (seen.add('${f.ruleId}|${c.from}|${c.to}') && !sup.isSuppressed(f.ruleId, f.range.startLine)) rejected.add(c);
+          if (seen.add('${f.ruleId}|${c.from}|${c.to}') &&
+              !sup.isSuppressed(f.ruleId, f.range.startLine))
+            rejected.add(c);
           continue;
         }
       }
@@ -465,14 +543,28 @@ class CatalogMatcher {
         out.add(mi);
       } else {
         final fin = _withSeverity(c.f, sev);
-        out.add(MatchedFinding(fin, mi.entry, mi.captures, mi.receiverOffset, mi.receiverLength, mi.receiverRange));
+        out.add(
+          MatchedFinding(
+            fin,
+            mi.entry,
+            mi.captures,
+            mi.receiverOffset,
+            mi.receiverLength,
+            mi.receiverRange,
+          ),
+        );
       }
     }
     rejected.sort((a, b) {
       final c = a.f.range.startLine.compareTo(b.f.range.startLine);
       return c != 0 ? c : a.f.range.startCol.compareTo(b.f.range.startCol);
     });
-    return ScanOutcome(out, error, syntaxErrors: unit.hasErrors, alternates: <MatchedFinding>[for (final c in rejected) c.info]);
+    return ScanOutcome(
+      out,
+      error,
+      syntaxErrors: unit.hasErrors,
+      alternates: <MatchedFinding>[for (final c in rejected) c.info],
+    );
   }
 
   static String _short(Object e) {
@@ -481,18 +573,18 @@ class CatalogMatcher {
   }
 
   Finding _withSeverity(Finding f, String sev) => Finding(
-        kind: f.kind,
-        ruleId: f.ruleId,
-        file: f.file,
-        range: f.range,
-        severity: sev,
-        message: f.message,
-        snippet: f.snippet,
-        hash: f.hash,
-        fix: f.fix,
-        related: f.related,
-        confidence: f.confidence,
-      );
+    kind: f.kind,
+    ruleId: f.ruleId,
+    file: f.file,
+    range: f.range,
+    severity: sev,
+    message: f.message,
+    snippet: f.snippet,
+    hash: f.hash,
+    fix: f.fix,
+    related: f.related,
+    confidence: f.confidence,
+  );
 
   Finding _make(
     CatalogEntry e,
@@ -514,7 +606,10 @@ class CatalogMatcher {
     if (e.replacement != null && e.replacement!.isNotEmpty) {
       final newText = applyTemplate(e.replacement!, caps);
       if (_syntaxOk(newText)) {
-        final needsImport = e.import.isNotEmpty && isAllowedFixImportUri(e.import) && !(_hasImport[e.import] ??= source.contains(e.import));
+        final needsImport =
+            e.import.isNotEmpty &&
+            isAllowedFixImportUri(e.import) &&
+            !(_hasImport[e.import] ??= source.contains(e.import));
         // A hole the pattern repeats (`g().isNotEmpty ? g().last : null`) is evaluated twice by the
         // original code but once by the replacement: only equivalent when it has no side effects.
         var safety = e.safety;
@@ -533,7 +628,8 @@ class CatalogMatcher {
       } else {
         // Post-condition: a fix whose replaced slice or new text cannot be
         // parsed would corrupt the file; keep the finding, drop the edit.
-        message = '$message (No automatic fix: the rewrite would not be valid Dart.)';
+        message =
+            '$message (No automatic fix: the rewrite would not be valid Dart.)';
       }
     }
     return Finding(
@@ -543,7 +639,9 @@ class CatalogMatcher {
       range: range,
       severity: e.id.startsWith('deprecated.') ? 'warning' : 'info',
       message: message,
-      snippet: snippet.length > 160 ? '${snippet.substring(0, 157)}...' : snippet,
+      snippet: snippet.length > 160
+          ? '${snippet.substring(0, 157)}...'
+          : snippet,
       hash: hash.isEmpty ? exactHashOfText(snippet) : hash,
       fix: fix,
       confidence: e.confidence,
@@ -565,7 +663,10 @@ class CatalogMatcher {
       'void _f() async {\n_ = (\n%\n);\n}',
       'void _f() async {\n%;\n}',
     ]) {
-      if (parseString(content: wrap.replaceFirst('%', text), throwIfDiagnostics: false).errors.isEmpty) {
+      if (parseString(
+        content: wrap.replaceFirst('%', text),
+        throwIfDiagnostics: false,
+      ).errors.isEmpty) {
         ok = true;
         break;
       }
@@ -596,7 +697,12 @@ class _Cand {
 
 /// Result of [CatalogMatcher.scanChecked].
 class ScanOutcome {
-  ScanOutcome(this.findings, this.error, {this.syntaxErrors = false, this.alternates = const <MatchedFinding>[]});
+  ScanOutcome(
+    this.findings,
+    this.error, {
+    this.syntaxErrors = false,
+    this.alternates = const <MatchedFinding>[],
+  });
   final List<MatchedFinding> findings;
 
   /// Candidates that lost the overlap resolution to a kept finding (best first by position).
@@ -619,7 +725,10 @@ const int maxCatalogRegexLength = 600;
 /// with `(?<!\w)` so a long identifier-character run is scanned once, not
 /// once per start offset.
 RegExp? compileCatalogRegex(String pattern) {
-  if (pattern.length > maxCatalogRegexLength || hasNestedQuantifier(pattern) || hasRiskyRegexShape(pattern)) return null;
+  if (pattern.length > maxCatalogRegexLength ||
+      hasNestedQuantifier(pattern) ||
+      hasRiskyRegexShape(pattern))
+    return null;
   var p = pattern;
   if (RegExp(r'^\(?\\w[+*]').hasMatch(p)) p = '(?<!\\w)$p';
   try {
@@ -652,7 +761,10 @@ class _RxNode {
   int max = 1; // -1 = unbounded
   List<List<_RxNode>> alts = const <List<_RxNode>>[];
   bool get repeated => max == -1 || max > 1;
-  bool get wildcard => text == '.' || RegExp(r'^\\[wWsSdD]$').hasMatch(text) || (text.startsWith('[') && (text.startsWith('[^') || text.length > 12));
+  bool get wildcard =>
+      text == '.' ||
+      RegExp(r'^\\[wWsSdD]$').hasMatch(text) ||
+      (text.startsWith('[') && (text.startsWith('[^') || text.length > 12));
 }
 
 /// Conservative static ReDoS check (Dart's RegExp cannot be interrupted). True when [pattern]
@@ -678,7 +790,9 @@ bool hasRiskyRegexShape(String pattern) {
       }
       _RxNode node;
       if (c == '\\') {
-        node = _RxNode(i + 1 < pattern.length ? pattern.substring(i, i + 2) : c);
+        node = _RxNode(
+          i + 1 < pattern.length ? pattern.substring(i, i + 2) : c,
+        );
         i += 2;
       } else if (c == '[') {
         final st = i++;
@@ -689,11 +803,14 @@ bool hasRiskyRegexShape(String pattern) {
           i++;
         }
         i++;
-        node = _RxNode(pattern.substring(st, i > pattern.length ? pattern.length : i));
+        node = _RxNode(
+          pattern.substring(st, i > pattern.length ? pattern.length : i),
+        );
       } else if (c == '(') {
         i++;
         if (i + 1 < pattern.length && pattern[i] == '?') {
-          final m = RegExp(r'\?(?:[:=!]|<[=!]|<[A-Za-z_]\w*>)').matchAsPrefix(pattern, i);
+          final m = RegExp(r'\?(?:[:=!]|<[=!]|<[A-Za-z_]\w*>)')
+              .matchAsPrefix(pattern, i);
           if (m != null) i = m.end;
         }
         node = _RxNode('(');
@@ -719,11 +836,14 @@ bool hasRiskyRegexShape(String pattern) {
           final m = RegExp(r'\{(\d+)(,(\d*))?\}').matchAsPrefix(pattern, i);
           if (m != null) {
             node.min = int.parse(m.group(1)!);
-            node.max = m.group(2) == null ? node.min : (m.group(3)!.isEmpty ? -1 : int.parse(m.group(3)!));
+            node.max = m.group(2) == null
+                ? node.min
+                : (m.group(3)!.isEmpty ? -1 : int.parse(m.group(3)!));
             i = m.end;
           }
         }
-        if (i < pattern.length && pattern[i] == '?' && node.max != 1) i++; // lazy
+        if (i < pattern.length && pattern[i] == '?' && node.max != 1)
+          i++; // lazy
       }
       alts.last.add(node);
     }
@@ -735,19 +855,26 @@ bool hasRiskyRegexShape(String pattern) {
     List<String> lits(List<_RxNode> alt) {
       final out = <String>[];
       for (final n in alt) {
-        if (n.text.length != 1 || n.text == '.' || n.text == '(' || n.min != 1 || n.max != 1) break;
+        if (n.text.length != 1 ||
+            n.text == '.' ||
+            n.text == '(' ||
+            n.min != 1 ||
+            n.max != 1)
+          break;
         out.add(n.text);
       }
       return out;
     }
 
     for (var a = 0; a < alts.length; a++) {
-      if (alts[a].isEmpty || alts[a].first.min == 0) return true; // can match the empty string
+      if (alts[a].isEmpty || alts[a].first.min == 0)
+        return true; // can match the empty string
       for (var b = a + 1; b < alts.length; b++) {
         if (alts[b].isEmpty || alts[b].first.min == 0) return true;
         final la = lits(alts[a]);
         final lb = lits(alts[b]);
-        if (la.isEmpty || lb.isEmpty) return true; // classes / groups / wildcards: assume overlap
+        if (la.isEmpty || lb.isEmpty)
+          return true; // classes / groups / wildcards: assume overlap
         final k = la.length < lb.length ? la.length : lb.length;
         var same = true;
         for (var j = 0; j < k; j++) {
@@ -775,8 +902,14 @@ bool hasRiskyRegexShape(String pattern) {
   void walk(List<List<_RxNode>> alts) {
     for (final alt in alts) {
       for (final n in alt) {
-        if (n.max == -1 && (n.text == '.' || n.text == r'\S' || n.text == r'\W' || n.text.startsWith('[^'))) wildStars++;
-        if (n.wildcard && (n.max == -1 ? n.min > 10 : n.max > 1000)) risky = true;
+        if (n.max == -1 &&
+            (n.text == '.' ||
+                n.text == r'\S' ||
+                n.text == r'\W' ||
+                n.text.startsWith('[^')))
+          wildStars++;
+        if (n.wildcard && (n.max == -1 ? n.min > 10 : n.max > 1000))
+          risky = true;
         if (n.text == '(') {
           if (n.repeated && n.alts.length > 1 && overlaps(n.alts)) risky = true;
           if (n.repeated && hasUnbounded(n.alts)) risky = true;
@@ -814,13 +947,20 @@ bool hasNestedQuantifier(String pattern) {
         if (stack.isEmpty) break;
         final had = stack.removeLast();
         final next = i + 1 < pattern.length ? pattern[i + 1] : '';
-        final quantified = next == '+' || next == '*' || (next == '{' && RegExp(r'^\{\d*,\d*\}').hasMatch(pattern.substring(i + 1)));
+        final quantified =
+            next == '+' ||
+            next == '*' ||
+            (next == '{' &&
+                RegExp(r'^\{\d*,\d*\}').hasMatch(pattern.substring(i + 1)));
         if (had && quantified) return true;
-        if ((had || quantified) && stack.isNotEmpty) stack[stack.length - 1] = true;
+        if ((had || quantified) && stack.isNotEmpty)
+          stack[stack.length - 1] = true;
       case '+' || '*':
         if (stack.isNotEmpty) stack[stack.length - 1] = true;
       case '{':
-        if (RegExp(r'^\{\d+,\}').hasMatch(pattern.substring(i)) && stack.isNotEmpty) stack[stack.length - 1] = true;
+        if (RegExp(r'^\{\d+,\}').hasMatch(pattern.substring(i)) &&
+            stack.isNotEmpty)
+          stack[stack.length - 1] = true;
     }
   }
   return false;

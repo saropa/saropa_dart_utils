@@ -31,7 +31,9 @@ Map<String, dynamic> finding(
   String? snippet,
   bool useFileForEdit = true,
 }) {
-  final String text = utf8.decode(File(p.join(tmp.path, rel)).readAsBytesSync());
+  final String text = utf8.decode(
+    File(p.join(tmp.path, rel)).readAsBytesSync(),
+  );
   int off = -1;
   for (int i = 0; i <= nth; i++) {
     off = text.indexOf(needle, off + 1);
@@ -72,24 +74,44 @@ void main() {
   setUp(() => tmp = Directory.systemTemp.createTempSync('fixtest'));
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  Future<FixResult> go(List<Map<String, dynamic>> f,
-          {String safety = 'safe', bool dry = false, Set<String>? rules}) =>
-      FixRunner().run(
-          root: tmp.path,
-          findings: f,
-          maxSafety: safety,
-          dryRun: dry,
-          rules: rules);
+  Future<FixResult> go(
+    List<Map<String, dynamic>> f, {
+    String safety = 'safe',
+    bool dry = false,
+    Set<String>? rules,
+  }) => FixRunner().run(
+    root: tmp.path,
+    findings: f,
+    maxSafety: safety,
+    dryRun: dry,
+    rules: rules,
+  );
 
   group('edits', () {
     test('applies several edits bottom-up in one file', () async {
-      write('lib/a.dart', 'void f(String? s, String? t) {\n  final a = s == null || s.isEmpty;\n  final b = t == null || t.isEmpty;\n}\n');
+      write(
+        'lib/a.dart',
+        'void f(String? s, String? t) {\n  final a = s == null || s.isEmpty;\n  final b = t == null || t.isEmpty;\n}\n',
+      );
       final FixResult r = await go(<Map<String, dynamic>>[
-        finding('lib/a.dart', 's == null || s.isEmpty', 's.isNullOrEmpty', imports: <String>[kExt]),
-        finding('lib/a.dart', 't == null || t.isEmpty', 't.isNullOrEmpty', imports: <String>[kExt]),
+        finding(
+          'lib/a.dart',
+          's == null || s.isEmpty',
+          's.isNullOrEmpty',
+          imports: <String>[kExt],
+        ),
+        finding(
+          'lib/a.dart',
+          't == null || t.isEmpty',
+          't.isNullOrEmpty',
+          imports: <String>[kExt],
+        ),
       ]);
       expect(r.appliedCount, 2);
-      expect(read('lib/a.dart'), "import '$kExt';\n\nvoid f(String? s, String? t) {\n  final a = s.isNullOrEmpty;\n  final b = t.isNullOrEmpty;\n}\n");
+      expect(
+        read('lib/a.dart'),
+        "import '$kExt';\n\nvoid f(String? s, String? t) {\n  final a = s.isNullOrEmpty;\n  final b = t.isNullOrEmpty;\n}\n",
+      );
     });
 
     test('overlapping edits: second is skipped, file stays valid', () async {
@@ -123,14 +145,25 @@ void main() {
     });
 
     test('CRLF preserved incl. multi-line newText and inserted import', () async {
-      write('lib/a.dart', "import 'dart:io';\r\n\r\nvoid f(String? s) {\r\n  final a = s == null || s.isEmpty;\r\n}\r\n");
+      write(
+        'lib/a.dart',
+        "import 'dart:io';\r\n\r\nvoid f(String? s) {\r\n  final a = s == null || s.isEmpty;\r\n}\r\n",
+      );
       final FixResult r = await go(<Map<String, dynamic>>[
-        finding('lib/a.dart', 's == null || s.isEmpty', 'x(\n    s)', imports: <String>[kExt]),
+        finding(
+          'lib/a.dart',
+          's == null || s.isEmpty',
+          'x(\n    s)',
+          imports: <String>[kExt],
+        ),
       ]);
       expect(r.appliedCount, 1);
       final String out = read('lib/a.dart');
       expect(out.contains(RegExp(r'(?<!\r)\n')), isFalse, reason: 'no bare LF');
-      expect(out, "import 'dart:io';\r\n\r\nimport '$kExt';\r\n\r\nvoid f(String? s) {\r\n  final a = x(\r\n    s);\r\n}\r\n");
+      expect(
+        out,
+        "import 'dart:io';\r\n\r\nimport '$kExt';\r\n\r\nvoid f(String? s) {\r\n  final a = x(\r\n    s);\r\n}\r\n",
+      );
     });
 
     test('CRLF column math is correct on later lines', () async {
@@ -140,9 +173,14 @@ void main() {
     });
 
     test('BOM preserved', () async {
-      write('lib/a.dart', '', bytes: <int>[0xEF, 0xBB, 0xBF, ...utf8.encode('int a = 1;\n')]);
+      write(
+        'lib/a.dart',
+        '',
+        bytes: <int>[0xEF, 0xBB, 0xBF, ...utf8.encode('int a = 1;\n')],
+      );
       await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2')]);
-      final List<int> b = File(p.join(tmp.path, 'lib/a.dart')).readAsBytesSync();
+      final List<int> b = File(p.join(tmp.path, 'lib/a.dart'))
+          .readAsBytesSync();
       expect(b.take(3), <int>[0xEF, 0xBB, 0xBF]);
       expect(utf8.decode(b.skip(3).toList()), 'int a = 2;\n');
     });
@@ -150,7 +188,12 @@ void main() {
     test('no temp files left behind', () async {
       write('lib/a.dart', 'int a = 1;\n');
       await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2')]);
-      expect(Directory(p.join(tmp.path, 'lib')).listSync().map((e) => p.basename(e.path)), <String>['a.dart']);
+      expect(
+        Directory(p.join(tmp.path, 'lib'))
+            .listSync()
+            .map((e) => p.basename(e.path)),
+        <String>['a.dart'],
+      );
     });
 
     test('out-of-bounds range and path escape are skipped', () async {
@@ -159,12 +202,19 @@ void main() {
       (f['fix'] as Map<String, dynamic>)['edits'] = <Map<String, dynamic>>[
         <String, dynamic>{
           'file': 'lib/a.dart',
-          'range': <String, int>{'startLine': 40, 'startCol': 1, 'endLine': 40, 'endCol': 2},
-          'newText': 'x'
-        }
+          'range': <String, int>{
+            'startLine': 40,
+            'startCol': 1,
+            'endLine': 40,
+            'endCol': 2,
+          },
+          'newText': 'x',
+        },
       ];
       final Map<String, dynamic> g = finding('lib/a.dart', '1', '2');
-      ((g['fix'] as Map<String, dynamic>)['edits'] as List<dynamic>)[0]['file'] = '../evil.dart';
+      ((g['fix'] as Map<String, dynamic>)['edits']
+              as List<dynamic>)[0]['file'] =
+          '../evil.dart';
       final FixResult r = await go(<Map<String, dynamic>>[f, g]);
       expect(r.appliedCount, 0);
       expect(r.skipped.length, 2);
@@ -184,10 +234,17 @@ void main() {
           ];
       await go(fs(<String, String>{}));
       expect(read('lib/a.dart'), 'var a = A; var b = two; var c = three;\n');
-      await go(<Map<String, dynamic>>[fs(<String, String>{'one': 'A'})[1]], safety: 'review');
+      await go(<Map<String, dynamic>>[
+        fs(<String, String>{'one': 'A'})[1],
+      ], safety: 'review');
       expect(read('lib/a.dart'), 'var a = A; var b = B; var c = three;\n');
       // an unsafe fix is withheld at 'review' and applied at 'unsafe'
-      final Map<String, dynamic> u = finding('lib/a.dart', 'three', 'C', safety: 'unsafe');
+      final Map<String, dynamic> u = finding(
+        'lib/a.dart',
+        'three',
+        'C',
+        safety: 'unsafe',
+      );
       await go(<Map<String, dynamic>>[u], safety: 'review');
       expect(read('lib/a.dart'), contains('three'));
       await go(<Map<String, dynamic>>[u], safety: 'unsafe');
@@ -196,17 +253,28 @@ void main() {
 
     test('rule filter', () async {
       write('lib/a.dart', 'int a = 1; int b = 2;\n');
-      await go(<Map<String, dynamic>>[
-        finding('lib/a.dart', '1', '10', ruleId: 'x'),
-        finding('lib/a.dart', '2', '20', ruleId: 'y'),
-      ], rules: <String>{'y'});
+      await go(
+        <Map<String, dynamic>>[
+          finding('lib/a.dart', '1', '10', ruleId: 'x'),
+          finding('lib/a.dart', '2', '20', ruleId: 'y'),
+        ],
+        rules: <String>{'y'},
+      );
       expect(read('lib/a.dart'), 'int a = 1; int b = 20;\n');
     });
 
     test('dry run writes nothing, no journal, produces unified diff', () async {
-      write('lib/a.dart', 'void f(String? s) {\n  s == null || s.isEmpty;\n}\n');
+      write(
+        'lib/a.dart',
+        'void f(String? s) {\n  s == null || s.isEmpty;\n}\n',
+      );
       final FixResult r = await go(<Map<String, dynamic>>[
-        finding('lib/a.dart', 's == null || s.isEmpty', 's.isNullOrEmpty', imports: <String>[kExt]),
+        finding(
+          'lib/a.dart',
+          's == null || s.isEmpty',
+          's.isNullOrEmpty',
+          imports: <String>[kExt],
+        ),
       ], dry: true);
       expect(r.runId, isNull);
       expect(r.changedFiles, <String>['lib/a.dart']);
@@ -221,7 +289,7 @@ void main() {
     test('findings without fix are ignored', () async {
       write('lib/a.dart', 'int a = 1;\n');
       final FixResult r = await go(<Map<String, dynamic>>[
-        <String, dynamic>{'ruleId': 'x', 'file': 'lib/a.dart'}
+        <String, dynamic>{'ruleId': 'x', 'file': 'lib/a.dart'},
       ]);
       expect(r.appliedCount, 0);
       expect(r.skipped, isEmpty);
@@ -230,9 +298,17 @@ void main() {
 
   group('idempotency and staleness', () {
     test('second run with the same findings is a no-op', () async {
-      write('lib/a.dart', 'void f(String? s) {\n  s == null || s.isEmpty;\n}\n');
+      write(
+        'lib/a.dart',
+        'void f(String? s) {\n  s == null || s.isEmpty;\n}\n',
+      );
       final List<Map<String, dynamic>> fs = <Map<String, dynamic>>[
-        finding('lib/a.dart', 's == null || s.isEmpty', 's.isNullOrEmpty', imports: <String>[kExt]),
+        finding(
+          'lib/a.dart',
+          's == null || s.isEmpty',
+          's.isNullOrEmpty',
+          imports: <String>[kExt],
+        ),
       ];
       final FixResult a = await go(fs);
       final String after = read('lib/a.dart');
@@ -245,7 +321,12 @@ void main() {
 
     test('stale finding (text shifted) is skipped by snippet check', () async {
       write('lib/a.dart', 'int a = 1;\nint b = 2;\n');
-      final Map<String, dynamic> f = finding('lib/a.dart', '2', '20', snippet: '2');
+      final Map<String, dynamic> f = finding(
+        'lib/a.dart',
+        '2',
+        '20',
+        snippet: '2',
+      );
       write('lib/a.dart', '// new line\nint a = 1;\nint b = 2;\n'); // shifted
       final FixResult r = await go(<Map<String, dynamic>>[f]);
       expect(r.appliedCount, 0);
@@ -256,38 +337,79 @@ void main() {
   group('imports', () {
     test('skipped when already imported directly', () async {
       write('lib/a.dart', "import '$kExt';\n\nint a = 1;\n");
-      await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
+      await go(<Map<String, dynamic>>[
+        finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+      ]);
       expect(read('lib/a.dart'), "import '$kExt';\n\nint a = 2;\n");
     });
 
     test('skipped when imported via barrel', () async {
-      write('lib/a.dart', "import 'package:saropa_dart_utils/saropa_dart_utils.dart';\n\nint a = 1;\n");
-      await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
-      expect(read('lib/a.dart'), "import 'package:saropa_dart_utils/saropa_dart_utils.dart';\n\nint a = 2;\n");
+      write(
+        'lib/a.dart',
+        "import 'package:saropa_dart_utils/saropa_dart_utils.dart';\n\nint a = 1;\n",
+      );
+      await go(<Map<String, dynamic>>[
+        finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+      ]);
+      expect(
+        read('lib/a.dart'),
+        "import 'package:saropa_dart_utils/saropa_dart_utils.dart';\n\nint a = 2;\n",
+      );
     });
 
     test('alphabetical placement within package group, dart: first', () async {
-      write('lib/a.dart', "import 'dart:async';\nimport 'package:a/a.dart';\nimport 'package:z/z.dart';\nimport 'b.dart';\n\nint a = 1;\n");
-      await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
-      expect(read('lib/a.dart'), startsWith("import 'dart:async';\nimport 'package:a/a.dart';\nimport '$kExt';\nimport 'package:z/z.dart';\nimport 'b.dart';\n"));
+      write(
+        'lib/a.dart',
+        "import 'dart:async';\nimport 'package:a/a.dart';\nimport 'package:z/z.dart';\nimport 'b.dart';\n\nint a = 1;\n",
+      );
+      await go(<Map<String, dynamic>>[
+        finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+      ]);
+      expect(
+        read('lib/a.dart'),
+        startsWith(
+          "import 'dart:async';\nimport 'package:a/a.dart';\nimport '$kExt';\nimport 'package:z/z.dart';\nimport 'b.dart';\n",
+        ),
+      );
     });
 
     test('new group goes before relative with separating blank', () async {
-      write('lib/a.dart', "import 'dart:async';\n\nimport 'b.dart';\n\nint a = 1;\n");
-      await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
-      expect(read('lib/a.dart'), "import 'dart:async';\n\nimport '$kExt';\n\nimport 'b.dart';\n\nint a = 2;\n");
+      write(
+        'lib/a.dart',
+        "import 'dart:async';\n\nimport 'b.dart';\n\nint a = 1;\n",
+      );
+      await go(<Map<String, dynamic>>[
+        finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+      ]);
+      expect(
+        read('lib/a.dart'),
+        "import 'dart:async';\n\nimport '$kExt';\n\nimport 'b.dart';\n\nint a = 2;\n",
+      );
     });
 
     test('after last import when largest', () async {
       write('lib/a.dart', "import 'dart:async';\n\nint a = 1;\n");
-      await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
-      expect(read('lib/a.dart'), "import 'dart:async';\n\nimport '$kExt';\n\nint a = 2;\n");
+      await go(<Map<String, dynamic>>[
+        finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+      ]);
+      expect(
+        read('lib/a.dart'),
+        "import 'dart:async';\n\nimport '$kExt';\n\nint a = 2;\n",
+      );
     });
 
     test('keeps comment attached to following import with it', () async {
-      write('lib/a.dart', "// header\n\n// why b\nimport 'b.dart';\n\nint a = 1;\n");
-      await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
-      expect(read('lib/a.dart'), "// header\n\nimport '$kExt';\n\n// why b\nimport 'b.dart';\n\nint a = 2;\n");
+      write(
+        'lib/a.dart',
+        "// header\n\n// why b\nimport 'b.dart';\n\nint a = 1;\n",
+      );
+      await go(<Map<String, dynamic>>[
+        finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+      ]);
+      expect(
+        read('lib/a.dart'),
+        "// header\n\nimport '$kExt';\n\n// why b\nimport 'b.dart';\n\nint a = 2;\n",
+      );
     });
 
     test('no imports, after library directive; and plain file', () async {
@@ -297,19 +419,26 @@ void main() {
         finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
         finding('lib/b.dart', '1', '2', imports: <String>[kExt]),
       ]);
-      expect(read('lib/a.dart'), "library foo;\n\nimport '$kExt';\n\nint a = 2;\n");
+      expect(
+        read('lib/a.dart'),
+        "library foo;\n\nimport '$kExt';\n\nint a = 2;\n",
+      );
       expect(read('lib/b.dart'), "import '$kExt';\n\n/// doc\nint a = 2;\n");
     });
 
     test('double-quote files get double quotes', () async {
       write('lib/a.dart', 'import "dart:async";\n\nint a = 1;\n');
-      await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
+      await go(<Map<String, dynamic>>[
+        finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+      ]);
       expect(read('lib/a.dart'), contains('import "$kExt";'));
     });
 
     test('prefixed import does not satisfy; plain import added', () async {
       write('lib/a.dart', "import '$kExt' as su;\n\nint a = 1;\n");
-      await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
+      await go(<Map<String, dynamic>>[
+        finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+      ]);
       final String out = read('lib/a.dart');
       expect(out, contains("import '$kExt' as su;"));
       expect(RegExp("import '$kExt';").allMatches(out).length, 1);
@@ -318,31 +447,66 @@ void main() {
     test('show combinator extended when symbols known', () async {
       write('lib/a.dart', "import '$kExt' show Foo;\n\nint a = 1;\n");
       await go(<Map<String, dynamic>>[
-        finding('lib/a.dart', '1', '2', imports: <String>[kExt], symbols: <String, List<String>>{kExt: <String>['Bar']})
+        finding(
+          'lib/a.dart',
+          '1',
+          '2',
+          imports: <String>[kExt],
+          symbols: <String, List<String>>{
+            kExt: <String>['Bar'],
+          },
+        ),
       ]);
-      expect(read('lib/a.dart'), "import '$kExt' show Bar, Foo;\n\nint a = 2;\n");
+      expect(
+        read('lib/a.dart'),
+        "import '$kExt' show Bar, Foo;\n\nint a = 2;\n",
+      );
     });
 
-    test('hide combinator trimmed when symbols known; dropped when empty', () async {
-      write('lib/a.dart', "import '$kExt' hide Bar;\n\nint a = 1;\n");
-      await go(<Map<String, dynamic>>[
-        finding('lib/a.dart', '1', '2', imports: <String>[kExt], symbols: <String, List<String>>{kExt: <String>['Bar']})
-      ]);
-      expect(read('lib/a.dart'), "import '$kExt';\n\nint a = 2;\n");
-    });
+    test(
+      'hide combinator trimmed when symbols known; dropped when empty',
+      () async {
+        write('lib/a.dart', "import '$kExt' hide Bar;\n\nint a = 1;\n");
+        await go(<Map<String, dynamic>>[
+          finding(
+            'lib/a.dart',
+            '1',
+            '2',
+            imports: <String>[kExt],
+            symbols: <String, List<String>>{
+              kExt: <String>['Bar'],
+            },
+          ),
+        ]);
+        expect(read('lib/a.dart'), "import '$kExt';\n\nint a = 2;\n");
+      },
+    );
 
-    test('show present and symbols unknown -> fix blocked, file untouched', () async {
-      write('lib/a.dart', "import '$kExt' show Foo;\n\nint a = 1;\n");
-      final FixResult r = await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2', imports: <String>[kExt])]);
-      expect(r.appliedCount, 0);
-      expect(r.skipped.single.reason, contains('unknown'));
-      expect(read('lib/a.dart'), contains('int a = 1;'));
-    });
+    test(
+      'show present and symbols unknown -> fix blocked, file untouched',
+      () async {
+        write('lib/a.dart', "import '$kExt' show Foo;\n\nint a = 1;\n");
+        final FixResult r = await go(<Map<String, dynamic>>[
+          finding('lib/a.dart', '1', '2', imports: <String>[kExt]),
+        ]);
+        expect(r.appliedCount, 0);
+        expect(r.skipped.single.reason, contains('unknown'));
+        expect(read('lib/a.dart'), contains('int a = 1;'));
+      },
+    );
 
     test('name clash with local declaration blocks', () async {
       write('lib/a.dart', 'class Bar {}\nint a = 1;\n');
       final FixResult r = await go(<Map<String, dynamic>>[
-        finding('lib/a.dart', '1', '2', imports: <String>[kExt], symbols: <String, List<String>>{kExt: <String>['Bar']})
+        finding(
+          'lib/a.dart',
+          '1',
+          '2',
+          imports: <String>[kExt],
+          symbols: <String, List<String>>{
+            kExt: <String>['Bar'],
+          },
+        ),
       ]);
       expect(r.appliedCount, 0);
       expect(r.skipped.single.reason, contains('clash'));
@@ -351,23 +515,32 @@ void main() {
     test('part file: import goes into the library, not the part', () async {
       write('lib/lib.dart', "import 'dart:async';\n\npart 'p.dart';\n");
       write('lib/p.dart', "part of 'lib.dart';\n\nint a = 1;\n");
-      final FixResult r = await go(<Map<String, dynamic>>[finding('lib/p.dart', '1', '2', imports: <String>[kExt])]);
+      final FixResult r = await go(<Map<String, dynamic>>[
+        finding('lib/p.dart', '1', '2', imports: <String>[kExt]),
+      ]);
       expect(r.changedFiles, <String>['lib/lib.dart', 'lib/p.dart']);
       expect(read('lib/p.dart'), "part of 'lib.dart';\n\nint a = 2;\n");
-      expect(read('lib/lib.dart'), "import 'dart:async';\n\nimport '$kExt';\n\npart 'p.dart';\n");
+      expect(
+        read('lib/lib.dart'),
+        "import 'dart:async';\n\nimport '$kExt';\n\npart 'p.dart';\n",
+      );
     });
 
     test('part of by library name', () async {
       write('lib/lib.dart', 'library mylib;\n\npart \'p.dart\';\n');
       write('lib/p.dart', 'part of mylib;\n\nint a = 1;\n');
-      await go(<Map<String, dynamic>>[finding('lib/p.dart', '1', '2', imports: <String>[kExt])]);
+      await go(<Map<String, dynamic>>[
+        finding('lib/p.dart', '1', '2', imports: <String>[kExt]),
+      ]);
       expect(read('lib/p.dart'), isNot(contains('import')));
       expect(read('lib/lib.dart'), contains("import '$kExt';"));
     });
 
     test('part file whose library is missing: skipped untouched', () async {
       write('lib/p.dart', "part of 'nope.dart';\n\nint a = 1;\n");
-      final FixResult r = await go(<Map<String, dynamic>>[finding('lib/p.dart', '1', '2', imports: <String>[kExt])]);
+      final FixResult r = await go(<Map<String, dynamic>>[
+        finding('lib/p.dart', '1', '2', imports: <String>[kExt]),
+      ]);
       expect(r.appliedCount, 0);
       expect(read('lib/p.dart'), contains('int a = 1;'));
     });
@@ -381,10 +554,13 @@ void main() {
       expect(RegExp('import ').allMatches(read('lib/a.dart')).length, 1);
     });
 
-    test('ensureImport unit: existing import without trailing newline at EOF', () {
-      final ImportOutcome o = ensureImport("import 'dart:io';", kExt, '\n');
-      expect(o.text, "import 'dart:io';\n\nimport '$kExt';\n");
-    });
+    test(
+      'ensureImport unit: existing import without trailing newline at EOF',
+      () {
+        final ImportOutcome o = ensureImport("import 'dart:io';", kExt, '\n');
+        expect(o.text, "import 'dart:io';\n\nimport '$kExt';\n");
+      },
+    );
   });
 
   group('safety net', () {
@@ -401,11 +577,16 @@ void main() {
       expect(r.skipped.single.reason, contains('parse'));
     });
 
-    test('pre-existing syntax errors do not block a non-worsening fix', () async {
-      write('lib/a.dart', 'int a = 1;\nint = ;\n');
-      final FixResult r = await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2')]);
-      expect(r.appliedCount, 1);
-    });
+    test(
+      'pre-existing syntax errors do not block a non-worsening fix',
+      () async {
+        write('lib/a.dart', 'int a = 1;\nint = ;\n');
+        final FixResult r = await go(<Map<String, dynamic>>[
+          finding('lib/a.dart', '1', '2'),
+        ]);
+        expect(r.appliedCount, 1);
+      },
+    );
 
     test('non-UTF8 file is skipped', () async {
       write('lib/a.dart', '', bytes: <int>[0xFF, 0xFE, 0x41]);
@@ -418,12 +599,17 @@ void main() {
             'edits': <Map<String, dynamic>>[
               <String, dynamic>{
                 'file': 'lib/a.dart',
-                'range': <String, int>{'startLine': 1, 'startCol': 1, 'endLine': 1, 'endCol': 2},
-                'newText': 'x'
-              }
-            ]
-          }
-        }
+                'range': <String, int>{
+                  'startLine': 1,
+                  'startCol': 1,
+                  'endLine': 1,
+                  'endCol': 2,
+                },
+                'newText': 'x',
+              },
+            ],
+          },
+        },
       ]);
       expect(r.appliedCount, 0);
     });
@@ -431,16 +617,26 @@ void main() {
 
   group('undo', () {
     test('undo restores originals byte-for-byte (CRLF + BOM)', () async {
-      final List<int> orig = <int>[0xEF, 0xBB, 0xBF, ...utf8.encode('int a = 1;\r\nint b = 2;\r\n')];
+      final List<int> orig = <int>[
+        0xEF,
+        0xBB,
+        0xBF,
+        ...utf8.encode('int a = 1;\r\nint b = 2;\r\n'),
+      ];
       write('lib/a.dart', '', bytes: orig);
       write('lib/b.dart', 'int b = 1;\n');
       final FixRunner runner = FixRunner();
-      final FixResult r = await runner.run(root: tmp.path, findings: <Map<String, dynamic>>[
-        finding('lib/a.dart', '1', '9', imports: <String>[kExt]),
-        finding('lib/b.dart', '1', '9'),
-      ]);
+      final FixResult r = await runner.run(
+        root: tmp.path,
+        findings: <Map<String, dynamic>>[
+          finding('lib/a.dart', '1', '9', imports: <String>[kExt]),
+          finding('lib/b.dart', '1', '9'),
+        ],
+      );
       expect(r.runId, isNotNull);
-      final File manifest = File(p.join(tmp.path, '.saropa_scan', 'undo', r.runId!, 'manifest.json'));
+      final File manifest = File(
+        p.join(tmp.path, '.saropa_scan', 'undo', r.runId!, 'manifest.json'),
+      );
       expect(manifest.existsSync(), isTrue);
       await runner.undo(tmp.path);
       expect(File(p.join(tmp.path, 'lib/a.dart')).readAsBytesSync(), orig);
@@ -449,16 +645,25 @@ void main() {
       expect(() => runner.undo(tmp.path), throwsStateError);
     });
 
-    test('undo by runId picks the right run; refuses if file changed', () async {
-      write('lib/a.dart', 'int a = 1;\n');
-      final FixRunner runner = FixRunner();
-      final FixResult r = await runner.run(root: tmp.path, findings: <Map<String, dynamic>>[finding('lib/a.dart', '1', '2')]);
-      write('lib/a.dart', 'int a = 3;\n');
-      await expectLater(runner.undo(tmp.path, runId: r.runId), throwsStateError);
-      expect(read('lib/a.dart'), 'int a = 3;\n');
-      await runner.undo(tmp.path, runId: r.runId, force: true);
-      expect(read('lib/a.dart'), 'int a = 1;\n');
-    });
+    test(
+      'undo by runId picks the right run; refuses if file changed',
+      () async {
+        write('lib/a.dart', 'int a = 1;\n');
+        final FixRunner runner = FixRunner();
+        final FixResult r = await runner.run(
+          root: tmp.path,
+          findings: <Map<String, dynamic>>[finding('lib/a.dart', '1', '2')],
+        );
+        write('lib/a.dart', 'int a = 3;\n');
+        await expectLater(
+          runner.undo(tmp.path, runId: r.runId),
+          throwsStateError,
+        );
+        expect(read('lib/a.dart'), 'int a = 3;\n');
+        await runner.undo(tmp.path, runId: r.runId, force: true);
+        expect(read('lib/a.dart'), 'int a = 1;\n');
+      },
+    );
 
     test('undo with no journal throws', () async {
       expect(() => FixRunner().undo(tmp.path), throwsStateError);

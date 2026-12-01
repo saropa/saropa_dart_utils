@@ -40,7 +40,13 @@ class UtilSig {
 }
 
 class UtilParam {
-  UtilParam(this.name, {required this.isNamed, required this.isRequired, this.defaultText, this.type});
+  UtilParam(
+    this.name, {
+    required this.isNamed,
+    required this.isRequired,
+    this.defaultText,
+    this.type,
+  });
   final String name;
   final bool isNamed;
   final bool isRequired;
@@ -50,19 +56,40 @@ class UtilParam {
 
 /// Parses [source] as a function / member / getter; null if unrecognised.
 UtilSig? parseUtil(String source) {
-  for (final String text in <String>[source, 'extension _W on Object {\n$source\n}\n']) {
+  for (final String text in <String>[
+    source,
+    'extension _W on Object {\n$source\n}\n',
+  ]) {
     final r = parseString(content: text, throwIfDiagnostics: false);
     if (r.errors.isNotEmpty) continue;
     for (final CompilationUnitMember d in r.unit.declarations) {
-      if (d is FunctionDeclaration) return _fromFn(text, d.name.lexeme, d.functionExpression.parameters, d.functionExpression.body, d.isGetter, false);
-      if (d is ExtensionDeclaration || d is ClassDeclaration || d is MixinDeclaration) {
+      if (d is FunctionDeclaration)
+        return _fromFn(
+          text,
+          d.name.lexeme,
+          d.functionExpression.parameters,
+          d.functionExpression.body,
+          d.isGetter,
+          false,
+        );
+      if (d is ExtensionDeclaration ||
+          d is ClassDeclaration ||
+          d is MixinDeclaration) {
         final List<ClassMember> ms = d is ExtensionDeclaration
             ? d.members
             : d is ClassDeclaration
-                ? d.members
-                : (d as MixinDeclaration).members;
+            ? d.members
+            : (d as MixinDeclaration).members;
         for (final ClassMember m in ms) {
-          if (m is MethodDeclaration) return _fromFn(text, m.name.lexeme, m.parameters, m.body, m.isGetter, !m.isStatic);
+          if (m is MethodDeclaration)
+            return _fromFn(
+              text,
+              m.name.lexeme,
+              m.parameters,
+              m.body,
+              m.isGetter,
+              !m.isStatic,
+            );
         }
       }
     }
@@ -70,17 +97,30 @@ UtilSig? parseUtil(String source) {
   return null;
 }
 
-UtilSig _fromFn(String text, String name, FormalParameterList? ps, FunctionBody body, bool getter, bool member) {
+UtilSig _fromFn(
+  String text,
+  String name,
+  FormalParameterList? ps,
+  FunctionBody body,
+  bool getter,
+  bool member,
+) {
   final List<UtilParam> params = <UtilParam>[];
   for (final FormalParameter p in ps?.parameters ?? const <FormalParameter>[]) {
     final FormalParameter core = p is DefaultFormalParameter ? p.parameter : p;
     final String? n = core.name?.lexeme;
     if (n == null) continue;
-    params.add(UtilParam(n,
+    params.add(
+      UtilParam(
+        n,
         isNamed: p.isNamed,
         isRequired: p.isRequired,
-        defaultText: p is DefaultFormalParameter ? p.defaultValue?.toSource() : null,
-        type: core is SimpleFormalParameter ? core.type?.toSource() : null));
+        defaultText: p is DefaultFormalParameter
+            ? p.defaultValue?.toSource()
+            : null,
+        type: core is SimpleFormalParameter ? core.type?.toSource() : null,
+      ),
+    );
   }
   Expression? expr;
   var multi = false;
@@ -88,7 +128,9 @@ UtilSig _fromFn(String text, String name, FormalParameterList? ps, FunctionBody 
     expr = body.expression;
   } else if (body is BlockFunctionBody) {
     final List<Statement> st = body.block.statements;
-    if (st.length == 1 && st.first is ReturnStatement && (st.first as ReturnStatement).expression != null) {
+    if (st.length == 1 &&
+        st.first is ReturnStatement &&
+        (st.first as ReturnStatement).expression != null) {
       expr = (st.first as ReturnStatement).expression;
     } else {
       multi = true;
@@ -110,7 +152,13 @@ UtilSig _fromFn(String text, String name, FormalParameterList? ps, FunctionBody 
 
 /// L1 verdict.
 class RoundTrip {
-  RoundTrip(this.result, this.hazards, {this.inlined, this.rules = const <String>[], this.tempBound = const <String>[]});
+  RoundTrip(
+    this.result,
+    this.hazards, {
+    this.inlined,
+    this.rules = const <String>[],
+    this.tempBound = const <String>[],
+  });
   final LayerResult result;
   final List<Hazard> hazards;
   final String? inlined;
@@ -126,7 +174,13 @@ class _Edit {
 }
 
 bool _atomic(Expression e) =>
-    e is SimpleIdentifier || e is Literal && e is! StringInterpolation || e is ParenthesizedExpression || e is PrefixedIdentifier || e is PropertyAccess || e is MethodInvocation || e is IndexExpression;
+    e is SimpleIdentifier ||
+    e is Literal && e is! StringInterpolation ||
+    e is ParenthesizedExpression ||
+    e is PrefixedIdentifier ||
+    e is PropertyAccess ||
+    e is MethodInvocation ||
+    e is IndexExpression;
 
 String _paren(Expression e, String text) => _atomic(e) ? text : '($text)';
 
@@ -137,10 +191,16 @@ bool _isLazyPosition(AstNode use, AstNode root) {
       final String op = p.operator.lexeme;
       if (op == '&&' || op == '||' || op == '??') return true;
     }
-    if (p is ConditionalExpression && (p.thenExpression == n || p.elseExpression == n)) return true;
+    if (p is ConditionalExpression &&
+        (p.thenExpression == n || p.elseExpression == n))
+      return true;
     if (p is FunctionExpression) return true;
-    if (p is AssignmentExpression && p.rightHandSide == n && p.operator.lexeme == '??=') return true;
-    if (p is MethodInvocation && p.isNullAware && p.argumentList == n) return true;
+    if (p is AssignmentExpression &&
+        p.rightHandSide == n &&
+        p.operator.lexeme == '??=')
+      return true;
+    if (p is MethodInvocation && p.isNullAware && p.argumentList == n)
+      return true;
   }
   return false;
 }
@@ -148,30 +208,49 @@ bool _isLazyPosition(AstNode use, AstNode root) {
 /// Runs the round trip for [req] using [util].
 RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   final List<Hazard> hz = <Hazard>[];
-  LayerResult res(LayerStatus s, AssuranceLabel cap, String reason, [List<String> d = const <String>[]]) =>
+  LayerResult res(
+    LayerStatus s,
+    AssuranceLabel cap,
+    String reason, [
+    List<String> d = const <String>[],
+  ]) =>
       LayerResult(layer: 'L1', status: s, cap: cap, reason: reason, details: d);
-  RoundTrip inconclusive(String why) => RoundTrip(res(LayerStatus.inconclusive, AssuranceLabel.review, why), hz);
+  RoundTrip inconclusive(String why) =>
+      RoundTrip(res(LayerStatus.inconclusive, AssuranceLabel.review, why), hz);
 
   if (!util.bodyIsExpression) {
-    return inconclusive(util.hasMultiStatementBody ? 'util has a multi-statement body: statement splicing is not proven here' : 'util has no body');
+    return inconclusive(
+      util.hasMultiStatementBody
+          ? 'util has a multi-statement body: statement splicing is not proven here'
+          : 'util has no body',
+    );
   }
   // Replacement wrapped for parsing.
   final WrappedSnippet rw = wrapSnippet(req.replacement);
   if (rw.hasErrors) return inconclusive('replacement does not parse');
-  final AstNode? rootNode = rw.isExpression ? rw.expression : (rw.statements.length == 1 ? rw.statements.first : null);
-  if (rootNode == null) return inconclusive('replacement is not a single expression/statement');
+  final AstNode? rootNode = rw.isExpression
+      ? rw.expression
+      : (rw.statements.length == 1 ? rw.statements.first : null);
+  if (rootNode == null)
+    return inconclusive('replacement is not a single expression/statement');
 
   // Find the call to the util.
   final _CallFinder finder = _CallFinder(util.name, util.isGetter);
   rootNode.accept(finder);
-  if (finder.found == null) return inconclusive('no call of `${util.name}` found in the replacement');
+  if (finder.found == null)
+    return inconclusive('no call of `${util.name}` found in the replacement');
   final AstNode call = finder.found!;
 
   Expression? receiver;
   List<Expression> positional = <Expression>[];
   final Map<String, Expression> named = <String, Expression>{};
   ArgumentList? al;
-  final bool member = req.utilIsMember ?? (util.isMember || (util.isGetter && (call is PropertyAccess || call is PrefixedIdentifier)) || util.bodySource.contains('this'));
+  final bool member =
+      req.utilIsMember ??
+      (util.isMember ||
+          (util.isGetter &&
+              (call is PropertyAccess || call is PrefixedIdentifier)) ||
+          util.bodySource.contains('this'));
   if (call is MethodInvocation) {
     receiver = member ? call.target : null;
     al = call.argumentList;
@@ -182,7 +261,10 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   } else if (call is FunctionExpressionInvocation) {
     al = call.argumentList;
   }
-  if (member && receiver == null) return inconclusive('member util called without a receiver (implicit this)');
+  if (member && receiver == null)
+    return inconclusive(
+      'member util called without a receiver (implicit this)',
+    );
   for (final Expression a in al?.arguments ?? const <Expression>[]) {
     if (a is NamedExpression) {
       named[a.name.label.name] = a.expression;
@@ -214,18 +296,24 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
       return inconclusive('required parameter `${p.name}` has no argument');
     }
   }
-  if (pi < positional.length || named.isNotEmpty) return inconclusive('replacement passes arguments the util does not declare');
+  if (pi < positional.length || named.isNotEmpty)
+    return inconclusive(
+      'replacement passes arguments the util does not declare',
+    );
 
   // Parse the util body expression for substitution.
   final Expression body = util.bodyNode!;
   final int boff = body.offset;
-  final Set<String> paramNames = util.params.map((UtilParam p) => p.name).toSet();
+  final Set<String> paramNames = util.params
+      .map((UtilParam p) => p.name)
+      .toSet();
   final Set<String> locals = declaredNames(body);
 
   // Uses per param.
   final VarRefCollector col = VarRefCollector(paramNames.difference(locals));
   body.accept(col);
-  final Map<String, List<SimpleIdentifier>> uses = <String, List<SimpleIdentifier>>{};
+  final Map<String, List<SimpleIdentifier>> uses =
+      <String, List<SimpleIdentifier>>{};
   for (final SimpleIdentifier r in col.refs) {
     uses.putIfAbsent(r.name, () => <SimpleIdentifier>[]).add(r);
   }
@@ -240,7 +328,8 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   final Map<String, String> localRename = <String, String>{};
   var fresh = 0;
   for (final String l in locals) {
-    if (actualIds.contains(l) || l == util.name) localRename[l] = '_h${fresh++}_$l';
+    if (actualIds.contains(l) || l == util.name)
+      localRename[l] = '_h${fresh++}_$l';
   }
 
   final List<_Edit> edits = <_Edit>[];
@@ -250,21 +339,35 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   for (final UtilParam p in util.params) {
     final Expression? ae = bindExpr[p.name];
     final String text = bind[p.name]!;
-    final List<SimpleIdentifier> us = uses[p.name] ?? const <SimpleIdentifier>[];
+    final List<SimpleIdentifier> us =
+        uses[p.name] ?? const <SimpleIdentifier>[];
     final bool pure = ae == null || isPureExpression(ae);
     final bool atom = ae == null || isLiteralOrIdent(ae);
     if (!pure) {
       impureOrder.add(p.name);
       if (us.length > 1) {
         tempBound.add(p.name);
-        hz.add(Hazard('double-eval', HazardSeverity.review,
+        hz.add(
+          Hazard(
+            'double-eval',
+            HazardSeverity.review,
             'argument for `${p.name}` is side-effecting and the util uses it ${us.length} times: the call evaluates it once, so a temp is required and the original must be checked for evaluation count',
-            layer: 'L1'));
+            layer: 'L1',
+          ),
+        );
       }
       if (us.isEmpty) {
-        hz.add(Hazard('arg-unused', HazardSeverity.review, 'side-effecting argument for `${p.name}` is evaluated by the call but never used by the util body', layer: 'L1'));
+        hz.add(
+          Hazard(
+            'arg-unused',
+            HazardSeverity.review,
+            'side-effecting argument for `${p.name}` is evaluated by the call but never used by the util body',
+            layer: 'L1',
+          ),
+        );
       }
-      if (us.any((SimpleIdentifier u) => _isLazyPosition(u, body))) eagerLazy = true;
+      if (us.any((SimpleIdentifier u) => _isLazyPosition(u, body)))
+        eagerLazy = true;
     }
     if (!atom || !pure) {
       // keep as-is; wrap for precedence
@@ -275,15 +378,33 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
     }
   }
   if (eagerLazy) {
-    hz.add(Hazard('eager-vs-lazy', HazardSeverity.hard,
-        'a side-effecting argument is used only in a short-circuit/conditional/closure position inside the util: passing it as an argument evaluates it eagerly', layer: 'L1'));
+    hz.add(
+      Hazard(
+        'eager-vs-lazy',
+        HazardSeverity.hard,
+        'a side-effecting argument is used only in a short-circuit/conditional/closure position inside the util: passing it as an argument evaluates it eagerly',
+        layer: 'L1',
+      ),
+    );
   }
   // Evaluation order of impure args: first use order in body must equal arg order.
   if (impureOrder.length > 1) {
-    final List<int> firsts = impureOrder.map((String n) => (uses[n]?.isEmpty ?? true) ? 1 << 30 : uses[n]!.first.offset).toList();
+    final List<int> firsts = impureOrder
+        .map(
+          (String n) =>
+              (uses[n]?.isEmpty ?? true) ? 1 << 30 : uses[n]!.first.offset,
+        )
+        .toList();
     for (var i = 1; i < firsts.length; i++) {
       if (firsts[i] < firsts[i - 1]) {
-        hz.add(Hazard('arg-order', HazardSeverity.review, 'side-effecting arguments are used in a different order than they are passed', layer: 'L1'));
+        hz.add(
+          Hazard(
+            'arg-order',
+            HazardSeverity.review,
+            'side-effecting arguments are used in a different order than they are passed',
+            layer: 'L1',
+          ),
+        );
         break;
       }
     }
@@ -329,50 +450,107 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   var spliceStart = cs;
   // For member calls with a receiver the call node already includes the receiver.
   final AstNode? par = call.parent;
-  final bool noParen = par is ExpressionStatement || par is ReturnStatement || par is ArgumentList || par is NamedExpression || par is VariableDeclaration || par is ParenthesizedExpression || par is ListLiteral || par is InterpolationExpression || par is ExpressionFunctionBody || par is AwaitExpression && false;
+  final bool noParen =
+      par is ExpressionStatement ||
+      par is ReturnStatement ||
+      par is ArgumentList ||
+      par is NamedExpression ||
+      par is VariableDeclaration ||
+      par is ParenthesizedExpression ||
+      par is ListLiteral ||
+      par is InterpolationExpression ||
+      par is ExpressionFunctionBody ||
+      par is AwaitExpression && false;
   final String inlinedExpr = noParen ? bodyText : '($bodyText)';
   final String spliced = replText.replaceRange(spliceStart, ce, inlinedExpr);
   final int bodyStartInText = rw.prefixLen;
   final int endTrim = spliced.lastIndexOf('}');
   var inlinedSnippet = spliced.substring(bodyStartInText, endTrim).trim();
-  if (rw.isExpression && inlinedSnippet.endsWith(';')) inlinedSnippet = inlinedSnippet.substring(0, inlinedSnippet.length - 1);
+  if (rw.isExpression && inlinedSnippet.endsWith(';'))
+    inlinedSnippet = inlinedSnippet.substring(0, inlinedSnippet.length - 1);
 
   final List<Hazard> awaitH = <Hazard>[];
-  if (util.isAsync) awaitH.add(const Hazard('async-util', HazardSeverity.review, 'util is async: callers must await the Future', layer: 'L1'));
+  if (util.isAsync)
+    awaitH.add(
+      const Hazard(
+        'async-util',
+        HazardSeverity.review,
+        'util is async: callers must await the Future',
+        layer: 'L1',
+      ),
+    );
   hz.addAll(awaitH);
 
   // Compare.
   final List<String>? a = canonTokens(inlinedSnippet);
   final List<String>? b = canonTokens(req.original);
   if (a == null || b == null) {
-    return RoundTrip(res(LayerStatus.inconclusive, AssuranceLabel.review, 'a side does not parse after inlining'), hz, inlined: inlinedSnippet, tempBound: tempBound);
+    return RoundTrip(
+      res(
+        LayerStatus.inconclusive,
+        AssuranceLabel.review,
+        'a side does not parse after inlining',
+      ),
+      hz,
+      inlined: inlinedSnippet,
+      tempBound: tempBound,
+    );
   }
   if (tempBound.isNotEmpty) {
     // Direct (duplicating) substitution equals the original => original evaluated it many times, replacement once.
     return RoundTrip(
-        res(LayerStatus.inconclusive, AssuranceLabel.review, 'a side-effecting argument must be bound to a temp (evaluation count differs from the original)', <String>['temps: ${tempBound.join(', ')}']),
-        hz,
-        inlined: inlinedSnippet,
-        tempBound: tempBound);
+      res(
+        LayerStatus.inconclusive,
+        AssuranceLabel.review,
+        'a side-effecting argument must be bound to a temp (evaluation count differs from the original)',
+        <String>['temps: ${tempBound.join(', ')}'],
+      ),
+      hz,
+      inlined: inlinedSnippet,
+      tempBound: tempBound,
+    );
   }
   if (_eq(a, b)) {
-    return RoundTrip(res(LayerStatus.passed, AssuranceLabel.proven, 'token-identical modulo renaming'), hz, inlined: inlinedSnippet);
+    return RoundTrip(
+      res(
+        LayerStatus.passed,
+        AssuranceLabel.proven,
+        'token-identical modulo renaming',
+      ),
+      hz,
+      inlined: inlinedSnippet,
+    );
   }
-  final (List<String> ra, List<String> rb, List<String> rules) = applyRules(a, b, req.original);
+  final (List<String> ra, List<String> rb, List<String> rules) = applyRules(
+    a,
+    b,
+    req.original,
+  );
   if (rules.isNotEmpty && _eq(ra, rb)) {
-    return RoundTrip(res(LayerStatus.passed, AssuranceLabel.verified, 'equal after documented rewrites: ${rules.join(', ')}', rules), hz,
-        inlined: inlinedSnippet, rules: rules);
+    return RoundTrip(
+      res(
+        LayerStatus.passed,
+        AssuranceLabel.verified,
+        'equal after documented rewrites: ${rules.join(', ')}',
+        rules,
+      ),
+      hz,
+      inlined: inlinedSnippet,
+      rules: rules,
+    );
   }
   final int d = _firstDiff(ra, rb);
   return RoundTrip(
-      res(LayerStatus.failed, AssuranceLabel.review, 'differs at token $d: `${d < ra.length ? ra[d] : '<end>'}` vs `${d < rb.length ? rb[d] : '<end>'}`', <String>[
-        'inlined: ${ra.join(' ')}',
-        'original: ${rb.join(' ')}',
-      ]),
-      hz,
-      inlined: inlinedSnippet);
+    res(
+      LayerStatus.failed,
+      AssuranceLabel.review,
+      'differs at token $d: `${d < ra.length ? ra[d] : '<end>'}` vs `${d < rb.length ? rb[d] : '<end>'}`',
+      <String>['inlined: ${ra.join(' ')}', 'original: ${rb.join(' ')}'],
+    ),
+    hz,
+    inlined: inlinedSnippet,
+  );
 }
-
 
 bool _eq(List<String> a, List<String> b) {
   if (a.length != b.length) return false;
@@ -396,7 +574,11 @@ int _firstDiff(List<String> a, List<String> b) {
 /// R1 tail `return e;` <-> expression; R2 single-statement block unwrapping;
 /// R3 `!(a == b)` <-> `a != b` (and `!(a != b)` <-> `a == b`);
 /// R4 pure single-use temp inline (`final t = pure; ... t ...`).
-(List<String>, List<String>, List<String>) applyRules(List<String> a, List<String> b, String originalSource) {
+(List<String>, List<String>, List<String>) applyRules(
+  List<String> a,
+  List<String> b,
+  String originalSource,
+) {
   final List<String> rules = <String>[];
   List<String> x = a;
   List<String> y = b;
@@ -474,7 +656,25 @@ List<String> _negatedEq(List<String> t) {
           final String s = inner[k];
           if (s == '(' || s == '[' || s == '{') d++;
           if (s == ')' || s == ']' || s == '}') d--;
-          if (d == 0 && const <String>{'&&', '||', '??', '?', ':', '<', '>', '<=', '>=', '+', '-', '*', '/', '=', '..'}.contains(s)) ops += 2;
+          if (d == 0 &&
+              const <String>{
+                '&&',
+                '||',
+                '??',
+                '?',
+                ':',
+                '<',
+                '>',
+                '<=',
+                '>=',
+                '+',
+                '-',
+                '*',
+                '/',
+                '=',
+                '..',
+              }.contains(s))
+            ops += 2;
           if (d == 0 && (s == '==' || s == '!=')) {
             opAt = k;
             ops++;
@@ -505,7 +705,8 @@ List<String>? _inlinePureTemps(String original) {
   // Work on source text of the whole body; repeat for leading decls.
   final List<Statement> rest = List<Statement>.of(st);
   while (rest.length >= 2 && rest.first is VariableDeclarationStatement) {
-    final VariableDeclarationStatement vs = rest.first as VariableDeclarationStatement;
+    final VariableDeclarationStatement vs =
+        rest.first as VariableDeclarationStatement;
     if (vs.variables.variables.length != 1) break;
     final VariableDeclaration v = vs.variables.variables.first;
     final Expression? init = v.initializer;
@@ -520,11 +721,18 @@ List<String>? _inlinePureTemps(String original) {
     // not inside closure/lazy position, not an assignment target
     var bad = false;
     for (AstNode? n = use; n != null; n = n.parent) {
-      if (n is FunctionExpression || n is ForStatement || n is WhileStatement || n is DoStatement) bad = true;
+      if (n is FunctionExpression ||
+          n is ForStatement ||
+          n is WhileStatement ||
+          n is DoStatement)
+        bad = true;
       if (n is Statement && rest.contains(n)) break;
     }
-    if (_isLazyPosition(use, use.thisOrAncestorOfType<Statement>() ?? use)) bad = true;
-    if (use.parent is AssignmentExpression && (use.parent as AssignmentExpression).leftHandSide == use) bad = true;
+    if (_isLazyPosition(use, use.thisOrAncestorOfType<Statement>() ?? use))
+      bad = true;
+    if (use.parent is AssignmentExpression &&
+        (use.parent as AssignmentExpression).leftHandSide == use)
+      bad = true;
     if (bad) break;
     final String initText = text.substring(init.offset, init.end);
     // Replace use then delete the declaration statement.
@@ -533,17 +741,23 @@ List<String>? _inlinePureTemps(String original) {
     changed = true;
     final r = parseString(content: text, throwIfDiagnostics: false);
     if (r.errors.isNotEmpty) return null;
-    final FunctionDeclaration fd = r.unit.declarations.first as FunctionDeclaration;
+    final FunctionDeclaration fd =
+        r.unit.declarations.first as FunctionDeclaration;
     rest
       ..clear()
-      ..addAll((fd.functionExpression.body as BlockFunctionBody).block.statements);
+      ..addAll(
+        (fd.functionExpression.body as BlockFunctionBody).block.statements,
+      );
     // positions shift; restart cleanly
     if (rest.length >= 2 && rest.first is VariableDeclarationStatement) {
       // continue loop with new text (offsets now refer to new text)
     }
   }
   if (!changed) return null;
-  final String inner = text.substring(snippetPrefix.length, text.lastIndexOf('}'));
+  final String inner = text.substring(
+    snippetPrefix.length,
+    text.lastIndexOf('}'),
+  );
   return canonTokens(inner);
 }
 
@@ -587,7 +801,8 @@ class _ThisFinder extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (node.target == null && !known.contains(node.methodName.name)) implicit.add(node.methodName);
+    if (node.target == null && !known.contains(node.methodName.name))
+      implicit.add(node.methodName);
     super.visitMethodInvocation(node);
   }
 
@@ -599,7 +814,8 @@ class _ThisFinder extends RecursiveAstVisitor<void> {
     final String n = node.name;
     if (n == 'null' || n == 'true' || n == 'false') return;
     // Lowercase bare identifier in an extension body: an implicit-this member (or a top-level name; a wrong guess only causes a mismatch).
-    if (n.isNotEmpty && n[0].toLowerCase() == n[0] && n[0] != '_') implicit.add(node);
+    if (n.isNotEmpty && n[0].toLowerCase() == n[0] && n[0] != '_')
+      implicit.add(node);
   }
 }
 

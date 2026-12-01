@@ -57,14 +57,17 @@ class PairExplanation {
 
   String summary() {
     final sb = StringBuffer(
-        'S=${similarity.toStringAsFixed(2)}: $aligned/${tokensA > tokensB ? tokensA : tokensB} tokens aligned');
+      'S=${similarity.toStringAsFixed(2)}: $aligned/${tokensA > tokensB ? tokensA : tokensB} tokens aligned',
+    );
     if (renamed > 0) sb.write(', $renamed renamed');
     if (literalsDiffer > 0) sb.write(', $literalsDiffer literals differ');
     if (otherReplaced > 0) sb.write(', $otherReplaced other tokens replaced');
     if (insertedRuns.isNotEmpty) {
-      sb.write(', ${insertedRuns.length} inserted run'
-          '${insertedRuns.length == 1 ? '' : 's'} '
-          '(${insertedRuns.join('+')} tokens)');
+      sb.write(
+        ', ${insertedRuns.length} inserted run'
+        '${insertedRuns.length == 1 ? '' : 's'} '
+        '(${insertedRuns.join('+')} tokens)',
+      );
     }
     return sb.toString();
   }
@@ -95,15 +98,20 @@ class PairExplanation {
   }
 }
 
-String _text(FileUnit u, NormToken t) =>
-    u.source.substring(t.offset, t.end);
+String _text(FileUnit u, NormToken t) => u.source.substring(t.offset, t.end);
 
 PairExplanation explainBlocks(
-    FileUnit ua, CloneBlock a, FileUnit ub, CloneBlock b, CloneOptions o) {
+  FileUnit ua,
+  CloneBlock a,
+  FileUnit ub,
+  CloneBlock b,
+  CloneOptions o,
+) {
   final abs = Abstraction(
-      level: o.effectiveLevel,
-      ignoreLiterals: o.ignoreLiterals,
-      ignoreIdentifiers: o.ignoreIdentifiers);
+    level: o.effectiveLevel,
+    ignoreLiterals: o.ignoreLiterals,
+    ignoreIdentifiers: o.ignoreIdentifiers,
+  );
   final ta = ua.tokens.sublist(a.tokStart, a.tokEnd);
   final tb = ub.tokens.sublist(b.tokStart, b.tokEnd);
   final ca = abs.slice(ua.tokens, a.tokStart, a.tokEnd);
@@ -139,8 +147,8 @@ PairExplanation explainBlocks(
       final cause = (ka == 'literal' && kb == 'literal')
           ? 'literal'
           : (ka == 'identifier' || kb == 'identifier')
-              ? 'identifier'
-              : 'syntax';
+          ? 'identifier'
+          : 'syntax';
       if (cause == 'literal') {
         lit++;
       } else if (cause == 'identifier') {
@@ -168,14 +176,22 @@ PairExplanation explainBlocks(
 
   final by = <String, double>{};
   if (!o.ignoreLiterals) {
-    by['literals ignored'] = at(Abstraction(
+    by['literals ignored'] = at(
+      Abstraction(
         level: o.effectiveLevel,
         ignoreLiterals: true,
-        ignoreIdentifiers: o.ignoreIdentifiers));
+        ignoreIdentifiers: o.ignoreIdentifiers,
+      ),
+    );
   }
   if (!o.ignoreIdentifiers) {
-    by['identifier names ignored'] =
-        at(Abstraction(level: 3, ignoreLiterals: o.ignoreLiterals, ignoreIdentifiers: true));
+    by['identifier names ignored'] = at(
+      Abstraction(
+        level: 3,
+        ignoreLiterals: o.ignoreLiterals,
+        ignoreIdentifiers: true,
+      ),
+    );
   }
   return PairExplanation(
     similarity: al.ratio,

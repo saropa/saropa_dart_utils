@@ -13,7 +13,9 @@ import 'package:test/test.dart';
 
 import 'helpers.dart';
 
-bool get isRoot => Platform.isLinux && Process.runSync('id', ['-u']).stdout.toString().trim() == '0';
+bool get isRoot =>
+    Platform.isLinux &&
+    Process.runSync('id', ['-u']).stdout.toString().trim() == '0';
 
 /// True when `chmod 000` really blocks reads here (false as root / on some filesystems).
 /// `run_skipped: true` (-P all) ignores `skip:`, so tests must probe in their body.
@@ -48,28 +50,40 @@ void main() {
     }
   });
 
-  ScanOptions opts({List<String> paths = const [], ScanConfig? config, int? jobs, bool cache = false}) => ScanOptions(
-        root: d.path,
-        paths: paths,
-        config: config ?? const ScanConfig(),
-        jobs: jobs,
-        useCache: cache,
-        useGitignore: false,
-      );
+  ScanOptions opts({
+    List<String> paths = const [],
+    ScanConfig? config,
+    int? jobs,
+    bool cache = false,
+  }) => ScanOptions(
+    root: d.path,
+    paths: paths,
+    config: config ?? const ScanConfig(),
+    jobs: jobs,
+    useCache: cache,
+    useGitignore: false,
+  );
 
   group('bad files do not break the scan', () {
-    test('syntax-error file: no crash, other files still scanned and found', () {
-      writeFile(d, 'lib/bad.dart', 'class { void ( {{{ \$\$ $hit');
-      writeFile(d, 'lib/good.dart', hitFn);
-      final r = runScan(opts(), cat);
-      expect(r.findings.where((f) => f.file == 'lib/good.dart'), isNotEmpty);
-      expect(r.filesScanned, 2);
-    });
+    test(
+      'syntax-error file: no crash, other files still scanned and found',
+      () {
+        writeFile(d, 'lib/bad.dart', 'class { void ( {{{ \$\$ $hit');
+        writeFile(d, 'lib/good.dart', hitFn);
+        final r = runScan(opts(), cat);
+        expect(r.findings.where((f) => f.file == 'lib/good.dart'), isNotEmpty);
+        expect(r.filesScanned, 2);
+      },
+    );
 
     test('syntax error is reported to the user (errors list or finding)', () {
       writeFile(d, 'lib/bad.dart', 'void f( {\n$hit;\n');
       final r = runScan(opts(), cat);
-      expect(r.errors.any((e) => e.contains('bad.dart')), isTrue, reason: 'silently ignoring unparsable files hides them from the user');
+      expect(
+        r.errors.any((e) => e.contains('bad.dart')),
+        isTrue,
+        reason: 'silently ignoring unparsable files hides them from the user',
+      );
     });
 
     test('empty, whitespace-only and BOM-only files', () {
@@ -83,7 +97,13 @@ void main() {
     });
 
     test('non-UTF8 file: error reported, others still scanned', () {
-      writeFile(d, 'lib/latin1.dart', <int>[...utf8.encode("// "), 0xE9, 0xFF, 0xFE, ...utf8.encode('\n$hitFn')]);
+      writeFile(d, 'lib/latin1.dart', <int>[
+        ...utf8.encode("// "),
+        0xE9,
+        0xFF,
+        0xFE,
+        ...utf8.encode('\n$hitFn'),
+      ]);
       writeFile(d, 'lib/good.dart', hitFn);
       final r = runScan(opts(), cat);
       expect(r.errors.single, contains('latin1.dart'));
@@ -105,7 +125,11 @@ void main() {
     });
 
     test('deep binary chain (StackOverflowError) in one file does not abort the whole scan', () {
-      writeFile(d, 'lib/deep.dart', 'var x = ${List.filled(60000, 'a').join(' + ')};');
+      writeFile(
+        d,
+        'lib/deep.dart',
+        'var x = ${List.filled(60000, 'a').join(' + ')};',
+      );
       writeFile(d, 'lib/good.dart', hitFn);
       ScanResult? r;
       Object? err;
@@ -114,21 +138,30 @@ void main() {
       } on Object catch (e) {
         err = e;
       }
-      expect(err, isNull, reason: 'a pathological file must be isolated, got $err');
+      expect(
+        err,
+        isNull,
+        reason: 'a pathological file must be isolated, got $err',
+      );
       expect(r!.findings.where((f) => f.file == 'lib/good.dart'), isNotEmpty);
     });
 
-    test('directory named x.dart and dangling symlink named y.dart are ignored', () {
-      Directory(p.join(d.path, 'lib', 'x.dart')).createSync(recursive: true);
-      Link(p.join(d.path, 'lib', 'y.dart')).createSync(p.join(d.path, 'nope.dart'));
-      writeFile(d, 'lib/good.dart', hitFn);
-      final r = runScan(opts(), cat);
-      expect(r.findings.length, 1);
-    });
+    test(
+      'directory named x.dart and dangling symlink named y.dart are ignored',
+      () {
+        Directory(p.join(d.path, 'lib', 'x.dart')).createSync(recursive: true);
+        Link(p.join(d.path, 'lib', 'y.dart'))
+            .createSync(p.join(d.path, 'nope.dart'));
+        writeFile(d, 'lib/good.dart', hitFn);
+        final r = runScan(opts(), cat);
+        expect(r.findings.length, 1);
+      },
+    );
 
     test('symlink loop does not hang discovery', () {
       Directory(p.join(d.path, 'lib', 'a')).createSync(recursive: true);
-      Link(p.join(d.path, 'lib', 'a', 'loop')).createSync(p.join(d.path, 'lib'));
+      Link(p.join(d.path, 'lib', 'a', 'loop'))
+          .createSync(p.join(d.path, 'lib'));
       writeFile(d, 'lib/a/good.dart', hitFn);
       final r = runScan(opts(), cat);
       expect(r.findings.length, 1);
@@ -137,24 +170,29 @@ void main() {
     test('symlinked .dart file is scanned', () {
       writeFile(d, 'real/good.dart', hitFn);
       Directory(p.join(d.path, 'lib')).createSync();
-      Link(p.join(d.path, 'lib', 'link.dart')).createSync(p.join(d.path, 'real', 'good.dart'));
+      Link(p.join(d.path, 'lib', 'link.dart'))
+          .createSync(p.join(d.path, 'real', 'good.dart'));
       final files = discoverFiles(opts(), []);
       expect(files, contains('lib/link.dart'));
     });
 
-    test('unreadable file is an error, not a crash', () {
-      if (!permissionsEnforced()) {
-        markTestSkipped('chmod 000 does not block reads here (root)');
-        return;
-      }
-      final f = writeFile(d, 'lib/secret.dart', hitFn);
-      writeFile(d, 'lib/good.dart', hitFn);
-      Process.runSync('chmod', ['000', f.path]);
-      final r = runScan(opts(), cat);
-      Process.runSync('chmod', ['644', f.path]);
-      expect(r.findings.any((x) => x.file == 'lib/good.dart'), isTrue);
-      expect(r.errors.length, 1);
-    }, skip: isRoot ? 'running as root: chmod 000 does not block reads' : false);
+    test(
+      'unreadable file is an error, not a crash',
+      () {
+        if (!permissionsEnforced()) {
+          markTestSkipped('chmod 000 does not block reads here (root)');
+          return;
+        }
+        final f = writeFile(d, 'lib/secret.dart', hitFn);
+        writeFile(d, 'lib/good.dart', hitFn);
+        Process.runSync('chmod', ['000', f.path]);
+        final r = runScan(opts(), cat);
+        Process.runSync('chmod', ['644', f.path]);
+        expect(r.findings.any((x) => x.file == 'lib/good.dart'), isTrue);
+        expect(r.errors.length, 1);
+      },
+      skip: isRoot ? 'running as root: chmod 000 does not block reads' : false,
+    );
 
     test('very long single line file (1MB of short words)', () {
       writeFile(d, 'lib/long.dart', '// ${'x ' * 500000}\n$hitFn');
@@ -186,24 +224,49 @@ void main() {
       return discoverFiles(opts(config: cfg), []);
     }
 
-    const tree = ['lib/a.dart', 'lib/gen/b.dart', 'lib/gen/deep/c.dart', 'lib/generator.dart', 'build/d.dart', 'lib/build/e.dart', 'x.dart', '.hidden/h.dart', 'lib/.dot.dart'];
+    const tree = [
+      'lib/a.dart',
+      'lib/gen/b.dart',
+      'lib/gen/deep/c.dart',
+      'lib/generator.dart',
+      'build/d.dart',
+      'lib/build/e.dart',
+      'x.dart',
+      '.hidden/h.dart',
+      'lib/.dot.dart',
+    ];
 
     test('no excludes: everything incl. dot dirs found', () {
       expect(found([], files: tree), unorderedEquals(tree));
     });
     test('dir glob forms all prune the same set', () {
-      for (final g in ['lib/gen', 'lib/gen/', 'lib/gen/**', './lib/gen/**', r'lib\gen\**', '**/gen/**']) {
+      for (final g in [
+        'lib/gen',
+        'lib/gen/',
+        'lib/gen/**',
+        './lib/gen/**',
+        r'lib\gen\**',
+        '**/gen/**',
+      ]) {
         final tmp = mkProject('g');
         d = tmp;
         final r = found([g], files: tree);
         expect(r, isNot(contains('lib/gen/b.dart')), reason: g);
-        expect(r, contains('lib/generator.dart'), reason: 'prefix must not eat lib/generator.dart for $g');
+        expect(
+          r,
+          contains('lib/generator.dart'),
+          reason: 'prefix must not eat lib/generator.dart for $g',
+        );
         expect(r, contains('lib/a.dart'), reason: g);
       }
     });
     test('** forms', () {
       final r = found(['**/*.dart'], files: tree);
-      expect(r, isEmpty, reason: '**/*.dart excludes root-level and nested files alike');
+      expect(
+        r,
+        isEmpty,
+        reason: '**/*.dart excludes root-level and nested files alike',
+      );
     });
     test('single * does not cross directories', () {
       final r = found(['lib/*.dart'], files: tree);
@@ -211,65 +274,136 @@ void main() {
       expect(r, isNot(contains('lib/a.dart')));
     });
     test('dotfile / dot dir patterns', () {
-      expect(found(['.hidden/**'], files: tree), isNot(contains('.hidden/h.dart')));
-      expect(found(['**/.dot.dart'], files: tree), isNot(contains('lib/.dot.dart')));
+      expect(
+        found(['.hidden/**'], files: tree),
+        isNot(contains('.hidden/h.dart')),
+      );
+      expect(
+        found(['**/.dot.dart'], files: tree),
+        isNot(contains('lib/.dot.dart')),
+      );
     });
     test('regex metacharacters in glob are literal', () {
-      final r = found(['lib/a+.dart', 'l(ib)/**', 'lib/[ab].dart', 'lib/a|x.dart'], files: tree);
+      final r = found([
+        'lib/a+.dart',
+        'l(ib)/**',
+        'lib/[ab].dart',
+        'lib/a|x.dart',
+      ], files: tree);
       expect(r, contains('lib/a.dart'));
     });
     test('empty and whitespace globs are ignored, not match-all', () {
       expect(found(['', '  ', './'], files: tree), unorderedEquals(tree));
     });
     test('GlobSet and matchesAny agree on the same globs', () {
-      for (final g in ['lib/ge?', 'lib/ge?/', 'lib/ge?/**', 'lib/g*', 'lib/gen', '**/gen/**', 'lib/gen/', 'lib/*/b.dart']) {
-        for (final path in ['lib/gen/b.dart', 'lib/gen/deep/c.dart', 'lib/generator.dart', 'lib/a.dart', 'lib/gen']) {
-          expect(GlobSet([g]).matches(path), matchesAny(path, [g]), reason: 'glob `$g` path `$path`');
+      for (final g in [
+        'lib/ge?',
+        'lib/ge?/',
+        'lib/ge?/**',
+        'lib/g*',
+        'lib/gen',
+        '**/gen/**',
+        'lib/gen/',
+        'lib/*/b.dart',
+      ]) {
+        for (final path in [
+          'lib/gen/b.dart',
+          'lib/gen/deep/c.dart',
+          'lib/generator.dart',
+          'lib/a.dart',
+          'lib/gen',
+        ]) {
+          expect(
+            GlobSet([g]).matches(path),
+            matchesAny(path, [g]),
+            reason: 'glob `$g` path `$path`',
+          );
         }
       }
     });
-    test('exclude of a path given explicitly on the command line is honoured', () {
-      writeFile(d, 'lib/gen/b.dart', hitFn);
-      final cfg = ScanConfig(exclude: const ['lib/gen/**']);
-      final r = discoverFiles(opts(paths: ['lib/gen/b.dart'], config: cfg), []);
-      expect(r, isEmpty);
-    });
+    test(
+      'exclude of a path given explicitly on the command line is honoured',
+      () {
+        writeFile(d, 'lib/gen/b.dart', hitFn);
+        final cfg = ScanConfig(exclude: const ['lib/gen/**']);
+        final r = discoverFiles(
+          opts(paths: ['lib/gen/b.dart'], config: cfg),
+          [],
+        );
+        expect(r, isEmpty);
+      },
+    );
     test('paths outside root and missing paths are reported/ignored', () {
       final other = mkTmp('outside');
       writeFile(other, 'o.dart', hitFn);
       final errs = <String>[];
-      final r = discoverFiles(opts(paths: [other.path, 'does/not/exist.dart']), errs);
+      final r = discoverFiles(
+        opts(paths: [other.path, 'does/not/exist.dart']),
+        errs,
+      );
       expect(r, isEmpty);
       expect(errs.any((e) => e.contains('exist.dart')), isTrue);
       other.deleteSync(recursive: true);
     });
-    test('lowPriority skip mode: tests dir skipped; `test` substring dirs are not', () {
-      writeFile(d, 'test/a_test.dart', hitFn);
-      writeFile(d, 'lib/latest/a.dart', hitFn);
-      writeFile(d, 'lib/contest.dart', hitFn);
-      final r = discoverFiles(opts(config: const ScanConfig(lowPriorityMode: 'skip')), []);
-      expect(r, unorderedEquals(['lib/latest/a.dart', 'lib/contest.dart']));
-    });
+    test(
+      'lowPriority skip mode: tests dir skipped; `test` substring dirs are not',
+      () {
+        writeFile(d, 'test/a_test.dart', hitFn);
+        writeFile(d, 'lib/latest/a.dart', hitFn);
+        writeFile(d, 'lib/contest.dart', hitFn);
+        final r = discoverFiles(
+          opts(config: const ScanConfig(lowPriorityMode: 'skip')),
+          [],
+        );
+        expect(r, unorderedEquals(['lib/latest/a.dart', 'lib/contest.dart']));
+      },
+    );
     test('.gitignore with CRLF, negation, anchored dir rules', () {
-      writeFile(d, '.gitignore', 'gen/\r\n!gen/keep.dart\r\n/top.dart\r\n*.tmp.dart\r\n');
-      for (final f in ['gen/a.dart', 'gen/keep.dart', 'top.dart', 'lib/top.dart', 'lib/x.tmp.dart', 'lib/ok.dart']) {
+      writeFile(
+        d,
+        '.gitignore',
+        'gen/\r\n!gen/keep.dart\r\n/top.dart\r\n*.tmp.dart\r\n',
+      );
+      for (final f in [
+        'gen/a.dart',
+        'gen/keep.dart',
+        'top.dart',
+        'lib/top.dart',
+        'lib/x.tmp.dart',
+        'lib/ok.dart',
+      ]) {
         writeFile(d, f, hitFn);
       }
       final r = discoverFiles(
-          ScanOptions(root: d.path, config: const ScanConfig(lowPriorityMode: 'normal'), useGitignore: true), []);
-      expect(r, unorderedEquals(['lib/top.dart', 'lib/ok.dart']),
-          reason: 'git: a re-included file inside an ignored directory stays ignored');
+        ScanOptions(
+          root: d.path,
+          config: const ScanConfig(lowPriorityMode: 'normal'),
+          useGitignore: true,
+        ),
+        [],
+      );
+      expect(
+        r,
+        unorderedEquals(['lib/top.dart', 'lib/ok.dart']),
+        reason:
+            'git: a re-included file inside an ignored directory stays ignored',
+      );
     });
   });
 
   group('determinism', () {
     void populate(int n) {
       for (var i = n - 1; i >= 0; i--) {
-        writeFile(d, 'lib/m${i % 7}/f$i.dart', '${'int v$i = $i;\n' * (i % 5)}${i % 3 == 0 ? hitFn : "String g$i(String? a) => a ?? '';\n$hitFn"}');
+        writeFile(
+          d,
+          'lib/m${i % 7}/f$i.dart',
+          '${'int v$i = $i;\n' * (i % 5)}${i % 3 == 0 ? hitFn : "String g$i(String? a) => a ?? '';\n$hitFn"}',
+        );
       }
     }
 
-    String sig(ScanResult r) => '${findingsJson(r.findings)}|${r.filesScanned}|${r.errors.join(",")}';
+    String sig(ScanResult r) =>
+        '${findingsJson(r.findings)}|${r.filesScanned}|${r.errors.join(",")}';
 
     test('runScan twice => byte-identical JSON', () {
       populate(80);
@@ -278,18 +412,22 @@ void main() {
       expect(b, a);
     });
 
-    test('runScanAsync jobs=1,2,4,8 and cache on/off identical to runScan', () async {
-      populate(100);
-      final base = sig(runScan(opts(), cat));
-      for (final jobs in [1, 2, 4, 8]) {
-        final r = await runScanAsync(opts(jobs: jobs), cat);
-        expect(sig(r), base, reason: 'jobs=$jobs');
-      }
-      for (var round = 0; round < 2; round++) {
-        final r = await runScanAsync(opts(jobs: 4, cache: true), cat);
-        expect(sig(r), base, reason: 'cache round $round');
-      }
-    }, timeout: const Timeout(Duration(minutes: 3)));
+    test(
+      'runScanAsync jobs=1,2,4,8 and cache on/off identical to runScan',
+      () async {
+        populate(100);
+        final base = sig(runScan(opts(), cat));
+        for (final jobs in [1, 2, 4, 8]) {
+          final r = await runScanAsync(opts(jobs: jobs), cat);
+          expect(sig(r), base, reason: 'jobs=$jobs');
+        }
+        for (var round = 0; round < 2; round++) {
+          final r = await runScanAsync(opts(jobs: 4, cache: true), cat);
+          expect(sig(r), base, reason: 'cache round $round');
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
 
     test('async scan with errors in the mix: error order is stable', () async {
       populate(60);
@@ -306,7 +444,11 @@ void main() {
       populate(40);
       Future<String> run() async {
         final out = StringBuffer(), err = StringBuffer();
-        await runCli(['scan', d.path, '--format', 'json', '--no-log'], out: out, err: err);
+        await runCli(
+          ['scan', d.path, '--format', 'json', '--no-log'],
+          out: out,
+          err: err,
+        );
         return out.toString();
       }
 
@@ -319,10 +461,18 @@ void main() {
       populate(30);
       final a = findingsJson(runScan(opts(), cat).findings);
       final e = mkProject('b');
-      for (final f in Directory(d.path).listSync(recursive: true).whereType<File>().toList().reversed) {
-        if (f.path.endsWith('.dart')) writeFile(e, p.relative(f.path, from: d.path), f.readAsBytesSync());
+      for (final f in Directory(
+        d.path,
+      ).listSync(recursive: true).whereType<File>().toList().reversed) {
+        if (f.path.endsWith('.dart'))
+          writeFile(e, p.relative(f.path, from: d.path), f.readAsBytesSync());
       }
-      final b = findingsJson(runScan(ScanOptions(root: e.path, useCache: false, useGitignore: false), cat).findings);
+      final b = findingsJson(
+        runScan(
+          ScanOptions(root: e.path, useCache: false, useGitignore: false),
+          cat,
+        ).findings,
+      );
       expect(b, a);
       e.deleteSync(recursive: true);
     });
@@ -336,19 +486,49 @@ void main() {
       expect(f1.first.range.startLine, lessThan(f1.last.range.startLine));
     });
 
-    test('baseline: second distinct occurrence in same file is not hidden by the first', () {
-      writeFile(d, 'lib/a.dart', 'String c(String s) => $hit;\n');
-      final base = p.join(d.path, 'base.json');
-      writeBaseline(base, runScan(opts(), cat).findings);
-      writeFile(d, 'lib/a.dart', 'String c(String s) => $hit;\nString e(String s) => $hit;\n');
-      final r = runScan(ScanOptions(root: d.path, baselinePath: base, useGitignore: false, useCache: false), cat);
-      expect(r.findings.length, 1, reason: 'a NEW duplicate of baselined code must be reported');
-    }, skip: bug('BUG(low): fingerprint = rule|file|hash(normalized text) so identical new occurrences in a baselined file are suppressed'));
+    test(
+      'baseline: second distinct occurrence in same file is not hidden by the first',
+      () {
+        writeFile(d, 'lib/a.dart', 'String c(String s) => $hit;\n');
+        final base = p.join(d.path, 'base.json');
+        writeBaseline(base, runScan(opts(), cat).findings);
+        writeFile(
+          d,
+          'lib/a.dart',
+          'String c(String s) => $hit;\nString e(String s) => $hit;\n',
+        );
+        final r = runScan(
+          ScanOptions(
+            root: d.path,
+            baselinePath: base,
+            useGitignore: false,
+            useCache: false,
+          ),
+          cat,
+        );
+        expect(
+          r.findings.length,
+          1,
+          reason: 'a NEW duplicate of baselined code must be reported',
+        );
+      },
+      skip: bug(
+        'BUG(low): fingerprint = rule|file|hash(normalized text) so identical new occurrences in a baselined file are suppressed',
+      ),
+    );
   });
 
   group('scan -> fix round trips', () {
-    Future<FixResult> fix(List<Finding> fs, {String safety = 'review', bool dry = false}) =>
-        FixRunner().run(root: d.path, findings: [for (final f in fs) f.toJson()], maxSafety: safety, dryRun: dry);
+    Future<FixResult> fix(
+      List<Finding> fs, {
+      String safety = 'review',
+      bool dry = false,
+    }) => FixRunner().run(
+      root: d.path,
+      findings: [for (final f in fs) f.toJson()],
+      maxSafety: safety,
+      dryRun: dry,
+    );
 
     String rd(String rel) => File(p.join(d.path, rel)).readAsStringSync();
 
@@ -362,8 +542,16 @@ void main() {
       final fs = runScan(opts(), cat).findings;
       expect(fs.length, 6);
       final r = await fix(fs);
-      expect(r.appliedCount, 6, reason: r.skipped.map((s) => s.reason).join('; '));
-      expect(rd('lib/crlf.dart').contains(RegExp(r'(?<!\r)\n')), isFalse, reason: 'bare LF introduced in CRLF file');
+      expect(
+        r.appliedCount,
+        6,
+        reason: r.skipped.map((s) => s.reason).join('; '),
+      );
+      expect(
+        rd('lib/crlf.dart').contains(RegExp(r'(?<!\r)\n')),
+        isFalse,
+        reason: 'bare LF introduced in CRLF file',
+      );
       expect(rd('lib/lf.dart').contains('\r'), isFalse);
       expect(runScan(opts(), cat).findings, isEmpty);
       final again = await fix(fs);
@@ -371,17 +559,32 @@ void main() {
     });
 
     test('BOM file: finding on first line is fixable', () async {
-      writeFile(d, 'lib/bom.dart', <int>[0xEF, 0xBB, 0xBF, ...utf8.encode(hitFn)]);
+      writeFile(d, 'lib/bom.dart', <int>[
+        0xEF,
+        0xBB,
+        0xBF,
+        ...utf8.encode(hitFn),
+      ]);
       final fs = runScan(opts(), cat).findings;
       final r = await fix(fs);
-      expect(r.appliedCount, 1, reason: 'skipped: ${r.skipped.map((s) => s.reason)}; scanner col=${fs.single.range.startCol}');
+      expect(
+        r.appliedCount,
+        1,
+        reason:
+            'skipped: ${r.skipped.map((s) => s.reason)}; scanner col=${fs.single.range.startCol}',
+      );
       final bytes = File(p.join(d.path, 'lib/bom.dart')).readAsBytesSync();
       expect(bytes.take(3), [0xEF, 0xBB, 0xBF]);
       expect(utf8.decode(bytes.skip(3).toList()), contains('s.capitalize()'));
     });
 
     test('BOM file: finding on first line has same column as without BOM', () {
-      writeFile(d, 'lib/bom.dart', <int>[0xEF, 0xBB, 0xBF, ...utf8.encode(hitFn)]);
+      writeFile(d, 'lib/bom.dart', <int>[
+        0xEF,
+        0xBB,
+        0xBF,
+        ...utf8.encode(hitFn),
+      ]);
       writeFile(d, 'lib/nobom.dart', hitFn);
       final fs = runScan(opts(), cat).findings;
       expect(fs.map((f) => f.range.startCol).toSet().length, 1);
@@ -390,23 +593,34 @@ void main() {
     test('file modified between scan and fix: stale edits skipped, file not corrupted', () async {
       writeFile(d, 'lib/a.dart', hitFn);
       final fs = runScan(opts(), cat).findings;
-      final changed = '// header added after scan\n// another\nint q = 1;\n${hitFn.replaceAll('s[0]', 'z[0]')}';
+      final changed =
+          '// header added after scan\n// another\nint q = 1;\n${hitFn.replaceAll('s[0]', 'z[0]')}';
       writeFile(d, 'lib/a.dart', changed);
       final r = await fix(fs);
       expect(r.appliedCount, 0);
       expect(rd('lib/a.dart'), changed);
     });
 
-    test('file modified so that the range still exists but text differs', () async {
-      writeFile(d, 'lib/a.dart', hitFn);
-      final fs = runScan(opts(), cat).findings;
-      // same length replacement of the expression
-      final changed = hitFn.replaceAll('s[0].toUpperCase()', 's[0].toLowerCase()');
-      writeFile(d, 'lib/a.dart', changed);
-      final r = await fix(fs);
-      expect(r.appliedCount, 0, reason: 'must not rewrite code that no longer matches the finding');
-      expect(rd('lib/a.dart'), changed);
-    });
+    test(
+      'file modified so that the range still exists but text differs',
+      () async {
+        writeFile(d, 'lib/a.dart', hitFn);
+        final fs = runScan(opts(), cat).findings;
+        // same length replacement of the expression
+        final changed = hitFn.replaceAll(
+          's[0].toUpperCase()',
+          's[0].toLowerCase()',
+        );
+        writeFile(d, 'lib/a.dart', changed);
+        final r = await fix(fs);
+        expect(
+          r.appliedCount,
+          0,
+          reason: 'must not rewrite code that no longer matches the finding',
+        );
+        expect(rd('lib/a.dart'), changed);
+      },
+    );
 
     test('file deleted between scan and fix', () async {
       final f = writeFile(d, 'lib/a.dart', hitFn);
@@ -416,30 +630,42 @@ void main() {
       expect(r.appliedCount, 0);
     });
 
-    test('read-only file: reported/skipped without corrupting, others fixed', () async {
-      if (!permissionsEnforced()) {
-        markTestSkipped('permission bits are not enforced here (root)');
-        return;
-      }
-      final ro = writeFile(d, 'lib/ro.dart', hitFn);
-      writeFile(d, 'lib/rw.dart', hitFn);
-      final fs = runScan(opts(), cat).findings;
-      Process.runSync('chmod', ['444', ro.path]);
-      Process.runSync('chmod', ['555', p.join(d.path, 'lib')]);
-      FixResult? r;
-      Object? err;
-      try {
-        r = await fix(fs);
-      } on Object catch (e) {
-        err = e;
-      } finally {
-        Process.runSync('chmod', ['755', p.join(d.path, 'lib')]);
-        Process.runSync('chmod', ['644', ro.path]);
-      }
-      expect(err, isNull, reason: 'fix must not throw on a read-only file: $err');
-      expect(rd('lib/ro.dart'), hitFn);
-      expect(r!.appliedCount, 0, reason: 'lib dir read-only blocks temp-file+rename for both');
-    }, skip: isRoot ? 'running as root: permission bits ignored' : false);
+    test(
+      'read-only file: reported/skipped without corrupting, others fixed',
+      () async {
+        if (!permissionsEnforced()) {
+          markTestSkipped('permission bits are not enforced here (root)');
+          return;
+        }
+        final ro = writeFile(d, 'lib/ro.dart', hitFn);
+        writeFile(d, 'lib/rw.dart', hitFn);
+        final fs = runScan(opts(), cat).findings;
+        Process.runSync('chmod', ['444', ro.path]);
+        Process.runSync('chmod', ['555', p.join(d.path, 'lib')]);
+        FixResult? r;
+        Object? err;
+        try {
+          r = await fix(fs);
+        } on Object catch (e) {
+          err = e;
+        } finally {
+          Process.runSync('chmod', ['755', p.join(d.path, 'lib')]);
+          Process.runSync('chmod', ['644', ro.path]);
+        }
+        expect(
+          err,
+          isNull,
+          reason: 'fix must not throw on a read-only file: $err',
+        );
+        expect(rd('lib/ro.dart'), hitFn);
+        expect(
+          r!.appliedCount,
+          0,
+          reason: 'lib dir read-only blocks temp-file+rename for both',
+        );
+      },
+      skip: isRoot ? 'running as root: permission bits ignored' : false,
+    );
 
     test('non-UTF8 target file at fix time is skipped', () async {
       writeFile(d, 'lib/a.dart', hitFn);
@@ -447,7 +673,11 @@ void main() {
       writeFile(d, 'lib/a.dart', <int>[0xFF, 0xFE, 0x00]);
       final r = await fix(fs);
       expect(r.appliedCount, 0);
-      expect(File(p.join(d.path, 'lib/a.dart')).readAsBytesSync(), <int>[0xFF, 0xFE, 0x00]);
+      expect(File(p.join(d.path, 'lib/a.dart')).readAsBytesSync(), <int>[
+        0xFF,
+        0xFE,
+        0x00,
+      ]);
     });
 
     test('fixes proposed across all scanner rules keep files syntactically valid (contexts without known paren bugs)', () async {
@@ -463,8 +693,18 @@ void main() {
       expect(fs.length, greaterThan(100));
       final r = await fix(fs);
       final after = rd('lib/fuzz.dart');
-      expect(parsesClean(after), isTrue, reason: 'fix corrupted syntax (applied ${r.appliedCount})');
-      expect(runScan(opts(), cat).findings.where((f) => f.fix != null && f.fix!.safety == 'safe'), isEmpty);
+      expect(
+        parsesClean(after),
+        isTrue,
+        reason: 'fix corrupted syntax (applied ${r.appliedCount})',
+      );
+      expect(
+        runScan(
+          opts(),
+          cat,
+        ).findings.where((f) => f.fix != null && f.fix!.safety == 'safe'),
+        isEmpty,
+      );
     });
 
     test('proposed fix text keeps code valid (fuzz incl. parenthesised receivers, fixed seed)', () {
@@ -491,7 +731,11 @@ void main() {
       // runner-level rollback is covered by test/bugsweep (explicit bad edit).
       expect(fs.length, greaterThanOrEqualTo(1));
       final r = await fix(fs);
-      expect(r.appliedCount, greaterThanOrEqualTo(1), reason: r.skipped.map((s) => s.reason).join('; '));
+      expect(
+        r.appliedCount,
+        greaterThanOrEqualTo(1),
+        reason: r.skipped.map((s) => s.reason).join('; '),
+      );
       expect(rd('lib/a.dart'), contains('s.capitalize()'));
     });
   });

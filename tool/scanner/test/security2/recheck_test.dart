@@ -12,18 +12,31 @@ void main() {
     Process.runSync('git', ['init', '-q'], workingDirectory: d.path);
     File(p.join(d.path, 'a.dart')).writeAsStringSync('x\n');
     Process.runSync('git', ['add', '.'], workingDirectory: d.path);
-    Process.runSync('git', ['-c', 'user.email=a@b', '-c', 'user.name=a', 'commit', '-qm', 'i'], workingDirectory: d.path);
+    Process.runSync('git', [
+      '-c',
+      'user.email=a@b',
+      '-c',
+      'user.name=a',
+      'commit',
+      '-qm',
+      'i',
+    ], workingDirectory: d.path);
     File(p.join(d.path, 'a.dart')).writeAsStringSync('y\n');
     final victim = p.join(d.path, 'victim.txt');
     File(victim).writeAsStringSync('PRECIOUS');
     gitChangedFiles(d.path, '--output=$victim', <String>[]);
-    expect(File(victim).readAsStringSync(), 'PRECIOUS', reason: 'victim overwritten by git diff --output');
+    expect(
+      File(victim).readAsStringSync(),
+      'PRECIOUS',
+      reason: 'victim overwritten by git diff --output',
+    );
   });
 
   test('S2-2 comments strip follows a planted <file>.saropa_tmp symlink', () {
     final d = Directory.systemTemp.createTempSync('s2b_');
     addTearDown(() => d.deleteSync(recursive: true));
-    final victim = File(p.join(d.path, 'victim.txt'))..writeAsStringSync('PRECIOUS');
+    final victim = File(p.join(d.path, 'victim.txt'))
+      ..writeAsStringSync('PRECIOUS');
     final root = Directory(p.join(d.path, 'proj'))..createSync();
     final src = File(p.join(root.path, 'a.dart'));
     // find a provenance comment form via the library itself
@@ -32,6 +45,10 @@ void main() {
     try {
       stripCommentsInTree(root.path);
     } on Object catch (_) {}
-    expect(victim.readAsStringSync(), 'PRECIOUS', reason: 'victim overwritten through symlink');
+    expect(
+      victim.readAsStringSync(),
+      'PRECIOUS',
+      reason: 'victim overwritten through symlink',
+    );
   });
 }

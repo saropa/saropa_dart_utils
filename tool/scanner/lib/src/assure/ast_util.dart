@@ -10,14 +10,22 @@ import '../normalize/normalize.dart';
 
 /// A snippet wrapped as a function body so it parses standalone.
 class WrappedSnippet {
-  WrappedSnippet(this.text, this.prefixLen, this.isExpression, this.unit, this.hasErrors);
+  WrappedSnippet(
+    this.text,
+    this.prefixLen,
+    this.isExpression,
+    this.unit,
+    this.hasErrors,
+  );
   final String text;
   final int prefixLen;
   final bool isExpression;
   final CompilationUnit unit;
   final bool hasErrors;
 
-  BlockFunctionBody get body => (unit.declarations.first as FunctionDeclaration).functionExpression.body as BlockFunctionBody;
+  BlockFunctionBody get body =>
+      (unit.declarations.first as FunctionDeclaration).functionExpression.body
+          as BlockFunctionBody;
   List<Statement> get statements => body.block.statements;
 
   /// The expression when [isExpression].
@@ -36,17 +44,28 @@ WrappedSnippet wrapSnippet(String snippet) {
   final bool stmt = t.endsWith(';') || t.endsWith('}');
   final String text = '$snippetPrefix${stmt ? t : '$t;'}\n}\n';
   final r = parseString(content: text, throwIfDiagnostics: false);
-  final bool errs = r.errors.any((e) => !const <String>{'break_outside_of_loop', 'continue_outside_of_loop', 'continue_label_invalid', 'break_label_on_switch_member'}.contains(e.errorCode.name.toLowerCase()));
+  final bool errs = r.errors.any(
+    (e) => !const <String>{
+      'break_outside_of_loop',
+      'continue_outside_of_loop',
+      'continue_label_invalid',
+      'break_label_on_switch_member',
+    }.contains(e.errorCode.name.toLowerCase()),
+  );
   return WrappedSnippet(text, snippetPrefix.length, !stmt, r.unit, errs);
 }
 
 /// Source slice of [n] in a wrapped snippet.
-String sliceOf(WrappedSnippet w, AstNode n) => w.text.substring(n.offset, n.end);
+String sliceOf(WrappedSnippet w, AstNode n) =>
+    w.text.substring(n.offset, n.end);
 
 /// Literal-ish atoms: safe to duplicate or reorder.
 bool isLiteralOrIdent(Expression e) {
   if (e is ParenthesizedExpression) return isLiteralOrIdent(e.expression);
-  return e is Literal && e is! StringInterpolation && e is! ListLiteral && e is! SetOrMapLiteral ||
+  return e is Literal &&
+          e is! StringInterpolation &&
+          e is! ListLiteral &&
+          e is! SetOrMapLiteral ||
       e is SimpleIdentifier ||
       (e is ListLiteral && e.isConst && e.elements.isEmpty);
 }
@@ -65,7 +84,8 @@ class _PurityVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation node) => pure = false;
   @override
-  void visitFunctionExpressionInvocation(FunctionExpressionInvocation node) => pure = false;
+  void visitFunctionExpressionInvocation(FunctionExpressionInvocation node) =>
+      pure = false;
   @override
   void visitAssignmentExpression(AssignmentExpression node) => pure = false;
   @override
@@ -84,13 +104,17 @@ class _PurityVisitor extends RecursiveAstVisitor<void> {
 
   @override
   void visitPrefixExpression(PrefixExpression node) {
-    if (node.operator.type == TokenType.PLUS_PLUS || node.operator.type == TokenType.MINUS_MINUS) pure = false;
+    if (node.operator.type == TokenType.PLUS_PLUS ||
+        node.operator.type == TokenType.MINUS_MINUS)
+      pure = false;
     super.visitPrefixExpression(node);
   }
 
   @override
   void visitPostfixExpression(PostfixExpression node) {
-    if (node.operator.type == TokenType.PLUS_PLUS || node.operator.type == TokenType.MINUS_MINUS) pure = false;
+    if (node.operator.type == TokenType.PLUS_PLUS ||
+        node.operator.type == TokenType.MINUS_MINUS)
+      pure = false;
     super.visitPostfixExpression(node);
   }
 }
@@ -117,7 +141,10 @@ bool isVariableReference(SimpleIdentifier id) {
   if (p is PropertyAccess && p.propertyName == id) return false;
   if (p is MethodInvocation && p.methodName == id) return false;
   if (p is Label) return false;
-  if (p is VariableDeclaration && p.name.lexeme == id.name && p.name.offset == id.offset) return false;
+  if (p is VariableDeclaration &&
+      p.name.lexeme == id.name &&
+      p.name.offset == id.offset)
+    return false;
   if (p is DeclaredIdentifier) return false;
   if (p is FormalParameter) return false;
   if (p is ConstructorFieldInitializer && p.fieldName == id) return false;
@@ -194,7 +221,13 @@ List<String>? canonTokens(String snippet) {
   for (final CanonToken t in u.tokens) {
     if (t.offset < bodyStart || t.end > bodyEnd) continue;
     final String raw = w.text.substring(t.offset, t.end);
-    final bool literal = raw.isNotEmpty && (raw.codeUnitAt(0) == 0x22 || raw.codeUnitAt(0) == 0x27 || (raw.codeUnitAt(0) >= 0x30 && raw.codeUnitAt(0) <= 0x39) || raw.startsWith('r\'') || raw.startsWith('r"'));
+    final bool literal =
+        raw.isNotEmpty &&
+        (raw.codeUnitAt(0) == 0x22 ||
+            raw.codeUnitAt(0) == 0x27 ||
+            (raw.codeUnitAt(0) >= 0x30 && raw.codeUnitAt(0) <= 0x39) ||
+            raw.startsWith('r\'') ||
+            raw.startsWith('r"'));
     out.add(literal ? raw : t.text);
   }
   return out;

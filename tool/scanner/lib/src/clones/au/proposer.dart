@@ -22,9 +22,12 @@ FunctionProposal proposeFunction(
   ProposalOptions options = const ProposalOptions(),
   ProposalContext context = const ProposalContext(),
   AuOptions au = const AuOptions(),
-}) =>
-    proposeFromResult(unifyMany(cluster, au),
-        options: options, context: context, au: au);
+}) => proposeFromResult(
+  unifyMany(cluster, au),
+  options: options,
+  context: context,
+  au: au,
+);
 
 /// Proposes from an existing unification result.
 FunctionProposal proposeFromResult(
@@ -32,8 +35,7 @@ FunctionProposal proposeFromResult(
   ProposalOptions options = const ProposalOptions(),
   ProposalContext context = const ProposalContext(),
   AuOptions au = const AuOptions(),
-}) =>
-    _Proposer(result, options, context, au).build();
+}) => _Proposer(result, options, context, au).build();
 
 enum _Region { function, statements, expression }
 
@@ -82,23 +84,48 @@ class _Col {
   String? member; // typeRecv static member
   List<String?> args = <String?>[];
   ParamRole get role => switch (mode) {
-        _Mode.value => ParamRole.value,
-        _Mode.flag => ParamRole.flag,
-        _Mode.hook => ParamRole.hook,
-        _Mode.thunk => ParamRole.thunk,
-        _ => ParamRole.callback,
-      };
+    _Mode.value => ParamRole.value,
+    _Mode.flag => ParamRole.flag,
+    _Mode.hook => ParamRole.hook,
+    _Mode.thunk => ParamRole.thunk,
+    _ => ParamRole.callback,
+  };
 }
 
 const Set<String> _stringMethods = <String>{
-  'trim', 'trimLeft', 'trimRight', 'toLowerCase', 'toUpperCase', 'substring',
-  'split', 'startsWith', 'endsWith', 'padLeft', 'padRight', 'replaceAll',
-  'codeUnitAt', 'contains', 'indexOf',
+  'trim',
+  'trimLeft',
+  'trimRight',
+  'toLowerCase',
+  'toUpperCase',
+  'substring',
+  'split',
+  'startsWith',
+  'endsWith',
+  'padLeft',
+  'padRight',
+  'replaceAll',
+  'codeUnitAt',
+  'contains',
+  'indexOf',
 };
 const Set<String> _iterMethods = <String>{
-  'where', 'map', 'any', 'every', 'forEach', 'expand', 'fold', 'reduce',
-  'firstWhere', 'lastWhere', 'singleWhere', 'takeWhile', 'skipWhile', 'toList',
-  'toSet', 'sort',
+  'where',
+  'map',
+  'any',
+  'every',
+  'forEach',
+  'expand',
+  'fold',
+  'reduce',
+  'firstWhere',
+  'lastWhere',
+  'singleWhere',
+  'takeWhile',
+  'skipWhile',
+  'toList',
+  'toSet',
+  'sort',
 };
 const Map<String, String> _hofNames = <String, String>{
   'map': 'transform',
@@ -117,11 +144,49 @@ const Map<String, String> _hofNames = <String, String>{
   'then': 'onValue',
 };
 const Set<String> _reservedNames = <String>{
-  'assert', 'break', 'case', 'catch', 'class', 'const', 'continue', 'default',
-  'do', 'else', 'enum', 'extends', 'false', 'final', 'finally', 'for', 'if',
-  'in', 'is', 'new', 'null', 'rethrow', 'return', 'super', 'switch', 'this',
-  'throw', 'true', 'try', 'var', 'void', 'while', 'with', 'int', 'double',
-  'num', 'bool', 'dynamic', 'late', 'required', 'static', 'get', 'set',
+  'assert',
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'default',
+  'do',
+  'else',
+  'enum',
+  'extends',
+  'false',
+  'final',
+  'finally',
+  'for',
+  'if',
+  'in',
+  'is',
+  'new',
+  'null',
+  'rethrow',
+  'return',
+  'super',
+  'switch',
+  'this',
+  'throw',
+  'true',
+  'try',
+  'var',
+  'void',
+  'while',
+  'with',
+  'int',
+  'double',
+  'num',
+  'bool',
+  'dynamic',
+  'late',
+  'required',
+  'static',
+  'get',
+  'set',
 };
 final RegExp _lowerIdent = RegExp(r'^[a-z_][A-Za-z0-9_]*$');
 
@@ -139,16 +204,14 @@ class _BinaryFinder extends RecursiveAstVisitor<void> {
 }
 
 class _Proposer {
-  _Proposer(this.r, this.o, this.c, this.au)
-      : n = r.n,
-        p = r.pivotIndex {
+  _Proposer(this.r, this.o, this.c, this.au) : n = r.n, p = r.pivotIndex {
     src = sourceOf(r.pivot);
     root = r.pivot;
     region = root is FunctionDeclaration || root is MethodDeclaration
         ? _Region.function
         : root is Block || root is Statement
-            ? _Region.statements
-            : _Region.expression;
+        ? _Region.statements
+        : _Region.expression;
     facts = [for (final x in r.nodes) Facts(x)];
   }
 
@@ -186,12 +249,12 @@ class _Proposer {
   }
 
   FunctionProposal _refused() => FunctionProposal(
-        holes: r.holes,
-        refusals: refusals,
-        tier: ProposalTier.refused,
-        occurrences: n,
-        notes: notes,
-      );
+    holes: r.holes,
+    refusals: refusals,
+    tier: ProposalTier.refused,
+    occurrences: n,
+    notes: notes,
+  );
 
   // ------------------------------------------------------------------ split
   FunctionProposal _buildSplit(Hole h) {
@@ -206,8 +269,9 @@ class _Proposer {
     final prefixText = src.substring(prefix.first.offset, prefix.last.end);
     final suffixText = src.substring(suffix.first.offset, suffix.last.end);
     final gapText = h.bindings.map((b) => b.text).join('\n');
-    bool later(String nm) => RegExp('(?<![\\w\$.])${RegExp.escape(nm)}(?![\\w\$])')
-        .hasMatch('$gapText\n$suffixText');
+    bool later(String nm) =>
+        RegExp('(?<![\\w\$.])${RegExp.escape(nm)}(?![\\w\$])')
+            .hasMatch('$gapText\n$suffixText');
     final declaredInPrefix = <String>[];
     for (final s in prefix) {
       for (final d in Facts(s).declared) {
@@ -220,8 +284,11 @@ class _Proposer {
       return [
         for (final id in freeRefs(ss, (_) => false))
           if (seen.add(id.name))
-            _Input(id.name, id.offset,
-                declaredTypeOf(id.name, root) ?? _typeFromHook(id) ?? 'dynamic')
+            _Input(
+              id.name,
+              id.offset,
+              declaredTypeOf(id.name, root) ?? _typeFromHook(id) ?? 'dynamic',
+            ),
       ];
     }
 
@@ -231,7 +298,8 @@ class _Proposer {
         '$ret $nm(${ins.map((x) => '${x.type} ${x.name}').join(', ')})';
     String retOf(List<String> names) {
       if (names.isEmpty) return 'void';
-      if (names.length == 1) return declaredTypeOf(names.first, root) ?? 'dynamic';
+      if (names.length == 1)
+        return declaredTypeOf(names.first, root) ?? 'dynamic';
       return '({${names.map((x) => '${declaredTypeOf(x, root) ?? 'dynamic'} $x').join(', ')}})';
     }
 
@@ -261,8 +329,8 @@ class _Proposer {
       final pStmt = outs.isEmpty
           ? '$pc;'
           : outs.length == 1
-              ? 'final ${names.first} = $pc;'
-              : 'final (${names.map((x) => ':$x').join(', ')}) = $pc;';
+          ? 'final ${names.first} = $pc;'
+          : 'final (${names.map((x) => ':$x').join(', ')}) = $pc;';
       final sc = '$sName(${sIn.map((x) => _nameIn(x.name, i)).join(', ')})';
       final text = [
         pStmt,
@@ -270,27 +338,33 @@ class _Proposer {
         tailRet ? 'return $sc;' : '$sc;',
       ].where((s) => s.isNotEmpty).join('\n');
       final b = off == null ? 0 : off[i];
-      sites.add(CallSite(
+      sites.add(
+        CallSite(
           occurrence: i,
           text: text,
           start: nb.statements.first.offset + b,
-          end: nb.statements.last.end + b));
+          end: nb.statements.last.end + b,
+        ),
+      );
     }
     final loc = locOf(pBody) + locOf(sBody);
     final sc = 3.0 + pIn.length + sIn.length * 0.5;
     final nb = (n - 1) * loc - n * 2.5 - 3 - 3 * sc - 0.1 * n;
     final sim = c.similarity ?? _similarity();
-    final score = (nb / (n * math.max(1, loc))).clamp(0.0, 1.0) *
+    final score =
+        (nb / (n * math.max(1, loc))).clamp(0.0, 1.0) *
         sim *
         math.sqrt(math.min(n, 6) / 2);
     var tier = nb >= o.minNetBenefit && score >= o.minScore
         ? ProposalTier.suggest
         : score >= o.weakScore
-            ? ProposalTier.weak
-            : ProposalTier.suppress;
+        ? ProposalTier.weak
+        : ProposalTier.suppress;
     if (!o.applyCostGate) tier = ProposalTier.suggest;
-    notes.add('Split around the variable region: it writes locals used by the '
-        'shared suffix, so the middle stays inline at each call site.');
+    notes.add(
+      'Split around the variable region: it writes locals used by the '
+      'shared suffix, so the middle stays inline at each call site.',
+    );
     return FunctionProposal(
       holes: r.holes,
       refusals: refusals,
@@ -302,26 +376,38 @@ class _Proposer {
       params: [
         for (final x in pIn)
           ParamSpec(
-              name: x.name,
-              type: x.type,
-              role: ParamRole.input,
-              named: false,
-              isRequired: true,
-              args: [for (var i = 0; i < n; i++) _nameIn(x.name, i)])
+            name: x.name,
+            type: x.type,
+            role: ParamRole.input,
+            named: false,
+            isRequired: true,
+            args: [for (var i = 0; i < n; i++) _nameIn(x.name, i)],
+          ),
       ],
       callSites: sites,
       cost: CostReport(
-          signatureComplexity: sc,
-          netBenefit: nb,
-          score: score,
-          bodyLoc: loc,
-          similarity: sim,
-          risk: 0.1 * n),
+        signatureComplexity: sc,
+        netBenefit: nb,
+        score: score,
+        bodyLoc: loc,
+        similarity: sim,
+        risk: 0.1 * n,
+      ),
       notes: notes,
       shape: ProposalShape.split,
       parts: [
-        FunctionPart(role: 'prefix', name: pName, signature: pSig, body: pBodyText),
-        FunctionPart(role: 'suffix', name: sName, signature: sSig, body: sBodyText),
+        FunctionPart(
+          role: 'prefix',
+          name: pName,
+          signature: pSig,
+          body: pBodyText,
+        ),
+        FunctionPart(
+          role: 'suffix',
+          name: sName,
+          signature: sSig,
+          body: sBodyText,
+        ),
       ],
       occurrences: n,
     );
@@ -329,8 +415,10 @@ class _Proposer {
 
   // ---------------------------------------------------------------- hazards
   void _hazards() {
-    List<int> where(bool Function(Facts) f) =>
-        [for (var i = 0; i < n; i++) if (f(facts[i])) i];
+    List<int> where(bool Function(Facts) f) => [
+      for (var i = 0; i < n; i++)
+        if (f(facts[i])) i,
+    ];
     bool mixed(bool Function(Facts) f) {
       final k = where(f).length;
       return k != 0 && k != n;
@@ -343,60 +431,83 @@ class _Proposer {
       final a = [for (final x in r.nodes) isAsync(x)];
       final g = [for (final x in r.nodes) isGen(x)];
       if (a.toSet().length > 1 && !c.allCallSitesAsync) {
-        refuse(RefusalCode.asyncMix,
-            'sync and async bodies cannot share one function without changing semantics');
+        refuse(
+          RefusalCode.asyncMix,
+          'sync and async bodies cannot share one function without changing semantics',
+        );
       }
       if (g.toSet().length > 1 || (g.first && a.toSet().length > 1)) {
-        refuse(RefusalCode.streamProtocol,
-            'generator / non-generator (Stream vs Future) bodies differ');
+        refuse(
+          RefusalCode.streamProtocol,
+          'generator / non-generator (Stream vs Future) bodies differ',
+        );
       }
     } else {
       if (mixed((f) => f.hasAwait) && !c.allCallSitesAsync) {
-        refuse(RefusalCode.asyncMix,
-            'some occurrences await and others do not',
-            where((f) => f.hasAwait));
+        refuse(
+          RefusalCode.asyncMix,
+          'some occurrences await and others do not',
+          where((f) => f.hasAwait),
+        );
       }
       if (facts.any((f) => f.hasYield)) {
         refuse(RefusalCode.streamProtocol, 'yield inside the region');
       }
       if (facts.any((f) => f.usesThisSuper)) {
-        refuse(RefusalCode.thisOrSuper,
-            'region uses `this`/`super`; it cannot move to a shared function');
+        refuse(
+          RefusalCode.thisOrSuper,
+          'region uses `this`/`super`; it cannot move to a shared function',
+        );
       }
     }
     // try/catch
     if (mixed((f) => f.tries > 0)) {
-      refuse(RefusalCode.tryPresence,
-          'try/catch present in some occurrences and absent in others',
-          where((f) => f.tries > 0));
+      refuse(
+        RefusalCode.tryPresence,
+        'try/catch present in some occurrences and absent in others',
+        where((f) => f.tries > 0),
+      );
     } else {
-      final sets = [for (final f in facts) (List<String>.of(f.catchTypes)..sort()).join('|')];
+      final sets = [
+        for (final f in facts)
+          (List<String>.of(f.catchTypes)..sort()).join('|'),
+      ];
       if (sets.toSet().length > 1) {
-        refuse(RefusalCode.catchTypeDiffers, 'catch clauses catch different types');
+        refuse(
+          RefusalCode.catchTypeDiffers,
+          'catch clauses catch different types',
+        );
       }
     }
     // control flow leaving the region
     if (region == _Region.statements) {
       if (facts.any((f) => f.escapes)) {
-        refuse(RefusalCode.loopEscape,
-            'break/continue targets a loop outside the region',
-            where((f) => f.escapes));
+        refuse(
+          RefusalCode.loopEscape,
+          'break/continue targets a loop outside the region',
+          where((f) => f.escapes),
+        );
       }
-      final tails = [
-        for (final x in r.nodes) _tailReturns(x)
-      ];
+      final tails = [for (final x in r.nodes) _tailReturns(x)];
       final hasRet = [for (final f in facts) f.returns > 0];
       if (hasRet.toSet().length > 1) {
-        refuse(RefusalCode.earlyReturnMismatch,
-            'one occurrence returns from the enclosing function, others fall through',
-            [for (var i = 0; i < n; i++) if (hasRet[i]) i]);
+        refuse(
+          RefusalCode.earlyReturnMismatch,
+          'one occurrence returns from the enclosing function, others fall through',
+          [
+            for (var i = 0; i < n; i++)
+              if (hasRet[i]) i,
+          ],
+        );
       } else if (hasRet.first) {
         for (var i = 0; i < n; i++) {
           final nonTail = facts[i].returns - (tails[i] ? 1 : 0);
           if (nonTail > 0) {
-            refuse(RefusalCode.earlyReturnCrossing,
-                'return inside nested control flow crosses the region boundary',
-                [i]);
+            refuse(
+              RefusalCode.earlyReturnCrossing,
+              'return inside nested control flow crosses the region boundary',
+              [i],
+            );
             break;
           }
         }
@@ -404,8 +515,10 @@ class _Proposer {
       // assignments to a hole position
       for (final h in r.holes) {
         if (h.slot == 'AssignmentExpression.leftHandSide') {
-          refuse(RefusalCode.capturedMutation,
-              'an assigned variable differs between occurrences (hole ${h.id})');
+          refuse(
+            RefusalCode.capturedMutation,
+            'an assigned variable differs between occurrences (hole ${h.id})',
+          );
         }
       }
     }
@@ -416,15 +529,18 @@ class _Proposer {
       final types = [
         for (var i = 0; i < n; i++)
           (c.enclosingTypes != null ? c.enclosingTypes![i] : null) ??
-              enclosingTypeName(r.nodes[i])
+              enclosingTypeName(r.nodes[i]),
       ];
       final differentLib = libs != null && libs.toSet().length > 1;
       final differentType = types.toSet().length > 1;
-      final differentNames = privs.map((s) => (s.toList()..sort()).join(',')).toSet().length > 1;
+      final differentNames =
+          privs.map((s) => (s.toList()..sort()).join(',')).toSet().length > 1;
       if (differentLib || differentType || differentNames) {
-        refuse(RefusalCode.privateAccess,
-            'private members (${privs.expand((s) => s).toSet().join(', ')}) '
-            'are accessed from different libraries/types');
+        refuse(
+          RefusalCode.privateAccess,
+          'private members (${privs.expand((s) => s).toSet().join(', ')}) '
+          'are accessed from different libraries/types',
+        );
       }
     }
   }
@@ -465,8 +581,11 @@ class _Proposer {
 
   void _classify() {
     final gaps = r.holes
-        .where((h) =>
-            h.kind == HoleKind.optionalGap || h.kind == HoleKind.statementList)
+        .where(
+          (h) =>
+              h.kind == HoleKind.optionalGap ||
+              h.kind == HoleKind.statementList,
+        )
         .toList();
     for (final g in r.groups) {
       final h = g.first;
@@ -483,8 +602,10 @@ class _Proposer {
       if (nd.isNotEmpty &&
           h.kind != HoleKind.type &&
           nd.first.thisOrAncestorOfType<FormalParameterList>() != null) {
-        refuse(RefusalCode.unsupportedHole,
-            'hole ${h.id} sits inside a parameter list (default value)');
+        refuse(
+          RefusalCode.unsupportedHole,
+          'hole ${h.id} sits inside a parameter list (default value)',
+        );
       }
     }
   }
@@ -514,8 +635,10 @@ class _Proposer {
             parent is IsExpression ||
             parent is AsExpression ||
             parent is TypeLiteral) {
-          refuse(RefusalCode.typeUsedAsValue,
-              'a differing type is used in `is`/`as`/constructor position');
+          refuse(
+            RefusalCode.typeUsedAsValue,
+            'a differing type is used in `is`/`as`/constructor position',
+          );
           return;
         }
         if (parent is CatchClause) {
@@ -524,47 +647,57 @@ class _Proposer {
         }
         final col = _Col(_Mode.generic, g)..pos = pb(h).offset;
         final vals = <String>{
-          for (final b in h.bindings) b.normalized.replaceAll(' ', '')
+          for (final b in h.bindings) b.normalized.replaceAll(' ', ''),
         };
         col.bound = _lub(vals);
         cols.add(col);
       case HoleKind.operator:
-        cols.add(_Col(_Mode.operator, g)
-          ..pos = pb(h).offset
-          ..arity = 2
-          ..hint = 'combine');
+        cols.add(
+          _Col(_Mode.operator, g)
+            ..pos = pb(h).offset
+            ..arity = 2
+            ..hint = 'combine',
+        );
       case HoleKind.callback:
         if (h.boundVarIds.isNotEmpty) {
-          refuse(RefusalCode.unsupportedHole,
-              'differing lambda (hole ${h.id}) captures variables bound inside the region');
+          refuse(
+            RefusalCode.unsupportedHole,
+            'differing lambda (hole ${h.id}) captures variables bound inside the region',
+          );
           return;
         }
         final fe = nd as FunctionExpression?;
-        cols.add(_Col(_Mode.lambda, g)
-          ..pos = pb(h).offset
-          ..arity = fe?.parameters?.parameters.length ?? 0
-          ..hint = _hofHint(parent) ?? 'callback');
+        cols.add(
+          _Col(_Mode.lambda, g)
+            ..pos = pb(h).offset
+            ..arity = fe?.parameters?.parameters.length ?? 0
+            ..hint = _hofHint(parent) ?? 'callback',
+        );
       case HoleKind.literal:
         final col = _Col(_Mode.value, g)..pos = pb(h).offset;
         final ts = <String>{
-          for (final b in h.bindings) _litType(b.nodes.first) ?? 'dynamic'
+          for (final b in h.bindings) _litType(b.nodes.first) ?? 'dynamic',
         };
         col.nullable = ts.contains('Null');
         ts.remove('Null');
         col.type = ts.isEmpty
             ? 'Object'
             : ts.length == 1
-                ? ts.first
-                : ts.difference({'int', 'double'}).isEmpty
-                    ? 'num'
-                    : 'Object';
+            ? ts.first
+            : ts.difference({'int', 'double'}).isEmpty
+            ? 'num'
+            : 'Object';
         col.hint = _argHint(nd) ?? _typeHint(col.type);
         final distinct = {for (final b in h.bindings) b.normalized};
-        if (distinct.length >= 3 && n >= 3 && ts.length == 1 &&
+        if (distinct.length >= 3 &&
+            n >= 3 &&
+            ts.length == 1 &&
             (ts.first == 'String' || ts.first == 'int')) {
           _enumCandidate = true;
-          notes.add('Hole ${h.id} has ${distinct.length} distinct constant '
-              'values; consider an enum instead of a ${col.type} parameter.');
+          notes.add(
+            'Hole ${h.id} has ${distinct.length} distinct constant '
+            'values; consider an enum instead of a ${col.type} parameter.',
+          );
         }
         cols.add(col);
       case HoleKind.identifier:
@@ -579,38 +712,50 @@ class _Proposer {
   void _classifyExprGroup(List<Hole> g, Hole h, AstNode? nd, AstNode? parent) {
     final pos = pb(h).offset;
     if (h.slot == 'MethodInvocation.methodName') {
-      refuse(RefusalCode.unsupportedHole,
-          'differing method names (hole ${h.id}) need tear-off callbacks, which are not synthesised');
+      refuse(
+        RefusalCode.unsupportedHole,
+        'differing method names (hole ${h.id}) need tear-off callbacks, which are not synthesised',
+      );
       return;
     }
     // Static receivers: `int.tryParse(s)` vs `double.tryParse(s)`.
     if (h.slot == 'MethodInvocation.target' &&
         parent is MethodInvocation &&
         h.values.every(_looksType)) {
-      final inner = r.holes.where((x) =>
-          x.id != h.id &&
-          pb(x).offset >= parent.offset &&
-          pb(x).end <= parent.end);
+      final inner = r.holes.where(
+        (x) =>
+            x.id != h.id &&
+            pb(x).offset >= parent.offset &&
+            pb(x).end <= parent.end,
+      );
       if (inner.isNotEmpty) {
-        refuse(RefusalCode.unsupportedHole,
-            'static receiver hole ${h.id} overlaps another hole');
+        refuse(
+          RefusalCode.unsupportedHole,
+          'static receiver hole ${h.id} overlaps another hole',
+        );
         return;
       }
-      cols.add(_Col(_Mode.typeRecv, g)
-        ..pos = pos
-        ..member = parent.methodName.name
-        ..arity = parent.argumentList.arguments.length
-        ..hint = 'create');
+      cols.add(
+        _Col(_Mode.typeRecv, g)
+          ..pos = pos
+          ..member = parent.methodName.name
+          ..arity = parent.argumentList.arguments.length
+          ..hint = 'create',
+      );
       return;
     }
-    final anyLambda = h.bindings.any((b) => b.nodes.first is FunctionExpression);
+    final anyLambda = h.bindings.any(
+      (b) => b.nodes.first is FunctionExpression,
+    );
     // Two-variant wrapper (`cmp` vs `(x, y) => cmp(y, x)`): behaviour flag.
-    final distinct = <String>{for (final b in h.bindings) b.normalized}.toList();
+    final distinct = <String>{for (final b in h.bindings) b.normalized}
+        .toList();
     if (g.length == 1 &&
         distinct.length == 2 &&
         h.boundVarIds.isEmpty &&
         h.kind == HoleKind.expression &&
-        (distinct[0].contains(distinct[1]) || distinct[1].contains(distinct[0]))) {
+        (distinct[0].contains(distinct[1]) ||
+            distinct[1].contains(distinct[0]))) {
       final col = _Col(_Mode.flag, g)
         ..pos = pos
         ..type = 'bool';
@@ -618,8 +763,13 @@ class _Proposer {
       for (final v in h.values) {
         counts[v] = (counts[v] ?? 0) + 1;
       }
-      final base = counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
-      col.base = [for (final b in h.bindings) if (b.normalized == base) b.text.trim()].first;
+      final base = counts.entries
+          .reduce((a, b) => b.value > a.value ? b : a)
+          .key;
+      col.base = [
+        for (final b in h.bindings)
+          if (b.normalized == base) b.text.trim(),
+      ].first;
       final altB = h.bindings.firstWhere((b) => b.normalized != base);
       col.alt = altB.text.trim();
       col.useAlt = [for (final b in h.bindings) b.normalized != base];
@@ -630,25 +780,31 @@ class _Proposer {
     // Higher-order argument (map(f1) vs map(f2)): function-typed parameter.
     final hof = _hofHint(parent);
     if ((hof != null || anyLambda) && h.boundVarIds.isEmpty) {
-      cols.add(_Col(_Mode.lambda, g)
-        ..pos = pos
-        ..arity = _arity(h)
-        ..hint = hof ?? 'callback');
+      cols.add(
+        _Col(_Mode.lambda, g)
+          ..pos = pos
+          ..arity = _arity(h)
+          ..hint = hof ?? 'callback',
+      );
       return;
     }
     if (h.boundVarIds.isNotEmpty) {
-      cols.add(_Col(_Mode.callbackExpr, g)
-        ..pos = pos
-        ..boundIds = h.boundVarIds
-        ..arity = h.boundVarIds.length
-        ..hint = 'compute');
+      cols.add(
+        _Col(_Mode.callbackExpr, g)
+          ..pos = pos
+          ..boundIds = h.boundVarIds
+          ..arity = h.boundVarIds.length
+          ..hint = 'compute',
+      );
       return;
     }
     final simple = h.kind == HoleKind.identifier;
     if (!simple && (h.conditional || h.inLoop)) {
-      cols.add(_Col(_Mode.thunk, g)
-        ..pos = pos
-        ..hint = 'compute');
+      cols.add(
+        _Col(_Mode.thunk, g)
+          ..pos = pos
+          ..hint = 'compute',
+      );
       return;
     }
     final col = _Col(_Mode.value, g)..pos = pos;
@@ -695,13 +851,13 @@ class _Proposer {
   }
 
   String _typeHint(String t) => switch (t) {
-        'int' => 'count',
-        'double' => 'factor',
-        'num' => 'amount',
-        'String' => 'text',
-        'bool' => 'flag',
-        _ => 'value',
-      };
+    'int' => 'count',
+    'double' => 'factor',
+    'num' => 'amount',
+    'String' => 'text',
+    'bool' => 'flag',
+    _ => 'value',
+  };
 
   String _exprHint(Hole h, AstNode? nd, AstNode? parent) {
     final a = _argHint(nd);
@@ -715,8 +871,9 @@ class _Proposer {
   }
 
   String _flagName(String alt) {
-    final m = RegExp(r'^\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*=>.*\(\s*\2\s*,\s*\1\s*\)')
-        .firstMatch(alt);
+    final m = RegExp(
+      r'^\(\s*(\w+)\s*,\s*(\w+)\s*\)\s*=>.*\(\s*\2\s*,\s*\1\s*\)',
+    ).firstMatch(alt);
     return m != null ? 'descending' : 'useAlternative';
   }
 
@@ -724,7 +881,7 @@ class _Proposer {
     if (au.typeOf != null) {
       final ts = <String?>{
         for (final b in h.bindings)
-          if (b.nodes.isNotEmpty) au.typeOf!(b.nodes.first)
+          if (b.nodes.isNotEmpty) au.typeOf!(b.nodes.first),
       };
       if (ts.length == 1 && ts.first != null) return ts.first!;
     }
@@ -745,8 +902,10 @@ class _Proposer {
     if (t.difference({'int', 'double', 'num'}).isEmpty) return 'num';
     final body = fillBody();
     if (body.contains('.compareTo(')) return 'Comparable';
-    notes.add('Generic bound for ${types.join('/')} is unconstrained; verify '
-        'the body only uses members of Object.');
+    notes.add(
+      'Generic bound for ${types.join('/')} is unconstrained; verify '
+      'the body only uses members of Object.',
+    );
     return null;
   }
 
@@ -755,8 +914,10 @@ class _Proposer {
   // ------------------------------------------------------------------- gaps
   void _classifyGaps(List<Hole> gaps) {
     if (gaps.length > o.maxGaps) {
-      refuse(RefusalCode.tooManyGaps,
-          '${gaps.length} unaligned statement runs (max ${o.maxGaps}): these are different algorithms');
+      refuse(
+        RefusalCode.tooManyGaps,
+        '${gaps.length} unaligned statement runs (max ${o.maxGaps}): these are different algorithms',
+      );
       return;
     }
     // Gap LOC vs shared LOC.
@@ -770,16 +931,20 @@ class _Proposer {
       gapLoc = math.max(gapLoc, l);
     }
     if (gapLoc > shared) {
-      refuse(RefusalCode.gapDominates,
-          'unaligned code ($gapLoc LOC) outweighs the shared code ($shared LOC)');
+      refuse(
+        RefusalCode.gapDominates,
+        'unaligned code ($gapLoc LOC) outweighs the shared code ($shared LOC)',
+      );
       return;
     }
     for (final h in gaps) {
       final pos = pb(h).offset;
       final binds = h.bindings;
       if (h.boundary == GapBoundary.only && h.inRootBlock) {
-        refuse(RefusalCode.divergentBranching,
-            'no statements are shared between the occurrences');
+        refuse(
+          RefusalCode.divergentBranching,
+          'no statements are shared between the occurrences',
+        );
         return;
       }
       if (h.inRootBlock &&
@@ -797,20 +962,23 @@ class _Proposer {
         }
       }
       final afterGap = h.inRootBlock && root is Block
-          ? (root as Block)
-              .statements
-              .skip(h.blockEnd)
-              .map((s) => src.substring(s.offset, s.end))
-              .join('\n')
+          ? (root as Block).statements
+                .skip(h.blockEnd)
+                .map((s) => src.substring(s.offset, s.end))
+                .join('\n')
           : '';
-      final writes = [...declaredInGap, ...assignedInGap].any(
-          (nm) => RegExp('(?<![\\w\$.])$nm(?![\\w\$])').hasMatch(afterGap));
+      final writes = [
+        ...declaredInGap,
+        ...assignedInGap,
+      ].any((nm) => RegExp('(?<![\\w\$.])$nm(?![\\w\$])').hasMatch(afterGap));
       if (h.kind == HoleKind.optionalGap) {
-        cols.add(_Col(_Mode.hook, [h])
-          ..pos = pos
-          ..boundIds = h.boundVarIds
-          ..arity = h.boundVarIds.length
-          ..required = false);
+        cols.add(
+          _Col(_Mode.hook, [h])
+            ..pos = pos
+            ..boundIds = h.boundVarIds
+            ..arity = h.boundVarIds.length
+            ..required = false,
+        );
         continue;
       }
       if (writes && h.inRootBlock && gaps.length == 1 && cols.isEmpty) {
@@ -822,15 +990,19 @@ class _Proposer {
         ..boundIds = h.boundVarIds
         ..arity = h.boundVarIds.length
         ..stmtArg = true;
-      final inCatch = _inCatch(pb(h).nodes.isNotEmpty ? pb(h).nodes.first : null);
+      final inCatch = _inCatch(
+        pb(h).nodes.isNotEmpty ? pb(h).nodes.first : null,
+      );
       cb.hint = inCatch ? 'onError' : 'compute';
       final rets = [
         for (final b in binds)
-          if (b.present) b.nodes.any((x) => Facts(x).returns > 0)
+          if (b.present) b.nodes.any((x) => Facts(x).returns > 0),
       ];
       if (rets.toSet().length > 1) {
-        refuse(RefusalCode.earlyReturnMismatch,
-            'only some variants of the differing block return');
+        refuse(
+          RefusalCode.earlyReturnMismatch,
+          'only some variants of the differing block return',
+        );
         return;
       }
       cb.returns = rets.isNotEmpty && rets.first;
@@ -859,8 +1031,9 @@ class _Proposer {
 
   FunctionProposal _assemble() {
     // seed used names with every identifier in the pivot
-    final ids = _IdNames((off) => r.holes.any((h) => off >= pb(h).offset && off < pb(h).end))
-      ..visitAll(root);
+    final ids = _IdNames(
+      (off) => r.holes.any((h) => off >= pb(h).offset && off < pb(h).end),
+    )..visitAll(root);
     used
       ..addAll(ids.names)
       ..addAll(_reservedNames);
@@ -871,14 +1044,20 @@ class _Proposer {
     final inputs = <_Input>[];
     if (region != _Region.function) {
       final holeRanges = <(int, int)>[
-        for (final h in r.holes) (pb(h).offset, pb(h).end)
+        for (final h in r.holes) (pb(h).offset, pb(h).end),
       ];
-      bool excluded(int off) => holeRanges.any((x) => off >= x.$1 && off < x.$2);
+      bool excluded(int off) =>
+          holeRanges.any((x) => off >= x.$1 && off < x.$2);
       for (final id in freeRefs(_regionNodes, excluded)) {
         // names bound by a lambda parameter etc. are not inputs
         if (r.boundVars.any((b) => b.names[p] == id.name)) continue;
-        inputs.add(_Input(id.name, id.offset,
-            declaredTypeOf(id.name, id) ?? _typeFromHook(id) ?? 'dynamic'));
+        inputs.add(
+          _Input(
+            id.name,
+            id.offset,
+            declaredTypeOf(id.name, id) ?? _typeFromHook(id) ?? 'dynamic',
+          ),
+        );
       }
     }
 
@@ -928,36 +1107,49 @@ class _Proposer {
 
     // ---- budget on callbacks/flags/generics ----
     final nCallbacks = cols
-        .where((x) =>
-            x.role == ParamRole.callback ||
-            x.role == ParamRole.thunk ||
-            x.role == ParamRole.hook)
+        .where(
+          (x) =>
+              x.role == ParamRole.callback ||
+              x.role == ParamRole.thunk ||
+              x.role == ParamRole.hook,
+        )
         .length;
     final nFlags = cols.where((x) => x.mode == _Mode.flag).length;
     if (nFlags > o.maxFlags) {
-      refuse(RefusalCode.flagBudget,
-          '$nFlags behaviour flags (max ${o.maxFlags}): flag explosion');
+      refuse(
+        RefusalCode.flagBudget,
+        '$nFlags behaviour flags (max ${o.maxFlags}): flag explosion',
+      );
     }
     if (nCallbacks > o.maxCallbacks) {
-      refuse(RefusalCode.callbackBudget,
-          '$nCallbacks callbacks (max ${o.maxCallbacks})');
+      refuse(
+        RefusalCode.callbackBudget,
+        '$nCallbacks callbacks (max ${o.maxCallbacks})',
+      );
     }
     if (generics.length > o.maxGenerics) {
-      refuse(RefusalCode.genericBudget,
-          '${generics.length} generic type parameters (max ${o.maxGenerics})');
+      refuse(
+        RefusalCode.genericBudget,
+        '${generics.length} generic type parameters (max ${o.maxGenerics})',
+      );
     }
 
     // ---- outputs ----
     final outputs = _outputs();
     if (outputs.length > o.maxOutputs) {
-      refuse(RefusalCode.outputBudget,
-          '${outputs.length} values escape the region (max ${o.maxOutputs})');
+      refuse(
+        RefusalCode.outputBudget,
+        '${outputs.length} values escape the region (max ${o.maxOutputs})',
+      );
     }
     if (region == _Region.statements) {
       // mutated non-local targets that differ are holes; same-target mutation ok
       for (var i = 0; i < n; i++) {
-        final bad = facts[i].assignedSimple.where((x) =>
-            !facts[i].declared.contains(x) && !outputs.contains(_pivotName(x, i)));
+        final bad = facts[i].assignedSimple.where(
+          (x) =>
+              !facts[i].declared.contains(x) &&
+              !outputs.contains(_pivotName(x, i)),
+        );
         if (bad.isNotEmpty && c.afterText == null) {
           // treated as outputs already; nothing to do
         }
@@ -997,24 +1189,26 @@ class _Proposer {
         origPositional.length + origOptPositional.length + origNamed.length;
     final newCount = all.length;
     if (origCount + newCount > o.maxParams) {
-      refuse(RefusalCode.paramBudget,
-          '${origCount + newCount} parameters (max ${o.maxParams})');
+      refuse(
+        RefusalCode.paramBudget,
+        '${origCount + newCount} parameters (max ${o.maxParams})',
+      );
     }
     if (refusals.isNotEmpty) return _refused();
 
     // positional vs named
     final newTypes = [
-      for (final x in all) x.col != null ? x.col!.type : x.input!.type
+      for (final x in all) x.col != null ? x.col!.type : x.input!.type,
     ];
-    final anyOptional = all.any((x) =>
-        x.col != null && (!x.col!.required || x.col!.mode == _Mode.flag));
-    final distinct = newTypes
-            .where((t) => t != 'dynamic')
-            .toSet()
-            .length ==
+    final anyOptional = all.any(
+      (x) => x.col != null && (!x.col!.required || x.col!.mode == _Mode.flag),
+    );
+    final distinct =
+        newTypes.where((t) => t != 'dynamic').toSet().length ==
         newTypes.where((t) => t != 'dynamic').length;
     final dynCount = newTypes.where((t) => t == 'dynamic').length;
-    final canPositional = origOptPositional.isEmpty &&
+    final canPositional =
+        origOptPositional.isEmpty &&
         origNamed.isEmpty &&
         origCount + newCount <= 2 &&
         !anyOptional &&
@@ -1025,34 +1219,46 @@ class _Proposer {
       final col = x.col;
       if (col != null) {
         col.namedParam = !canPositional || !col.required;
-        specs.add(ParamSpec(
-          name: col.name,
-          type: col.type,
-          role: col.role,
-          named: col.namedParam,
-          isRequired: col.required,
-          defaultValue: col.defaultText != null && !col.nonConstDefault
-              ? col.defaultText
-              : (col.mode == _Mode.flag ? 'false' : null),
-          holeIds: [for (final h in col.holes) h.id],
-          args: col.args,
-        ));
+        specs.add(
+          ParamSpec(
+            name: col.name,
+            type: col.type,
+            role: col.role,
+            named: col.namedParam,
+            isRequired: col.required,
+            defaultValue: col.defaultText != null && !col.nonConstDefault
+                ? col.defaultText
+                : (col.mode == _Mode.flag ? 'false' : null),
+            holeIds: [for (final h in col.holes) h.id],
+            args: col.args,
+          ),
+        );
       } else {
         final inp = x.input!;
-        specs.add(ParamSpec(
-          name: inp.name,
-          type: inp.type,
-          role: ParamRole.input,
-          named: !canPositional,
-          isRequired: true,
-          args: [for (var i = 0; i < n; i++) _nameIn(inp.name, i)],
-        ));
+        specs.add(
+          ParamSpec(
+            name: inp.name,
+            type: inp.type,
+            role: ParamRole.input,
+            named: !canPositional,
+            isRequired: true,
+            args: [for (var i = 0; i < n; i++) _nameIn(inp.name, i)],
+          ),
+        );
       }
     }
 
     // ---- text ----
-    return _compose(name, specs, generics, genericName, outputs, origPositional,
-        origOptPositional, origNamed);
+    return _compose(
+      name,
+      specs,
+      generics,
+      genericName,
+      outputs,
+      origPositional,
+      origOptPositional,
+      origNamed,
+    );
   }
 
   String? _typeFromHook(SimpleIdentifier id) => au.typeOf?.call(id);
@@ -1103,7 +1309,9 @@ class _Proposer {
     if (region == _Region.function) {
       final names = <String>{
         for (final x in r.nodes)
-          x is FunctionDeclaration ? x.name.lexeme : (x as MethodDeclaration).name.lexeme
+          x is FunctionDeclaration
+              ? x.name.lexeme
+              : (x as MethodDeclaration).name.lexeme,
       };
       if (names.length == 1) return names.first;
       final ws = [for (final nm in names) _words(nm)];
@@ -1128,10 +1336,11 @@ class _Proposer {
     return 'sharedBlock';
   }
 
-  List<String> _words(String name) => RegExp(r'[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])')
-      .allMatches(name)
-      .map((m) => m.group(0)!)
-      .toList();
+  List<String> _words(String name) =>
+      RegExp(r'[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])')
+          .allMatches(name)
+          .map((m) => m.group(0)!)
+          .toList();
 
   // ------------------------------------------------------ edits / arguments
   void _addEdits(_Col col, Hole h, String? gname) {
@@ -1152,16 +1361,22 @@ class _Proposer {
         final a = [for (final id in col.boundIds) r.boundVars[id].names[p]];
         edits.add(_Edit(b.offset, b.end, '${col.name}(${a.join(', ')})'));
       case _Mode.flag:
-        edits.add(_Edit(
-            b.offset, b.end, '(${col.name} ? ${col.alt} : ${col.base})'));
+        edits.add(
+          _Edit(b.offset, b.end, '(${col.name} ? ${col.alt} : ${col.base})'),
+        );
       case _Mode.operator:
         final f = _BinaryFinder(b.offset);
         root.accept(f);
         final be = f.found;
         if (be != null) {
-          edits.add(_Edit(be.offset, be.end,
+          edits.add(
+            _Edit(
+              be.offset,
+              be.end,
               '${col.name}(${src.substring(be.leftOperand.offset, be.leftOperand.end)}, '
-              '${src.substring(be.rightOperand.offset, be.rightOperand.end)})'));
+              '${src.substring(be.rightOperand.offset, be.rightOperand.end)})',
+            ),
+          );
         }
       case _Mode.typeRecv:
         final inv = pb(h).nodes.first.parent as MethodInvocation;
@@ -1171,12 +1386,18 @@ class _Proposer {
         edits.add(_Edit(inv.offset, inv.end, '${col.name}($args)'));
       case _Mode.hook:
         final a = [for (final id in col.boundIds) r.boundVars[id].names[p]];
-        edits.add(_Edit(b.offset, b.end,
-            '${col.name}?.call(${a.join(', ')});'));
+        edits.add(
+          _Edit(b.offset, b.end, '${col.name}?.call(${a.join(', ')});'),
+        );
       case _Mode.gapCallback:
         final a = [for (final id in col.boundIds) r.boundVars[id].names[p]];
-        edits.add(_Edit(b.offset, b.end,
-            '${col.returns ? 'return ' : ''}${col.name}(${a.join(', ')});'));
+        edits.add(
+          _Edit(
+            b.offset,
+            b.end,
+            '${col.returns ? 'return ' : ''}${col.name}(${a.join(', ')});',
+          ),
+        );
       case _Mode.trim:
         edits.add(_Edit(b.offset, b.end, ''));
     }
@@ -1215,12 +1436,11 @@ class _Proposer {
         }
       case _Mode.lambda:
         col.args = [for (final b in h.bindings) b.text.trim()];
-        col.type = 'dynamic Function(${List.filled(col.arity, 'dynamic').join(', ')})';
+        col.type =
+            'dynamic Function(${List.filled(col.arity, 'dynamic').join(', ')})';
         if (col.holes.length > 1 && col.holes.any((x) => x.slot == 'x')) {}
       case _Mode.operator:
-        col.args = [
-          for (final b in h.bindings) '(a, b) => a ${b.text} b'
-        ];
+        col.args = [for (final b in h.bindings) '(a, b) => a ${b.text} b'];
         col.type = 'dynamic Function(dynamic, dynamic)';
       case _Mode.typeRecv:
         col.args = [for (final b in h.bindings) '${b.text}.${col.member}'];
@@ -1232,14 +1452,12 @@ class _Proposer {
       case _Mode.callbackExpr:
         col.args = [
           for (final b in h.bindings)
-            '(${[for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]].join(', ')}) => ${b.text.trim()}'
+            '(${[for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]].join(', ')}) => ${b.text.trim()}',
         ];
         col.type =
             'dynamic Function(${List.filled(col.arity, 'dynamic').join(', ')})';
       case _Mode.flag:
-        col.args = [
-          for (var i = 0; i < n; i++) col.useAlt[i] ? 'true' : null
-        ];
+        col.args = [for (var i = 0; i < n; i++) col.useAlt[i] ? 'true' : null];
         col.required = false;
         col.defaultText = 'false';
       case _Mode.hook:
@@ -1248,33 +1466,37 @@ class _Proposer {
           for (final b in h.bindings)
             b.present
                 ? '(${[for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]].join(', ')}) {\n${b.text.trim()}\n}'
-                : null
+                : null,
         ];
         col.type =
             'void Function(${List.filled(col.arity, 'dynamic').join(', ')})?';
       case _Mode.gapCallback:
         col.args = [
           for (final b in h.bindings)
-            '(${[for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]].join(', ')}) {\n${b.text.trim()}\n}'
+            '(${[for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]].join(', ')}) {\n${b.text.trim()}\n}',
         ];
         col.type =
             '${col.returns ? 'dynamic' : 'void'} Function(${List.filled(col.arity, 'dynamic').join(', ')})';
       case _Mode.trim:
-        col.args = [for (final b in h.bindings) b.present ? b.text.trim() : null];
+        col.args = [
+          for (final b in h.bindings) b.present ? b.text.trim() : null,
+        ];
     }
   }
 
-  bool _isConstLike(String t) =>
-      RegExp(r'''^(-?\d[\d_.eE+-]*|'[^'$]*'|"[^"$]*"|true|false|null|const\s.*|[A-Z]\w*\.\w+)$''')
-          .hasMatch(t);
+  bool _isConstLike(String t) => RegExp(
+    r'''^(-?\d[\d_.eE+-]*|'[^'$]*'|"[^"$]*"|true|false|null|const\s.*|[A-Z]\w*\.\w+)$''',
+  ).hasMatch(t);
 
   // ------------------------------------------------------------------- text
   String _slice(int start, int end) {
     var t = src.substring(start, end);
-    final es = edits
-        .where((e) => e.start >= start && e.end <= end)
-        .toList()
-      ..sort((a, b) => b.start != a.start ? b.start.compareTo(a.start) : b.end.compareTo(a.end));
+    final es = edits.where((e) => e.start >= start && e.end <= end).toList()
+      ..sort(
+        (a, b) => b.start != a.start
+            ? b.start.compareTo(a.start)
+            : b.end.compareTo(a.end),
+      );
     for (final e in es) {
       t = t.replaceRange(e.start - start, e.end - start, e.text);
     }
@@ -1294,7 +1516,11 @@ class _Proposer {
     final out = <String>[lines.first.trim()];
     for (var i = 1; i < lines.length; i++) {
       if (lines[i].trim().isEmpty) continue;
-      out.add(lines[i].length >= minIndent ? lines[i].substring(minIndent) : lines[i].trimLeft());
+      out.add(
+        lines[i].length >= minIndent
+            ? lines[i].substring(minIndent)
+            : lines[i].trimLeft(),
+      );
     }
     return out.where((l) => l.trim().isNotEmpty).join('\n');
   }
@@ -1312,7 +1538,8 @@ class _Proposer {
     List<FormalParameter> origOptPositional,
     List<FormalParameter> origNamed,
   ) {
-    final allAwait = region != _Region.function && facts.every((f) => f.hasAwait);
+    final allAwait =
+        region != _Region.function && facts.every((f) => f.hasAwait);
     final isAsync = region == _Region.function
         ? _fbody(root).isAsynchronous
         : allAwait;
@@ -1324,17 +1551,17 @@ class _Proposer {
         ? ''
         : '<${generics.map((g) => g.text.replaceAll('Comparable', 'Comparable<${g.name}>')).join(', ')}>';
 
-    String paramList(List<String> extraPositional, List<String> origPos,
-        List<String> origOpt, List<String> origNamedTxt) {
-      final pos = [
-        ...origPos,
-        ...extraPositional,
-      ];
+    String paramList(
+      List<String> extraPositional,
+      List<String> origPos,
+      List<String> origOpt,
+      List<String> origNamedTxt,
+    ) {
+      final pos = [...origPos, ...extraPositional];
       final named = [
         ...origNamedTxt,
         for (final s in specs)
-          if (s.named)
-            s.declaration,
+          if (s.named) s.declaration,
       ];
       final parts = <String>[...pos];
       if (origOpt.isNotEmpty) parts.add('[${origOpt.join(', ')}]');
@@ -1344,7 +1571,7 @@ class _Proposer {
 
     final newPositional = [
       for (final s in specs)
-        if (!s.named) s.declaration
+        if (!s.named) s.declaration,
     ];
 
     if (region == _Region.function) {
@@ -1354,13 +1581,23 @@ class _Proposer {
       final b = _fbody(root);
       body = _slice(b.offset, b.end).trim();
       final plist = paramList(
-          newPositional,
-          origPositional.map(fp).toList(),
-          origOptPositional.map(fp).toList(),
-          origNamed.map(fp).toList());
+        newPositional,
+        origPositional.map(fp).toList(),
+        origOptPositional.map(fp).toList(),
+        origNamed.map(fp).toList(),
+      );
       final sig = '${ret.isEmpty ? '' : '$ret '}$name$gen($plist)';
-      return _finish(name, sig, body, ret.isEmpty ? 'dynamic' : ret, isAsync,
-          specs, generics, outputs, tailRet);
+      return _finish(
+        name,
+        sig,
+        body,
+        ret.isEmpty ? 'dynamic' : ret,
+        isAsync,
+        specs,
+        generics,
+        outputs,
+        tailRet,
+      );
     }
 
     final (rs, re) = _regionRange;
@@ -1375,7 +1612,17 @@ class _Proposer {
       final plist = paramList(newPositional, const [], const [], const []);
       final sig = '$ret $name$gen($plist)';
       final b = '${isAsync ? 'async ' : ''}=> $core;';
-      return _finish(name, sig, b, ret, isAsync, specs, generics, outputs, false);
+      return _finish(
+        name,
+        sig,
+        b,
+        ret,
+        isAsync,
+        specs,
+        generics,
+        outputs,
+        false,
+      );
     }
     // statements
     String inner = core;
@@ -1387,7 +1634,7 @@ class _Proposer {
       inner = '$inner\nreturn ${outputs.first};';
     } else if (outputs.length > 1) {
       final fields = [
-        for (final x in outputs) '${declaredTypeOf(x, root) ?? 'dynamic'} $x'
+        for (final x in outputs) '${declaredTypeOf(x, root) ?? 'dynamic'} $x',
       ];
       retType = '({${fields.join(', ')}})';
       inner = '$inner\nreturn (${outputs.map((x) => '$x: $x').join(', ')});';
@@ -1396,8 +1643,17 @@ class _Proposer {
     final plist = paramList(newPositional, const [], const [], const []);
     final sig = '$retType $name$gen($plist)';
     final b = '${isAsync ? 'async ' : ''}{\n${_indent(inner)}\n}';
-    return _finish(name, sig, b, retType, isAsync, specs, generics, outputs,
-        tailRet);
+    return _finish(
+      name,
+      sig,
+      b,
+      retType,
+      isAsync,
+      specs,
+      generics,
+      outputs,
+      tailRet,
+    );
   }
 
   FunctionProposal _finish(
@@ -1434,11 +1690,11 @@ class _Proposer {
       }
       final positional = [
         for (final s in specs)
-          if (!s.named && s.args[i] != null) s.args[i]!
+          if (!s.named && s.args[i] != null) s.args[i]!,
       ];
       final named = [
         for (final s in specs)
-          if (s.named && s.args[i] != null) '${s.name}: ${s.args[i]}'
+          if (s.named && s.args[i] != null) '${s.name}: ${s.args[i]}',
       ];
       final origPos = args.where((a) => !a.contains(': ')).toList();
       final origNamed = args.where((a) => a.contains(': ')).toList();
@@ -1474,14 +1730,16 @@ class _Proposer {
             final h = col.holes.first;
             final bd = h.bindings[i];
             if (!bd.present) continue;
-            (h.boundary == GapBoundary.start ? before : after)
-                .writeln(bd.text.trim());
+            (h.boundary == GapBoundary.start ? before : after).writeln(
+              bd.text.trim(),
+            );
           }
           text = '${before.toString()}$text\n${after.toString()}'.trim();
       }
       final off = base == null ? 0 : base[i];
-      sites.add(CallSite(
-          occurrence: i, text: text, start: start + off, end: end + off));
+      sites.add(
+        CallSite(occurrence: i, text: text, start: start + off, end: end + off),
+      );
     }
 
     // ---- extension form ----
@@ -1489,13 +1747,25 @@ class _Proposer {
 
     // ---- cost ----
     final bodyLoc = locOf(body);
-    final nValue = specs.where((s) => s.role == ParamRole.value || s.role == ParamRole.input).length;
-    final nOpt = specs.where((s) => !s.isRequired && s.role != ParamRole.flag && s.role != ParamRole.hook).length;
+    final nValue = specs
+        .where((s) => s.role == ParamRole.value || s.role == ParamRole.input)
+        .length;
+    final nOpt = specs
+        .where(
+          (s) =>
+              !s.isRequired &&
+              s.role != ParamRole.flag &&
+              s.role != ParamRole.hook,
+        )
+        .length;
     final nNamed = specs.where((s) => s.named).length;
-    final nCb = specs.where((s) => s.role == ParamRole.callback || s.role == ParamRole.hook).length;
+    final nCb = specs
+        .where((s) => s.role == ParamRole.callback || s.role == ParamRole.hook)
+        .length;
     final nFlag = specs.where((s) => s.role == ParamRole.flag).length;
     final nThunk = specs.where((s) => s.role == ParamRole.thunk).length;
-    final sc = 1.0 * nValue +
+    final sc =
+        1.0 * nValue +
         1.5 * nOpt +
         0.5 * nNamed +
         2.5 * nCb +
@@ -1506,24 +1776,31 @@ class _Proposer {
         4.0 * nThunk;
     var callCost = 0.0;
     for (var i = 0; i < n; i++) {
-      final explicit = specs.where((s) => s.args[i] != null && s.role != ParamRole.input).length;
+      final explicit = specs
+          .where((s) => s.args[i] != null && s.role != ParamRole.input)
+          .length;
       callCost += 1 + 0.5 * explicit;
     }
     final hazards = outputs.length + (isAsync ? 1 : 0) + nThunk;
     final risk = 2.0 * hazards + 0.1 * n;
     final nb = (n - 1) * bodyLoc - callCost - 3 - 3 * sc - risk;
     final sim = c.similarity ?? _similarity();
-    final score = (nb / (n * math.max(1, bodyLoc))).clamp(0.0, 1.0) *
+    final score =
+        (nb / (n * math.max(1, bodyLoc))).clamp(0.0, 1.0) *
         sim *
         math.sqrt(math.min(n, 6) / 2);
 
     if (o.applyCostGate) {
       if (sc > 0.6 * (n - 1) * bodyLoc) {
-        refuse(RefusalCode.costGate,
-            'signature complexity $sc exceeds 60% of the saved lines');
+        refuse(
+          RefusalCode.costGate,
+          'signature complexity $sc exceeds 60% of the saved lines',
+        );
       } else if (bodyLoc < 4 && specs.length > 2) {
-        refuse(RefusalCode.costGate,
-            'body under 4 LOC with more than 2 parameters');
+        refuse(
+          RefusalCode.costGate,
+          'body under 4 LOC with more than 2 parameters',
+        );
       } else {
         // lambda arguments heavier than the body
         var heavy = true;
@@ -1543,8 +1820,10 @@ class _Proposer {
           if (other > 0 || lam <= body.length) heavy = false;
         }
         if (anyArg && heavy) {
-          refuse(RefusalCode.costGate,
-              'call-site lambdas are larger than the shared body');
+          refuse(
+            RefusalCode.costGate,
+            'call-site lambdas are larger than the shared body',
+          );
         }
       }
     }
@@ -1590,21 +1869,32 @@ class _Proposer {
   }
 
   String _stmtCall(
-      String call, int i, bool isAsync, bool tailRet, List<String> outputs) {
+    String call,
+    int i,
+    bool isAsync,
+    bool tailRet,
+    List<String> outputs,
+  ) {
     final c0 = isAsync ? 'await $call' : call;
     if (tailRet) return 'return $c0;';
     if (outputs.isEmpty) return '$c0;';
     final names = [for (final x in outputs) _nameIn(x, i)];
-    final declared = [for (final x in outputs) facts[i].declared.contains(_nameIn(x, i))];
+    final declared = [
+      for (final x in outputs) facts[i].declared.contains(_nameIn(x, i)),
+    ];
     if (outputs.length == 1) {
-      return declared.first ? 'final ${names.first} = $c0;' : '${names.first} = $c0;';
+      return declared.first
+          ? 'final ${names.first} = $c0;'
+          : '${names.first} = $c0;';
     }
     if (declared.every((d) => d)) {
       return 'final (${outputs.indexed.map((e) => ':${names[e.$1]}').join(', ')}) = $c0;';
     }
     final b = StringBuffer('final \$r = $c0;');
     for (var k = 0; k < outputs.length; k++) {
-      b.write('\n${declared[k] ? 'final ' : ''}${names[k]} = \$r.${outputs[k]};');
+      b.write(
+        '\n${declared[k] ? 'final ' : ''}${names[k]} = \$r.${outputs[k]};',
+      );
     }
     return b.toString();
   }
@@ -1613,35 +1903,56 @@ class _Proposer {
     final total = normText(r.pivot).split(' ').length;
     var inHoles = 0;
     for (final h in r.holes) {
-      inHoles += math.max(1, pb(h).normalized.isEmpty ? 0 : pb(h).normalized.split(' ').length);
+      inHoles += math.max(
+        1,
+        pb(h).normalized.isEmpty ? 0 : pb(h).normalized.split(' ').length,
+      );
     }
     return math.max(0.0, 1.0 - inHoles / math.max(1, total));
   }
 
-  String _extensionForm(String name, String signature, String body,
-      List<ParamSpec> specs, List<GenericParam> generics) {
+  String _extensionForm(
+    String name,
+    String signature,
+    String body,
+    List<ParamSpec> specs,
+    List<GenericParam> generics,
+  ) {
     if (region == _Region.function || specs.isEmpty) return '';
     final first = specs.first;
-    if (first.named || first.role != ParamRole.input && first.role != ParamRole.value) {
+    if (first.named ||
+        first.role != ParamRole.input && first.role != ParamRole.value) {
       return '';
     }
     final t = first.type.replaceAll('?', '');
     const recv = <String>{'String', 'int', 'double', 'num', 'bool'};
     final baseT = t.split('<').first;
-    if (!recv.contains(baseT) && !t.startsWith('List<') && !t.startsWith('Iterable<')) {
+    if (!recv.contains(baseT) &&
+        !t.startsWith('List<') &&
+        !t.startsWith('Iterable<')) {
       return '';
     }
     final rest = specs.skip(1).map((s) => s.declaration).toList();
-    final posRest = [for (final s in specs.skip(1)) if (!s.named) s.declaration];
-    final namedRest = [for (final s in specs.skip(1)) if (s.named) s.declaration];
+    final posRest = [
+      for (final s in specs.skip(1))
+        if (!s.named) s.declaration,
+    ];
+    final namedRest = [
+      for (final s in specs.skip(1))
+        if (s.named) s.declaration,
+    ];
     final plist = [
       ...posRest,
-      if (namedRest.isNotEmpty) '{${namedRest.join(', ')}}'
+      if (namedRest.isNotEmpty) '{${namedRest.join(', ')}}',
     ].join(', ');
-    final head = signature.substring(0, signature.contains(' $name') ? signature.indexOf(' $name') : 0);
+    final head = signature.substring(
+      0,
+      signature.contains(' $name') ? signature.indexOf(' $name') : 0,
+    );
     final b = body.replaceAllMapped(
-        RegExp('(?<![\\w\$.])${RegExp.escape(first.name)}(?![\\w\$])'),
-        (_) => 'this');
+      RegExp('(?<![\\w\$.])${RegExp.escape(first.name)}(?![\\w\$])'),
+      (_) => 'this',
+    );
     rest.clear();
     return 'extension ${_cap(name)}On${_cap(baseT)} on $t {\n'
         '  $head $name($plist) $b\n}';

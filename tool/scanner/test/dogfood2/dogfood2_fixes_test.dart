@@ -38,55 +38,121 @@ void main() {
     for (final n in <String>['a_test.dart', 'b_test.dart']) {
       File(p.join(dir.path, 'test', n)).writeAsStringSync(_fn('f${n[0]}'));
     }
-    File(p.join(dir.path, 'lib', 'x.dart')).writeAsStringSync('int unique(int a) => a + 41;\n');
+    File(p.join(dir.path, 'lib', 'x.dart'))
+        .writeAsStringSync('int unique(int a) => a + 41;\n');
   });
   tearDown(() => dir.deleteSync(recursive: true));
 
   group('dupes low-priority paths', () {
     test('duplicate only in test/: hidden by default, found with --low-priority normal and --include-tests', () async {
-      final base = <String>['dupes', dir.path, '--no-log', '--format', 'json', '--min-statements', '6'];
+      final base = <String>[
+        'dupes',
+        dir.path,
+        '--no-log',
+        '--format',
+        'json',
+        '--min-statements',
+        '6',
+      ];
       final def = jsonDecode((await cli(base)).$2) as Map<String, dynamic>;
       expect((def['findings'] as List), isEmpty);
       for (final extra in <List<String>>[
         <String>['--low-priority', 'normal'],
         <String>['--include-tests'],
       ]) {
-        final r = jsonDecode((await cli(<String>[...base, ...extra])).$2) as Map<String, dynamic>;
+        final r = jsonDecode(
+          (await cli(<String>[...base, ...extra])).$2,
+        ) as Map<String, dynamic>;
         expect((r['findings'] as List), isNotEmpty, reason: extra.join(' '));
       }
     });
 
     test('--no-noise-filter / --include-generated / --why-filtered are accepted; why-filtered adds meta.noise', () async {
-      final r = await cli(<String>['dupes', dir.path, '--no-log', '--format', 'json', '--why-filtered', '--no-noise-filter', '--include-generated']);
+      final r = await cli(<String>[
+        'dupes',
+        dir.path,
+        '--no-log',
+        '--format',
+        'json',
+        '--why-filtered',
+        '--no-noise-filter',
+        '--include-generated',
+      ]);
       final j = jsonDecode(r.$2) as Map<String, dynamic>;
       expect(j['noise'], isA<Map<String, dynamic>>());
       expect(j['summary']['resolve'], isA<Map>());
-      final t = await cli(<String>['dupes', dir.path, '--no-log', '--why-filtered']);
+      final t = await cli(<String>[
+        'dupes',
+        dir.path,
+        '--no-log',
+        '--why-filtered',
+      ]);
       expect(t.$3, contains('noise filters:'));
     });
   });
 
   group('JSON summary shape', () {
     test('scan json carries summary.resolve and summary.libmatch', () async {
-      File(p.join(dir.path, 'lib', 'y.dart')).writeAsStringSync('bool f(List<int> a) => a.isEmpty;\n');
-      final r = await cli(<String>['scan', dir.path, '--no-log', '--all', '--format', 'json']);
-      final s = (jsonDecode(r.$2) as Map<String, dynamic>)['summary'] as Map<String, dynamic>;
-      expect((s['resolve'] as Map).keys.toSet(), <String>{'confirmed', 'dropped', 'unresolved', 'hiddenTypeAmbiguous'});
+      File(p.join(dir.path, 'lib', 'y.dart'))
+          .writeAsStringSync('bool f(List<int> a) => a.isEmpty;\n');
+      final r = await cli(<String>[
+        'scan',
+        dir.path,
+        '--no-log',
+        '--all',
+        '--format',
+        'json',
+      ]);
+      final s =
+          (jsonDecode(r.$2) as Map<String, dynamic>)['summary']
+              as Map<String, dynamic>;
+      expect((s['resolve'] as Map).keys.toSet(), <String>{
+        'confirmed',
+        'dropped',
+        'unresolved',
+        'hiddenTypeAmbiguous',
+      });
       // --all hides nothing, so this is 0 by definition.
       expect(s['resolve']['hiddenTypeAmbiguous'], 0);
-      expect((s['libmatch'] as Map).keys.toSet(), <String>{'exact', 'near', 'dropped'});
+      expect((s['libmatch'] as Map).keys.toSet(), <String>{
+        'exact',
+        'near',
+        'dropped',
+      });
       expect(s['libmatch'].values.every((v) => v is int), isTrue);
     });
 
     test('dupes json has the same keys', () async {
-      final r = await cli(<String>['dupes', dir.path, '--no-log', '--format', 'json']);
-      final s = (jsonDecode(r.$2) as Map<String, dynamic>)['summary'] as Map<String, dynamic>;
-      expect(s['resolve'], <String, int>{'confirmed': 0, 'dropped': 0, 'unresolved': 0, 'hiddenTypeAmbiguous': 0});
+      final r = await cli(<String>[
+        'dupes',
+        dir.path,
+        '--no-log',
+        '--format',
+        'json',
+      ]);
+      final s =
+          (jsonDecode(r.$2) as Map<String, dynamic>)['summary']
+              as Map<String, dynamic>;
+      expect(s['resolve'], <String, int>{
+        'confirmed': 0,
+        'dropped': 0,
+        'unresolved': 0,
+        'hiddenTypeAmbiguous': 0,
+      });
       expect(s['libmatch'], <String, int>{'exact': 0, 'near': 0, 'dropped': 0});
     });
 
     test('renderResolveLine mirrors the JSON counts', () {
-      expect(renderResolveLine(resolveSummary(confirmed: 3, dropped: 2, unresolved: 1)), allOf(contains('3 confirmed'), contains('2 dropped'), contains('1 unresolved')));
+      expect(
+        renderResolveLine(
+          resolveSummary(confirmed: 3, dropped: 2, unresolved: 1),
+        ),
+        allOf(
+          contains('3 confirmed'),
+          contains('2 dropped'),
+          contains('1 unresolved'),
+        ),
+      );
       expect(renderResolveLine(resolveSummary(confirmed: 3)), isNull);
     });
   });
@@ -96,7 +162,11 @@ void main() {
       final r = await cli(<String>['scan', dir.path, '--no-log']);
       expect(r.$3, isNot(contains('DBG')));
       for (final l in r.$3.split('\n').where((l) => l.trim().isNotEmpty)) {
-        expect(l.trimLeft().startsWith('{'), isFalse, reason: 'no JSONL on stderr: $l');
+        expect(
+          l.trimLeft().startsWith('{'),
+          isFalse,
+          reason: 'no JSONL on stderr: $l',
+        );
       }
     });
   });
@@ -106,7 +176,10 @@ void main() {
       const d = LibMatchOptions();
       expect(d.showsNear(0.9), isFalse);
       expect(d.showsNear(0.95), isTrue);
-      expect(LibMatchOptions.preset(LibMatchPreset.loose).showsNear(0.76), isTrue);
+      expect(
+        LibMatchOptions.preset(LibMatchPreset.loose).showsNear(0.76),
+        isTrue,
+      );
       expect(d.copyWith(includeUnproven: true).showsNear(0.8), isTrue);
     });
   });

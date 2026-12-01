@@ -44,7 +44,15 @@ String? _norm(String v) {
 }
 
 class Row {
-  Row(this.sig, this.verdict, this.sim, this.size, this.tier, this.reason, this.rule);
+  Row(
+    this.sig,
+    this.verdict,
+    this.sim,
+    this.size,
+    this.tier,
+    this.reason,
+    this.rule,
+  );
   final String sig, tier, reason, rule;
   final String verdict;
   final double? sim;
@@ -58,8 +66,17 @@ List<Row> _readJson(String path) {
     final m = (e as Map).cast<String, dynamic>();
     final v = _norm(m['verdict'] as String? ?? '');
     if (v == null) continue;
-    out.add(Row('${m['sig']}', v, (m['similarity'] as num?)?.toDouble(),
-        (m['size'] as num?)?.toInt() ?? 0, '${m['tier']}', '${m['reason'] ?? ''}', '${m['ruleId']}'));
+    out.add(
+      Row(
+        '${m['sig']}',
+        v,
+        (m['similarity'] as num?)?.toDouble(),
+        (m['size'] as num?)?.toInt() ?? 0,
+        '${m['tier']}',
+        '${m['reason'] ?? ''}',
+        '${m['ruleId']}',
+      ),
+    );
   }
   return out;
 }
@@ -74,9 +91,23 @@ List<Row> _readMd(String path) {
     final v = _norm(ver.group(1)!);
     if (v == null) continue;
     final m = jsonDecode(meta.group(1)!) as Map<String, dynamic>;
-    final reason = RegExp(r'\*\*reason:\*\*[ \t]*([^\n]*)').firstMatch(block)?.group(1)?.trim() ?? '';
-    out.add(Row('${m['sig']}', v, (m['similarity'] as num?)?.toDouble(), (m['size'] as num?)?.toInt() ?? 0,
-        '${m['tier']}', reason, '${m['rule']}'));
+    final reason =
+        RegExp(r'\*\*reason:\*\*[ \t]*([^\n]*)')
+            .firstMatch(block)
+            ?.group(1)
+            ?.trim() ??
+        '';
+    out.add(
+      Row(
+        '${m['sig']}',
+        v,
+        (m['similarity'] as num?)?.toDouble(),
+        (m['size'] as num?)?.toInt() ?? 0,
+        '${m['tier']}',
+        reason,
+        '${m['rule']}',
+      ),
+    );
   }
   return out;
 }
@@ -110,7 +141,9 @@ String _sizeBucket(int n) {
 String _f(double x) => (100 * x).toStringAsFixed(0).padLeft(3);
 
 Map<String, dynamic> _stats(List<Row> g) {
-  final c = {for (final v in _verdicts) v: g.where((r) => r.verdict == v).length};
+  final c = {
+    for (final v in _verdicts) v: g.where((r) => r.verdict == v).length,
+  };
   final n = g.length;
   final act = c['accept']! + c['accept-edit']!;
   final raw = act + c['real-but-skip']!;
@@ -128,30 +161,53 @@ Map<String, dynamic> _stats(List<Row> g) {
   };
 }
 
-void _table(String title, List<Row> rows, String Function(Row) key, List<String> order, Map<String, dynamic> json) {
+void _table(
+  String title,
+  List<Row> rows,
+  String Function(Row) key,
+  List<String> order,
+  Map<String, dynamic> json,
+) {
   print('\n$title');
-  print('${'bucket'.padRight(12)}${'n'.padLeft(4)}  acc  edit  skip  false   raw  actionable  strict   95% CI (actionable)');
+  print(
+    '${'bucket'.padRight(12)}${'n'.padLeft(4)}  acc  edit  skip  false   raw  actionable  strict   95% CI (actionable)',
+  );
   final groups = <String, List<Row>>{};
   for (final r in rows) {
     groups.putIfAbsent(key(r), () => []).add(r);
   }
-  final keys = [...order.where(groups.containsKey), ...groups.keys.where((k) => !order.contains(k))];
+  final keys = [
+    ...order.where(groups.containsKey),
+    ...groups.keys.where((k) => !order.contains(k)),
+  ];
   for (final k in keys) {
     final s = _stats(groups[k]!);
     final ci = s['ci95'] as List;
-    print('${k.padRight(12)}${'${s['n']}'.padLeft(4)}  ${'${s['accept']}'.padLeft(3)}  ${'${s['acceptEdit']}'.padLeft(4)}  ${'${s['realButSkip']}'.padLeft(4)}  ${'${s['false']}'.padLeft(5)}  ${_f(s['raw'] as double)}%  ${_f(s['actionable'] as double)}%      ${_f(s['strict'] as double)}%   [${_f(ci[0] as double)}%, ${_f(ci[1] as double)}%]');
+    print(
+      '${k.padRight(12)}${'${s['n']}'.padLeft(4)}  ${'${s['accept']}'.padLeft(3)}  ${'${s['acceptEdit']}'.padLeft(4)}  ${'${s['realButSkip']}'.padLeft(4)}  ${'${s['false']}'.padLeft(5)}  ${_f(s['raw'] as double)}%  ${_f(s['actionable'] as double)}%      ${_f(s['strict'] as double)}%   [${_f(ci[0] as double)}%, ${_f(ci[1] as double)}%]',
+    );
     (json[title] ??= <String, dynamic>{})[k] = s;
   }
 }
 
 void main(List<String> argv) {
   final p = ArgParser()
-    ..addOption('target', defaultsTo: '0.9', help: 'actionable precision to reach')
-    ..addOption('min-n', defaultsTo: '10', help: 'minimum labelled findings behind a recommendation')
+    ..addOption(
+      'target',
+      defaultsTo: '0.9',
+      help: 'actionable precision to reach',
+    )
+    ..addOption(
+      'min-n',
+      defaultsTo: '10',
+      help: 'minimum labelled findings behind a recommendation',
+    )
     ..addOption('json');
   final a = p.parse(argv);
   if (a.rest.isEmpty) {
-    stderr.writeln('usage: calibrate.dart worksheet.(json|md) [...] [--target 0.9] [--min-n 10] [--json out.json]');
+    stderr.writeln(
+      'usage: calibrate.dart worksheet.(json|md) [...] [--target 0.9] [--min-n 10] [--json out.json]',
+    );
     exit(2);
   }
   final target = double.parse(a['target'] as String);
@@ -176,23 +232,47 @@ void main(List<String> argv) {
   }
   final json = <String, dynamic>{};
   final all = _stats(rows);
-  print('\nLabelled ${rows.length} findings: raw ${_f(all['raw'] as double)}%, actionable ${_f(all['actionable'] as double)}%, '
-      'strict ${_f(all['strict'] as double)}%  (actionable 95% CI ${_f((all['ci95'] as List)[0] as double)}-${_f((all['ci95'] as List)[1] as double)}%)');
+  print(
+    '\nLabelled ${rows.length} findings: raw ${_f(all['raw'] as double)}%, actionable ${_f(all['actionable'] as double)}%, '
+    'strict ${_f(all['strict'] as double)}%  (actionable 95% CI ${_f((all['ci95'] as List)[0] as double)}-${_f((all['ci95'] as List)[1] as double)}%)',
+  );
   json['overall'] = all;
 
-  _table('By similarity bucket', rows, (r) => _simBucket(r.sim), ['<0.70', '0.70-0.79', '0.80-0.89', '0.90-0.94', '>=0.95', 'na'], json);
-  _table('By size bucket (lines)', rows, (r) => _sizeBucket(r.size), ['1', '2-4', '5-9', '10-24', '25+'], json);
-  _table('By safety tier', rows, (r) => r.tier, ['safe', 'review', 'unsafe', 'none'], json);
+  _table('By similarity bucket', rows, (r) => _simBucket(r.sim), [
+    '<0.70',
+    '0.70-0.79',
+    '0.80-0.89',
+    '0.90-0.94',
+    '>=0.95',
+    'na',
+  ], json);
+  _table('By size bucket (lines)', rows, (r) => _sizeBucket(r.size), [
+    '1',
+    '2-4',
+    '5-9',
+    '10-24',
+    '25+',
+  ], json);
+  _table('By safety tier', rows, (r) => r.tier, [
+    'safe',
+    'review',
+    'unsafe',
+    'none',
+  ], json);
 
   // false-positive reasons
   final reasons = <String, int>{};
-  for (final r in rows.where((r) => r.verdict == 'real-but-skip' || r.verdict == 'false')) {
+  for (final r in rows.where(
+    (r) => r.verdict == 'real-but-skip' || r.verdict == 'false',
+  )) {
     final k = r.reason.isEmpty ? '(none given)' : r.reason;
     reasons[k] = (reasons[k] ?? 0) + 1;
   }
   if (reasons.isNotEmpty) {
     print('\nReasons for real-but-skip / false:');
-    for (final e in (reasons.entries.toList()..sort((x, y) => y.value.compareTo(x.value)))) {
+    for (final e
+        in (reasons.entries.toList()
+          ..sort((x, y) => y.value.compareTo(x.value)))) {
       print('  ${e.value.toString().padLeft(3)}  ${e.key}');
     }
     json['reasons'] = reasons;
@@ -202,11 +282,17 @@ void main(List<String> argv) {
     badRules.putIfAbsent(r.rule, () => []).add(r);
   }
   final worst = badRules.entries.where((e) => e.value.length >= 3).toList()
-    ..sort((x, y) => (_stats(x.value)['actionable'] as double).compareTo(_stats(y.value)['actionable'] as double));
+    ..sort(
+      (x, y) => (_stats(x.value)['actionable'] as double).compareTo(
+        _stats(y.value)['actionable'] as double,
+      ),
+    );
   if (worst.isNotEmpty) {
     print('\nLowest actionable precision by rule (n >= 3):');
     for (final e in worst.take(8)) {
-      print('  ${e.key.padRight(34)} n=${e.value.length.toString().padLeft(3)} actionable ${_f(_stats(e.value)['actionable'] as double)}%');
+      print(
+        '  ${e.key.padRight(34)} n=${e.value.length.toString().padLeft(3)} actionable ${_f(_stats(e.value)['actionable'] as double)}%',
+      );
     }
   }
 
@@ -214,15 +300,24 @@ void main(List<String> argv) {
   final withSim = rows.where((r) => r.sim != null).toList();
   Map<String, dynamic>? recSim;
   if (withSim.isNotEmpty) {
-    print('\nCumulative by minimum similarity (findings at or above the threshold)');
+    print(
+      '\nCumulative by minimum similarity (findings at or above the threshold)',
+    );
     print('threshold     n  kept  actionable  meets target $target');
     for (final t in [0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 0.98]) {
       final g = withSim.where((r) => r.sim! >= t).toList();
       if (g.isEmpty) continue;
       final s = _stats(g);
       final ok = (s['actionable'] as double) >= target && g.length >= minN;
-      print('${t.toStringAsFixed(2).padLeft(9)}  ${g.length.toString().padLeft(4)}  ${_f(g.length / withSim.length)}%  ${_f(s['actionable'] as double)}%        ${ok ? 'yes' : 'no'}');
-      if (ok && recSim == null) recSim = {'similarity': t, 'n': g.length, 'actionable': s['actionable']};
+      print(
+        '${t.toStringAsFixed(2).padLeft(9)}  ${g.length.toString().padLeft(4)}  ${_f(g.length / withSim.length)}%  ${_f(s['actionable'] as double)}%        ${ok ? 'yes' : 'no'}',
+      );
+      if (ok && recSim == null)
+        recSim = {
+          'similarity': t,
+          'n': g.length,
+          'actionable': s['actionable'],
+        };
     }
   }
   print('\nCumulative by minimum size (lines)');
@@ -233,29 +328,46 @@ void main(List<String> argv) {
     if (g.isEmpty) continue;
     final s = _stats(g);
     final ok = (s['actionable'] as double) >= target && g.length >= minN;
-    print('${t.toString().padLeft(8)}  ${g.length.toString().padLeft(4)}  ${_f(g.length / rows.length)}%  ${_f(s['actionable'] as double)}%        ${ok ? 'yes' : 'no'}');
-    if (ok && recSize == null) recSize = {'minLines': t, 'n': g.length, 'actionable': s['actionable']};
+    print(
+      '${t.toString().padLeft(8)}  ${g.length.toString().padLeft(4)}  ${_f(g.length / rows.length)}%  ${_f(s['actionable'] as double)}%        ${ok ? 'yes' : 'no'}',
+    );
+    if (ok && recSize == null)
+      recSize = {'minLines': t, 'n': g.length, 'actionable': s['actionable']};
   }
   print('\nRecommendation (target actionable precision $target, n >= $minN):');
-  print('  min similarity: ${recSim == null ? 'none of the tested thresholds reaches the target (label more or fix rules)' : recSim['similarity']}');
-  print('  min size:       ${recSize == null ? 'none reaches the target' : '${recSize['minLines']} line(s)'}');
+  print(
+    '  min similarity: ${recSim == null ? 'none of the tested thresholds reaches the target (label more or fix rules)' : recSim['similarity']}',
+  );
+  print(
+    '  min size:       ${recSize == null ? 'none reaches the target' : '${recSize['minLines']} line(s)'}',
+  );
   json['recommendation'] = {'similarity': recSim, 'size': recSize};
 
   // inter-reviewer agreement
-  final pairs = [for (final l in bySig.values) if (l.length >= 2) (l[0].verdict, l[1].verdict)];
+  final pairs = [
+    for (final l in bySig.values)
+      if (l.length >= 2) (l[0].verdict, l[1].verdict),
+  ];
   if (pairs.length >= 5) {
     final n = pairs.length;
     final agree = pairs.where((p) => p.$1 == p.$2).length / n;
     var pe = 0.0;
     for (final v in _verdicts) {
-      pe += pairs.where((p) => p.$1 == v).length / n * pairs.where((p) => p.$2 == v).length / n;
+      pe +=
+          pairs.where((p) => p.$1 == v).length /
+          n *
+          pairs.where((p) => p.$2 == v).length /
+          n;
     }
     final kappa = pe >= 1 ? 1.0 : (agree - pe) / (1 - pe);
-    print('\nInter-reviewer agreement on $n shared findings: ${_f(agree)}%, Cohen kappa ${kappa.toStringAsFixed(2)} '
-        '${kappa >= 0.6 ? '(ok)' : '(below 0.6: rewrite the rubric)'}');
+    print(
+      '\nInter-reviewer agreement on $n shared findings: ${_f(agree)}%, Cohen kappa ${kappa.toStringAsFixed(2)} '
+      '${kappa >= 0.6 ? '(ok)' : '(below 0.6: rewrite the rubric)'}',
+    );
     json['kappa'] = kappa;
   }
   if (a['json'] != null) {
-    File(a['json'] as String).writeAsStringSync(const JsonEncoder.withIndent(' ').convert(json));
+    File(a['json'] as String)
+        .writeAsStringSync(const JsonEncoder.withIndent(' ').convert(json));
   }
 }

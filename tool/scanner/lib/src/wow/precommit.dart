@@ -11,7 +11,8 @@ const String hookMarker = '# saropa_scan pre-commit hook';
 /// non-zero. Uses `scan --files-from <list>` when the installed scanner
 /// supports it, else scans the staged files one by one.
 String hookScript({String command = 'dart run saropa_scan'}) {
-  if (RegExp(r'[\n\r\u0000]').hasMatch(command)) throw ArgumentError.value(command, 'command', 'must be a single line');
+  if (RegExp(r'[\n\r\u0000]').hasMatch(command))
+    throw ArgumentError.value(command, 'command', 'must be a single line');
   final String quoted = command.replaceAll("'", "'\\''");
   return '''#!/bin/sh
 $hookMarker
@@ -52,26 +53,44 @@ Future<List<String>> stagedDartFiles(
   Future<String> Function(List<String> args, String cwd)? runGit,
 }) async {
   Future<String> defaultRun(List<String> a, String cwd) async {
-    final ProcessResult r = await Process.run('git', a, workingDirectory: cwd, stdoutEncoding: utf8);
-    if (r.exitCode != 0) throw StateError('git ${a.join(' ')} failed: ${r.stderr}');
+    final ProcessResult r = await Process.run(
+      'git',
+      a,
+      workingDirectory: cwd,
+      stdoutEncoding: utf8,
+    );
+    if (r.exitCode != 0)
+      throw StateError('git ${a.join(' ')} failed: ${r.stderr}');
     return r.stdout as String;
   }
 
   final String out = await (runGit ?? defaultRun)(<String>[
-    'diff', '--cached', '--name-only', '--diff-filter=ACM', '-z',
+    'diff',
+    '--cached',
+    '--name-only',
+    '--diff-filter=ACM',
+    '-z',
   ], repoRoot);
   return parseStagedDart(out);
 }
 
 /// Outcome of install/uninstall.
-enum HookResult { installed, updated, alreadyForeign, uninstalled, notInstalled, noGitDir }
+enum HookResult {
+  installed,
+  updated,
+  alreadyForeign,
+  uninstalled,
+  notInstalled,
+  noGitDir,
+}
 
 /// Installs the hook into `<repoRoot>/.git/hooks/pre-commit`.
 /// Never overwrites a foreign hook unless [force].
 HookResult installHook(String repoRoot, {bool force = false, String? script}) {
   final Directory git = Directory('$repoRoot/.git');
   if (!git.existsSync()) return HookResult.noGitDir;
-  final Directory hooks = Directory('${git.path}/hooks')..createSync(recursive: true);
+  final Directory hooks = Directory('${git.path}/hooks')
+    ..createSync(recursive: true);
   final File f = File('${hooks.path}/pre-commit');
   HookResult res = HookResult.installed;
   if (f.existsSync()) {
@@ -101,7 +120,8 @@ HookResult installHookFile(File f, {bool force = false, String? script}) {
 
 /// Removes [f] only if we wrote it.
 HookResult uninstallHookFile(File f) {
-  if (!f.existsSync() || !f.readAsStringSync().contains(hookMarker)) return HookResult.notInstalled;
+  if (!f.existsSync() || !f.readAsStringSync().contains(hookMarker))
+    return HookResult.notInstalled;
   f.deleteSync();
   return HookResult.uninstalled;
 }
@@ -109,7 +129,8 @@ HookResult uninstallHookFile(File f) {
 /// Removes the hook only if we wrote it.
 HookResult uninstallHook(String repoRoot) {
   final File f = File('$repoRoot/.git/hooks/pre-commit');
-  if (!f.existsSync() || !f.readAsStringSync().contains(hookMarker)) return HookResult.notInstalled;
+  if (!f.existsSync() || !f.readAsStringSync().contains(hookMarker))
+    return HookResult.notInstalled;
   f.deleteSync();
   return HookResult.uninstalled;
 }

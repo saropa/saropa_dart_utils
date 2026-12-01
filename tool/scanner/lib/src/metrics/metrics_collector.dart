@@ -46,7 +46,8 @@ FileMetrics analyzeMetrics({
 }
 
 /// Packs a position as `line << 16 | min(col, 65535)`.
-int packPosition(int line, int col) => (line << 16) | (col > 65535 ? 65535 : col);
+int packPosition(int line, int col) =>
+    (line << 16) | (col > 65535 ? 65535 : col);
 
 class _Collector {
   _Collector({
@@ -73,7 +74,7 @@ class _Collector {
         _members(d.name.lexeme, d.members);
       } else if (d is ExtensionDeclaration) {
         _members(d.name?.lexeme ?? '<extension>', d.members);
-      // ignore: experimental_member_use
+        // ignore: experimental_member_use
       } else if (d is ExtensionTypeDeclaration) {
         _members(d.name.lexeme, d.members);
       }
@@ -86,8 +87,12 @@ class _Collector {
         _function(m, '$cls.${m.name.lexeme}', m.body);
       } else if (m is ConstructorDeclaration) {
         final n = m.name;
-        _function(m, n == null ? cls : '$cls.${n.lexeme}', m.body,
-            initializers: m.initializers);
+        _function(
+          m,
+          n == null ? cls : '$cls.${n.lexeme}',
+          m.body,
+          initializers: m.initializers,
+        );
       }
     }
   }
@@ -140,14 +145,16 @@ class _Collector {
     initializers?.forEach((i) => i.accept(w));
     body.accept(w);
     final begin = node.firstTokenAfterCommentAndMetadata;
-    functions.add(FunctionMetrics(
-      file: file,
-      name: qualified,
-      range: _range(begin.offset, node.end),
-      cyclomatic: w.cyc.truncate() + 1,
-      loc: _codeLines(begin, node.endToken, body.offset),
-      points: recordPoints ? w.points : const <int>[],
-    ));
+    functions.add(
+      FunctionMetrics(
+        file: file,
+        name: qualified,
+        range: _range(begin.offset, node.end),
+        cyclomatic: w.cyc.truncate() + 1,
+        loc: _codeLines(begin, node.endToken, body.offset),
+        points: recordPoints ? w.points : const <int>[],
+      ),
+    );
   }
 
   /// Lines holding at least one token of the body (comments are not tokens).

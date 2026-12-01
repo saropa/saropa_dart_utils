@@ -52,12 +52,12 @@ class VerifyIssue {
       (status == VerifyStatus.missing);
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'commit': commit,
-        'step': step,
-        'status': status.name,
-        if (file != null) 'file': file,
-        'detail': detail,
-      };
+    'commit': commit,
+    'step': step,
+    'status': status.name,
+    if (file != null) 'file': file,
+    'detail': detail,
+  };
 }
 
 class VerifyReport {
@@ -68,46 +68,71 @@ class VerifyReport {
   final List<VerifyIssue> issues;
 
   bool get hasErrors => issues.any((VerifyIssue i) => i.isError);
-  bool get hasDrift => issues.any((VerifyIssue i) => i.status == VerifyStatus.drifted);
+  bool get hasDrift =>
+      issues.any((VerifyIssue i) => i.status == VerifyStatus.drifted);
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'rev': rev,
-        'commitsChecked': commitsChecked,
-        'filesChecked': filesChecked,
-        'ok': !hasErrors,
-        'issues': issues.map((VerifyIssue i) => i.toJson()).toList(),
-      };
+    'rev': rev,
+    'commitsChecked': commitsChecked,
+    'filesChecked': filesChecked,
+    'ok': !hasErrors,
+    'issues': issues.map((VerifyIssue i) => i.toJson()).toList(),
+  };
 
   String toText() {
     final StringBuffer b = StringBuffer()
-      ..writeln('verify-provenance @ $rev: $commitsChecked scan commit(s), $filesChecked file(s) checked');
+      ..writeln(
+        'verify-provenance @ $rev: $commitsChecked scan commit(s), $filesChecked file(s) checked',
+      );
     if (commitsChecked == 0) {
-      b.writeln('  no commits with Saropa-Scan-Manifest trailers are reachable from $rev '
-          '(squash/rebase may have dropped the trailers).');
+      b.writeln(
+        '  no commits with Saropa-Scan-Manifest trailers are reachable from $rev '
+        '(squash/rebase may have dropped the trailers).',
+      );
     }
     for (final VerifyIssue i in issues) {
-      b.writeln('  ${i.status.name.toUpperCase().padRight(16)} ${i.commit.substring(0, 10)} '
-          '${i.file ?? i.step}: ${i.detail}');
+      b.writeln(
+        '  ${i.status.name.toUpperCase().padRight(16)} ${i.commit.substring(0, 10)} '
+        '${i.file ?? i.step}: ${i.detail}',
+      );
     }
-    b.writeln(hasErrors
-        ? 'RESULT: FAILED (manifest/commit content disagrees with what the tool recorded)'
-        : hasDrift
-            ? 'RESULT: ok, with drift (files edited after the scan commits)'
-            : 'RESULT: ok');
+    b.writeln(
+      hasErrors
+          ? 'RESULT: FAILED (manifest/commit content disagrees with what the tool recorded)'
+          : hasDrift
+          ? 'RESULT: ok, with drift (files edited after the scan commits)'
+          : 'RESULT: ok',
+    );
     return b.toString();
   }
 }
 
 final RegExp _safeId = RegExp(r'^[A-Za-z0-9._-]+$');
 
-Future<VerifyReport> verifyProvenance(GitClient git, {String rev = 'HEAD', int? maxCommits}) async {
-  final GitResult head = await git.run(<String>['rev-parse', '--verify', '-q', '$rev^{commit}']);
+Future<VerifyReport> verifyProvenance(
+  GitClient git, {
+  String rev = 'HEAD',
+  int? maxCommits,
+}) async {
+  final GitResult head = await git.run(<String>[
+    'rev-parse',
+    '--verify',
+    '-q',
+    '$rev^{commit}',
+  ]);
   if (!head.ok) {
     return VerifyReport(rev, 0, 0, <VerifyIssue>[
-      VerifyIssue('0' * 40, '-', VerifyStatus.manifestMissing, 'unknown revision "$rev"'),
+      VerifyIssue(
+        '0' * 40,
+        '-',
+        VerifyStatus.manifestMissing,
+        'unknown revision "$rev"',
+      ),
     ]);
   }
-  final String prefix = (await git.run(<String>['rev-parse', '--show-prefix'])).stdout.trim();
+  final String prefix = (await git.run(<String>['rev-parse', '--show-prefix']))
+      .stdout
+      .trim();
   final GitResult log = await git.run(<String>[
     'log',
     '--format=%H%x1f%B%x1e',
@@ -123,7 +148,12 @@ Future<VerifyReport> verifyProvenance(GitClient git, {String rev = 'HEAD', int? 
   final Map<String, Set<String>> newerScanBlobs = <String, Set<String>>{};
 
   Future<String?> blob(String ref, String path) async {
-    final GitResult r = await git.run(<String>['rev-parse', '--verify', '-q', '$ref:$prefix$path']);
+    final GitResult r = await git.run(<String>[
+      'rev-parse',
+      '--verify',
+      '-q',
+      '$ref:$prefix$path',
+    ]);
     return r.ok ? r.stdout.trim() : null;
   }
 
@@ -138,73 +168,154 @@ Future<VerifyReport> verifyProvenance(GitClient git, {String rev = 'HEAD', int? 
     if (want == null) continue;
     commits++;
     if (!_safeId.hasMatch(step)) {
-      issues.add(VerifyIssue(sha, step, VerifyStatus.tampered, 'missing or unsafe Saropa-Scan-Step trailer'));
+      issues.add(
+        VerifyIssue(
+          sha,
+          step,
+          VerifyStatus.tampered,
+          'missing or unsafe Saropa-Scan-Step trailer',
+        ),
+      );
       continue;
     }
     final String rel = manifestRelPath(step);
     GitResult m = await git.run(<String>['show', '$sha:$prefix$rel']);
     if (!m.ok) {
-      issues.add(VerifyIssue(sha, step, VerifyStatus.manifestMissing,
-          'manifest $rel is not in the commit (it was not committed or was removed)'));
+      issues.add(
+        VerifyIssue(
+          sha,
+          step,
+          VerifyStatus.manifestMissing,
+          'manifest $rel is not in the commit (it was not committed or was removed)',
+        ),
+      );
       continue;
     }
     Map<String, dynamic> manifest;
     try {
       manifest = jsonDecode(m.stdout) as Map<String, dynamic>;
     } on Object {
-      issues.add(VerifyIssue(sha, step, VerifyStatus.tampered, 'manifest is not valid JSON'));
+      issues.add(
+        VerifyIssue(
+          sha,
+          step,
+          VerifyStatus.tampered,
+          'manifest is not valid JSON',
+        ),
+      );
       continue;
     }
     final String got = computeManifestDigest(manifest);
     if (got != want || manifest['digest'] != want) {
-      issues.add(VerifyIssue(sha, step, VerifyStatus.tampered,
-          'manifest digest $got does not match trailer $want'));
+      issues.add(
+        VerifyIssue(
+          sha,
+          step,
+          VerifyStatus.tampered,
+          'manifest digest $got does not match trailer $want',
+        ),
+      );
       continue;
     }
     Set<String> hookMod = <String>{};
-    final GitResult note = await git.run(<String>['notes', '--ref=saropa_scan', 'show', sha]);
+    final GitResult note = await git.run(<String>[
+      'notes',
+      '--ref=saropa_scan',
+      'show',
+      sha,
+    ]);
     if (note.ok) {
       try {
         final Object? j = jsonDecode(note.stdout);
         if (j is Map && j['hookModified'] is List) {
-          hookMod = (j['hookModified'] as List<dynamic>).map((Object? e) => '$e').toSet();
+          hookMod = (j['hookModified'] as List<dynamic>)
+              .map((Object? e) => '$e')
+              .toSet();
         }
       } on Object {
         // notes are advisory
       }
     }
-    final List<MapEntry<String, String>> thisCommitBlobs = <MapEntry<String, String>>[];
-    for (final Object? fe in (manifest['files'] as List<dynamic>? ?? <dynamic>[])) {
+    final List<MapEntry<String, String>> thisCommitBlobs =
+        <MapEntry<String, String>>[];
+    for (final Object? fe
+        in (manifest['files'] as List<dynamic>? ?? <dynamic>[])) {
       final Map<String, dynamic> f = fe as Map<String, dynamic>;
       final String path = '${f['path']}';
       files++;
       final String? want = f['afterBlob'] as String?;
       if (want == null) {
-        issues.add(VerifyIssue(sha, step, VerifyStatus.unverifiable, 'no blob id recorded', file: path));
+        issues.add(
+          VerifyIssue(
+            sha,
+            step,
+            VerifyStatus.unverifiable,
+            'no blob id recorded',
+            file: path,
+          ),
+        );
         continue;
       }
       final String? atCommit = await blob(sha, path);
       if (atCommit == null) {
-        issues.add(VerifyIssue(sha, step, VerifyStatus.missing, 'file is not in the scan commit', file: path));
+        issues.add(
+          VerifyIssue(
+            sha,
+            step,
+            VerifyStatus.missing,
+            'file is not in the scan commit',
+            file: path,
+          ),
+        );
         continue;
       }
       if (atCommit != want) {
-        issues.add(hookMod.contains(path)
-            ? VerifyIssue(sha, step, VerifyStatus.hookModified,
-                'a git hook rewrote this file when the tool committed it', file: path)
-            : VerifyIssue(sha, step, VerifyStatus.tampered,
-                'content in the scan commit ($atCommit) differs from the manifest ($want)', file: path));
+        issues.add(
+          hookMod.contains(path)
+              ? VerifyIssue(
+                  sha,
+                  step,
+                  VerifyStatus.hookModified,
+                  'a git hook rewrote this file when the tool committed it',
+                  file: path,
+                )
+              : VerifyIssue(
+                  sha,
+                  step,
+                  VerifyStatus.tampered,
+                  'content in the scan commit ($atCommit) differs from the manifest ($want)',
+                  file: path,
+                ),
+        );
         continue;
       }
       thisCommitBlobs.add(MapEntry<String, String>(path, want));
       final String? atRev = await blob(rev, path);
-      if (atRev != null && atRev != want && (newerScanBlobs[path]?.contains(atRev) ?? false)) {
+      if (atRev != null &&
+          atRev != want &&
+          (newerScanBlobs[path]?.contains(atRev) ?? false)) {
         continue; // superseded by a later scan commit; that commit is verified on its own
       }
       if (atRev == null) {
-        issues.add(VerifyIssue(sha, step, VerifyStatus.drifted, 'file no longer exists at $rev', file: path));
+        issues.add(
+          VerifyIssue(
+            sha,
+            step,
+            VerifyStatus.drifted,
+            'file no longer exists at $rev',
+            file: path,
+          ),
+        );
       } else if (atRev != want) {
-        issues.add(VerifyIssue(sha, step, VerifyStatus.drifted, 'modified after the scan commit', file: path));
+        issues.add(
+          VerifyIssue(
+            sha,
+            step,
+            VerifyStatus.drifted,
+            'modified after the scan commit',
+            file: path,
+          ),
+        );
       }
     }
     for (final MapEntry<String, String> b in thisCommitBlobs) {

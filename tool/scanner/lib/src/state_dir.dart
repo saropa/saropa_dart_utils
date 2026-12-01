@@ -20,7 +20,8 @@ import 'dart:math' show Random;
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
-import 'fix/journal.dart' show UnsafePathException, atomicWrite, safeProjectPath;
+import 'fix/journal.dart'
+    show UnsafePathException, atomicWrite, safeProjectPath;
 import 'governor/platform.dart' show machineCacheDir;
 
 /// Name of the per-project state directory.
@@ -62,10 +63,16 @@ String? ensureStateDir(String root, [String rel = '']) {
 }
 
 /// Bytes of `.saropa_scan/<rel>`; null when missing, not a regular file, too big or refused.
-List<int>? readStateBytes(String root, String rel, {int maxBytes = maxStateReadBytes}) {
+List<int>? readStateBytes(
+  String root,
+  String rel, {
+  int maxBytes = maxStateReadBytes,
+}) {
   try {
     final path = statePath(root, rel);
-    if (FileSystemEntity.typeSync(path, followLinks: false) != FileSystemEntityType.file) return null;
+    if (FileSystemEntity.typeSync(path, followLinks: false) !=
+        FileSystemEntityType.file)
+      return null;
     final f = File(path);
     if (f.lengthSync() > maxBytes) return null;
     return f.readAsBytesSync();
@@ -75,7 +82,11 @@ List<int>? readStateBytes(String root, String rel, {int maxBytes = maxStateReadB
 }
 
 /// UTF-8 text of `.saropa_scan/<rel>` (see [readStateBytes]); null on any problem.
-String? readStateText(String root, String rel, {int maxBytes = maxStateReadBytes}) {
+String? readStateText(
+  String root,
+  String rel, {
+  int maxBytes = maxStateReadBytes,
+}) {
   final b = readStateBytes(root, rel, maxBytes: maxBytes);
   if (b == null) return null;
   try {
@@ -98,7 +109,8 @@ bool writeStateBytes(String root, String rel, List<int> bytes) {
 }
 
 /// UTF-8 variant of [writeStateBytes].
-bool writeStateText(String root, String rel, String text) => writeStateBytes(root, rel, utf8.encode(text));
+bool writeStateText(String root, String rel, String text) =>
+    writeStateBytes(root, rel, utf8.encode(text));
 
 /// Appends [text] to `.saropa_scan/<rel>` (run log); refuses links; false on failure.
 bool appendStateText(String root, String rel, String text) {
@@ -107,7 +119,8 @@ bool appendStateText(String root, String rel, String text) {
     if (ensureStateDir(root, dir) == null) return false;
     final path = statePath(root, rel);
     final t = FileSystemEntity.typeSync(path, followLinks: false);
-    if (t != FileSystemEntityType.file && t != FileSystemEntityType.notFound) return false;
+    if (t != FileSystemEntityType.file && t != FileSystemEntityType.notFound)
+      return false;
     File(path).writeAsStringSync(text, mode: FileMode.append);
     return true;
   } on FileSystemException {
@@ -119,7 +132,9 @@ bool appendStateText(String root, String rel, String text) {
 void pruneStateFiles(String root, String rel, bool Function(String name) test) {
   try {
     final path = statePath(root, rel);
-    if (FileSystemEntity.typeSync(path, followLinks: false) != FileSystemEntityType.directory) return;
+    if (FileSystemEntity.typeSync(path, followLinks: false) !=
+        FileSystemEntityType.directory)
+      return;
     for (final e in Directory(path).listSync(followLinks: false)) {
       final n = p.basename(e.path);
       if (e is File && test(n)) {
@@ -150,7 +165,8 @@ List<int>? userSecret({String? dirOverride}) {
     if (FileSystemEntity.isLinkSync(dir.path)) return null;
     dir.createSync(recursive: true);
     final f = File(p.join(dir.path, 'state_secret'));
-    if (FileSystemEntity.typeSync(f.path, followLinks: false) == FileSystemEntityType.file) {
+    if (FileSystemEntity.typeSync(f.path, followLinks: false) ==
+        FileSystemEntityType.file) {
       final b = f.readAsBytesSync();
       if (b.length >= 32) out = b;
     } else if (!FileSystemEntity.isLinkSync(f.path)) {
@@ -159,7 +175,8 @@ List<int>? userSecret({String? dirOverride}) {
       try {
         f.createSync(exclusive: true);
         f.writeAsBytesSync(bytes, flush: true);
-        if (!Platform.isWindows) Process.runSync('chmod', <String>['600', f.path]);
+        if (!Platform.isWindows)
+          Process.runSync('chmod', <String>['600', f.path]);
         out = bytes;
       } on FileSystemException {
         // lost a creation race: read what the winner wrote
@@ -209,7 +226,11 @@ bool verifySeal(String? tag, Iterable<String> parts, {List<int>? secret}) {
 /// True when `.saropa_scan/<rel>` exists as a regular file.
 bool stateFileExists(String root, String rel) {
   try {
-    return FileSystemEntity.typeSync(statePath(root, rel), followLinks: false) == FileSystemEntityType.file;
+    return FileSystemEntity.typeSync(
+          statePath(root, rel),
+          followLinks: false,
+        ) ==
+        FileSystemEntityType.file;
   } on FileSystemException {
     return false;
   }

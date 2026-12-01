@@ -20,7 +20,13 @@ import 'sampler.dart';
 enum AcquireStatus { acquired, attached, busy, timeout }
 
 class AcquireResult {
-  AcquireResult(this.status, {this.holder, this.lastRunPath, this.message = '', this.notes = const <String>[]});
+  AcquireResult(
+    this.status, {
+    this.holder,
+    this.lastRunPath,
+    this.message = '',
+    this.notes = const <String>[],
+  });
 
   final AcquireStatus status;
   final LeaseHolder? holder;
@@ -43,7 +49,13 @@ class AcquireResult {
 }
 
 class BatchStats {
-  BatchStats({required this.elapsed, this.done = 0, this.total = 0, this.phase = 'scan', this.busyWorkers});
+  BatchStats({
+    required this.elapsed,
+    this.done = 0,
+    this.total = 0,
+    this.phase = 'scan',
+    this.busyWorkers,
+  });
 
   /// Wall time of the batch that just finished (one worker).
   final Duration elapsed;
@@ -54,7 +66,13 @@ class BatchStats {
 }
 
 class BatchAdvice {
-  const BatchAdvice({required this.jobs, required this.sleepMs, this.batchFactor = 1, this.stop = false, this.reason});
+  const BatchAdvice({
+    required this.jobs,
+    required this.sleepMs,
+    this.batchFactor = 1,
+    this.stop = false,
+    this.reason,
+  });
 
   /// Workers allowed to run now (gate your pool with this).
   final int jobs;
@@ -107,11 +125,24 @@ class WorkerGate {
 }
 
 class Governor {
-  Governor({SystemSampler? sampler, ProcessLister? lister, PriorityController? priority, int Function()? rssMb, this.options = const GovernorOptions()})
-      : sampler = CachedSampler(sampler ?? platformSampler(), ttl: Platform.isWindows ? const Duration(seconds: 5) : const Duration(seconds: 1)),
-        detector = CoexistenceDetector(lister ?? platformLister(), busyPercent: options.analyzerBusyPercent),
-        priorityController = priority ?? PriorityController(),
-        rssMb = rssMb ?? (() => ProcessInfo.currentRss ~/ (1024 * 1024));
+  Governor({
+    SystemSampler? sampler,
+    ProcessLister? lister,
+    PriorityController? priority,
+    int Function()? rssMb,
+    this.options = const GovernorOptions(),
+  }) : sampler = CachedSampler(
+         sampler ?? platformSampler(),
+         ttl: Platform.isWindows
+             ? const Duration(seconds: 5)
+             : const Duration(seconds: 1),
+       ),
+       detector = CoexistenceDetector(
+         lister ?? platformLister(),
+         busyPercent: options.analyzerBusyPercent,
+       ),
+       priorityController = priority ?? PriorityController(),
+       rssMb = rssMb ?? (() => ProcessInfo.currentRss ~/ (1024 * 1024));
 
   final GovernorOptions options;
   final SystemSampler sampler;
@@ -122,11 +153,11 @@ class Governor {
   String get slotsDir => options.slotsDir ?? p.join(machineCacheDir(), 'slots');
 
   AdaptiveConfig _config(int cores) => AdaptiveConfig(
-        maxJobs: options.maxJobs ?? AdaptiveConfig.defaultMaxJobs(cores),
-        minFreeMemMb: options.minFreeMemoryMb,
-        maxMemoryMb: options.maxMemoryMb,
-        maxCpuPercent: options.maxCpuPercent,
-      );
+    maxJobs: options.maxJobs ?? AdaptiveConfig.defaultMaxJobs(cores),
+    minFreeMemMb: options.minFreeMemoryMb,
+    maxMemoryMb: options.maxMemoryMb,
+    maxCpuPercent: options.maxCpuPercent,
+  );
 
   /// Cheap plan (one sample, one cached analyzer check): jobs, priority, deferMs, reasons.
   Future<GovernorPlan> plan(String root) async => (await _plan()).$1;
@@ -136,17 +167,28 @@ class Governor {
     final co = await detector.detect();
     final cfg = _config(s.cores);
     final ad = AdaptiveJobs(cfg, cores: s.cores);
-    final d = ad.evaluate(s, ownRssMb: rssMb(), ownBusy: 0, polite: co.busy, politeReason: co.reason == null ? null : 'throttled because saropa_lints analysis is running (${co.reason})');
+    final d = ad.evaluate(
+      s,
+      ownRssMb: rssMb(),
+      ownBusy: 0,
+      polite: co.busy,
+      politeReason: co.reason == null
+          ? null
+          : 'throttled because saropa_lints analysis is running (${co.reason})',
+    );
     final fixed = options.fixedJobs;
     final reasons = <String>[
       if (d.reason != null) d.reason!,
       if (fixed != null) 'jobs fixed at $fixed by --jobs',
-      if (s.load1 == null && s.freeMemMb == null) 'no load/memory data on this platform: using fixed small defaults',
+      if (s.load1 == null && s.freeMemMb == null)
+        'no load/memory data on this platform: using fixed small defaults',
     ];
     final plan = GovernorPlan(
       jobs: fixed ?? d.jobs,
       maxJobs: fixed ?? cfg.maxJobs,
-      priority: options.changePriority ? options.priority : PriorityLevel.normal,
+      priority: options.changePriority
+          ? options.priority
+          : PriorityLevel.normal,
       deferMs: co.busy ? options.deferIfBusy.inMilliseconds : 0,
       reasons: reasons,
       polite: co.busy,
@@ -156,9 +198,24 @@ class Governor {
   }
 
   /// Creates a session for one scan of [root]. [err] receives human messages; [progress] receives events.
-  Future<GovernorSession> session(String root, {String command = 'scan', StringSink? err, ProgressReporter? progress, String? fingerprint}) async {
+  Future<GovernorSession> session(
+    String root, {
+    String command = 'scan',
+    StringSink? err,
+    ProgressReporter? progress,
+    String? fingerprint,
+  }) async {
     final (plan, ad) = await _plan();
-    return GovernorSession._(this, root, command, plan, ad, err, progress, fingerprint);
+    return GovernorSession._(
+      this,
+      root,
+      command,
+      plan,
+      ad,
+      err,
+      progress,
+      fingerprint,
+    );
   }
 
   /// Doctor data: locks held, machine slots, load, memory, detected analyzers, chosen plan.
@@ -166,28 +223,59 @@ class Governor {
     final s = await sampler.sample();
     final co = await detector.detect(force: true);
     final (plan, _) = await _plan();
-    final lock = FileLease(p.join(root, '.saropa_scan', 'scan.lock'), staleAfter: options.staleAfter).read();
+    final lock = FileLease(
+      p.join(root, '.saropa_scan', 'scan.lock'),
+      staleAfter: options.staleAfter,
+    ).read();
     final slots = <Map<String, dynamic>>[];
     for (var i = 0; i < options.maxConcurrentScans; i++) {
-      final h = FileLease(p.join(slotsDir, 'slot-$i.lock'), staleAfter: options.staleAfter).read();
-      slots.add(<String, dynamic>{'slot': i, 'held': h != null && !h.stale, if (h != null) ...h.toJson()});
+      final h = FileLease(
+        p.join(slotsDir, 'slot-$i.lock'),
+        staleAfter: options.staleAfter,
+      ).read();
+      slots.add(<String, dynamic>{
+        'slot': i,
+        'held': h != null && !h.stale,
+        if (h != null) ...h.toJson(),
+      });
     }
     return <String, dynamic>{
       'platform': Platform.operatingSystem,
       'pid': pid,
-      'projectLock': <String, dynamic>{'path': p.join(root, '.saropa_scan', 'scan.lock'), 'held': lock != null && !lock.stale, if (lock != null) ...lock.toJson()},
-      'machineSlots': <String, dynamic>{'dir': slotsDir, 'max': options.maxConcurrentScans, 'slots': slots},
+      'projectLock': <String, dynamic>{
+        'path': p.join(root, '.saropa_scan', 'scan.lock'),
+        'held': lock != null && !lock.stale,
+        if (lock != null) ...lock.toJson(),
+      },
+      'machineSlots': <String, dynamic>{
+        'dir': slotsDir,
+        'max': options.maxConcurrentScans,
+        'slots': slots,
+      },
       'system': s.toJson(),
       'ownRssMb': rssMb(),
       'analyzers': co.toJson(),
-      'priority': <String, dynamic>{'configured': options.priority.name, 'changeEnabled': options.changePriority, 'currentNice': PriorityController.currentNice()},
+      'priority': <String, dynamic>{
+        'configured': options.priority.name,
+        'changeEnabled': options.changePriority,
+        'currentNice': PriorityController.currentNice(),
+      },
       'plan': plan.toJson(),
     };
   }
 }
 
 class GovernorSession {
-  GovernorSession._(this.governor, this.root, this.command, this.plan, this._adaptive, this.err, this.progress, this.fingerprint);
+  GovernorSession._(
+    this.governor,
+    this.root,
+    this.command,
+    this.plan,
+    this._adaptive,
+    this.err,
+    this.progress,
+    this.fingerprint,
+  );
 
   final Governor governor;
   final String root;
@@ -227,7 +315,8 @@ class GovernorSession {
   void _say(String msg) {
     final e = err;
     if (e == null) return;
-    if (progress?.mode == ProgressMode.jsonl) return; // machine consumers get events instead
+    if (progress?.mode == ProgressMode.jsonl)
+      return; // machine consumers get events instead
     if (progress?.mode == ProgressMode.bar) e.write('\r\x1B[K');
     e.writeln(msg);
   }
@@ -238,7 +327,9 @@ class GovernorSession {
     if (_o.changePriority && _o.priority != PriorityLevel.normal) {
       // Off the critical path: spawning renice/ionice/powershell costs 50-500 ms. The scan starts
       // immediately; threads created later are caught by workersSpawned()/onBatch().
-      _prio = governor.priorityController.apply(_o.priority).then((r) => priorityResult = r);
+      _prio = governor.priorityController
+          .apply(_o.priority)
+          .then((r) => priorityResult = r);
     }
     final notes = <String>[];
     final sw = Stopwatch()..start();
@@ -263,7 +354,8 @@ class GovernorSession {
     return AcquireResult(AcquireStatus.acquired, notes: notes);
   }
 
-  String _holderText(LeaseHolder h) => 'pid ${h.info?.pid ?? '?'}, ${_cmdText(h.info?.command)}started ${h.info?.startedAt.toLocal().toIso8601String().substring(0, 19).replaceFirst('T', ' ') ?? '?'}';
+  String _holderText(LeaseHolder h) =>
+      'pid ${h.info?.pid ?? '?'}, ${_cmdText(h.info?.command)}started ${h.info?.startedAt.toLocal().toIso8601String().substring(0, 19).replaceFirst('T', ' ') ?? '?'}';
 
   String _cmdText(String? command) {
     if (command == null || command.isEmpty) return '';
@@ -271,8 +363,15 @@ class GovernorSession {
     return 'command "$c", ';
   }
 
-  Future<AcquireResult?> _acquireProject(List<String> notes, Stopwatch sw) async {
-    final lease = FileLease(lockPath, staleAfter: _o.staleAfter, heartbeatEvery: _o.heartbeat);
+  Future<AcquireResult?> _acquireProject(
+    List<String> notes,
+    Stopwatch sw,
+  ) async {
+    final lease = FileLease(
+      lockPath,
+      staleAfter: _o.staleAfter,
+      heartbeatEvery: _o.heartbeat,
+    );
     final mine = LeaseInfo.mine(command, fingerprint: fingerprint, root: root);
     final timeout = _o.effectiveLockTimeout;
     var announced = false;
@@ -297,15 +396,29 @@ class GovernorSession {
       }
       final h = a.holder!;
       if (_o.lock == LockPolicy.fail) {
-        final msg = 'another scan is running in this project (${_holderText(h)}). Not waiting (--lock fail); retry later or use --lock wait/attach.';
-        progress?.emitLock('busy', pid: h.info?.pid, startedAt: h.info?.startedAt.toIso8601String(), detail: 'fail');
+        final msg =
+            'another scan is running in this project (${_holderText(h)}). Not waiting (--lock fail); retry later or use --lock wait/attach.';
+        progress?.emitLock(
+          'busy',
+          pid: h.info?.pid,
+          startedAt: h.info?.startedAt.toIso8601String(),
+          detail: 'fail',
+        );
         return AcquireResult(AcquireStatus.busy, holder: h, message: msg);
       }
       if (!announced) {
         announced = true;
-        final sameWork = _o.lock == LockPolicy.attach && (fingerprint == null || h.info?.fingerprint == fingerprint);
-        _say('another scan is running (${_holderText(h)}); ${sameWork ? 'waiting to reuse its result' : 'waiting'}…');
-        progress?.emitLock(sameWork ? 'attached-waiting' : 'waiting', pid: h.info?.pid, startedAt: h.info?.startedAt.toIso8601String());
+        final sameWork =
+            _o.lock == LockPolicy.attach &&
+            (fingerprint == null || h.info?.fingerprint == fingerprint);
+        _say(
+          'another scan is running (${_holderText(h)}); ${sameWork ? 'waiting to reuse its result' : 'waiting'}…',
+        );
+        progress?.emitLock(
+          sameWork ? 'attached-waiting' : 'waiting',
+          pid: h.info?.pid,
+          startedAt: h.info?.startedAt.toIso8601String(),
+        );
       }
       final pr = h.progress;
       if (pr != null && pr['done'] != null) {
@@ -316,8 +429,15 @@ class GovernorSession {
         }
       }
       if (sw.elapsed >= timeout) {
-        final msg = 'another scan is still running after ${timeout.inSeconds}s (${_holderText(h)}); giving up (exit $exitTempFail).';
-        progress?.emitLock('busy', pid: h.info?.pid, startedAt: h.info?.startedAt.toIso8601String(), waitedMs: sw.elapsedMilliseconds, detail: 'timeout');
+        final msg =
+            'another scan is still running after ${timeout.inSeconds}s (${_holderText(h)}); giving up (exit $exitTempFail).';
+        progress?.emitLock(
+          'busy',
+          pid: h.info?.pid,
+          startedAt: h.info?.startedAt.toIso8601String(),
+          waitedMs: sw.elapsedMilliseconds,
+          detail: 'timeout',
+        );
         return AcquireResult(AcquireStatus.timeout, holder: h, message: msg);
       }
       await Future<void>.delayed(_o.pollInterval);
@@ -326,9 +446,17 @@ class GovernorSession {
         if (cur == null || cur.stale) {
           final reuse = _reusableLastRun(h);
           if (reuse != null) {
-            progress?.emitLock('attached', pid: h.info?.pid, waitedMs: sw.elapsedMilliseconds);
+            progress?.emitLock(
+              'attached',
+              pid: h.info?.pid,
+              waitedMs: sw.elapsedMilliseconds,
+            );
             _say('the other scan finished; reusing its result ($reuse)');
-            return AcquireResult(AcquireStatus.attached, holder: h, lastRunPath: reuse);
+            return AcquireResult(
+              AcquireStatus.attached,
+              holder: h,
+              lastRunPath: reuse,
+            );
           }
         }
       }
@@ -343,7 +471,10 @@ class GovernorSession {
     final f = File(lastRunPath);
     try {
       if (!f.existsSync()) return null;
-      if (f.statSync().modified.toUtc().isBefore(info.startedAt.subtract(const Duration(seconds: 1)))) return null;
+      if (f.statSync().modified.toUtc().isBefore(
+        info.startedAt.subtract(const Duration(seconds: 1)),
+      ))
+        return null;
       jsonDecode(f.readAsStringSync()); // must be complete JSON
       return lastRunPath;
     } on Object {
@@ -352,36 +483,62 @@ class GovernorSession {
   }
 
   Future<AcquireResult?> _acquireSlot(List<String> notes, Stopwatch sw) async {
-    final timeout = _o.lock == LockPolicy.fail ? Duration.zero : _o.effectiveLockTimeout;
+    final timeout = _o.lock == LockPolicy.fail
+        ? Duration.zero
+        : _o.effectiveLockTimeout;
     var announced = false;
     final mine = LeaseInfo.mine(command, fingerprint: fingerprint, root: root);
     while (true) {
       LeaseHolder? blocker;
       for (var i = 0; i < _o.maxConcurrentScans; i++) {
-        final lease = FileLease(p.join(governor.slotsDir, 'slot-$i.lock'), staleAfter: _o.staleAfter, heartbeatEvery: _o.heartbeat);
+        final lease = FileLease(
+          p.join(governor.slotsDir, 'slot-$i.lock'),
+          staleAfter: _o.staleAfter,
+          heartbeatEvery: _o.heartbeat,
+        );
         try {
           final a = lease.tryAcquire(mine);
           if (a.ok) {
             _slot = lease;
-            if (a.recovered != null) notes.add('recovered a stale machine slot (${a.recovered})');
-            if (announced) progress?.emitLock('slot-acquired', waitedMs: sw.elapsedMilliseconds);
+            if (a.recovered != null)
+              notes.add('recovered a stale machine slot (${a.recovered})');
+            if (announced)
+              progress?.emitLock(
+                'slot-acquired',
+                waitedMs: sw.elapsedMilliseconds,
+              );
             return null;
           }
           blocker ??= a.holder;
         } on Object catch (e) {
-          notes.add('machine slot directory unusable ($e); continuing without a machine-wide limit');
+          notes.add(
+            'machine slot directory unusable ($e); continuing without a machine-wide limit',
+          );
           return null;
         }
       }
       if (!announced) {
         announced = true;
-        _say('another Saropa analysis holds the machine scan slot (${blocker == null ? 'unknown' : _holderText(blocker)}); waiting for a free slot…');
-        progress?.emitLock('slot-waiting', pid: blocker?.info?.pid, startedAt: blocker?.info?.startedAt.toIso8601String());
+        _say(
+          'another Saropa analysis holds the machine scan slot (${blocker == null ? 'unknown' : _holderText(blocker)}); waiting for a free slot…',
+        );
+        progress?.emitLock(
+          'slot-waiting',
+          pid: blocker?.info?.pid,
+          startedAt: blocker?.info?.startedAt.toIso8601String(),
+        );
       }
       if (sw.elapsed >= timeout) {
-        final msg = 'all ${_o.maxConcurrentScans} machine scan slot(s) are busy${blocker == null ? '' : ' (${_holderText(blocker)})'}; giving up (exit $exitTempFail). Raise --max-concurrent-scans to allow more.';
+        final msg =
+            'all ${_o.maxConcurrentScans} machine scan slot(s) are busy${blocker == null ? '' : ' (${_holderText(blocker)})'}; giving up (exit $exitTempFail). Raise --max-concurrent-scans to allow more.';
         progress?.emitLock('busy', pid: blocker?.info?.pid, detail: 'slots');
-        return AcquireResult(_o.lock == LockPolicy.fail ? AcquireStatus.busy : AcquireStatus.timeout, holder: blocker, message: msg);
+        return AcquireResult(
+          _o.lock == LockPolicy.fail
+              ? AcquireStatus.busy
+              : AcquireStatus.timeout,
+          holder: blocker,
+          message: msg,
+        );
       }
       await Future<void>.delayed(_o.pollInterval);
     }
@@ -397,18 +554,27 @@ class GovernorSession {
       progress?.emitThrottle('deferring: ${co.reason}', 1);
     }
     while (co.busy && sw.elapsed < budget) {
-      await Future<void>.delayed(_o.pollInterval < const Duration(seconds: 1) ? _o.pollInterval : const Duration(seconds: 1));
+      await Future<void>.delayed(
+        _o.pollInterval < const Duration(seconds: 1)
+            ? _o.pollInterval
+            : const Duration(seconds: 1),
+      );
       co = await governor.detector.detect(force: true);
     }
   }
 
   /// Per-batch hook: refreshes load/memory/analyzer state and returns what to do next.
   Future<BatchAdvice> onBatch(BatchStats stats) async {
-    _project?.setProgress(<String, dynamic>{'phase': stats.phase, 'done': stats.done, 'total': stats.total});
+    _project?.setProgress(<String, dynamic>{
+      'phase': stats.phase,
+      'done': stats.done,
+      'total': stats.total,
+    });
     final nowMs = _clock.elapsedMilliseconds;
     if (nowMs - _lastRefreshMs > 2000) {
       _lastRefreshMs = nowMs;
-      await governor.priorityController.refresh(); // threads of freshly spawned isolates
+      await governor.priorityController
+          .refresh(); // threads of freshly spawned isolates
     }
     final s = await governor.sampler.sample();
     final co = await governor.detector.detect();
@@ -417,7 +583,9 @@ class GovernorSession {
       ownRssMb: governor.rssMb(),
       ownBusy: stats.busyWorkers,
       polite: co.busy,
-      politeReason: co.reason == null ? null : 'throttled because saropa_lints analysis is running (${co.reason})',
+      politeReason: co.reason == null
+          ? null
+          : 'throttled because saropa_lints analysis is running (${co.reason})',
     );
     final fixed = _o.fixedJobs;
     _jobs = fixed ?? d.jobs;
@@ -434,7 +602,13 @@ class GovernorSession {
         progress?.emitThrottle('machine quiet again', _jobs);
       }
     }
-    return BatchAdvice(jobs: _jobs, sleepMs: sleep, batchFactor: d.batchFactor, stop: d.stop, reason: d.reason);
+    return BatchAdvice(
+      jobs: _jobs,
+      sleepMs: sleep,
+      batchFactor: d.batchFactor,
+      stop: d.stop,
+      reason: d.reason,
+    );
   }
 
   /// Call right after spawning worker isolates so their threads are lowered too.
@@ -445,18 +619,18 @@ class GovernorSession {
 
   /// Lines for the report footer / doctor: why this run was throttled (empty when it was not).
   List<String> footerLines() => <String>[
-        ..._throttleReasons,
-        if (_incomplete) 'results may be incomplete (memory budget)',
-        ..._notes,
-      ];
+    ..._throttleReasons,
+    if (_incomplete) 'results may be incomplete (memory budget)',
+    ..._notes,
+  ];
 
   /// Additive summary for the `done` event / last_run.json: `{"throttled":bool,"incomplete":bool,"reasons":[...]}`.
   Map<String, dynamic> summary() => <String, dynamic>{
-        'throttled': _throttleReasons.isNotEmpty,
-        'incomplete': _incomplete,
-        'reasons': footerLines(),
-        'jobs': _jobs,
-      };
+    'throttled': _throttleReasons.isNotEmpty,
+    'incomplete': _incomplete,
+    'reasons': footerLines(),
+    'jobs': _jobs,
+  };
 
   /// Releases lock and slot; idempotent. Always call from `finally`.
   void release() {
@@ -468,7 +642,8 @@ class GovernorSession {
     _slot = null;
     if (!_dirExisted) {
       try {
-        Directory(p.join(root, '.saropa_scan')).deleteSync(); // non-recursive: only if we left it empty (--no-log)
+        Directory(p.join(root, '.saropa_scan'))
+            .deleteSync(); // non-recursive: only if we left it empty (--no-log)
       } on Object {
         // not empty or already gone
       }
@@ -476,5 +651,6 @@ class GovernorSession {
   }
 
   /// Completes when the (asynchronous) priority change has finished; for tests and doctor.
-  Future<PriorityResult?> get priorityDone async => _prio == null ? null : await _prio;
+  Future<PriorityResult?> get priorityDone async =>
+      _prio == null ? null : await _prio;
 }

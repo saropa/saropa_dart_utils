@@ -54,7 +54,8 @@ class PTok {
   /// The declared name of the member being canonicalised.
   final bool member;
 
-  PTok at(int o, int e) => PTok(lex, kind, o, e, decl: decl, label: label, member: member);
+  PTok at(int o, int e) =>
+      PTok(lex, kind, o, e, decl: decl, label: label, member: member);
 }
 
 /// IR node. `fired` / `dMask` are the OR of rule bits fired in the subtree
@@ -96,34 +97,51 @@ class N {
   String get shape => _shape ??= _mk(true);
 
   String _mk(bool shape) {
-    final b = StringBuffer()..write(k)..write(shape && k == 'id' && ty == 'L' ? r'$' : s);
-    if (t != null) b..write('#')..write(t!.lex);
+    final b = StringBuffer()
+      ..write(k)
+      ..write(shape && k == 'id' && ty == 'L' ? r'$' : s);
+    if (t != null)
+      b
+        ..write('#')
+        ..write(t!.lex);
     for (final x in ta) {
       b.write('<${x.lex}');
     }
-    if (ty.isNotEmpty && !(shape && k == 'id')) b..write('~')..write(ty);
+    if (ty.isNotEmpty && !(shape && k == 'id'))
+      b
+        ..write('~')
+        ..write(ty);
     if (kids.isNotEmpty) {
       b.write('(');
       for (final c in kids) {
-        b..write(shape ? c.shape : c.key)..write(',');
+        b
+          ..write(shape ? c.shape : c.key)
+          ..write(',');
       }
       b.write(')');
     }
     return b.toString();
   }
 
-  N copy({String? s, List<N>? kids, String? ty, int? fired, int? dMask, String? k}) => N(
-        k ?? this.k,
-        s: s ?? this.s,
-        kids: kids ?? this.kids,
-        t: t,
-        ty: ty ?? this.ty,
-        ta: ta,
-        off: off,
-        end: end,
-        fired: fired ?? this.fired,
-        dMask: dMask ?? this.dMask,
-      );
+  N copy({
+    String? s,
+    List<N>? kids,
+    String? ty,
+    int? fired,
+    int? dMask,
+    String? k,
+  }) => N(
+    k ?? this.k,
+    s: s ?? this.s,
+    kids: kids ?? this.kids,
+    t: t,
+    ty: ty ?? this.ty,
+    ta: ta,
+    off: off,
+    end: end,
+    fired: fired ?? this.fired,
+    dMask: dMask ?? this.dMask,
+  );
 
   /// New node of kind [k] with the origin range of `this`.
   N mk(String k, List<N> kids, {String s = '', String ty = '', PTok? t}) =>
@@ -134,10 +152,12 @@ class N {
       N('tok', t: PTok(lex, kind, off, end), off: off, end: end);
 
   /// Synthetic identifier reference.
-  N idn(String name, {bool local = false}) => N('id', s: name, ty: local ? 'L' : '', off: off, end: end);
+  N idn(String name, {bool local = false}) =>
+      N('id', s: name, ty: local ? 'L' : '', off: off, end: end);
 
   /// Synthetic literal.
-  N lit(String lexeme, String type) => N('lit', s: lexeme, ty: type, off: off, end: end);
+  N lit(String lexeme, String type) =>
+      N('lit', s: lexeme, ty: type, off: off, end: end);
 
   @override
   String toString() => key;

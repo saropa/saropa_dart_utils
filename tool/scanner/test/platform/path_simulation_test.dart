@@ -9,18 +9,40 @@ void main() {
 
   group('relPosix (JSON "file" must be root-relative with /)', () {
     test('windows backslash paths become posix', () {
-      expect(relPosix(r'C:\repo', r'C:\repo\lib\src\a.dart', context: win), 'lib/src/a.dart');
+      expect(
+        relPosix(r'C:\repo', r'C:\repo\lib\src\a.dart', context: win),
+        'lib/src/a.dart',
+      );
     });
     test('windows drive-letter case and separators are insensitive', () {
-      expect(relPosix(r'C:\repo', r'c:\REPO\lib\a.dart', context: win), 'lib/a.dart');
-      expect(relPosix(r'c:/repo/', r'C:\repo\lib\a.dart', context: win), 'lib/a.dart');
+      expect(
+        relPosix(r'C:\repo', r'c:\REPO\lib\a.dart', context: win),
+        'lib/a.dart',
+      );
+      expect(
+        relPosix(r'c:/repo/', r'C:\repo\lib\a.dart', context: win),
+        'lib/a.dart',
+      );
     });
     test('UNC paths', () {
-      expect(relPosix(r'\\server\share\repo', r'\\server\share\repo\lib\a.dart', context: win), 'lib/a.dart');
+      expect(
+        relPosix(
+          r'\\server\share\repo',
+          r'\\server\share\repo\lib\a.dart',
+          context: win,
+        ),
+        'lib/a.dart',
+      );
     });
     test('file on another drive / share is rejected by the ".." guard', () {
-      expect(relPosix(r'C:\repo', r'D:\other\a.dart', context: win), startsWith('..'));
-      expect(relPosix(r'\\s\share', r'\\other\share\a.dart', context: win), startsWith('..'));
+      expect(
+        relPosix(r'C:\repo', r'D:\other\a.dart', context: win),
+        startsWith('..'),
+      );
+      expect(
+        relPosix(r'\\s\share', r'\\other\share\a.dart', context: win),
+        startsWith('..'),
+      );
     });
     test('root itself is "."', () {
       expect(relPosix(r'C:\repo', r'C:\repo', context: win), '.');
@@ -29,7 +51,11 @@ void main() {
       expect(relPosix('/r', '/r/a:b.dart', context: posix), 'a:b.dart');
     });
     test('result never contains a backslash for windows inputs', () {
-      for (final f in [r'C:\repo\a b\c.dart', r'C:\repo\.\x\..\y.dart', r'C:\repo\very\deep\dir\z.dart']) {
+      for (final f in [
+        r'C:\repo\a b\c.dart',
+        r'C:\repo\.\x\..\y.dart',
+        r'C:\repo\very\deep\dir\z.dart',
+      ]) {
         expect(relPosix(r'C:\repo', f, context: win), isNot(contains(r'\')));
       }
     });
@@ -58,7 +84,9 @@ void main() {
 
   group('gitignore parsing', () {
     test('CRLF lines', () {
-      final g = GitignoreFile.parse('build/\r\n*.g.dart\r\n# c\r\n!keep.g.dart\r\n');
+      final g = GitignoreFile.parse(
+        'build/\r\n*.g.dart\r\n# c\r\n!keep.g.dart\r\n',
+      );
       expect(g.verdict('build', true), isTrue);
       expect(g.verdict('x.g.dart', false), isTrue);
       expect(g.verdict('keep.g.dart', false), isFalse);

@@ -16,13 +16,20 @@ String sha256Hex(String input) => sha256.convert(utf8.encode(input)).toString();
 /// Anonymous per-repo share document (legacy: entry hashes are the raw content
 /// hashes). Prefer [exportShareV2], which re-hashes entries with a public pepper
 /// and applies size/duplication floors.
-Map<String, dynamic> exportShare(List<Finding> findings, {required String repoName, required String salt}) {
+Map<String, dynamic> exportShare(
+  List<Finding> findings, {
+  required String repoName,
+  required String salt,
+}) {
   final Map<String, Map<String, int>> by = <String, Map<String, int>>{};
   for (final Finding f in findings) {
     final String? k = f['kind'] as String?;
     final String? h = f['hash'] as String?;
     if (h == null || (k != 'duplicate' && k != 'near-duplicate')) continue;
-    final Map<String, int> e = by.putIfAbsent(h, () => <String, int>{'occurrences': 0, 'files': 0, 'loc': 0});
+    final Map<String, int> e = by.putIfAbsent(
+      h,
+      () => <String, int>{'occurrences': 0, 'files': 0, 'loc': 0},
+    );
     e['occurrences'] = e['occurrences']! + 1;
     e['loc'] = math.max(e['loc']!, findingLoc(f));
   }
@@ -38,14 +45,23 @@ Map<String, dynamic> exportShare(List<Finding> findings, {required String repoNa
     'version': 1,
     'repo': sha256Hex('saropa-repo/1|$salt|$repoName'),
     'entries': <dynamic>[
-      for (final MapEntry<String, Map<String, int>> e in by.entries) <String, dynamic>{'hash': e.key, ...e.value},
+      for (final MapEntry<String, Map<String, int>> e in by.entries)
+        <String, dynamic>{'hash': e.key, ...e.value},
     ],
   };
 }
 
 /// A ranked candidate for a new util.
 class UtilCandidate {
-  UtilCandidate(this.hash, this.repos, this.occurrences, this.files, this.loc, this.score, this.localSnippet);
+  UtilCandidate(
+    this.hash,
+    this.repos,
+    this.occurrences,
+    this.files,
+    this.loc,
+    this.score,
+    this.localSnippet,
+  );
   final String hash;
   final int repos;
   final int occurrences;
@@ -69,57 +85,85 @@ class UtilCandidate {
 /// Ranks candidates from share documents (one per repo, local included) plus
 /// optional local [findings] used only to attach readable snippets.
 /// score = 3*repos + ln(1+occurrences) + 0.5*ln(1+loc): cross-project repetition dominates.
-List<UtilCandidate> rankCandidates(List<Map<String, dynamic>> shares, {List<Finding> localFindings = const <Finding>[], int minRepos = 1}) {
+List<UtilCandidate> rankCandidates(
+  List<Map<String, dynamic>> shares, {
+  List<Finding> localFindings = const <Finding>[],
+  int minRepos = 1,
+}) {
   final Map<String, Set<String>> repoSet = <String, Set<String>>{};
-  final Map<String, int> occ = <String, int>{}, files = <String, int>{}, loc = <String, int>{};
+  final Map<String, int> occ = <String, int>{},
+      files = <String, int>{},
+      loc = <String, int>{};
   for (final Map<String, dynamic> s in shares) {
     final String repo = s['repo'] as String;
     for (final dynamic raw in s['entries'] as List<dynamic>) {
       final Map<String, dynamic> e = raw as Map<String, dynamic>;
       final String h = e['hash'] as String;
       repoSet.putIfAbsent(h, () => <String>{}).add(repo);
-      occ.update(h, (int v) => v + (e['occurrences'] as int), ifAbsent: () => e['occurrences'] as int);
-      files.update(h, (int v) => v + (e['files'] as int), ifAbsent: () => e['files'] as int);
-      loc.update(h, (int v) => math.max(v, e['loc'] as int), ifAbsent: () => e['loc'] as int);
+      occ.update(
+        h,
+        (int v) => v + (e['occurrences'] as int),
+        ifAbsent: () => e['occurrences'] as int,
+      );
+      files.update(
+        h,
+        (int v) => v + (e['files'] as int),
+        ifAbsent: () => e['files'] as int,
+      );
+      loc.update(
+        h,
+        (int v) => math.max(v, e['loc'] as int),
+        ifAbsent: () => e['loc'] as int,
+      );
     }
   }
   final Map<String, String> snip = <String, String>{
     for (final Finding f in localFindings)
-      if (f['hash'] is String && f['snippet'] is String) f['hash'] as String: f['snippet'] as String,
+      if (f['hash'] is String && f['snippet'] is String)
+        f['hash'] as String: f['snippet'] as String,
   };
-  final List<UtilCandidate> out = <UtilCandidate>[
-    for (final String h in repoSet.keys)
-      if (repoSet[h]!.length >= minRepos)
-        UtilCandidate(
-          h,
-          repoSet[h]!.length,
-          occ[h]!,
-          files[h]!,
-          loc[h]!,
-          3 * repoSet[h]!.length + math.log(1 + occ[h]!) + 0.5 * math.log(1 + loc[h]!),
-          snip[h],
-        ),
-  ]..sort((UtilCandidate a, UtilCandidate b) {
-    final int c = b.score.compareTo(a.score);
-    return c != 0 ? c : a.hash.compareTo(b.hash);
-  });
+  final List<UtilCandidate> out =
+      <UtilCandidate>[
+        for (final String h in repoSet.keys)
+          if (repoSet[h]!.length >= minRepos)
+            UtilCandidate(
+              h,
+              repoSet[h]!.length,
+              occ[h]!,
+              files[h]!,
+              loc[h]!,
+              3 * repoSet[h]!.length +
+                  math.log(1 + occ[h]!) +
+                  0.5 * math.log(1 + loc[h]!),
+              snip[h],
+            ),
+      ]..sort((UtilCandidate a, UtilCandidate b) {
+        final int c = b.score.compareTo(a.score);
+        return c != 0 ? c : a.hash.compareTo(b.hash);
+      });
   return out;
 }
 
 /// Markdown report of the top [limit] candidates.
 String renderCandidates(List<UtilCandidate> c, {int limit = 20}) {
-  final StringBuffer b = StringBuffer('# Suggested new utils\n\n| # | repos | occurrences | LOC | score | sample |\n|---|---|---|---|---|---|\n');
+  final StringBuffer b = StringBuffer(
+    '# Suggested new utils\n\n| # | repos | occurrences | LOC | score | sample |\n|---|---|---|---|---|---|\n',
+  );
   int i = 1;
   for (final UtilCandidate u in c.take(limit)) {
-    final String s = (u.localSnippet ?? '(remote only, hash ${u.hash})').replaceAll('|', r'\|').replaceAll('\n', ' ');
-    b.writeln('| ${i++} | ${u.repos} | ${u.occurrences} | ${u.loc} | ${u.score.toStringAsFixed(1)} | `$s` |');
+    final String s = (u.localSnippet ?? '(remote only, hash ${u.hash})')
+        .replaceAll('|', r'\|')
+        .replaceAll('\n', ' ');
+    b.writeln(
+      '| ${i++} | ${u.repos} | ${u.occurrences} | ${u.loc} | ${u.score.toStringAsFixed(1)} | `$s` |',
+    );
   }
   return b.toString();
 }
 
 /// Serialises a share for disk.
-String shareText(Map<String, dynamic> share) => const JsonEncoder.withIndent('  ').convert(share);
-
+String shareText(Map<String, dynamic> share) =>
+    const JsonEncoder.withIndent('  ').convert(share);
 
 // ---------------------------------------------------------------------------
 // Share format v2: SHA-256, per-user pepper for the repo id, k-anonymity.
@@ -140,7 +184,8 @@ const int kAnonymityMin = 5;
 const int perRepoCap = 50;
 
 /// Hash that leaves the machine for a local content hash.
-String shareHash(String contentHash) => sha256Hex('$sharePublicPepper|$contentHash').substring(0, 32);
+String shareHash(String contentHash) =>
+    sha256Hex('$sharePublicPepper|$contentHash').substring(0, 32);
 
 /// Builds a v2 share document. Only already-duplicated code (>= [minOccurrences]
 /// copies) of at least [minLoc] lines is shared; `loc` is rounded up to a
@@ -159,15 +204,20 @@ Map<String, dynamic> exportShareV2(
   for (final Finding f in findings) {
     final String? k = f['kind'] as String?;
     final String? h = f['hash'] as String?;
-    if (h == null || h.isEmpty || (k != 'duplicate' && k != 'near-duplicate')) continue;
-    final Map<String, int> e = by.putIfAbsent(h, () => <String, int>{'occurrences': 0, 'loc': 0});
+    if (h == null || h.isEmpty || (k != 'duplicate' && k != 'near-duplicate'))
+      continue;
+    final Map<String, int> e = by.putIfAbsent(
+      h,
+      () => <String, int>{'occurrences': 0, 'loc': 0},
+    );
     e['occurrences'] = e['occurrences']! + 1;
     e['loc'] = math.max(e['loc']!, findingLoc(f));
     filesBy.putIfAbsent(h, () => <String>{}).add(findingFile(f));
   }
   final List<Map<String, dynamic>> entries = <Map<String, dynamic>>[];
   for (final MapEntry<String, Map<String, int>> e in by.entries) {
-    if (e.value['occurrences']! < minOccurrences || e.value['loc']! < minLoc) continue;
+    if (e.value['occurrences']! < minOccurrences || e.value['loc']! < minLoc)
+      continue;
     final int loc = e.value['loc']!;
     entries.add(<String, dynamic>{
       'hash': shareHash(e.key),
@@ -176,7 +226,10 @@ Map<String, dynamic> exportShareV2(
       'loc': ((loc + 4) ~/ 5) * 5,
     });
   }
-  entries.sort((Map<String, dynamic> a, Map<String, dynamic> b) => (a['hash'] as String).compareTo(b['hash'] as String));
+  entries.sort(
+    (Map<String, dynamic> a, Map<String, dynamic> b) =>
+        (a['hash'] as String).compareTo(b['hash'] as String),
+  );
   return <String, dynamic>{
     'version': 2,
     'repo': sha256Hex('saropa-repo/2|$pepper|$repoName'),
@@ -228,7 +281,11 @@ class ShareRanking {
 /// Ranks v2 shares with k-anonymity: a hash is revealed only when >= [k]
 /// (never below [kAnonymityMin]) distinct repos contributed it. A repo id seen
 /// twice counts once (first document wins) and each repo's weight is capped.
-ShareRanking rankShares(List<Map<String, dynamic>> shares, {int k = kAnonymityMin, List<Finding> localFindings = const <Finding>[]}) {
+ShareRanking rankShares(
+  List<Map<String, dynamic>> shares, {
+  int k = kAnonymityMin,
+  List<Finding> localFindings = const <Finding>[],
+}) {
   final int kk = k < kAnonymityMin ? kAnonymityMin : k;
   final List<String> rejected = <String>[];
   final Set<String> seenRepos = <String>{};
@@ -260,11 +317,21 @@ ShareRanking rankShares(List<Map<String, dynamic>> shares, {int k = kAnonymityMi
   final List<UtilCandidate> all = rankCandidates(ok, minRepos: 1);
   final Map<String, String> snip = <String, String>{
     for (final Finding f in localFindings)
-      if (f['hash'] is String && f['snippet'] is String) shareHash(f['hash'] as String): f['snippet'] as String,
+      if (f['hash'] is String && f['snippet'] is String)
+        shareHash(f['hash'] as String): f['snippet'] as String,
   };
   final List<UtilCandidate> shown = <UtilCandidate>[
     for (final UtilCandidate u in all)
-      if (u.repos >= kk) UtilCandidate(u.hash, u.repos, u.occurrences, u.files, u.loc, u.score, snip[u.hash]),
+      if (u.repos >= kk)
+        UtilCandidate(
+          u.hash,
+          u.repos,
+          u.occurrences,
+          u.files,
+          u.loc,
+          u.score,
+          snip[u.hash],
+        ),
   ];
   return ShareRanking(shown, ok.length, all.length - shown.length, rejected);
 }

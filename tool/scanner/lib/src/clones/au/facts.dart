@@ -41,10 +41,9 @@ class Facts extends RecursiveAstVisitor<void> {
   final Set<String> assignedSimple = <String>{};
   final Set<String> privateUses = <String>{};
   final List<(int, String)> _calls = <(int, String)>[];
-  List<String> get calls =>
-      (List<(int, String)>.of(_calls)..sort((a, b) => a.$1.compareTo(b.$1)))
-          .map((e) => e.$2)
-          .toList();
+  List<String> get calls => (List<(int, String)>.of(
+    _calls,
+  )..sort((a, b) => a.$1.compareTo(b.$1))).map((e) => e.$2).toList();
   final List<String> strings = <String>[];
 
   @override
@@ -120,7 +119,9 @@ class Facts extends RecursiveAstVisitor<void> {
   void visitTryStatement(TryStatement node) {
     tries++;
     for (final c in node.catchClauses) {
-      catchTypes.add(c.exceptionType == null ? 'any' : normText(c.exceptionType!));
+      catchTypes.add(
+        c.exceptionType == null ? 'any' : normText(c.exceptionType!),
+      );
     }
     super.visitTryStatement(node);
   }
@@ -229,7 +230,10 @@ bool isVarRef(SimpleIdentifier id) {
   if (n.isEmpty || _builtinTypes.contains(n)) return false;
   final c = n.codeUnitAt(0);
   if (c >= 65 && c <= 90) return false; // Types and CONSTANTS
-  if (n.length > 1 && n[0] == 'k' && n.codeUnitAt(1) >= 65 && n.codeUnitAt(1) <= 90) {
+  if (n.length > 1 &&
+      n[0] == 'k' &&
+      n.codeUnitAt(1) >= 65 &&
+      n.codeUnitAt(1) <= 90) {
     return false; // kConstant
   }
   final p = id.parent;
@@ -244,7 +248,9 @@ bool isVarRef(SimpleIdentifier id) {
 /// Variable references in [nodes] that are not declared inside them and whose
 /// offset is not inside one of [excluded]; first-use order.
 List<SimpleIdentifier> freeRefs(
-    Iterable<AstNode> nodes, bool Function(int offset) excluded) {
+  Iterable<AstNode> nodes,
+  bool Function(int offset) excluded,
+) {
   final all = <SimpleIdentifier>[];
   final declared = <String>{};
   for (final n in nodes) {
@@ -278,7 +284,9 @@ String? declaredTypeOf(String name, AstNode from) {
     for (final p in l.parameters) {
       final inner = p is DefaultFormalParameter ? p.parameter : p;
       if (inner is SimpleFormalParameter && inner.name?.lexeme == name) {
-        return inner.type == null ? null : normText(inner.type!).replaceAll(' ', '');
+        return inner.type == null
+            ? null
+            : normText(inner.type!).replaceAll(' ', '');
       }
     }
     return null;
@@ -287,7 +295,8 @@ String? declaredTypeOf(String name, AstNode from) {
   AstNode? n = from;
   while (n != null) {
     String? t;
-    if (n is FunctionDeclaration) t = fromParams(n.functionExpression.parameters);
+    if (n is FunctionDeclaration)
+      t = fromParams(n.functionExpression.parameters);
     if (n is MethodDeclaration) t = fromParams(n.parameters);
     if (n is FunctionExpression) t = fromParams(n.parameters);
     if (t != null) return t;

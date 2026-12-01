@@ -1,23 +1,32 @@
 import 'package:saropa_scan/saropa_scan.dart';
 import 'package:test/test.dart';
 
-String stream(String src) => normalizeSource(src).tokens.map((t) => t.text).join(' ');
+String stream(String src) =>
+    normalizeSource(src).tokens.map((t) => t.text).join(' ');
 
 void main() {
   test('names, comments and spacing are ignored', () {
-    final a = normalizeSource('int f(int a, int b) { final c = a + b; return c; }');
+    final a = normalizeSource(
+      'int f(int a, int b) { final c = a + b; return c; }',
+    );
     final b = normalizeSource('''
       // hello
       num   g(num x,   num y) {
         var   z = x + y; /* block */
         return z;
       }''');
-    expect(a.tokens.map((t) => t.text).toList(), b.tokens.map((t) => t.text).toList());
+    expect(
+      a.tokens.map((t) => t.text).toList(),
+      b.tokens.map((t) => t.text).toList(),
+    );
     expect(exactHash(a.tokens), exactHash(b.tokens));
   });
 
   test('locals renamed positionally by first use', () {
-    expect(stream('int f(int a, int b) { return a + b; }'), contains(r'$0 + $1'));
+    expect(
+      stream('int f(int a, int b) { return a + b; }'),
+      contains(r'$0 + $1'),
+    );
   });
 
   test('member names on non-local receivers are kept', () {
@@ -26,12 +35,17 @@ void main() {
   });
 
   test('null != a is normalised to a != null', () {
-    expect(stream('bool f(Object? a) => null != a;'), stream('bool f(Object? a) => a != null;'));
+    expect(
+      stream('bool f(Object? a) => null != a;'),
+      stream('bool f(Object? a) => a != null;'),
+    );
   });
 
   test('trailing commas, this., redundant parens are dropped', () {
-    expect(stream('class A { int x = 1; int f(int a,) => this.x + (a); }'),
-        stream('class A { int x = 1; int f(int a) => x + a; }'));
+    expect(
+      stream('class A { int x = 1; int f(int a,) => this.x + (a); }'),
+      stream('class A { int x = 1; int f(int a) => x + a; }'),
+    );
   });
 
   test('exact hash separates literals, struct hash does not', () {
@@ -43,7 +57,10 @@ void main() {
     expect(structHash(c.tokens), structHash(d.tokens));
     final e = normalizeSource('int f() => 0;');
     final g = normalizeSource('int f() => 1;');
-    expect(exactHash(e.tokens), isNot(exactHash(g.tokens))); // significant literals
+    expect(
+      exactHash(e.tokens),
+      isNot(exactHash(g.tokens)),
+    ); // significant literals
     expect(structHash(e.tokens), structHash(g.tokens));
   });
 
@@ -54,10 +71,13 @@ void main() {
   });
 
   test('winnowing finds shared k-grams between near-miss code', () {
-    String body(String extra) => 'int f(int a){ ${List.generate(20, (i) => 'a = a + $i * 2;').join()} $extra return a; }';
+    String body(String extra) =>
+        'int f(int a){ ${List.generate(20, (i) => 'a = a + $i * 2;').join()} $extra return a; }';
     final x = normalizeSource(body('a = a - 1;'));
     final y = normalizeSource(body('a = a - 7;'));
-    final z = normalizeSource('String g(String s){ return s.trim().toUpperCase(); }');
+    final z = normalizeSource(
+      'String g(String s){ return s.trim().toUpperCase(); }',
+    );
     final fx = winnow(x.tokens);
     expect(fx, isNotEmpty);
     expect(winnowSimilarity(fx, winnow(y.tokens)), greaterThan(0.8));

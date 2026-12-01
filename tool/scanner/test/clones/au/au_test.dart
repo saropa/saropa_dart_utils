@@ -8,8 +8,9 @@ import 'au_test_support.dart';
 
 const _structure = ProposalOptions(applyCostGate: false);
 
-Set<RefusalCode> _codes(FunctionProposal p) =>
-    {for (final r in p.refusals) r.code};
+Set<RefusalCode> _codes(FunctionProposal p) => {
+  for (final r in p.refusals) r.code,
+};
 
 void _roundTrip(AuResult r) {
   for (var i = 0; i < r.n; i++) {
@@ -37,9 +38,16 @@ void main() {
       expect(op.holes.single.kind, HoleKind.operator);
       expect(op.templateSource, 'a «h0» b');
 
-      final ty = unify(fns('int f(int a) => a;').first, fns('double f(double a) => a;').first);
+      final ty = unify(
+        fns('int f(int a) => a;').first,
+        fns('double f(double a) => a;').first,
+      );
       expect(ty.holes.every((h) => h.kind == HoleKind.type), isTrue);
-      expect(ty.groups, hasLength(1), reason: 'same value tuple shares a group');
+      expect(
+        ty.groups,
+        hasLength(1),
+        reason: 'same value tuple shares a group',
+      );
 
       final cb = unify(ex('xs.map((e) => e + 1)'), ex('xs.map((e) => e + 2)'));
       expect(cb.holes.single.kind, HoleKind.literal, reason: 'nested hole');
@@ -52,23 +60,30 @@ void main() {
       expect(r.holes, hasLength(2));
       for (final h in r.holes) {
         for (final bd in h.bindings) {
-          expect(sourceOf(r.nodes[bd.occurrence]).substring(bd.offset, bd.end),
-              bd.text);
+          expect(
+            sourceOf(r.nodes[bd.occurrence]).substring(bd.offset, bd.end),
+            bd.text,
+          );
         }
       }
       expect(r.holes[0].bindings[1].text, 'beta');
     });
 
     test('alpha-renamed bound variables are not differences', () {
-      final r = unify(ex('xs.where((e) => e.age > 18)'),
-          ex('xs.where((p) => p.age > 18)'));
+      final r = unify(
+        ex('xs.where((e) => e.age > 18)'),
+        ex('xs.where((p) => p.age > 18)'),
+      );
       expect(r.isExact, isTrue);
       expect(r.boundVars.single.names, ['e', 'p']);
       _roundTrip(r);
     });
 
     test('hole binding that uses a bound variable records it', () {
-      final r = unify(ex('xs.map((e) => e.x + 1)'), ex('xs.map((p) => p.x * 2)'));
+      final r = unify(
+        ex('xs.map((e) => e.x + 1)'),
+        ex('xs.map((p) => p.x * 2)'),
+      );
       expect(r.holes, hasLength(1));
       expect(r.holes.single.boundVarIds, [0]);
       _roundTrip(r);
@@ -81,8 +96,10 @@ void main() {
     });
 
     test('Type-3 statement gap becomes an optionalGap hole', () {
-      final r = unify(blk('open(); log("s"); work(); close();'),
-          blk('open(); work(); close();'));
+      final r = unify(
+        blk('open(); log("s"); work(); close();'),
+        blk('open(); work(); close();'),
+      );
       final h = r.holes.single;
       expect(h.kind, HoleKind.optionalGap);
       expect(h.boundary, GapBoundary.middle);
@@ -106,18 +123,29 @@ void main() {
     });
 
     test('result is deterministic', () {
-      String run() => proposeFunction(
-              [ex('f(a, 1, x => x)'), ex('f(b, 2, x => x + 1)'), ex('f(c, 3, x => x)')],
-              options: _structure)
-          .toJson()
-          .toString();
+      String run() => proposeFunction([
+        ex('f(a, 1, x => x)'),
+        ex('f(b, 2, x => x + 1)'),
+        ex('f(c, 3, x => x)'),
+      ], options: _structure).toJson().toString();
       expect(run(), run());
     });
   });
 
   group('round trip (property)', () {
     final rnd = Random(42);
-    String atom() => const ['a', 'b', 'c', '1', '2', '3', '"s"', '"t"', 'null', 'true'][rnd.nextInt(10)];
+    String atom() => const [
+      'a',
+      'b',
+      'c',
+      '1',
+      '2',
+      '3',
+      '"s"',
+      '"t"',
+      'null',
+      'true',
+    ][rnd.nextInt(10)];
     String gen(int d) {
       if (d == 0 || rnd.nextInt(4) == 0) return atom();
       switch (rnd.nextInt(6)) {
@@ -151,8 +179,11 @@ void main() {
           final text = r.fill({
             for (final h in r.holes) h.id: h.bindings[i].text,
           });
-          expect(text, sourceOf(nodes[i]).substring(nodes[i].offset, nodes[i].end),
-              reason: '${srcs.join(' | ')} -> $i');
+          expect(
+            text,
+            sourceOf(nodes[i]).substring(nodes[i].offset, nodes[i].end),
+            reason: '${srcs.join(' | ')} -> $i',
+          );
         }
       }
     });
@@ -160,8 +191,11 @@ void main() {
 
   group('matchPattern (library matching)', () {
     test('binds pattern variables consistently', () {
-      final m = matchPattern(ex('s.trim().toLowerCase()'),
-          ex('user.name.trim().toLowerCase()'), {'s'});
+      final m = matchPattern(
+        ex('s.trim().toLowerCase()'),
+        ex('user.name.trim().toLowerCase()'),
+        {'s'},
+      );
       expect(m, isNotNull);
       expect(m!.holes.single.name, 's');
       expect(m.holes.single.bindings[1].text, 'user.name');
@@ -175,7 +209,7 @@ void main() {
     test('1: literal holes -> named param with default (mode 3 of 4)', () {
       final p = proposeFunction([
         for (final v in [8, 8, 8, 16])
-          ex('Padding(padding: EdgeInsets.all($v), child: c)')
+          ex('Padding(padding: EdgeInsets.all($v), child: c)'),
       ], options: _structure);
       expect(p.isRefused, isFalse);
       final v = p.params.singleWhere((x) => x.role == ParamRole.value);
@@ -191,7 +225,7 @@ void main() {
     test('2: differing receiver chain -> one String param', () {
       final p = proposeFunction([
         ex('user.name.trim().toLowerCase()'),
-        ex('org.title.trim().toLowerCase()')
+        ex('org.title.trim().toLowerCase()'),
       ], options: _structure);
       expect(p.params, hasLength(1));
       expect(p.params.single.type, 'String');
@@ -204,7 +238,7 @@ void main() {
     test('3: differing callbacks -> function-typed parameter', () {
       final p = proposeFunction([
         ex('list.where((e) => e.age > 18).map(f1).toList()'),
-        ex('list.where((e) => e.age > 18).map(f2).toList()')
+        ex('list.where((e) => e.age > 18).map(f2).toList()'),
       ], options: _structure);
       expect(p.isRefused, isFalse);
       final cb = p.params.singleWhere((x) => x.role == ParamRole.callback);
@@ -215,10 +249,13 @@ void main() {
     });
 
     test('4: differing types -> generic with num bound', () {
-      final p = proposeFunction(fns('''
+      final p = proposeFunction(
+        fns('''
 int parseOr(String s, int d) { final v = int.tryParse(s); return v ?? d; }
 double parseOr(String s, double d) { final v = double.tryParse(s); return v ?? d; }
-'''), options: _structure);
+'''),
+        options: _structure,
+      );
       expect(p.isRefused, isFalse);
       expect(p.generics.single.text, 'T extends num');
       expect(p.signature, startsWith('T parseOr<T extends num>(String s, T d'));
@@ -227,11 +264,16 @@ double parseOr(String s, double d) { final v = double.tryParse(s); return v ?? d
     });
 
     test('5: Type-3 extra statement -> optional hook', () {
-      final p = proposeFunction(fns('''
+      final p = proposeFunction(
+        fns('''
 void run(Job j) { j.open(); log('start'); j.work(); j.close(); }
 void run(Job j) { j.open(); j.work(); j.close(); }
-'''), options: _structure);
-      final hook = p.params.single.role == ParamRole.hook ? p.params.single : null;
+'''),
+        options: _structure,
+      );
+      final hook = p.params.single.role == ParamRole.hook
+          ? p.params.single
+          : null;
       expect(hook, isNotNull);
       expect(hook!.name, 'onStart');
       expect(hook.isRequired, isFalse);
@@ -243,8 +285,12 @@ void run(Job j) { j.open(); j.work(); j.close(); }
 
     test('6: split around a variable region that writes locals', () {
       final p = proposeFunction([
-        blk('final d = open(); var total = 0; total = sum(d.a); close(d, total);'),
-        blk('final d = open(); var total = 0; total = sum(d.b); total += 1; close(d, total);'),
+        blk(
+          'final d = open(); var total = 0; total = sum(d.a); close(d, total);',
+        ),
+        blk(
+          'final d = open(); var total = 0; total = sum(d.b); total += 1; close(d, total);',
+        ),
       ], options: _structure);
       expect(p.shape, ProposalShape.split);
       expect(p.parts.map((x) => x.role), ['prefix', 'suffix']);
@@ -254,9 +300,10 @@ void run(Job j) { j.open(); j.work(); j.close(); }
     });
 
     test('7: two 1-line variants -> bool flag', () {
-      final p = proposeFunction(
-          [blk('a.sort(cmp);'), blk('a.sort((x, y) => cmp(y, x));')],
-          options: _structure);
+      final p = proposeFunction([
+        blk('a.sort(cmp);'),
+        blk('a.sort((x, y) => cmp(y, x));'),
+      ], options: _structure);
       final f = p.params.singleWhere((x) => x.role == ParamRole.flag);
       expect(f.name, 'descending');
       expect(f.type, 'bool');
@@ -265,22 +312,32 @@ void run(Job j) { j.open(); j.work(); j.close(); }
     });
 
     test('8: 3 constant variants -> value param + enum candidate', () {
-      final p = proposeFunction(fns('''
+      final p = proposeFunction(
+        fns('''
 String render(List<String> r) { return r.join(','); }
 String render(List<String> r) { return r.join('\\t'); }
 String render(List<String> r) { return r.join('|'); }
-'''), options: _structure);
+'''),
+        options: _structure,
+      );
       expect(p.enumCandidate, isTrue);
       final v = p.params.single;
-      expect(v.isRequired, isTrue, reason: 'no majority -> required, no default');
+      expect(
+        v.isRequired,
+        isTrue,
+        reason: 'no majority -> required, no default',
+      );
       expect(v.defaultValue, isNull);
     });
 
     test('9: differing catch handler -> onError strategy callback', () {
-      final p = proposeFunction(fns('''
+      final p = proposeFunction(
+        fns('''
 Future<String?> guarded(String u) async { try { return await fetch(u); } catch (e) { log(e); return null; } }
 Future<String?> guarded(String u) async { try { return await fetch(u); } catch (e) { return cached; } }
-'''), options: _structure);
+'''),
+        options: _structure,
+      );
       expect(p.isRefused, isFalse);
       expect(p.params.single.name, 'onError');
       expect(p.callbackCount, 1);
@@ -290,10 +347,13 @@ Future<String?> guarded(String u) async { try { return await fetch(u); } catch (
 
     group('10: refusals', () {
       test('a: sync vs async with await', () {
-        final p = proposeFunction(fns('''
+        final p = proposeFunction(
+          fns('''
 int f(int x) { return g(x); }
 Future<int> f(int x) async { return await g(x); }
-'''), options: _structure);
+'''),
+          options: _structure,
+        );
         expect(_codes(p), contains(RefusalCode.asyncMix));
         expect(p.tier, ProposalTier.refused);
       });
@@ -316,10 +376,13 @@ Future<int> f(int x) async { return await g(x); }
       });
 
       test('d: private fields of different classes', () {
-        final p = proposeFunction(fns('''
+        final p = proposeFunction(
+          fns('''
 class A { int _a = 0; int get() { final v = _a * 2; return v + 1; } }
 class B { int _b = 0; int get() { final v = _b * 2; return v + 1; } }
-'''), options: _structure);
+'''),
+          options: _structure,
+        );
         expect(_codes(p), contains(RefusalCode.privateAccess));
       });
 
@@ -334,20 +397,29 @@ class B { int _b = 0; int get() { final v = _b * 2; return v + 1; } }
   });
 
   group('parameters, defaults, budget, cost', () {
-    test('no majority -> required positional; <=2 distinct types positional', () {
-      final p = proposeFunction(
-          [ex('scale(a, 1)'), ex('scale(a, 2)'), ex('scale(a, 3)')],
-          options: _structure);
-      final v = p.params.firstWhere((x) => x.role == ParamRole.value);
-      expect(v.isRequired, isTrue);
-      expect(v.defaultValue, isNull);
-      expect(p.params.every((x) => !x.named), isTrue);
-    });
+    test(
+      'no majority -> required positional; <=2 distinct types positional',
+      () {
+        final p = proposeFunction([
+          ex('scale(a, 1)'),
+          ex('scale(a, 2)'),
+          ex('scale(a, 3)'),
+        ], options: _structure);
+        final v = p.params.firstWhere((x) => x.role == ParamRole.value);
+        expect(v.isRequired, isTrue);
+        expect(v.defaultValue, isNull);
+        expect(p.params.every((x) => !x.named), isTrue);
+      },
+    );
 
     test('tie below 0.5 share gives no default', () {
-      final p = proposeFunction(
-          [ex('f(1, a)'), ex('f(1, a)'), ex('f(2, a)'), ex('f(3, a)'), ex('f(4, a)')],
-          options: _structure);
+      final p = proposeFunction([
+        ex('f(1, a)'),
+        ex('f(1, a)'),
+        ex('f(2, a)'),
+        ex('f(3, a)'),
+        ex('f(4, a)'),
+      ], options: _structure);
       final v = p.params.firstWhere((x) => x.role == ParamRole.value);
       expect(v.defaultValue, isNull);
     });
@@ -364,9 +436,10 @@ class B { int _b = 0; int get() { final v = _b * 2; return v + 1; } }
     });
 
     test('thunk when the differing call sits under ??', () {
-      final p = proposeFunction(
-          [ex('a ?? compute(1)'), ex('a ?? compute(2)'.replaceAll('2', 'x.y()'))],
-          options: _structure);
+      final p = proposeFunction([
+        ex('a ?? compute(1)'),
+        ex('a ?? compute(2)'.replaceAll('2', 'x.y()')),
+      ], options: _structure);
       expect(p.params.any((x) => x.role == ParamRole.thunk), isTrue);
     });
 
@@ -393,7 +466,7 @@ audit(h);
 store(h);
 return h;''';
       final big = proposeFunction([
-        for (final k in ['x', 'y', 'z', 'w']) blk(body.replaceFirst('src', k))
+        for (final k in ['x', 'y', 'z', 'w']) blk(body.replaceFirst('src', k)),
       ]);
       expect(big.isRefused, isFalse);
       expect(big.tier, ProposalTier.suggest);
@@ -413,15 +486,20 @@ return h;''';
     });
 
     test('outputs: single and record', () {
-      final one = proposeFunction([
-        blk('var n = 0; n = n + step1;'),
-        blk('var n = 0; n = n + step2;'),
-      ], options: _structure, context: const ProposalContext(afterText: ['use(n);', 'use(n);']));
+      final one = proposeFunction(
+        [blk('var n = 0; n = n + step1;'), blk('var n = 0; n = n + step2;')],
+        options: _structure,
+        context: const ProposalContext(afterText: ['use(n);', 'use(n);']),
+      );
       expect(one.isRefused, isFalse);
-      final two = proposeFunction([
-        blk('final a = f(x1); final b = g(x1);'),
-        blk('final a = f(x2); final b = g(x2);'),
-      ], options: _structure, context: const ProposalContext(afterText: ['use(a, b);', 'use(a, b);']));
+      final two = proposeFunction(
+        [
+          blk('final a = f(x1); final b = g(x1);'),
+          blk('final a = f(x2); final b = g(x2);'),
+        ],
+        options: _structure,
+        context: const ProposalContext(afterText: ['use(a, b);', 'use(a, b);']),
+      );
       expect(two.returnType, contains('({'));
       expect(two.callSites[0].text, contains('final (:a, :b) ='));
     });
@@ -455,9 +533,22 @@ return h;''';
     });
 
     test('toJson round trips through the field set', () {
-      final p = proposeFunction([ex('f(1, a)'), ex('f(2, a)')], options: _structure);
+      final p = proposeFunction([
+        ex('f(1, a)'),
+        ex('f(2, a)'),
+      ], options: _structure);
       final j = p.toJson();
-      expect(j.keys, containsAll(['tier', 'params', 'callSites', 'refusals', 'cost', 'holes']));
+      expect(
+        j.keys,
+        containsAll([
+          'tier',
+          'params',
+          'callSites',
+          'refusals',
+          'cost',
+          'holes',
+        ]),
+      );
     });
   });
 

@@ -27,25 +27,30 @@ class LeaseInfo {
     this.root,
   });
 
-  factory LeaseInfo.mine(String command, {String? fingerprint, String? root}) => LeaseInfo(
-        pid: selfPid,
-        startedAt: DateTime.now().toUtc(),
-        command: command,
-        token: '$selfPid-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}',
-        procStart: procStartToken(selfPid),
-        fingerprint: fingerprint,
-        root: root,
-      );
+  factory LeaseInfo.mine(
+    String command, {
+    String? fingerprint,
+    String? root,
+  }) => LeaseInfo(
+    pid: selfPid,
+    startedAt: DateTime.now().toUtc(),
+    command: command,
+    token:
+        '$selfPid-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}',
+    procStart: procStartToken(selfPid),
+    fingerprint: fingerprint,
+    root: root,
+  );
 
   factory LeaseInfo.fromJson(Map<String, dynamic> j) => LeaseInfo(
-        pid: j['pid'] as int,
-        startedAt: DateTime.parse(j['startedAt'] as String),
-        command: (j['command'] as String?) ?? '',
-        token: (j['token'] as String?) ?? '',
-        procStart: j['procStart'] as String?,
-        fingerprint: j['fingerprint'] as String?,
-        root: j['root'] as String?,
-      );
+    pid: j['pid'] as int,
+    startedAt: DateTime.parse(j['startedAt'] as String),
+    command: (j['command'] as String?) ?? '',
+    token: (j['token'] as String?) ?? '',
+    procStart: j['procStart'] as String?,
+    fingerprint: j['fingerprint'] as String?,
+    root: j['root'] as String?,
+  );
 
   final int pid;
   final DateTime startedAt;
@@ -56,14 +61,14 @@ class LeaseInfo {
   final String? root;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'pid': pid,
-        'startedAt': startedAt.toIso8601String(),
-        'command': command,
-        'token': token,
-        if (procStart != null) 'procStart': procStart,
-        if (fingerprint != null) 'fingerprint': fingerprint,
-        if (root != null) 'root': root,
-      };
+    'pid': pid,
+    'startedAt': startedAt.toIso8601String(),
+    'command': command,
+    'token': token,
+    if (procStart != null) 'procStart': procStart,
+    if (fingerprint != null) 'fingerprint': fingerprint,
+    if (root != null) 'root': root,
+  };
 }
 
 /// Snapshot of an existing lease.
@@ -83,14 +88,14 @@ class LeaseHolder {
   bool get stale => staleReason != null;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'pid': info?.pid,
-        'startedAt': info?.startedAt.toIso8601String(),
-        'command': info?.command,
-        'heartbeatAgeMs': heartbeatAge.inMilliseconds,
-        'stale': stale,
-        if (staleReason != null) 'staleReason': staleReason,
-        if (progress != null) 'progress': progress,
-      };
+    'pid': info?.pid,
+    'startedAt': info?.startedAt.toIso8601String(),
+    'command': info?.command,
+    'heartbeatAgeMs': heartbeatAge.inMilliseconds,
+    'stale': stale,
+    if (staleReason != null) 'staleReason': staleReason,
+    if (progress != null) 'progress': progress,
+  };
 }
 
 /// Outcome of one acquisition attempt.
@@ -115,8 +120,8 @@ class FileLease {
     this.heartbeatEvery = const Duration(seconds: 3),
     PidProbe? probe,
     bool useIsolate = true,
-  })  : _probe = probe ?? pidAlive,
-        _useIsolate = useIsolate;
+  }) : _probe = probe ?? pidAlive,
+       _useIsolate = useIsolate;
 
   final String path;
   final Duration staleAfter;
@@ -149,7 +154,9 @@ class FileLease {
     final now = DateTime.now();
     LeaseInfo? info;
     try {
-      info = LeaseInfo.fromJson(jsonDecode(f.readAsStringSync()) as Map<String, dynamic>);
+      info = LeaseInfo.fromJson(
+        jsonDecode(f.readAsStringSync()) as Map<String, dynamic>,
+      );
     } on Object {
       info = null;
     }
@@ -175,12 +182,19 @@ class FileLease {
       if (age > const Duration(seconds: 5)) reason = 'unreadable lock file';
     } else if (!_probe(info.pid)) {
       reason = 'pid ${info.pid} is not running';
-    } else if (info.procStart != null && procStartToken(info.pid) != null && procStartToken(info.pid) != info.procStart) {
+    } else if (info.procStart != null &&
+        procStartToken(info.pid) != null &&
+        procStartToken(info.pid) != info.procStart) {
       reason = 'pid ${info.pid} was reused by another process';
     } else if (age > staleAfter) {
       reason = 'no heartbeat for ${age.inSeconds}s';
     }
-    return LeaseHolder(info, age < Duration.zero ? Duration.zero : age, progress, reason);
+    return LeaseHolder(
+      info,
+      age < Duration.zero ? Duration.zero : age,
+      progress,
+      reason,
+    );
   }
 
   /// One non-blocking attempt. Throws [FileSystemException] only when the lease
@@ -193,20 +207,26 @@ class FileLease {
       if (h == null) continue; // vanished between create and read: retry
       if (!h.stale) return LeaseAttempt.held(h);
       final guard = File(guardPath);
-      if (!_createGuard(guard)) return LeaseAttempt.held(h); // someone else is recovering
+      if (!_createGuard(guard))
+        return LeaseAttempt.held(h); // someone else is recovering
       try {
         final again = read();
-        if (again != null && again.stale && again.info?.token == h.info?.token) {
+        if (again != null &&
+            again.stale &&
+            again.info?.token == h.info?.token) {
           _deleteQuiet(path);
           _deleteQuiet(hbPath);
         }
-        if (_create(mine)) return LeaseAttempt.acquired(recovered: h.staleReason);
+        if (_create(mine))
+          return LeaseAttempt.acquired(recovered: h.staleReason);
       } finally {
         _deleteQuiet(guardPath);
       }
     }
     final h = read();
-    return h == null ? LeaseAttempt.held(LeaseHolder(null, Duration.zero, null, null)) : LeaseAttempt.held(h);
+    return h == null
+        ? LeaseAttempt.held(LeaseHolder(null, Duration.zero, null, null))
+        : LeaseAttempt.held(h);
   }
 
   bool _create(LeaseInfo mine) {
@@ -218,7 +238,11 @@ class FileLease {
     }
     File(path).writeAsStringSync(jsonEncode(mine.toJson()));
     try {
-      File(hbPath).writeAsStringSync(jsonEncode(<String, dynamic>{'ts': DateTime.now().toUtc().toIso8601String()}));
+      File(hbPath).writeAsStringSync(
+        jsonEncode(<String, dynamic>{
+          'ts': DateTime.now().toUtc().toIso8601String(),
+        }),
+      );
     } on Object {
       // heartbeat falls back to the lock file mtime
     }
@@ -232,7 +256,8 @@ class FileLease {
       return true;
     } on FileSystemException {
       try {
-        if (DateTime.now().difference(g.statSync().modified) > const Duration(seconds: 10)) {
+        if (DateTime.now().difference(g.statSync().modified) >
+            const Duration(seconds: 10)) {
           g.deleteSync(); // crashed recoverer; next attempt gets it
         }
       } on Object {
@@ -256,7 +281,13 @@ class FileLease {
     if (_useIsolate) {
       try {
         final rp = ReceivePort();
-        _hbIsolate = await Isolate.spawn(_heartbeatMain, <Object>[rp.sendPort, hbPath, heartbeatEvery.inMilliseconds, path, _mine!.token]);
+        _hbIsolate = await Isolate.spawn(_heartbeatMain, <Object>[
+          rp.sendPort,
+          hbPath,
+          heartbeatEvery.inMilliseconds,
+          path,
+          _mine!.token,
+        ]);
         final first = await rp.first.timeout(const Duration(seconds: 2));
         _hbPort = first as SendPort;
         final pending = _pendingProgress;
@@ -267,12 +298,18 @@ class FileLease {
         _hbIsolate = null;
       }
     }
-    _hbTimer = Timer.periodic(heartbeatEvery, (_) => _writeHb(_pendingProgress));
+    _hbTimer = Timer.periodic(
+      heartbeatEvery,
+      (_) => _writeHb(_pendingProgress),
+    );
   }
 
   /// Publishes a small progress snapshot with the next heartbeat.
   void setProgress(Map<String, dynamic> snapshot) {
-    final s = jsonEncode(<String, dynamic>{...snapshot, 'ts': DateTime.now().toUtc().toIso8601String()});
+    final s = jsonEncode(<String, dynamic>{
+      ...snapshot,
+      'ts': DateTime.now().toUtc().toIso8601String(),
+    });
     _pendingProgress = s;
     _hbPort?.send(s);
   }
@@ -287,7 +324,12 @@ class FileLease {
       return;
     }
     try {
-      File(hbPath).writeAsStringSync(content ?? jsonEncode(<String, dynamic>{'ts': DateTime.now().toUtc().toIso8601String()}));
+      File(hbPath).writeAsStringSync(
+        content ??
+            jsonEncode(<String, dynamic>{
+              'ts': DateTime.now().toUtc().toIso8601String(),
+            }),
+      );
     } on Object {
       // best effort
     }
@@ -319,7 +361,9 @@ void _heartbeatMain(List<Object> args) {
   final lockPath = args[3] as String;
   final token = args[4] as String;
   final rp = ReceivePort();
-  var content = jsonEncode(<String, dynamic>{'ts': DateTime.now().toUtc().toIso8601String()});
+  var content = jsonEncode(<String, dynamic>{
+    'ts': DateTime.now().toUtc().toIso8601String(),
+  });
   late final Timer t;
   void write() {
     // Stop refreshing once the lease no longer carries our token (recovered by another holder).

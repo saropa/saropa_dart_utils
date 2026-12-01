@@ -74,5 +74,4 @@ String normText(AstNode n) {
 String normTexts(Iterable<AstNode> nodes) => nodes.map(normText).join(' ');
 
 /// Number of non-blank lines of [s].
-int locOf(String s) =>
-    s.split('\n').where((l) => l.trim().isNotEmpty).length;
+int locOf(String s) => s.split('\n').where((l) => l.trim().isNotEmpty).length;

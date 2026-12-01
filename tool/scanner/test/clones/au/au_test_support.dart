@@ -14,9 +14,8 @@ Expression ex(String src) {
 /// Body block of `void f() { <src> }`.
 Block blk(String src) {
   final u = parseAu('void f() {\n$src\n}');
-  return ((u.declarations.first as FunctionDeclaration)
-          .functionExpression
-          .body as BlockFunctionBody)
+  return ((u.declarations.first as FunctionDeclaration).functionExpression.body
+          as BlockFunctionBody)
       .block;
 }
 
@@ -37,7 +36,9 @@ List<AstNode> fns(String src) {
 
 String dump(FunctionProposal p) {
   final b = StringBuffer()
-    ..writeln('tier=${p.tier.name} refusals=${p.refusals.map((r) => r.code.name).toList()}')
+    ..writeln(
+      'tier=${p.tier.name} refusals=${p.refusals.map((r) => r.code.name).toList()}',
+    )
     ..writeln('${p.signature} ${p.body}');
   for (final s in p.params) {
     b.writeln('  param ${s.declaration} role=${s.role.name} args=${s.args}');

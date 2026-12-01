@@ -19,7 +19,8 @@ class GlobSet {
         _prefixes.add(g.endsWith('/') ? g : '$g/');
       }
       // `dir/**` also prunes `dir` itself during the walk.
-      if (g.endsWith('/**')) _dirRes.add(globToRegExp(g.substring(0, g.length - 3)));
+      if (g.endsWith('/**'))
+        _dirRes.add(globToRegExp(g.substring(0, g.length - 3)));
     }
   }
 
@@ -143,8 +144,14 @@ String relPosix(String root, String abs, {p.Context? context}) {
   final rel = c.relative(abs, from: root);
   if (c.isAbsolute(rel)) {
     final prefix = c.rootPrefix(rel);
-    final tail = c.split(rel.substring(prefix.length)).where((s) => s.isNotEmpty);
-    return p.posix.joinAll(<String>['..', prefix.replaceAll(RegExp(r'[\\/:]+'), '_'), ...tail]);
+    final tail = c
+        .split(rel.substring(prefix.length))
+        .where((s) => s.isNotEmpty);
+    return p.posix.joinAll(<String>[
+      '..',
+      prefix.replaceAll(RegExp(r'[\\/:]+'), '_'),
+      ...tail,
+    ]);
   }
   return p.posix.joinAll(c.split(rel));
 }
@@ -208,7 +215,9 @@ List<String> walkDartFiles({
         if (useGitignore && _ignored(stack, rel, true)) continue;
         final g = useGitignore ? _loadGitignore(e.path, rel) : null;
         walkDir(e.path, g == null ? stack : <GitignoreFile>[...stack, g]);
-      } else if ((e is File || (e is Link && FileSystemEntity.isFileSync(e.path))) && name.endsWith('.dart')) {
+      } else if ((e is File ||
+              (e is Link && FileSystemEntity.isFileSync(e.path))) &&
+          name.endsWith('.dart')) {
         final rel = relPosix(rootN, e.path);
         if (rel.startsWith('..')) continue;
         if (excludes.matches(rel)) continue;
@@ -247,7 +256,8 @@ List<String> walkDartFiles({
 /// Parses an `--exclude-from` file: one glob per line, `#` comments and blanks ignored.
 List<String> readExcludeFile(String path) {
   final f = File(path);
-  if (!f.existsSync()) throw FormatException('--exclude-from file not found: $path');
+  if (!f.existsSync())
+    throw FormatException('--exclude-from file not found: $path');
   return f
       .readAsLinesSync()
       .map((l) => l.replaceFirst('\uFEFF', '').trim())

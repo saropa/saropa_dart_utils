@@ -26,7 +26,8 @@ class _Extract {
   final bool isExpr;
   final List<String> params;
   final bool isExt;
-  final List<_Edit> rename = <_Edit>[]; // declared-variable renames (offsets relative to body)
+  final List<_Edit> rename =
+      <_Edit>[]; // declared-variable renames (offsets relative to body)
   final List<_Edit> recv = <_Edit>[]; // this / implicit-this -> recv
   final List<_Edit> lits = <_Edit>[];
   final List<_Edit> names = <_Edit>[];
@@ -103,19 +104,31 @@ class _Collect extends RecursiveAstVisitor<void> {
   void visitSimpleStringLiteral(SimpleStringLiteral n) {
     final lx = n.literal.lexeme;
     if (lx.length >= 2 && !n.isRaw && !n.isMultiline) {
-      x.lits.add(_Edit(n.offset - base, n.end - base, '${lx.substring(0, lx.length - 1)}Q${lx[lx.length - 1]}'));
+      x.lits.add(
+        _Edit(
+          n.offset - base,
+          n.end - base,
+          '${lx.substring(0, lx.length - 1)}Q${lx[lx.length - 1]}',
+        ),
+      );
     }
   }
 }
 
 _Extract? _extract(String src, UlfMember m) {
-  final res = parseString(content: src, throwIfDiagnostics: false, featureSet: FeatureSet.latestLanguageVersion());
+  final res = parseString(
+    content: src,
+    throwIfDiagnostics: false,
+    featureSet: FeatureSet.latestLanguageVersion(),
+  );
   AstNode? found;
   FunctionBody? body;
   FormalParameterList? params;
   var isExt = false;
   for (final d in res.unit.declarations) {
-    if (d is FunctionDeclaration && d.name.lexeme == m.name && d.functionExpression.body.offset <= m.bodyStart + 1) {
+    if (d is FunctionDeclaration &&
+        d.name.lexeme == m.name &&
+        d.functionExpression.body.offset <= m.bodyStart + 1) {
       final b = d.functionExpression.body;
       if (_bodyRange(b).$1 == m.bodyStart) {
         found = d;
@@ -126,14 +139,16 @@ _Extract? _extract(String src, UlfMember m) {
       final members = d is ClassDeclaration
           ? d.members
           : d is ExtensionDeclaration
-              ? d.members
-              : d is MixinDeclaration
-                  ? d.members
-                  : d is EnumDeclaration
-                      ? d.members
-                      : const <ClassMember>[];
+          ? d.members
+          : d is MixinDeclaration
+          ? d.members
+          : d is EnumDeclaration
+          ? d.members
+          : const <ClassMember>[];
       for (final c in members) {
-        if (c is MethodDeclaration && c.name.lexeme == m.name && _bodyRange(c.body).$1 == m.bodyStart) {
+        if (c is MethodDeclaration &&
+            c.name.lexeme == m.name &&
+            _bodyRange(c.body).$1 == m.bodyStart) {
           found = c;
           body = c.body;
           params = c.parameters;
@@ -160,9 +175,12 @@ _Extract? _extract(String src, UlfMember m) {
   // identifier occurrences of declared names (not property/method names)
   for (final id in col.idents) {
     final p = id.parent;
-    final isMember = (p is PrefixedIdentifier && identical(p.identifier, id)) ||
+    final isMember =
+        (p is PrefixedIdentifier && identical(p.identifier, id)) ||
         (p is PropertyAccess && identical(p.propertyName, id)) ||
-        (p is MethodInvocation && identical(p.methodName, id) && p.target != null) ||
+        (p is MethodInvocation &&
+            identical(p.methodName, id) &&
+            p.target != null) ||
         p is Label ||
         p is ConstructorName;
     if (isMember) {
@@ -176,7 +194,9 @@ _Extract? _extract(String src, UlfMember m) {
       x.rename.add(_Edit(id.offset - r.$1, id.end - r.$1, id.name));
     } else if (isExt && !m.isStatic && _looksMember(id)) {
       x.recv.add(_Edit(id.offset - r.$1, id.end - r.$1, 'RECV.${id.name}'));
-    } else if (p is MethodInvocation && identical(p.methodName, id) && p.target == null) {
+    } else if (p is MethodInvocation &&
+        identical(p.methodName, id) &&
+        p.target == null) {
       x.names.add(_Edit(id.offset - r.$1, id.end - r.$1, '${id.name}Z'));
     }
   }
@@ -184,7 +204,11 @@ _Extract? _extract(String src, UlfMember m) {
   if (isExt && !m.isStatic) {
     for (final id in col.idents) {
       final p = id.parent;
-      if (p is MethodInvocation && identical(p.methodName, id) && p.target == null && kCoreMembers.contains(id.name) && !declared.contains(id.name)) {
+      if (p is MethodInvocation &&
+          identical(p.methodName, id) &&
+          p.target == null &&
+          kCoreMembers.contains(id.name) &&
+          !declared.contains(id.name)) {
         x.recv.add(_Edit(id.offset - r.$1, id.end - r.$1, 'RECV.${id.name}'));
         x.names.removeWhere((e) => e.start == id.offset - r.$1);
       }
@@ -202,11 +226,25 @@ bool _looksMember(SimpleIdentifier id) {
   }
   if (i >= s.length) return false;
   final c = s.codeUnitAt(i);
-  return c >= 0x61 && c <= 0x7a && !const <String>{'int', 'double', 'num', 'bool', 'dynamic', 'void'}.contains(s) && !(id.parent is MethodInvocation && identical((id.parent as MethodInvocation).methodName, id));
+  return c >= 0x61 &&
+      c <= 0x7a &&
+      !const <String>{
+        'int',
+        'double',
+        'num',
+        'bool',
+        'dynamic',
+        'void',
+      }.contains(s) &&
+      !(id.parent is MethodInvocation &&
+          identical((id.parent as MethodInvocation).methodName, id));
 }
 
-(int, int) _bodyRange(FunctionBody b) =>
-    b is ExpressionFunctionBody ? (b.expression.offset, b.expression.end) : b is BlockFunctionBody ? (b.block.offset, b.block.end) : (-1, -1);
+(int, int) _bodyRange(FunctionBody b) => b is ExpressionFunctionBody
+    ? (b.expression.offset, b.expression.end)
+    : b is BlockFunctionBody
+    ? (b.block.offset, b.block.end)
+    : (-1, -1);
 
 String _apply(String s, List<_Edit> edits, {String Function(_Edit)? text}) {
   final es = [...edits]..sort((a, b) => b.start.compareTo(a.start));
@@ -239,7 +277,14 @@ String runHitBench(String libDir, {int n = 150, int seed = 7}) {
   for (final m in lib.hasher.members) {
     if (m.bodyNode < 0) continue;
     if (m.name.startsWith('_') || !(m.isStatic || m.isExtension)) continue;
-    if (const <String>{'toString', 'hashCode', '==', 'noSuchMethod', 'build'}.contains(m.name)) continue;
+    if (const <String>{
+      'toString',
+      'hashCode',
+      '==',
+      'noSuchMethod',
+      'build',
+    }.contains(m.name))
+      continue;
     var stateless = true;
     final off = t.fvOff[m.bodyNode];
     if (off >= 0) {
@@ -257,12 +302,19 @@ String runHitBench(String libDir, {int n = 150, int seed = 7}) {
   cands.shuffle(rng);
   final sample = cands.take(n).toList();
   // build the synthetic project (one file per variant)
-  const variants = <String>['A reformat', 'B rename', 'C +literals', 'D +names'];
+  const variants = <String>[
+    'A reformat',
+    'B rename',
+    'C +literals',
+    'D +names',
+  ];
   final files = List<StringBuffer>.generate(4, (_) => StringBuffer());
   final prefixes = <String>{};
   for (final m in sample) {
     final src = File(lib.files[m.file].path).readAsStringSync();
-    for (final mm in RegExp(r"import\s+'([^']+)'\s+as\s+(\w+)").allMatches(src)) {
+    for (final mm in RegExp(
+      r"import\s+'([^']+)'\s+as\s+(\w+)",
+    ).allMatches(src)) {
       prefixes.add("import '${mm.group(1)}' as ${mm.group(2)};");
     }
   }
@@ -296,22 +348,35 @@ String runHitBench(String libDir, {int n = 150, int seed = 7}) {
     }
     for (var v = 0; v < 4; v++) {
       final edits = <_Edit>[
-        ...x.recv.map((e) => _Edit(e.start, e.end, e.text.replaceAll('RECV', v == 0 ? 'recv' : 'rcv$mi'))),
-        if (v >= 1) ...x.rename.map((e) => _Edit(e.start, e.end, rmap[e.text] ?? e.text)),
+        ...x.recv.map(
+          (e) => _Edit(
+            e.start,
+            e.end,
+            e.text.replaceAll('RECV', v == 0 ? 'recv' : 'rcv$mi'),
+          ),
+        ),
+        if (v >= 1)
+          ...x.rename.map((e) => _Edit(e.start, e.end, rmap[e.text] ?? e.text)),
         if (v >= 2) ...x.lits,
         if (v >= 3) ...x.names,
       ];
       var body = _apply(x.body, edits);
       if (v == 0) {
-        body = body.replaceAll(';', '; /* x */').replaceAll('\n', ' \n   ').replaceFirst('{', '{ /* re-implemented */ ');
+        body = body
+            .replaceAll(';', '; /* x */')
+            .replaceAll('\n', ' \n   ')
+            .replaceFirst('{', '{ /* re-implemented */ ');
       }
       final pnames = <String>[
         if (x.isExt) v == 0 ? 'recv' : 'rcv$mi',
         for (final p in x.params) v >= 1 ? (rmap[p] ?? p) : p,
       ];
       final sb = files[v];
-      final head = 'dynamic reimpl_${mi}_$v(${pnames.map((p) => 'dynamic $p').join(', ')}) ';
-      final text = x.isExpr ? '$head${x.modifier} => $body;\n' : '$head${x.modifier} $body\n';
+      final head =
+          'dynamic reimpl_${mi}_$v(${pnames.map((p) => 'dynamic $p').join(', ')}) ';
+      final text = x.isExpr
+          ? '$head${x.modifier} => $body;\n'
+          : '$head${x.modifier} $body\n';
       final start = sb.length + head.length;
       sb.write(text);
       ranges.add((mi, v, start, sb.length));
@@ -327,12 +392,16 @@ String runHitBench(String libDir, {int n = 150, int seed = 7}) {
   final ix = UlfIndex(joint);
   // map members of the joint corpus by (label,bodyStart) to the sample
   final jointMember = <String, UlfMember>{
-    for (final m in joint.hasher.members) '${m.file}:${m.bodyStart}:${m.name}': m
+    for (final m in joint.hasher.members)
+      '${m.file}:${m.bodyStart}:${m.name}': m,
   };
   final tt = joint.table;
   final rows = <HitRow>[];
   final amb = List<List<int>>.generate(4, (_) => <int>[]);
-  final hist = List<List<int>>.generate(4, (_) => List<int>.filled(5, 0)); // variant x (L0..L3, miss)
+  final hist = List<List<int>>.generate(
+    4,
+    (_) => List<int>.filled(5, 0),
+  ); // variant x (L0..L3, miss)
   for (final r in ranges) {
     final (mi, v, s, e) = r;
     final m0 = sample[mi];
@@ -347,7 +416,10 @@ String runHitBench(String libDir, {int n = 150, int seed = 7}) {
       for (final ref in refs) {
         final b = li.slotOf[ref];
         for (final o in li.members(b)) {
-          if (tt.file[o] == fileIdx && tt.start[o] >= s && tt.end[o] <= e && tt.tokens[o] >= tt.tokens[ref] - 0) {
+          if (tt.file[o] == fileIdx &&
+              tt.start[o] >= s &&
+              tt.end[o] <= e &&
+              tt.tokens[o] >= tt.tokens[ref] - 0) {
             found = l;
             foundRef = ref;
             break;
@@ -376,32 +448,49 @@ String runHitBench(String libDir, {int n = 150, int seed = 7}) {
     for (final r in ranges) {
       final (mi, v, s, e) = r;
       if (v == 1 && sample[mi].name == want) {
-        stderr.writeln('ORIG ${sample[mi].label}: ${File(lib.files[sample[mi].file].path).readAsStringSync().substring(sample[mi].bodyStart, sample[mi].bodyEnd)}');
+        stderr.writeln(
+          'ORIG ${sample[mi].label}: ${File(lib.files[sample[mi].file].path).readAsStringSync().substring(sample[mi].bodyStart, sample[mi].bodyEnd)}',
+        );
         stderr.writeln('VARIANT: ${files[v].toString().substring(s, e)}');
       }
     }
   }
   final sb = StringBuffer();
-  sb.writeln('hit-rate bench: lib members with body 8..150 tokens: ${cands.length}; sampled ${sample.length}, '
-      're-implemented $made, not re-extractable ${skipped.length}; ${sw.elapsedMilliseconds}ms');
-  sb.writeln('variant         found-at: L0   L1   L2   L3  | missed | found-total');
+  sb.writeln(
+    'hit-rate bench: lib members with body 8..150 tokens: ${cands.length}; sampled ${sample.length}, '
+    're-implemented $made, not re-extractable ${skipped.length}; ${sw.elapsedMilliseconds}ms',
+  );
+  sb.writeln(
+    'variant         found-at: L0   L1   L2   L3  | missed | found-total',
+  );
   for (var v = 0; v < 4; v++) {
     final h = hist[v];
     final tot = h[0] + h[1] + h[2] + h[3] + h[4];
-    sb.writeln('${variants[v].padRight(15)}          ${h[0].toString().padLeft(3)}  ${h[1].toString().padLeft(3)}  '
-        '${h[2].toString().padLeft(3)}  ${h[3].toString().padLeft(3)}  | ${h[4].toString().padLeft(5)}  | '
-        '${h[0] + h[1] + h[2] + h[3]}/$tot (${tot == 0 ? 0 : ((h[0] + h[1] + h[2] + h[3]) * 100 / tot).round()}%)');
+    sb.writeln(
+      '${variants[v].padRight(15)}          ${h[0].toString().padLeft(3)}  ${h[1].toString().padLeft(3)}  '
+      '${h[2].toString().padLeft(3)}  ${h[3].toString().padLeft(3)}  | ${h[4].toString().padLeft(5)}  | '
+      '${h[0] + h[1] + h[2] + h[3]}/$tot (${tot == 0 ? 0 : ((h[0] + h[1] + h[2] + h[3]) * 100 / tot).round()}%)',
+    );
   }
-  sb.write('ambiguity (other library nodes with the same hash at the level of the hit; median/mean/max over hits):');
+  sb.write(
+    'ambiguity (other library nodes with the same hash at the level of the hit; median/mean/max over hits):',
+  );
   for (var l = 0; l < 4; l++) {
     final a = amb[l]..sort();
     if (a.isEmpty) continue;
-    sb.write('  ${kLevelNames[l]}: ${a[a.length ~/ 2]}/${(a.fold<int>(0, (x, y) => x + y) / a.length).toStringAsFixed(1)}/${a.last} (n=${a.length})');
+    sb.write(
+      '  ${kLevelNames[l]}: ${a[a.length ~/ 2]}/${(a.fold<int>(0, (x, y) => x + y) / a.length).toStringAsFixed(1)}/${a.last} (n=${a.length})',
+    );
   }
   sb.writeln();
   // list some misses of variant B (alpha-rename) to understand them
-  final missB = rows.where((r) => r.variant == variants[1] && r.foundLevel < 0).take(10).map((r) => r.member).toList();
-  if (missB.isNotEmpty) sb.writeln('sample misses (B rename): ${missB.join(', ')}');
+  final missB = rows
+      .where((r) => r.variant == variants[1] && r.foundLevel < 0)
+      .take(10)
+      .map((r) => r.member)
+      .toList();
+  if (missB.isNotEmpty)
+    sb.writeln('sample misses (B rename): ${missB.join(', ')}');
   // false hits: how many sampled variants matched a *different* member too
   return sb.toString();
 }
@@ -409,13 +498,16 @@ String runHitBench(String libDir, {int n = 150, int seed = 7}) {
 /// Scaling probe: [shape] 'chain' (every nested level uses all earlier vars -> n ~ d^2),
 /// 'wide' (one call with k distinct free vars), 'deep' (deep nesting, 3 vars).
 String runScaling() {
-  final sb = StringBuffer('scaling probe (time per probe, ns/token, union steps per node)\n');
+  final sb = StringBuffer(
+    'scaling probe (time per probe, ns/token, union steps per node)\n',
+  );
   String gen(String shape, int k) {
     final b = StringBuffer();
     if (shape == 'chain') {
       b.write('void f(int p0) {\n');
       for (var i = 1; i <= k; i++) {
-        final uses = [for (var j = 0; j < i; j++) j == 0 ? 'p0' : 'v$j'].join(' + ');
+        final uses = [for (var j = 0; j < i; j++) j == 0 ? 'p0' : 'v$j']
+            .join(' + ');
         b.write('{ var v$i = $uses;\n');
       }
       b.write('use(v$k);\n');
@@ -424,9 +516,13 @@ String runScaling() {
       }
       b.write('}\n');
     } else if (shape == 'wide') {
-      b.write('void f(${[for (var i = 0; i < k; i++) 'int a$i'].join(', ')}) {\n');
+      b.write(
+        'void f(${[for (var i = 0; i < k; i++) 'int a$i'].join(', ')}) {\n',
+      );
       b.write('  g(${[for (var i = 0; i < k; i++) 'a$i'].join(', ')});\n');
-      b.write('  h(g(${[for (var i = 0; i < k; i++) 'a$i'].join(', ')}), 1);\n}\n');
+      b.write(
+        '  h(g(${[for (var i = 0; i < k; i++) 'a$i'].join(', ')}), 1);\n}\n',
+      );
     } else {
       b.write('void f(int a, int b, int c) {\n');
       for (var i = 0; i < k; i++) {
@@ -442,7 +538,9 @@ String runScaling() {
   }
 
   for (final shape in <String>['deep', 'chain', 'wide']) {
-    final sizes = shape == 'wide' ? <int>[250, 500, 1000, 2000, 4000] : <int>[50, 100, 200, 400, 800];
+    final sizes = shape == 'wide'
+        ? <int>[250, 500, 1000, 2000, 4000]
+        : <int>[50, 100, 200, 400, 800];
     for (final k in sizes) {
       final src = gen(shape, k);
       final c = UlfCorpus();
@@ -454,10 +552,12 @@ String runScaling() {
         continue;
       }
       final us = c.hashWatch.elapsedMicroseconds;
-      sb.writeln('${shape.padRight(6)} k=${k.toString().padLeft(5)} bytes=${src.length.toString().padLeft(8)} '
-          'nodes=${c.table.length.toString().padLeft(6)} maxDepth=${c.hasher.maxDepthSeen.toString().padLeft(5)} '
-          'hash=${(us / 1000).toStringAsFixed(1).padLeft(8)}ms unionSteps=${c.hasher.fvMergeSteps.toString().padLeft(10)} '
-          'total=${sw.elapsedMilliseconds}ms');
+      sb.writeln(
+        '${shape.padRight(6)} k=${k.toString().padLeft(5)} bytes=${src.length.toString().padLeft(8)} '
+        'nodes=${c.table.length.toString().padLeft(6)} maxDepth=${c.hasher.maxDepthSeen.toString().padLeft(5)} '
+        'hash=${(us / 1000).toStringAsFixed(1).padLeft(8)}ms unionSteps=${c.hasher.fvMergeSteps.toString().padLeft(10)} '
+        'total=${sw.elapsedMilliseconds}ms',
+      );
     }
   }
   return sb.toString();

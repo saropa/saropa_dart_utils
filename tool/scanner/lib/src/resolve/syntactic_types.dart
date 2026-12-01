@@ -36,7 +36,8 @@ const Map<String, Set<String>> _supers = <String, Set<String>>{
 class SyntacticTypes {
   final Map<String, CompilationUnit?> _units = <String, CompilationUnit?>{};
 
-  CompilationUnit? _parse(String key, String source) => _units.putIfAbsent(key, () {
+  CompilationUnit? _parse(String key, String source) =>
+      _units.putIfAbsent(key, () {
         try {
           return parseString(content: source, throwIfDiagnostics: false).unit;
         } on Object {
@@ -46,7 +47,13 @@ class SyntacticTypes {
 
   /// True/false when the receiver expression at `[offset, offset+length)` of
   /// [source] provably has / lacks [expectedType]; null when unknown.
-  bool? receiverMatches(String key, String source, int offset, int length, String expectedType) {
+  bool? receiverMatches(
+    String key,
+    String source,
+    int offset,
+    int length,
+    String expectedType,
+  ) {
     final expected = _base(expectedType);
     if (expected == null) return null;
     if (expected == 'Object' || expected == 'dynamic') return true;
@@ -60,14 +67,17 @@ class SyntacticTypes {
     if (t == null) return null;
     if (t == expected || (_supers[t]?.contains(expected) ?? false)) return true;
     // Provably not a subtype only when both are core types we know the hierarchy of.
-    return _supers.containsKey(t) && _supers.containsKey(expected) ? false : null;
+    return _supers.containsKey(t) && _supers.containsKey(expected)
+        ? false
+        : null;
   }
 
   /// Core type name of [e] or null.
   String? inferType(Expression e, int depth) {
     if (depth > 6) return null;
     if (e is ParenthesizedExpression) return inferType(e.expression, depth + 1);
-    if (e is PostfixExpression && e.operator.lexeme == '!') return inferType(e.operand, depth + 1);
+    if (e is PostfixExpression && e.operator.lexeme == '!')
+      return inferType(e.operand, depth + 1);
     if (e is AsExpression) return _typeName(e.type);
     if (e is StringLiteral) return 'String';
     if (e is IntegerLiteral) return 'int';
@@ -85,15 +95,32 @@ class SyntacticTypes {
       }
       return null;
     }
-    if (e is InstanceCreationExpression) return _core(e.constructorName.type.name2.lexeme);
+    if (e is InstanceCreationExpression)
+      return _core(e.constructorName.type.name2.lexeme);
     if (e is MethodInvocation) {
       final target = e.realTarget;
       final name = e.methodName.name;
       if (target == null) return null;
-      if (target is SimpleIdentifier && target.name == 'DateTime' && (name == 'now' || name == 'parse' || name == 'utc' || name == 'fromMillisecondsSinceEpoch')) {
+      if (target is SimpleIdentifier &&
+          target.name == 'DateTime' &&
+          (name == 'now' ||
+              name == 'parse' ||
+              name == 'utc' ||
+              name == 'fromMillisecondsSinceEpoch')) {
         return 'DateTime';
       }
-      if (target is SimpleIdentifier && (target.name == 'List' || target.name == 'Set' || target.name == 'Map') && const <String>{'of', 'from', 'filled', 'generate', 'empty', 'unmodifiable'}.contains(name)) {
+      if (target is SimpleIdentifier &&
+          (target.name == 'List' ||
+              target.name == 'Set' ||
+              target.name == 'Map') &&
+          const <String>{
+            'of',
+            'from',
+            'filled',
+            'generate',
+            'empty',
+            'unmodifiable',
+          }.contains(name)) {
         return target.name;
       }
       switch (name) {
@@ -110,11 +137,13 @@ class SyntacticTypes {
         case 'padRight':
         case 'join':
           final recv = inferType(target, depth + 1);
-          if (name == 'toString' || name == 'join' || recv == 'String') return 'String';
+          if (name == 'toString' || name == 'join' || recv == 'String')
+            return 'String';
           return null;
         case 'toList':
         case 'split':
-          if (name == 'split') return inferType(target, depth + 1) == 'String' ? 'List' : null;
+          if (name == 'split')
+            return inferType(target, depth + 1) == 'String' ? 'List' : null;
           return 'List';
         case 'toSet':
           return 'Set';
@@ -122,14 +151,18 @@ class SyntacticTypes {
       return null;
     }
     if (e is PrefixedIdentifier || e is PropertyAccess) {
-      final member = e is PrefixedIdentifier ? e.identifier.name : (e as PropertyAccess).propertyName.name;
+      final member = e is PrefixedIdentifier
+          ? e.identifier.name
+          : (e as PropertyAccess).propertyName.name;
       if (member == 'length' || member == 'hashCode') return 'int';
       return null;
     }
     if (e is SimpleIdentifier) return _declaredType(e, depth);
     if (e is ConditionalExpression) {
       final a = inferType(e.thenExpression, depth + 1);
-      return a != null && a == inferType(e.elseExpression, depth + 1) ? a : null;
+      return a != null && a == inferType(e.elseExpression, depth + 1)
+          ? a
+          : null;
     }
     return null;
   }
@@ -152,7 +185,8 @@ class SyntacticTypes {
         if (parts is ForPartsWithDeclarations) {
           final t = _fromList(parts.variables, name, depth);
           if (t != null) return t.$1;
-        } else if (parts is ForEachPartsWithDeclaration && parts.loopVariable.name.lexeme == name) {
+        } else if (parts is ForEachPartsWithDeclaration &&
+            parts.loopVariable.name.lexeme == name) {
           final ty = parts.loopVariable.type;
           return ty == null ? null : _typeName(ty);
         }
@@ -166,19 +200,24 @@ class SyntacticTypes {
         for (final p in params.parameters) {
           final core = p is DefaultFormalParameter ? p.parameter : p;
           if (core.name?.lexeme != name) continue;
-          if (core is SimpleFormalParameter) return core.type == null ? null : _typeName(core.type!);
-          if (core is FieldFormalParameter) return core.type == null ? null : _typeName(core.type!);
+          if (core is SimpleFormalParameter)
+            return core.type == null ? null : _typeName(core.type!);
+          if (core is FieldFormalParameter)
+            return core.type == null ? null : _typeName(core.type!);
           return null;
         }
       }
-      if (n is ClassDeclaration || n is MixinDeclaration || n is ExtensionDeclaration || n is EnumDeclaration) {
+      if (n is ClassDeclaration ||
+          n is MixinDeclaration ||
+          n is ExtensionDeclaration ||
+          n is EnumDeclaration) {
         final members = n is ClassDeclaration
             ? n.members
             : n is MixinDeclaration
-                ? n.members
-                : n is ExtensionDeclaration
-                    ? n.members
-                    : (n as EnumDeclaration).members;
+            ? n.members
+            : n is ExtensionDeclaration
+            ? n.members
+            : (n as EnumDeclaration).members;
         for (final m in members) {
           if (m is FieldDeclaration) {
             final t = _fromList(m.fields, name, depth);
@@ -209,13 +248,15 @@ class SyntacticTypes {
     return null;
   }
 
-  static String? _typeName(TypeAnnotation t) => t is NamedType ? _core(t.name2.lexeme) : null;
+  static String? _typeName(TypeAnnotation t) =>
+      t is NamedType ? _core(t.name2.lexeme) : null;
 
   /// The name when it is a core type this layer knows, else null.
   static String? _core(String n) => _supers.containsKey(n) ? n : null;
 
   static String? _base(String t) {
-    final m = RegExp(r'^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)').firstMatch(t);
+    final m = RegExp(r'^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)')
+        .firstMatch(t);
     if (m == null) return null;
     final n = m.group(1)!;
     return n.contains('.') ? n.split('.').last : n;
@@ -230,7 +271,12 @@ class _Exact extends GeneralizingAstVisitor<void> {
 
   @override
   void visitNode(AstNode node) {
-    if (found == null && node.end >= start && node.offset <= end) super.visitNode(node);
-    if (found == null && node is Expression && node.offset == start && node.end == end) found = node;
+    if (found == null && node.end >= start && node.offset <= end)
+      super.visitNode(node);
+    if (found == null &&
+        node is Expression &&
+        node.offset == start &&
+        node.end == end)
+      found = node;
   }
 }

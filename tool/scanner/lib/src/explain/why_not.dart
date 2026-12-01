@@ -36,7 +36,7 @@ class NearMiss {
   String toString() => reason == 'matches'
       ? '$ruleId: pattern matches at line $line (use explain)'
       : '$ruleId: ${(score * 100).round()}% aligned at line $line; token ${matched + 1}/$patternLength '
-          'expected `$expected` but found `$actual` ($reason)';
+            'expected `$expected` but found `$actual` ($reason)';
 }
 
 final RegExp _hole = RegExp(r'^\$([1-9A-F])$');
@@ -61,7 +61,11 @@ NearMiss? nearestMiss(
   int window = 1,
 }) {
   NearMiss? best;
-  final real = findMatches(unit, pat, guards: rule.guards).map((m) => m.start).toSet();
+  final real = findMatches(
+    unit,
+    pat,
+    guards: rule.guards,
+  ).map((m) => m.start).toSet();
   for (var i = 0; i < unit.tokens.length; i++) {
     final l = unit.lineInfo.getLocation(unit.tokens[i].offset).lineNumber;
     if (l < line - window || l > line + window) continue;
@@ -71,23 +75,44 @@ NearMiss? nearestMiss(
     var matched = b.depth < 0 ? 0 : b.depth;
     if (b.full) {
       if (real.contains(i)) {
-        return NearMiss(ruleId: rule.id, startToken: i, matched: pat.tokens.length,
-            patternLength: pat.tokens.length, expected: '', actual: '', reason: 'matches', line: l);
+        return NearMiss(
+          ruleId: rule.id,
+          startToken: i,
+          matched: pat.tokens.length,
+          patternLength: pat.tokens.length,
+          expected: '',
+          actual: '',
+          reason: 'matches',
+          line: l,
+        );
       }
       reason = 'boundary';
       matched = pat.tokens.length;
       b.expected = 'token before/after in the allowed set';
       b.actual = i > 0 ? unit.tokens[i - 1].text : '(start)';
     }
-    final cand = NearMiss(ruleId: rule.id, startToken: i, matched: matched,
-        patternLength: pat.tokens.length, expected: b.expected, actual: b.actual, reason: reason, line: l);
+    final cand = NearMiss(
+      ruleId: rule.id,
+      startToken: i,
+      matched: matched,
+      patternLength: pat.tokens.length,
+      expected: b.expected,
+      actual: b.actual,
+      reason: reason,
+      line: l,
+    );
     if (best == null || cand.matched > best.matched) best = cand;
   }
   return best;
 }
 
 /// Ranks all token rules by alignment; returns the top [limit].
-List<NearMiss> closestRules(NormalizedUnit unit, List<CatalogEntry> catalog, int line, {int limit = 3}) {
+List<NearMiss> closestRules(
+  NormalizedUnit unit,
+  List<CatalogEntry> catalog,
+  int line, {
+  int limit = 3,
+}) {
   final out = <NearMiss>[];
   for (final e in catalog) {
     if (!e.isMatchable || e.matcher != 'tokens') continue;
@@ -163,7 +188,9 @@ List<int> _operandEnds(List<CanonToken> t, int i) {
   if (f == '(') {
     j = _close(t, i);
     if (j < 0) return const [];
-  } else if (_ident.hasMatch(f) || RegExp(r'^[0-9]').hasMatch(f) || const {'STR', 'STRI', 'INT', 'DBL'}.contains(f)) {
+  } else if (_ident.hasMatch(f) ||
+      RegExp(r'^[0-9]').hasMatch(f) ||
+      const {'STR', 'STRI', 'INT', 'DBL'}.contains(f)) {
     j = i + 1;
   } else {
     return const [];
@@ -171,7 +198,9 @@ List<int> _operandEnds(List<CanonToken> t, int i) {
   final ends = [j];
   while (j < t.length) {
     final x = t[j].text;
-    if ((x == '.' || x == '?.') && j + 1 < t.length && _ident.hasMatch(t[j + 1].text)) {
+    if ((x == '.' || x == '?.') &&
+        j + 1 < t.length &&
+        _ident.hasMatch(t[j + 1].text)) {
       j += 2;
     } else if (x == '(' || x == '[') {
       final c = _close(t, j);

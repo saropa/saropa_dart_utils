@@ -20,7 +20,8 @@ import 'package:analyzer/dart/ast/visitor.dart';
 /// One parameter. [libName] is the name in the library signature (needed for
 /// named-argument labels); [name] is the current local name in the project code.
 class P {
-  P(this.type, this.libName, this.kind, {this.def, String? name}) : name = name ?? libName;
+  P(this.type, this.libName, this.kind, {this.def, String? name})
+    : name = name ?? libName;
 
   final String type;
   final String libName;
@@ -28,8 +29,13 @@ class P {
   final String kind; // req | opt | named | reqnamed
   final String? def;
 
-  P copy({String? kind, bool dropDef = false}) =>
-      P(type, libName, kind ?? this.kind, def: dropDef ? null : def, name: name);
+  P copy({String? kind, bool dropDef = false}) => P(
+    type,
+    libName,
+    kind ?? this.kind,
+    def: dropDef ? null : def,
+    name: name,
+  );
 
   bool get isNamedKind => kind == 'named' || kind == 'reqnamed';
 }
@@ -61,11 +67,14 @@ class LibMember {
   final List<P> params;
   final String bodySrc; // '=> expr;' or '{ ... }'
   final bool bodyIsExpr;
-  final String libRel; // path under lib/, e.g. string/string_case_extensions.dart
+  final String
+  libRel; // path under lib/, e.g. string/string_case_extensions.dart
   final int line;
 
-  String get id => container.isEmpty ? '$libRel#$name' : '$libRel#$container.$name';
-  String get category => libRel.contains('/') ? libRel.substring(0, libRel.indexOf('/')) : 'root';
+  String get id =>
+      container.isEmpty ? '$libRel#$name' : '$libRel#$container.$name';
+  String get category =>
+      libRel.contains('/') ? libRel.substring(0, libRel.indexOf('/')) : 'root';
   String get import => 'package:saropa_dart_utils/$libRel';
 }
 
@@ -79,7 +88,8 @@ class Fn {
   final LibMember member;
   String name; // current function name
 
-  Fn copy() => Fn(text, [for (final p in params) p.copy()], recv, member, name: name);
+  Fn copy() =>
+      Fn(text, [for (final p in params) p.copy()], recv, member, name: name);
 
   /// The call that replaces the duplicated implementation.
   String get expectedCall {
@@ -94,7 +104,9 @@ class Fn {
       case 'ext':
         return m.isGetter ? '$recv.${m.name}' : '$recv.${m.name}($a)';
       case 'static':
-        return m.isGetter ? '${m.container}.${m.name}' : '${m.container}.${m.name}($a)';
+        return m.isGetter
+            ? '${m.container}.${m.name}'
+            : '${m.container}.${m.name}($a)';
       default:
         return m.isGetter ? m.name : '${m.name}($a)';
     }
@@ -105,7 +117,10 @@ class Fn {
 
 CompilationUnit? parse(String text) {
   final r = parseString(
-      content: text, throwIfDiagnostics: false, featureSet: FeatureSet.latestLanguageVersion());
+    content: text,
+    throwIfDiagnostics: false,
+    featureSet: FeatureSet.latestLanguageVersion(),
+  );
   return r.errors.isEmpty ? r.unit : null;
 }
 
@@ -164,21 +179,92 @@ Set<String> coreWords() {
 }
 
 const Set<String> _typeLike = {
-  'int', 'double', 'num', 'bool', 'dynamic', 'void', 'var', 'final', 'const', 'late', 'required',
-  'print', 'identical', 'identityHashCode', 'super', 'this', 'null', 'true', 'false', 'is', 'as',
-  'in', 'if', 'else', 'for', 'while', 'return', 'throw', 'new', 'await', 'async', 'Function',
-  'rethrow', 'switch', 'case', 'default', 'break', 'continue', 'try', 'catch', 'finally', 'do',
-  'assert', 'covariant', 'get', 'set', 'static', 'extension', 'on',
+  'int',
+  'double',
+  'num',
+  'bool',
+  'dynamic',
+  'void',
+  'var',
+  'final',
+  'const',
+  'late',
+  'required',
+  'print',
+  'identical',
+  'identityHashCode',
+  'super',
+  'this',
+  'null',
+  'true',
+  'false',
+  'is',
+  'as',
+  'in',
+  'if',
+  'else',
+  'for',
+  'while',
+  'return',
+  'throw',
+  'new',
+  'await',
+  'async',
+  'Function',
+  'rethrow',
+  'switch',
+  'case',
+  'default',
+  'break',
+  'continue',
+  'try',
+  'catch',
+  'finally',
+  'do',
+  'assert',
+  'covariant',
+  'get',
+  'set',
+  'static',
+  'extension',
+  'on',
 };
 
 const Set<String> _globals = {
-  'pi', 'e', 'utf8', 'latin1', 'json', 'jsonEncode', 'jsonDecode', 'base64', 'base64Encode',
-  'base64Decode', 'ascii', 'ln2', 'ln10', 'sqrt2', 'log2e', 'unawaited', 'debugPrint',
+  'pi',
+  'e',
+  'utf8',
+  'latin1',
+  'json',
+  'jsonEncode',
+  'jsonDecode',
+  'base64',
+  'base64Encode',
+  'base64Decode',
+  'ascii',
+  'ln2',
+  'ln10',
+  'sqrt2',
+  'log2e',
+  'unawaited',
+  'debugPrint',
 };
 
 /// Core top-level functions that need `dart:math`.
 const Set<String> _mathFns = {
-  'min', 'max', 'pow', 'sqrt', 'sin', 'cos', 'tan', 'atan', 'atan2', 'exp', 'log', 'acos', 'asin'
+  'min',
+  'max',
+  'pow',
+  'sqrt',
+  'sin',
+  'cos',
+  'tan',
+  'atan',
+  'atan2',
+  'exp',
+  'log',
+  'acos',
+  'asin',
 };
 
 // ------------------------------------------------------------- extraction
@@ -263,12 +349,15 @@ bool _isBareReference(SimpleIdentifier n) {
   if (p is Label) return false;
   if (p is PropertyAccess && p.propertyName == n) return false;
   if (p is PrefixedIdentifier && p.identifier == n) return false;
-  if (p is MethodInvocation && p.methodName == n && (p.target != null || p.isCascaded)) {
+  if (p is MethodInvocation &&
+      p.methodName == n &&
+      (p.target != null || p.isCascaded)) {
     return false;
   }
   if (p is ConstructorName || p is Annotation || p is NamedType) return false;
   if (p is ConstructorFieldInitializer) return false;
-  if (p is SimpleFormalParameter || p is FunctionTypedFormalParameter) return false;
+  if (p is SimpleFormalParameter || p is FunctionTypedFormalParameter)
+    return false;
   return true;
 }
 
@@ -283,23 +372,27 @@ class Extractor {
   final List<LibMember> members = [];
 
   Set<String> _loadDeny() {
-    final f = File('${Platform.script.resolve('../src/lib_denylist.txt').toFilePath()}');
+    final f = File(
+      '${Platform.script.resolve('../src/lib_denylist.txt').toFilePath()}',
+    );
     if (!f.existsSync()) return {};
     return {
       for (final l in f.readAsLinesSync())
-        if (l.trim().isNotEmpty && !l.trim().startsWith('#')) l.trim().split(RegExp(r'\s+')).first
+        if (l.trim().isNotEmpty && !l.trim().startsWith('#'))
+          l.trim().split(RegExp(r'\s+')).first,
     };
   }
 
   /// Pass 1 collects every public member name in the library; pass 2 extracts.
   void run() {
-    final files = Directory(libDir)
-        .listSync(recursive: true)
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.dart'))
-        .map((f) => f.path)
-        .toList()
-      ..sort();
+    final files =
+        Directory(libDir)
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))
+            .map((f) => f.path)
+            .toList()
+          ..sort();
     final parsed = <String, (String, CompilationUnit)>{};
     for (final path in files) {
       final src = File(path).readAsStringSync();
@@ -331,7 +424,9 @@ class Extractor {
   }
 
   void _file(String rel, String src, CompilationUnit u) {
-    if (rel.startsWith('flutter/') || rel.startsWith('gesture/') || rel.startsWith('color/')) {
+    if (rel.startsWith('flutter/') ||
+        rel.startsWith('gesture/') ||
+        rel.startsWith('color/')) {
       // directories that are Flutter-facing by design
       if (rel.startsWith('flutter/') || rel.startsWith('gesture/')) return;
     }
@@ -355,10 +450,26 @@ class Extractor {
     }
     for (final d in u.declarations) {
       if (d is FunctionDeclaration && !d.isGetter && !d.isSetter) {
-        _member(rel, src, d.name, d.functionExpression.parameters, d.functionExpression.body,
-            d.returnType, 'top', '', '', d.functionExpression.typeParameters, null, false,
-            prefixes, fileNames, d);
-      } else if (d is ExtensionDeclaration && d.name != null && d.onClause != null) {
+        _member(
+          rel,
+          src,
+          d.name,
+          d.functionExpression.parameters,
+          d.functionExpression.body,
+          d.returnType,
+          'top',
+          '',
+          '',
+          d.functionExpression.typeParameters,
+          null,
+          false,
+          prefixes,
+          fileNames,
+          d,
+        );
+      } else if (d is ExtensionDeclaration &&
+          d.name != null &&
+          d.onClause != null) {
         final on = d.onClause!.extendedType.toSource();
         final names = {
           ...fileNames,
@@ -367,9 +478,23 @@ class Extractor {
         };
         for (final m in d.members) {
           if (m is! MethodDeclaration || m.isOperator || m.isSetter) continue;
-          _member(rel, src, m.name, m.parameters, m.body, m.returnType,
-              m.isStatic ? 'static' : 'ext', d.name!.lexeme, on, m.typeParameters,
-              d.typeParameters, m.isGetter, prefixes, names, m);
+          _member(
+            rel,
+            src,
+            m.name,
+            m.parameters,
+            m.body,
+            m.returnType,
+            m.isStatic ? 'static' : 'ext',
+            d.name!.lexeme,
+            on,
+            m.typeParameters,
+            d.typeParameters,
+            m.isGetter,
+            prefixes,
+            names,
+            m,
+          );
         }
       } else if (d is ClassDeclaration) {
         final names = {
@@ -382,49 +507,74 @@ class Extractor {
         };
         if (d.typeParameters != null) continue; // generic classes: skip
         for (final m in d.members) {
-          if (m is! MethodDeclaration || m.isOperator || m.isSetter || !m.isStatic) continue;
-          _member(rel, src, m.name, m.parameters, m.body, m.returnType, 'static', d.name.lexeme,
-              '', m.typeParameters, null, m.isGetter, prefixes, names, m);
+          if (m is! MethodDeclaration ||
+              m.isOperator ||
+              m.isSetter ||
+              !m.isStatic)
+            continue;
+          _member(
+            rel,
+            src,
+            m.name,
+            m.parameters,
+            m.body,
+            m.returnType,
+            'static',
+            d.name.lexeme,
+            '',
+            m.typeParameters,
+            null,
+            m.isGetter,
+            prefixes,
+            names,
+            m,
+          );
         }
       }
     }
   }
 
   void _member(
-      String rel,
-      String src,
-      Token nameTok,
-      FormalParameterList? plist,
-      FunctionBody body,
-      TypeAnnotation? retT,
-      String kind,
-      String container,
-      String onType,
-      TypeParameterList? mtp,
-      TypeParameterList? etp,
-      bool isGetter,
-      Set<String> prefixes,
-      Set<String> siblingNames,
-      AstNode node) {
+    String rel,
+    String src,
+    Token nameTok,
+    FormalParameterList? plist,
+    FunctionBody body,
+    TypeAnnotation? retT,
+    String kind,
+    String container,
+    String onType,
+    TypeParameterList? mtp,
+    TypeParameterList? etp,
+    bool isGetter,
+    Set<String> prefixes,
+    Set<String> siblingNames,
+    AstNode node,
+  ) {
     final name = nameTok.lexeme;
     if (name.startsWith('_')) return;
     if (retT == null) return;
     if (body is! ExpressionFunctionBody && body is! BlockFunctionBody) return;
-    if (body is BlockFunctionBody && (body.isAsynchronous || body.isGenerator)) return;
+    if (body is BlockFunctionBody && (body.isAsynchronous || body.isGenerator))
+      return;
     if (body is ExpressionFunctionBody && body.isAsynchronous) return;
     // annotations that change meaning
     if (node is AnnotatedNode) {
       for (final a in node.metadata) {
         final n = a.name.name;
-        if (n == 'override' || n == 'visibleForTesting' || n == 'protected') return;
+        if (n == 'override' || n == 'visibleForTesting' || n == 'protected')
+          return;
       }
     }
     final bodySrc = src.substring(body.offset, body.end);
     if (bodySrc.length < 28 || bodySrc.length > 1100) return;
-    if (bodySrc.contains('_') && RegExp(r'(?<![A-Za-z0-9$])_[A-Za-z]').hasMatch(bodySrc)) return;
+    if (bodySrc.contains('_') &&
+        RegExp(r'(?<![A-Za-z0-9$])_[A-Za-z]').hasMatch(bodySrc))
+      return;
     if (RegExp(r'\bk[A-Z]\w+').hasMatch(bodySrc)) return;
     if (RegExp(r'\bcharacters\b|\bCharacters\b').hasMatch(bodySrc)) return;
-    if (RegExp(r'\bthis\.\w+\s*=[^=]').hasMatch(bodySrc)) return; // mutates receiver
+    if (RegExp(r'\bthis\.\w+\s*=[^=]').hasMatch(bodySrc))
+      return; // mutates receiver
 
     // parameters
     final params = <P>[];
@@ -436,7 +586,10 @@ class Extractor {
           inner = fp.parameter;
           def = fp.defaultValue?.toSource();
         }
-        if (inner is! SimpleFormalParameter || inner.type == null || inner.name == null) return;
+        if (inner is! SimpleFormalParameter ||
+            inner.type == null ||
+            inner.name == null)
+          return;
         final String k;
         if (fp.isRequiredPositional) {
           k = 'req';
@@ -450,10 +603,16 @@ class Extractor {
         params.add(P(inner.type!.toSource(), inner.name!.lexeme, k, def: def));
       }
     }
-    final sig = '${retT.toSource()} ${params.map((p) => p.type).join(' ')} ${plist?.toSource()}';
+    final sig =
+        '${retT.toSource()} ${params.map((p) => p.type).join(' ')} ${plist?.toSource()}';
     if (_unknownTypes(sig, mtp, etp)) return;
-    if (params.any((p) => p.def != null && RegExp(r'[A-Za-z]').hasMatch(p.def!) &&
-        !RegExp(r"^(const |true|false|null|'|\x22|<|\[|\{)").hasMatch(p.def!.trim()))) {
+    if (params.any(
+      (p) =>
+          p.def != null &&
+          RegExp(r'[A-Za-z]').hasMatch(p.def!) &&
+          !RegExp(r"^(const |true|false|null|'|\x22|<|\[|\{)")
+              .hasMatch(p.def!.trim()),
+    )) {
       return;
     }
 
@@ -468,14 +627,16 @@ class Extractor {
     final declared = {...c.declared, for (final p in params) p.libName};
     final core = coreWords();
     final tpNames = {
-      for (final t in [...?mtp?.typeParameters, ...?etp?.typeParameters]) t.name.lexeme
+      for (final t in [...?mtp?.typeParameters, ...?etp?.typeParameters])
+        t.name.lexeme,
     };
     for (final n in c.uses) {
       final id = n.name;
       if (!_isBareReference(n)) {
         // member selector: must be core or a local; reject library-only names
         final p = n.parent;
-        final selector = (p is PropertyAccess && p.propertyName == n) ||
+        final selector =
+            (p is PropertyAccess && p.propertyName == n) ||
             (p is PrefixedIdentifier && p.identifier == n) ||
             (p is MethodInvocation && p.methodName == n);
         if (selector && libNames.contains(id) && !core.contains(id)) return;
@@ -492,7 +653,8 @@ class Extractor {
         continue;
       }
       if (_mathFns.contains(id) || _globals.contains(id)) return;
-      if (siblingNames.contains(id) && !core.contains(id) && kind != 'ext') return;
+      if (siblingNames.contains(id) && !core.contains(id) && kind != 'ext')
+        return;
       if (kind != 'ext') {
         // bare lowercase reference in a static/top-level body that is not local: unknown
         if (!core.contains(id)) return;
@@ -526,7 +688,8 @@ class Extractor {
 
   bool _unknownTypes(String sig, TypeParameterList? a, TypeParameterList? b) {
     final tp = {
-      for (final t in [...?a?.typeParameters, ...?b?.typeParameters]) t.name.lexeme
+      for (final t in [...?a?.typeParameters, ...?b?.typeParameters])
+        t.name.lexeme,
     };
     final core = coreWords();
     for (final m in RegExp(r'\b[A-Z]\w*').allMatches(sig)) {
@@ -541,17 +704,21 @@ class Extractor {
 // ---------------------------------------------------------- canonicalise
 
 String _emitParams(List<P> ps) {
-  final req = [for (final p in ps) if (p.kind == 'req') '${p.type} ${p.name}'];
+  final req = [
+    for (final p in ps)
+      if (p.kind == 'req') '${p.type} ${p.name}',
+  ];
   final opt = [
     for (final p in ps)
-      if (p.kind == 'opt') '${p.type} ${p.name}${p.def != null ? ' = ${p.def}' : ''}'
+      if (p.kind == 'opt')
+        '${p.type} ${p.name}${p.def != null ? ' = ${p.def}' : ''}',
   ];
   final named = [
     for (final p in ps)
       if (p.kind == 'named')
         '${p.type} ${p.name}${p.def != null ? ' = ${p.def}' : ''}'
       else if (p.kind == 'reqnamed')
-        'required ${p.type} ${p.name}'
+        'required ${p.type} ${p.name}',
   ];
   final parts = [...req];
   if (opt.isNotEmpty) parts.add('[${opt.join(', ')}]');
@@ -617,8 +784,13 @@ Fn? canonical(LibMember m, {String? fname}) {
       // implicit `this`
       final p = n.parent;
       final bare = p is InterpolationExpression && p.leftBracket.lexeme == r'$';
-      edits.add(Edit(n.offset - bodyStart, n.end - bodyStart,
-          bare ? '{$recv.$id}' : '$recv.$id'));
+      edits.add(
+        Edit(
+          n.offset - bodyStart,
+          n.end - bodyStart,
+          bare ? '{$recv.$id}' : '$recv.$id',
+        ),
+      );
       if (!core.contains(id)) {
         // implicit use of a non-core name: treat as unsafe
         if (m.isGetter == false && !core.contains(id)) return null;
@@ -794,7 +966,10 @@ Fn? reformat(Fn f, Random rng) {
     if (prev != null) {
       final adjacent = prev.end == t.offset;
       if (!adjacent) {
-        final nl = prev.lexeme == ';' || prev.lexeme == '{' || t.lexeme == '}' && style != 0;
+        final nl =
+            prev.lexeme == ';' ||
+            prev.lexeme == '{' ||
+            t.lexeme == '}' && style != 0;
         if (nl && (style != 0 || prev.lexeme == '{')) {
           final d = t.lexeme == '}' ? depth - 1 : depth;
           sb.write('\n${' ' * (indent * (d < 0 ? 0 : d))}');
@@ -841,18 +1016,37 @@ Fn? addComments(Fn f, Random rng) {
     var k = 0;
     for (final s in body.block.statements) {
       if (k == 0 || rng.nextInt(3) != 0) {
-        edits.add(Edit(s.offset, s.offset, '// ${_phrases[rng.nextInt(_phrases.length)]}\n  '));
+        edits.add(
+          Edit(
+            s.offset,
+            s.offset,
+            '// ${_phrases[rng.nextInt(_phrases.length)]}\n  ',
+          ),
+        );
       }
       k++;
     }
-    final last = body.block.statements.isEmpty ? null : body.block.statements.last;
+    final last = body.block.statements.isEmpty
+        ? null
+        : body.block.statements.last;
     if (last != null) edits.add(Edit(last.end, last.end, ' // done'));
   } else if (body is ExpressionFunctionBody) {
-    edits.add(Edit(body.expression.offset, body.expression.offset,
-        '// ${_phrases[rng.nextInt(_phrases.length)]}\n    '));
+    edits.add(
+      Edit(
+        body.expression.offset,
+        body.expression.offset,
+        '// ${_phrases[rng.nextInt(_phrases.length)]}\n    ',
+      ),
+    );
   }
   final start = fd.firstTokenAfterCommentAndMetadata.offset;
-  edits.add(Edit(start, start, '/// ${_phrases[rng.nextInt(_phrases.length)]}.\n/* internal */ '));
+  edits.add(
+    Edit(
+      start,
+      start,
+      '/// ${_phrases[rng.nextInt(_phrases.length)]}.\n/* internal */ ',
+    ),
+  );
   final out = applyEdits(f.text, edits);
   if (!parsesClean(out)) return null;
   return f.copy()..text = out;
@@ -918,10 +1112,15 @@ Fn? changeLiteral(Fn f, Random rng) {
   fd.functionExpression.body.accept(v);
   final cand = <Literal>[
     for (final l in v.lits)
-      if (l is IntegerLiteral && (l.value ?? 0) > 1) l
+      if (l is IntegerLiteral && (l.value ?? 0) > 1)
+        l
       else if (l is DoubleLiteral && l.value != 0)
         l
-      else if (l is SimpleStringLiteral && l.value.isNotEmpty && l.value.length < 40 && l.parent is! InterpolationExpression) l
+      else if (l is SimpleStringLiteral &&
+          l.value.isNotEmpty &&
+          l.value.length < 40 &&
+          l.parent is! InterpolationExpression)
+        l,
   ];
   if (cand.isEmpty) return null;
   final l = cand[rng.nextInt(cand.length)];
@@ -952,9 +1151,12 @@ Fn? removeGuard(Fn f, Random rng) {
   for (final s in st.take(st.length - 1)) {
     if (s is! IfStatement || s.elseStatement != null) continue;
     final t = s.thenStatement;
-    final isRet = t is ReturnStatement ||
+    final isRet =
+        t is ReturnStatement ||
         t is ExpressionStatement && t.expression is ThrowExpression ||
-        t is Block && t.statements.isNotEmpty && t.statements.last is ReturnStatement;
+        t is Block &&
+            t.statements.isNotEmpty &&
+            t.statements.last is ReturnStatement;
     if (!isRet) continue;
     final cond = s.expression.toSource();
     if (cond.contains('null') || cond.contains(' is ')) continue; // promotion
@@ -977,18 +1179,22 @@ Fn? reorderIndependent(Fn f, Random rng) {
   final pairs = <int>[];
   for (var i = 0; i + 1 < st.length - 1; i++) {
     final a = st[i], b = st[i + 1];
-    if (a is! VariableDeclarationStatement || b is! VariableDeclarationStatement) continue;
+    if (a is! VariableDeclarationStatement ||
+        b is! VariableDeclarationStatement)
+      continue;
     final da = {for (final v in a.variables.variables) v.name.lexeme};
     final db = {for (final v in b.variables.variables) v.name.lexeme};
     final ua = _idents(a), ub = _idents(b);
-    if (da.intersection(ub).isNotEmpty || db.intersection(ua).isNotEmpty) continue;
+    if (da.intersection(ub).isNotEmpty || db.intersection(ua).isNotEmpty)
+      continue;
     if (da.intersection(db).isNotEmpty) continue;
     pairs.add(i);
   }
   if (pairs.isEmpty) return null;
   final i = pairs[rng.nextInt(pairs.length)];
   final a = st[i], b = st[i + 1];
-  final ta = f.text.substring(a.offset, a.end), tb = f.text.substring(b.offset, b.end);
+  final ta = f.text.substring(a.offset, a.end),
+      tb = f.text.substring(b.offset, b.end);
   final sep = f.text.substring(a.end, b.offset);
   final out = applyEdits(f.text, [Edit(a.offset, b.end, '$tb$sep$ta')]);
   if (!parsesClean(out)) return null;
@@ -1010,7 +1216,6 @@ class _Ret extends RecursiveAstVisitor<void> {
   @override
   void visitFunctionDeclarationStatement(FunctionDeclarationStatement n) {}
 }
-
 
 /// loop <-> fold / collection-for / ternary <-> if idiom rewrite (Type-4).
 Fn? idiomVariant(Fn f, Random rng) {
@@ -1059,7 +1264,10 @@ Fn? idiomVariant(Fn f, Random rng) {
       var t = i.thenStatement;
       if (t is Block && t.statements.length == 1) t = t.statements.first;
       final r2 = (st[1] as ReturnStatement).expression;
-      if (i.elseStatement == null && t is ReturnStatement && t.expression != null && r2 != null) {
+      if (i.elseStatement == null &&
+          t is ReturnStatement &&
+          t.expression != null &&
+          r2 != null) {
         final out =
             '$head=> ${i.expression.toSource()} ? ${t.expression!.toSource()} : ${r2.toSource()};\n';
         if (parsesClean(out)) return f.copy()..text = out;
@@ -1069,11 +1277,14 @@ Fn? idiomVariant(Fn f, Random rng) {
   if (expr == null) return null;
   // ternary -> if/return
   if (expr is ConditionalExpression) {
-    final out = '$head{\n  if (${expr.condition.toSource()}) {\n    return ${expr.thenExpression.toSource()};\n  }\n  return ${expr.elseExpression.toSource()};\n}\n';
+    final out =
+        '$head{\n  if (${expr.condition.toSource()}) {\n    return ${expr.thenExpression.toSource()};\n  }\n  return ${expr.elseExpression.toSource()};\n}\n';
     if (parsesClean(out)) return f.copy()..text = out;
   }
   // X.any / every / where / map -> loop or fold
-  if (expr is MethodInvocation && expr.target != null && expr.argumentList.arguments.length == 1) {
+  if (expr is MethodInvocation &&
+      expr.target != null &&
+      expr.argumentList.arguments.length == 1) {
     final a = expr.argumentList.arguments.first;
     final x = expr.target!.toSource();
     final m = expr.methodName.name;
@@ -1096,7 +1307,9 @@ Fn? idiomVariant(Fn f, Random rng) {
       if (out != null && parsesClean(out)) return f.copy()..text = out;
     }
   }
-  if (expr is MethodInvocation && expr.methodName.name == 'toList' && expr.target is MethodInvocation) {
+  if (expr is MethodInvocation &&
+      expr.methodName.name == 'toList' &&
+      expr.target is MethodInvocation) {
     final inner = expr.target as MethodInvocation;
     if (inner.target != null && inner.argumentList.arguments.length == 1) {
       final a = inner.argumentList.arguments.first;
@@ -1124,8 +1337,8 @@ Fn? idiomVariant(Fn f, Random rng) {
 /// Inlines the function body into a bigger host function. Returns the host
 /// text, the expected-call expression and the 0-based host line range of the
 /// inlined fragment, or null when the body cannot be inlined.
-({String text, String call, int startLine, int endLine, String hostName})? inlineSite(
-    Fn f, Random rng, String hostName) {
+({String text, String call, int startLine, int endLine, String hostName})?
+inlineSite(Fn f, Random rng, String hostName) {
   final fd = parseFn(f.text);
   if (fd == null) return null;
   final body = fd.functionExpression.body;
@@ -1143,11 +1356,13 @@ Fn? idiomVariant(Fn f, Random rng) {
       if (rv.count != 0) return null;
       stmts = f.text.substring(st.first.offset, st.last.end);
     } else {
-      if (st.isEmpty || st.last is! ReturnStatement || rv.count != 1) return null;
+      if (st.isEmpty || st.last is! ReturnStatement || rv.count != 1)
+        return null;
       final r = (st.last as ReturnStatement).expression;
       if (r == null) return null;
       resultExpr = r.toSource();
-      if (st.length > 1) stmts = f.text.substring(st.first.offset, st[st.length - 2].end);
+      if (st.length > 1)
+        stmts = f.text.substring(st.first.offset, st[st.length - 2].end);
     }
   } else {
     return null;
@@ -1158,7 +1373,9 @@ Fn? idiomVariant(Fn f, Random rng) {
     ...f.params.map((p) => p.copy(kind: 'req', dropDef: true)),
   ];
   final lines = <String>[];
-  lines.add('  final ctxTag_${rng.nextInt(90) + 10} = DateTime(2024, ${1 + rng.nextInt(12)}, ${1 + rng.nextInt(27)});');
+  lines.add(
+    '  final ctxTag_${rng.nextInt(90) + 10} = DateTime(2024, ${1 + rng.nextInt(12)}, ${1 + rng.nextInt(27)});',
+  );
   lines.add('  final audit = <String>[];');
   lines.add("  audit.add('begin');");
   final startIdx = lines.length;
@@ -1170,9 +1387,11 @@ Fn? idiomVariant(Fn f, Random rng) {
   }
   final endIdx = lines.length - 1;
   lines.add("  audit.add('end');");
-  lines.add(voidRet
-      ? '  return audit.length;'
-      : '  return \'\${audit.length}:\$inlinedResult\';');
+  lines.add(
+    voidRet
+        ? '  return audit.length;'
+        : '  return \'\${audit.length}:\$inlinedResult\';',
+  );
   final ret = voidRet ? 'int' : 'String';
   final text =
       '$ret $hostName${f.member.typeParams}(${_emitParams(all)}) {\n${lines.join('\n')}\n}\n';
@@ -1245,7 +1464,11 @@ Fn? flipSemantics(Fn f, Random rng, int count) {
   if (fd == null) return null;
   final edits = <Edit>[];
   final cands = <Edit>[];
-  final v = _Flip(cands, f.text, nullSafe: f.text.contains('null') || f.text.contains('?'));
+  final v = _Flip(
+    cands,
+    f.text,
+    nullSafe: f.text.contains('null') || f.text.contains('?'),
+  );
   fd.functionExpression.body.accept(v);
   if (cands.length < count) return null;
   cands.shuffle(rng);
@@ -1266,7 +1489,8 @@ class _Flip extends RecursiveAstVisitor<void> {
   void visitBinaryExpression(BinaryExpression n) {
     final r = _flips[n.operator.lexeme];
     final logical = const {'&&', '||', '==', '!='}.contains(n.operator.lexeme);
-    if (r != null && !(nullSafe && logical)) out.add(Edit(n.operator.offset, n.operator.end, r));
+    if (r != null && !(nullSafe && logical))
+      out.add(Edit(n.operator.offset, n.operator.end, r));
     super.visitBinaryExpression(n);
   }
 

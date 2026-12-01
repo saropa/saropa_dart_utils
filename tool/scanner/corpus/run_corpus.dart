@@ -12,7 +12,9 @@ Future<void> main(List<String> argv) async {
   for (var i = 0; i + 1 < argv.length; i += 2) {
     a[argv[i].replaceFirst('--', '')] = argv[i + 1];
   }
-  final exe = a['exe']!, corpus = Directory(a['corpus']!), catalog = a['catalog']!;
+  final exe = a['exe']!,
+      corpus = Directory(a['corpus']!),
+      catalog = a['catalog']!;
   final out = Directory(a['out']!)..createSync(recursive: true);
   final timeout = Duration(seconds: int.parse(a['timeout'] ?? '300'));
   final maxK = int.parse(a['max-kloc'] ?? '100');
@@ -21,8 +23,7 @@ Future<void> main(List<String> argv) async {
   final dirs = corpus.listSync().whereType<Directory>().where((d) {
     final n = d.path.split('/').last;
     return only == null || only.any(n.startsWith);
-  }).toList()
-    ..sort((x, y) => x.path.compareTo(y.path));
+  }).toList()..sort((x, y) => x.path.compareTo(y.path));
 
   final results = <Map<String, Object?>>[];
   var next = 0;
@@ -36,24 +37,66 @@ Future<void> main(List<String> argv) async {
         continue;
       }
       final r = <String, Object?>{'pkg': name, 'loc': loc};
-      r['scan'] = await _run(exe, ['scan', d.path, '--catalog-dir', catalog, '--format', 'json', '--no-cache',
-        '--no-log', '--progress', 'jsonl', '-j', '1', '--fail-on', 'none'], '${out.path}/$name.scan.json', timeout);
-      r['dupes'] = await _run(exe, ['dupes', d.path, '--format', 'json', '--no-cache', '--progress', 'jsonl', '-j', '1'],
-          '${out.path}/$name.dupes.json', timeout);
+      r['scan'] = await _run(
+        exe,
+        [
+          'scan',
+          d.path,
+          '--catalog-dir',
+          catalog,
+          '--format',
+          'json',
+          '--no-cache',
+          '--no-log',
+          '--progress',
+          'jsonl',
+          '-j',
+          '1',
+          '--fail-on',
+          'none',
+        ],
+        '${out.path}/$name.scan.json',
+        timeout,
+      );
+      r['dupes'] = await _run(
+        exe,
+        [
+          'dupes',
+          d.path,
+          '--format',
+          'json',
+          '--no-cache',
+          '--progress',
+          'jsonl',
+          '-j',
+          '1',
+        ],
+        '${out.path}/$name.dupes.json',
+        timeout,
+      );
       results.add(r);
-      stdout.writeln('${r['pkg']} loc=$loc scan=${_s(r['scan'])} dupes=${_s(r['dupes'])}');
+      stdout.writeln(
+        '${r['pkg']} loc=$loc scan=${_s(r['scan'])} dupes=${_s(r['dupes'])}',
+      );
     }
   }
 
   await Future.wait(List.generate(parallel, (_) => worker()));
   results.sort((x, y) => '${x['pkg']}'.compareTo('${y['pkg']}'));
-  File('${out.path}/results.json').writeAsStringSync(const JsonEncoder.withIndent(' ').convert(results));
-  final crashes = results.where((r) => ['scan', 'dupes'].any((k) => (r[k] as Map?)?['crash'] == true)).length;
+  File('${out.path}/results.json')
+      .writeAsStringSync(const JsonEncoder.withIndent(' ').convert(results));
+  final crashes = results
+      .where(
+        (r) => ['scan', 'dupes'].any((k) => (r[k] as Map?)?['crash'] == true),
+      )
+      .length;
   stdout.writeln('packages=${results.length} withCrash=$crashes');
   exit(crashes == 0 ? 0 : 1);
 }
 
-String _s(Object? m) => m is Map ? '${m['exit']}/${m['ms']}ms${m['crash'] == true ? '/CRASH' : ''}' : '-';
+String _s(Object? m) => m is Map
+    ? '${m['exit']}/${m['ms']}ms${m['crash'] == true ? '/CRASH' : ''}'
+    : '-';
 
 int _loc(Directory d) => d
     .listSync(recursive: true)
@@ -61,7 +104,12 @@ int _loc(Directory d) => d
     .where((f) => f.path.endsWith('.dart'))
     .fold(0, (n, f) => n + f.readAsLinesSync().length);
 
-Future<Map<String, Object?>> _run(String exe, List<String> args, String outFile, Duration timeout) async {
+Future<Map<String, Object?>> _run(
+  String exe,
+  List<String> args,
+  String outFile,
+  Duration timeout,
+) async {
   final sw = Stopwatch()..start();
   final p = await Process.start(exe, args);
   final so = File(outFile).openWrite();
@@ -69,11 +117,14 @@ Future<Map<String, Object?>> _run(String exe, List<String> args, String outFile,
   final err = StringBuffer();
   final f2 = p.stderr.transform(utf8.decoder).forEach(err.write);
   var timedOut = false;
-  final code = await p.exitCode.timeout(timeout, onTimeout: () {
-    timedOut = true;
-    p.kill(ProcessSignal.sigkill);
-    return -9;
-  });
+  final code = await p.exitCode.timeout(
+    timeout,
+    onTimeout: () {
+      timedOut = true;
+      p.kill(ProcessSignal.sigkill);
+      return -9;
+    },
+  );
   await Future.wait([f1, f2]).catchError((_) => <void>[]);
   final text = err.toString();
   var errors = 0;
@@ -83,13 +134,22 @@ Future<Map<String, Object?>> _run(String exe, List<String> args, String outFile,
       errors += ((jsonDecode(l)['summary'] as Map)['errors'] as int?) ?? 0;
     }
   }
-  final crash = timedOut || code >= 2 || errors > 0 || text.contains('Unhandled exception');
+  final crash =
+      timedOut ||
+      code >= 2 ||
+      errors > 0 ||
+      text.contains('Unhandled exception');
   return {
     'exit': code,
     'ms': sw.elapsedMilliseconds,
     'crash': crash,
     if (timedOut) 'timeout': true,
     if (errors > 0) 'errorEvents': errors,
-    if (crash) 'stderrTail': text.split('\n').where((l) => !l.startsWith('{"event":"progress"')).take(12).join('\n'),
+    if (crash)
+      'stderrTail': text
+          .split('\n')
+          .where((l) => !l.startsWith('{"event":"progress"'))
+          .take(12)
+          .join('\n'),
   };
 }

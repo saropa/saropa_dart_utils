@@ -224,7 +224,9 @@ NormalizedUnit normalizeSource(
   var rangeIdx = 0;
   // CL1+: members are canonicalised up front; their original tokens are
   // skipped in the loop below and the canonical ones inserted in their place.
-  final segs = options.canon == CanonLevel.cl0 ? const <_CanonSeg>[] : _canonSegments(unit, options);
+  final segs = options.canon == CanonLevel.cl0
+      ? const <_CanonSeg>[]
+      : _canonSegments(unit, options);
   var segIdx = 0;
   final canonSpans = <StatementSpan>[];
 
@@ -249,7 +251,8 @@ NormalizedUnit normalizeSource(
       localIdx = {};
     }
     if (scope == null) {
-      while (scopeCursor < renamers.length && renamers[scopeCursor].end <= off) {
+      while (scopeCursor < renamers.length &&
+          renamers[scopeCursor].end <= off) {
         scopeCursor++;
       }
       if (scopeCursor < renamers.length && renamers[scopeCursor].start <= off) {
@@ -308,13 +311,15 @@ NormalizedUnit normalizeSource(
         ip = n;
         n = n.next;
       }
-      out.add(CanonToken(
-        text: exact,
-        abstractText: 'STR',
-        offset: off,
-        end: strEnd,
-        hashText: inner.isEmpty ? null : '$exact{${inner.join(' ')}}',
-      ));
+      out.add(
+        CanonToken(
+          text: exact,
+          abstractText: 'STR',
+          offset: off,
+          end: strEnd,
+          hashText: inner.isEmpty ? null : '$exact{${inner.join(' ')}}',
+        ),
+      );
       prev = t;
       t = n;
       continue;
@@ -325,7 +330,9 @@ NormalizedUnit normalizeSource(
     String text = lexeme;
     String abs = lexeme;
 
-    if (type == TokenType.INT || type == TokenType.DOUBLE || type == TokenType.HEXADECIMAL) {
+    if (type == TokenType.INT ||
+        type == TokenType.DOUBLE ||
+        type == TokenType.HEXADECIMAL) {
       final kind = type == TokenType.DOUBLE ? 'DBL' : 'INT';
       abs = kind;
       text = significantLiterals.contains(lexeme) ? lexeme : kind;
@@ -380,7 +387,8 @@ NormalizedUnit normalizeSource(
     if (a != null && b != null && b > a) spans.add(StatementSpan(a, b));
   }
   if (canonSpans.isNotEmpty) {
-    spans = <StatementSpan>[...spans, ...canonSpans]..sort((x, y) {
+    spans = <StatementSpan>[...spans, ...canonSpans]
+      ..sort((x, y) {
         final c = x.start.compareTo(y.start);
         return c != 0 ? c : y.end.compareTo(x.end);
       });
@@ -428,10 +436,27 @@ void _swapNullFirst(List<CanonToken> toks) {
         (toks[i + 1].text == '!=' || toks[i + 1].text == '==')) {
       final x = toks[i + 2];
       final after = i + 3 < toks.length ? toks[i + 3].text : '';
-      final single = after != '.' && after != '(' && after != '[' && after != '?.';
-      final xIsAtom = RegExp(r'^[\$A-Za-z_]').hasMatch(x.text) && x.text != 'null';
+      final single =
+          after != '.' && after != '(' && after != '[' && after != '?.';
+      final xIsAtom =
+          RegExp(r'^[\$A-Za-z_]').hasMatch(x.text) && x.text != 'null';
       final before = i > 0 ? toks[i - 1].text : '';
-      final tight = before == '' || const {'(', '&&', '||', '?', ':', '=', ',', '{', ';', 'return', '=>', '!'}.contains(before);
+      final tight =
+          before == '' ||
+          const {
+            '(',
+            '&&',
+            '||',
+            '?',
+            ':',
+            '=',
+            ',',
+            '{',
+            ';',
+            'return',
+            '=>',
+            '!',
+          }.contains(before);
       if (single && xIsAtom && tight) {
         final op = toks[i + 1];
         final n = toks[i];
@@ -493,7 +518,8 @@ class _Collector extends RecursiveAstVisitor<void> {
   }
 
   @override
-  void visitConstructorDeclaration(ConstructorDeclaration node) => _member(node);
+  void visitConstructorDeclaration(ConstructorDeclaration node) =>
+      _member(node);
 
   @override
   void visitVariableDeclarationList(VariableDeclarationList node) {
@@ -608,7 +634,6 @@ class _Collector extends RecursiveAstVisitor<void> {
   }
 }
 
-
 // ---------------------------------------------------------------- canon (CL1+)
 class _MemberFinder extends RecursiveAstVisitor<void> {
   final List<AstNode> members = <AstNode>[];
@@ -626,7 +651,8 @@ class _MemberFinder extends RecursiveAstVisitor<void> {
   void visitMethodDeclaration(MethodDeclaration node) => members.add(node);
 
   @override
-  void visitConstructorDeclaration(ConstructorDeclaration node) => members.add(node);
+  void visitConstructorDeclaration(ConstructorDeclaration node) =>
+      members.add(node);
 }
 
 class _CanonSeg {
@@ -654,7 +680,14 @@ List<_CanonSeg> _canonSegments(CompilationUnit unit, NormalizeOptions options) {
     if (m.offset < lastEnd) continue;
     try {
       final r = canonicalizeMember(m, options: copts);
-      out.add(_CanonSeg(m.offset, m.end, _canonTokens(r, options.renameLocals), r.spans));
+      out.add(
+        _CanonSeg(
+          m.offset,
+          m.end,
+          _canonTokens(r, options.renameLocals),
+          r.spans,
+        ),
+      );
       lastEnd = m.end;
     } on Object {
       continue;
@@ -688,7 +721,10 @@ List<CanonToken> _canonTokens(CanonResult r, bool rename) {
       text = (t.lex == "''" || t.lex == '""') ? "''" : 'STR';
     } else if (t.member) {
       text = abs = r'$fn';
-    } else if (t.kind == kIdent && rename && !t.label && r.locals.contains(t.lex)) {
+    } else if (t.kind == kIdent &&
+        rename &&
+        !t.label &&
+        r.locals.contains(t.lex)) {
       final pl = prev?.lex;
       if (!(pl == '.' || pl == '?.' || pl == '..' || pl == '?..')) {
         final idx = localIdx.putIfAbsent(t.lex, () => localIdx.length);

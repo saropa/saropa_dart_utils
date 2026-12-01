@@ -55,8 +55,14 @@ bool isFlutterProject(String root) {
     final f = File(p.join(root, 'pubspec.yaml'));
     if (!f.existsSync()) return false;
     final t = f.readAsStringSync();
-    return RegExp(r'^\s+flutter:\s*\n\s+sdk:\s*flutter', multiLine: true).hasMatch(t) ||
-        RegExp(r'^\s*flutter:\s*\{\s*sdk:\s*flutter', multiLine: true).hasMatch(t);
+    return RegExp(
+          r'^\s+flutter:\s*\n\s+sdk:\s*flutter',
+          multiLine: true,
+        ).hasMatch(t) ||
+        RegExp(
+          r'^\s*flutter:\s*\{\s*sdk:\s*flutter',
+          multiLine: true,
+        ).hasMatch(t);
   } on Object {
     return false;
   }
@@ -66,7 +72,11 @@ bool isFlutterProject(String root) {
 bool isUtilPackage(String root) {
   try {
     final f = File(p.join(root, 'pubspec.yaml'));
-    return f.existsSync() && RegExp(r'^name:\s*saropa_dart_utils\s*$', multiLine: true).hasMatch(f.readAsStringSync());
+    return f.existsSync() &&
+        RegExp(
+          r'^name:\s*saropa_dart_utils\s*$',
+          multiLine: true,
+        ).hasMatch(f.readAsStringSync());
   } on Object {
     return false;
   }
@@ -77,7 +87,10 @@ String? packageNameOf(String root) {
   try {
     final f = File(p.join(root, 'pubspec.yaml'));
     if (!f.existsSync()) return null;
-    return RegExp(r'^name:\s*([A-Za-z0-9_]+)\s*$', multiLine: true).firstMatch(f.readAsStringSync())?.group(1);
+    return RegExp(
+      r'^name:\s*([A-Za-z0-9_]+)\s*$',
+      multiLine: true,
+    ).firstMatch(f.readAsStringSync())?.group(1);
   } on Object {
     return null;
   }
@@ -109,7 +122,10 @@ class LibMatchRunner {
   /// Relative paths of the files a run would look at.
   List<String> discover(List<String> paths) {
     final rootN = p.normalize(p.absolute(root));
-    final excludes = GlobSet(<String>[...config.exclude, if (isUtilPackage(rootN)) 'lib/**']);
+    final excludes = GlobSet(<String>[
+      ...config.exclude,
+      if (isUtilPackage(rootN)) 'lib/**',
+    ]);
     final low = GlobSet(config.lowPriority);
     final skipLow = config.lowPriorityMode == 'skip';
     final starts = <String>[];
@@ -117,7 +133,9 @@ class LibMatchRunner {
       starts.addAll(paths);
     } else if (config.include.isNotEmpty) {
       for (final inc in config.include) {
-        if (Directory(p.join(rootN, inc)).existsSync() || File(p.join(rootN, inc)).existsSync()) starts.add(inc);
+        if (Directory(p.join(rootN, inc)).existsSync() ||
+            File(p.join(rootN, inc)).existsSync())
+          starts.add(inc);
       }
     } else {
       starts.add(rootN);
@@ -136,8 +154,13 @@ class LibMatchRunner {
     final rootN = p.normalize(p.absolute(root));
     final pure = !isFlutterProject(rootN);
     final effective = pure ? options : options.copyWith(allowFlutter: true);
-    final cacheKey = '$libIndexVersion|${index.data.libHash}|${effective.cacheKey}|pkg:${packageNameOf(rootN)}';
-    final matcher = LibMatcher(index, options: effective, projectPackage: packageNameOf(rootN));
+    final cacheKey =
+        '$libIndexVersion|${index.data.libHash}|${effective.cacheKey}|pkg:${packageNameOf(rootN)}';
+    final matcher = LibMatcher(
+      index,
+      options: effective,
+      projectPackage: packageNameOf(rootN),
+    );
     progress.start(<String>['discover', 'libmatch']);
     final files = discover(paths);
     progress.beginPhase('libmatch', total: files.length);
@@ -152,12 +175,23 @@ class LibMatchRunner {
         if (text != null) {
           final d = jsonDecode(text) as Map<String, dynamic>;
           if (d['key'] == cacheKey) {
-            ((d['files'] as Map<String, dynamic>?) ?? const <String, dynamic>{}).forEach((rel, v) {
-              if (v is! Map<String, dynamic> || v['h'] is! String || v['f'] is! List || v['b'] is! String) return;
-              if (sha256Hex(jsonEncode(v['f'])) != v['b']) return;
-              if (!verifySeal(v['s'] as String?, <String>[cacheKey, rel, v['h'] as String, v['b'] as String], secret: secret)) return;
-              cache[rel] = v;
-            });
+            ((d['files'] as Map<String, dynamic>?) ?? const <String, dynamic>{})
+                .forEach((rel, v) {
+                  if (v is! Map<String, dynamic> ||
+                      v['h'] is! String ||
+                      v['f'] is! List ||
+                      v['b'] is! String)
+                    return;
+                  if (sha256Hex(jsonEncode(v['f'])) != v['b']) return;
+                  if (!verifySeal(v['s'] as String?, <String>[
+                    cacheKey,
+                    rel,
+                    v['h'] as String,
+                    v['b'] as String,
+                  ], secret: secret))
+                    return;
+                  cache[rel] = v;
+                });
           }
         }
       } on Object {
@@ -191,12 +225,16 @@ class LibMatchRunner {
         final h = sha1.convert(utf8.encode(src)).toString();
         final hit = cache[rel];
         if (hit is Map<String, dynamic> && hit['h'] == h) {
-          findings.addAll((hit['f'] as List<dynamic>).cast<Map<String, dynamic>>());
+          findings.addAll(
+            (hit['f'] as List<dynamic>).cast<Map<String, dynamic>>(),
+          );
           fresh[rel] = hit;
           cached++;
         } else {
           final r = matcher.matchSource(rel, src);
-          final js = <Map<String, dynamic>>[for (final f in r.findings) f.toJson()];
+          final js = <Map<String, dynamic>>[
+            for (final f in r.findings) f.toJson(),
+          ];
           findings.addAll(js);
           rejects.addAll(r.rejects);
           final b = sha256Hex(jsonEncode(js));
@@ -209,11 +247,21 @@ class LibMatchRunner {
         }
       }
       done++;
-      progress.advance('libmatch', done, files.length, file: rel, cached: cached);
+      progress.advance(
+        'libmatch',
+        done,
+        files.length,
+        file: rel,
+        cached: cached,
+      );
       if (done % 16 == 0) await Future<void>.delayed(Duration.zero);
     }
     if (secret != null && !cancelled) {
-      writeStateText(rootN, cacheRel, jsonEncode(<String, dynamic>{'key': cacheKey, 'files': fresh}));
+      writeStateText(
+        rootN,
+        cacheRel,
+        jsonEncode(<String, dynamic>{'key': cacheKey, 'files': fresh}),
+      );
     }
     if (config.lowPriorityMode == 'low') {
       // Same treatment as the main scan: tests/examples are reported at reduced
@@ -226,8 +274,15 @@ class LibMatchRunner {
           ...f,
           'severity': 'info',
           'message': '${f['message']} (low priority: test/example code)',
-          'confidence': double.parse((((f['confidence'] as num?) ?? 0) * config.lowPriorityFactor).toStringAsFixed(3)),
-          if (fix != null) 'fix': <String, dynamic>{...fix, 'safety': fix['safety'] == 'safe' ? 'review' : fix['safety']},
+          'confidence': double.parse(
+            (((f['confidence'] as num?) ?? 0) * config.lowPriorityFactor)
+                .toStringAsFixed(3),
+          ),
+          if (fix != null)
+            'fix': <String, dynamic>{
+              ...fix,
+              'safety': fix['safety'] == 'safe' ? 'review' : fix['safety'],
+            },
         };
       }
     }
@@ -240,7 +295,12 @@ class LibMatchRunner {
       final sim = isNear ? ((ev['similarity'] as num?) ?? 0).toDouble() : 1.0;
       (isNear && !effective.showsNear(sim) ? hiddenNear : shown).add(f);
     }
-    progress.done(<String, dynamic>{'files': done, 'findings': shown.length, 'hiddenNear': hiddenNear.length, 'cached': cached});
+    progress.done(<String, dynamic>{
+      'files': done,
+      'findings': shown.length,
+      'hiddenNear': hiddenNear.length,
+      'cached': cached,
+    });
     return LibMatchRun(
       findings: shown,
       hiddenNear: hiddenNear,

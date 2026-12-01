@@ -94,7 +94,8 @@ class _Printer {
   /// the stream monotone and every token inside the statement it came from
   /// (the extractor maps statements to token windows by offset).
   void _p(N at, String lex, {int kind = kPunct, bool? tail}) {
-    final closer = tail ?? (lex == ')' || lex == ']' || lex == '}' || lex == ';');
+    final closer =
+        tail ?? (lex == ')' || lex == ']' || lex == '}' || lex == ';');
     final prevEnd = out.isEmpty ? at.off : out.last.end;
     var off = closer ? at.end - 1 : at.off;
     if (off < prevEnd) off = prevEnd;
@@ -139,10 +140,10 @@ class _Printer {
         final kind = n.ty == 'int'
             ? kInt
             : n.ty == 'double'
-                ? kDouble
-                : n.ty == 'String'
-                    ? kStr
-                    : kPunct;
+            ? kDouble
+            : n.ty == 'String'
+            ? kStr
+            : kPunct;
         out.add(PTok(n.s, kind, n.off, n.end));
       case 'seq':
         _wrap(n, minPrec, () {

@@ -9,7 +9,10 @@ enum CommentMode {
   brief,
   full;
 
-  static CommentMode parse(Object? v, {CommentMode fallback = CommentMode.brief}) {
+  static CommentMode parse(
+    Object? v, {
+    CommentMode fallback = CommentMode.brief,
+  }) {
     for (final CommentMode m in CommentMode.values) {
       if (m.name == '$v') return m;
     }
@@ -124,38 +127,81 @@ class ProvenanceConfig {
   /// Registers the provenance flags on a `fix` parser.
   static void addFlags(ArgParser p) {
     p
-      ..addOption('comment',
-          allowed: <String>['off', 'brief', 'full'],
-          help: 'Comment left at each fixed site (default brief; config: provenance.comment).')
-      ..addOption('provenance-comment',
-          allowed: <String>['off', 'brief', 'full'], hide: true, help: 'Alias of --comment.')
-      ..addOption('comment-placement',
-          allowed: <String>['above', 'eol'], help: 'Where brief comments go.')
-      ..addFlag('provenance-manifest',
-          defaultsTo: null, negatable: true, help: 'Write .saropa_scan/provenance/<runId>.json.')
-      ..addFlag('git',
-          defaultsTo: null,
-          negatable: true,
-          help: 'Commit applied fixes with provenance trailers (--no-git: never run git, '
-              'even if the config enables it).')
-      ..addOption('branch',
-          help: 'Create a branch first (empty value or "auto" = saropa-scan/<timestamp>).')
-      ..addOption('commit-per',
-          allowed: <String>['rule', 'cluster', 'run'], help: 'Commit granularity (default run).')
-      ..addFlag('allow-dirty', defaultsTo: null, negatable: false, help: 'Allow unrelated local changes.')
-      ..addOption('sign',
-          allowed: <String>['auto', 'always', 'never'], help: 'Commit signing (default auto = git config).')
+      ..addOption(
+        'comment',
+        allowed: <String>['off', 'brief', 'full'],
+        help: 'Comment left at each fixed site (default brief; config: provenance.comment).',
+      )
+      ..addOption(
+        'provenance-comment',
+        allowed: <String>['off', 'brief', 'full'],
+        hide: true,
+        help: 'Alias of --comment.',
+      )
+      ..addOption(
+        'comment-placement',
+        allowed: <String>['above', 'eol'],
+        help: 'Where brief comments go.',
+      )
+      ..addFlag(
+        'provenance-manifest',
+        defaultsTo: null,
+        negatable: true,
+        help: 'Write .saropa_scan/provenance/<runId>.json.',
+      )
+      ..addFlag(
+        'git',
+        defaultsTo: null,
+        negatable: true,
+        help:
+            'Commit applied fixes with provenance trailers (--no-git: never run git, '
+            'even if the config enables it).',
+      )
+      ..addOption(
+        'branch',
+        help: 'Create a branch first (empty value or "auto" = saropa-scan/<timestamp>).',
+      )
+      ..addOption(
+        'commit-per',
+        allowed: <String>['rule', 'cluster', 'run'],
+        help: 'Commit granularity (default run).',
+      )
+      ..addFlag(
+        'allow-dirty',
+        defaultsTo: null,
+        negatable: false,
+        help: 'Allow unrelated local changes.',
+      )
+      ..addOption(
+        'sign',
+        allowed: <String>['auto', 'always', 'never'],
+        help: 'Commit signing (default auto = git config).',
+      )
       ..addOption('sign-key', help: 'Key id for --sign always.')
-      ..addFlag('notes', defaultsTo: null, negatable: true, help: 'Write git notes (refs/notes/saropa_scan).')
-      ..addMultiOption('co-author', help: 'Co-authored-by trailer, "Name <email>".');
+      ..addFlag(
+        'notes',
+        defaultsTo: null,
+        negatable: true,
+        help: 'Write git notes (refs/notes/saropa_scan).',
+      )
+      ..addMultiOption(
+        'co-author',
+        help: 'Co-authored-by trailer, "Name <email>".',
+      );
   }
 
   /// Merges [r] (CLI flags win) over [base] (from saropa_scan.yaml).
-  factory ProvenanceConfig.fromArgs(ArgResults r, [ProvenanceConfig base = const ProvenanceConfig()]) {
+  factory ProvenanceConfig.fromArgs(
+    ArgResults r, [
+    ProvenanceConfig base = const ProvenanceConfig(),
+  ]) {
     final GitOptions g = base.git;
     final bool wantsGit = r['git'] == false
         ? false
-        : (r['git'] == true || r['branch'] != null || r['commit-per'] != null || g.enabled);
+        : (r['git'] == true ||
+              r['branch'] != null ||
+              r['commit-per'] != null ||
+              g.enabled);
     final Object? b = r['branch'];
     return ProvenanceConfig(
       comment: (r['comment'] ?? r['provenance-comment']) != null
@@ -168,30 +214,37 @@ class ProvenanceConfig {
       git: GitOptions(
         enabled: wantsGit,
         branch: b != null || g.branch,
-        branchName: (b is String && b.isNotEmpty && b != 'auto') ? b : g.branchName,
-        commitPer: r['commit-per'] != null ? CommitPer.parse(r['commit-per']) : g.commitPer,
+        branchName: (b is String && b.isNotEmpty && b != 'auto')
+            ? b
+            : g.branchName,
+        commitPer: r['commit-per'] != null
+            ? CommitPer.parse(r['commit-per'])
+            : g.commitPer,
         allowDirty: (r['allow-dirty'] as bool?) ?? g.allowDirty,
         sign: r['sign'] != null ? SignMode.parse(r['sign']) : g.sign,
         signKey: (r['sign-key'] as String?) ?? g.signKey,
         notes: (r['notes'] as bool?) ?? g.notes,
         commitManifest: g.commitManifest,
-        coAuthors: <String>[...g.coAuthors, ...(r['co-author'] as List<String>)],
+        coAuthors: <String>[
+          ...g.coAuthors,
+          ...(r['co-author'] as List<String>),
+        ],
       ),
     );
   }
 }
 
 GitOptions _gitFromMap(Map<dynamic, dynamic> m) => GitOptions(
-      enabled: m['enabled'] == true,
-      branch: m['branch'] == true || m['branch'] is String,
-      branchName: m['branch'] is String ? m['branch'] as String : null,
-      commitPer: CommitPer.parse(m['commitPer']),
-      allowDirty: m['allowDirty'] == true,
-      sign: SignMode.parse(m['sign']),
-      signKey: m['signKey'] as String?,
-      notes: m['notes'] != false,
-      commitManifest: m['commitManifest'] != false,
-      coAuthors: (m['coAuthors'] is List)
-          ? (m['coAuthors'] as List<dynamic>).map((Object? e) => '$e').toList()
-          : const <String>[],
-    );
+  enabled: m['enabled'] == true,
+  branch: m['branch'] == true || m['branch'] is String,
+  branchName: m['branch'] is String ? m['branch'] as String : null,
+  commitPer: CommitPer.parse(m['commitPer']),
+  allowDirty: m['allowDirty'] == true,
+  sign: SignMode.parse(m['sign']),
+  signKey: m['signKey'] as String?,
+  notes: m['notes'] != false,
+  commitManifest: m['commitManifest'] != false,
+  coAuthors: (m['coAuthors'] is List)
+      ? (m['coAuthors'] as List<dynamic>).map((Object? e) => '$e').toList()
+      : const <String>[],
+);

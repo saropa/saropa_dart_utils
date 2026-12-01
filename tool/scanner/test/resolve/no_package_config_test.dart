@@ -20,9 +20,12 @@ void main() {
 
   Directory copyDemoNoDartTool() {
     final dest = Directory(p.join(tmp.path, 'demo'))..createSync();
-    for (final f in Directory('demo').listSync(recursive: true).whereType<File>()) {
+    for (final f in Directory(
+      'demo',
+    ).listSync(recursive: true).whereType<File>()) {
       final rel = p.relative(f.path, from: 'demo');
-      if (rel.startsWith('.dart_tool') || rel.startsWith('.saropa_scan')) continue;
+      if (rel.startsWith('.dart_tool') || rel.startsWith('.saropa_scan'))
+        continue;
       File(p.join(dest.path, rel))
         ..parent.createSync(recursive: true)
         ..writeAsBytesSync(f.readAsBytesSync());
@@ -34,31 +37,52 @@ void main() {
     final root = Directory(p.join(tmp.path, 'fx'))..createSync();
     Directory(p.join(root.path, 'lib')).createSync();
     File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: fx\n');
-    const src = 'bool a(String s) => s.isEmpty;\nbool g(List<int> l) => l.isEmpty;\n';
+    const src =
+        'bool a(String s) => s.isEmpty;\nbool g(List<int> l) => l.isEmpty;\n';
     final file = p.join(root.path, 'lib', 'a.dart')..toString();
     File(file).writeAsStringSync(src);
     final v = TypeVerifier(root.path);
-    expect(await v.expressionMatches(file, src.indexOf('s.isEmpty'), 1, 'String'), isTrue);
-    expect(await v.expressionMatches(file, src.indexOf('l.isEmpty'), 1, 'String'), isFalse);
-    expect(await v.expressionMatches(file, src.indexOf('l.isEmpty'), 1, 'Iterable'), isTrue);
+    expect(
+      await v.expressionMatches(file, src.indexOf('s.isEmpty'), 1, 'String'),
+      isTrue,
+    );
+    expect(
+      await v.expressionMatches(file, src.indexOf('l.isEmpty'), 1, 'String'),
+      isFalse,
+    );
+    expect(
+      await v.expressionMatches(file, src.indexOf('l.isEmpty'), 1, 'Iterable'),
+      isTrue,
+    );
     expect(v.warnings.join(), isNot(contains('Unable to find the context')));
     await v.dispose();
     expect(Directory(p.join(root.path, '.dart_tool')).existsSync(), isFalse);
   });
 
-  test('scan auto-resolve works on the demo copied without .dart_tool', () async {
-    final d = copyDemoNoDartTool();
-    expect(Directory(p.join(d.path, '.dart_tool')).existsSync(), isFalse);
-    final catalog = loadCatalog(await defaultCatalogDir());
-    final res = await runPipeline(
-      ScanOptions(root: d.path, config: const ScanConfig(), useCache: false),
-      catalog,
-      libMatch: false,
-      showAll: true,
-    );
-    final stats = res.resolveStats!;
-    expect(stats.confirmed + stats.dropped, greaterThan(0), reason: 'core types must resolve');
-    expect(res.warnings.join('\n'), isNot(contains('Unable to find the context')));
-    expect(res.warnings.join('\n'), isNot(contains('Could not resolve')));
-  }, timeout: const Timeout(Duration(minutes: 3)));
+  test(
+    'scan auto-resolve works on the demo copied without .dart_tool',
+    () async {
+      final d = copyDemoNoDartTool();
+      expect(Directory(p.join(d.path, '.dart_tool')).existsSync(), isFalse);
+      final catalog = loadCatalog(await defaultCatalogDir());
+      final res = await runPipeline(
+        ScanOptions(root: d.path, config: const ScanConfig(), useCache: false),
+        catalog,
+        libMatch: false,
+        showAll: true,
+      );
+      final stats = res.resolveStats!;
+      expect(
+        stats.confirmed + stats.dropped,
+        greaterThan(0),
+        reason: 'core types must resolve',
+      );
+      expect(
+        res.warnings.join('\n'),
+        isNot(contains('Unable to find the context')),
+      );
+      expect(res.warnings.join('\n'), isNot(contains('Could not resolve')));
+    },
+    timeout: const Timeout(Duration(minutes: 3)),
+  );
 }

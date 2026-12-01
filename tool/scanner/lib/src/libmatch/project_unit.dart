@@ -30,7 +30,14 @@ class Win {
 
 /// Enclosing function-like member of the project file.
 class MemberInfo {
-  MemberInfo(this.name, this.s, this.e, this.isAsync, this.isStaticOrTop, {this.inExtension = false});
+  MemberInfo(
+    this.name,
+    this.s,
+    this.e,
+    this.isAsync,
+    this.isStaticOrTop, {
+    this.inExtension = false,
+  });
   final String name;
 
   /// True for a member declared inside an `extension` (a project-defined util, not call-site code).
@@ -65,27 +72,48 @@ class ProjectUnit {
   /// Source text of the expression node spanning tokens `[s, e)`.
   String exprText(int s, int e) {
     final o = exprSpans[key(s, e)];
-    return o == null ? source.substring(tokens[s].offset, tokens[e - 1].end) : source.substring(o.$1, o.$2);
+    return o == null
+        ? source.substring(tokens[s].offset, tokens[e - 1].end)
+        : source.substring(o.$1, o.$2);
   }
 
   List<CanonToken> get tokens => norm.tokens;
   String get source => norm.source;
 
   /// Builds the unit; null when the file does not parse or is trivially small.
-  static ProjectUnit? build(String rel, String source, {int maxRunStatements = 10, int maxWindowTokens = 900}) {
+  static ProjectUnit? build(
+    String rel,
+    String source, {
+    int maxRunStatements = 10,
+    int maxWindowTokens = 900,
+  }) {
     final norm = normalizeSource(source);
     if (norm.hasErrors || norm.tokens.length < 8) return null;
     final u = ProjectUnit._(rel, norm);
     final toks = norm.tokens;
-    u.text = List<String>.generate(toks.length, (i) => toks[i].text, growable: false);
-    u.lit = List<String?>.generate(
+    u.text = List<String>.generate(
       toks.length,
-      (i) => isLiteralText(toks[i].text) ? litValue(source.substring(toks[i].offset, toks[i].end)) : null,
+      (i) => toks[i].text,
       growable: false,
     );
-    u.l3 = List<String>.generate(toks.length, (i) => l3Of(u.text[i]), growable: false);
+    u.lit = List<String?>.generate(
+      toks.length,
+      (i) => isLiteralText(toks[i].text)
+          ? litValue(source.substring(toks[i].offset, toks[i].end))
+          : null,
+      growable: false,
+    );
+    u.l3 = List<String>.generate(
+      toks.length,
+      (i) => l3Of(u.text[i]),
+      growable: false,
+    );
 
-    final offsets = List<int>.generate(toks.length, (i) => toks[i].offset, growable: false);
+    final offsets = List<int>.generate(
+      toks.length,
+      (i) => toks[i].offset,
+      growable: false,
+    );
     int lower(int off) {
       var lo = 0;
       var hi = offsets.length;
@@ -103,8 +131,12 @@ class ProjectUnit {
     final parsed = parseString(content: source, throwIfDiagnostics: false);
     final v = _Collector(u, lower, maxRunStatements, maxWindowTokens);
     parsed.unit.accept(v);
-    u.exprWins.sort((a, b) => a.s != b.s ? a.s.compareTo(b.s) : a.e.compareTo(b.e));
-    u.runWins.sort((a, b) => a.s != b.s ? a.s.compareTo(b.s) : a.e.compareTo(b.e));
+    u.exprWins.sort(
+      (a, b) => a.s != b.s ? a.s.compareTo(b.s) : a.e.compareTo(b.e),
+    );
+    u.runWins.sort(
+      (a, b) => a.s != b.s ? a.s.compareTo(b.s) : a.e.compareTo(b.e),
+    );
     return u;
   }
 
@@ -124,13 +156,14 @@ class ProjectUnit {
   }
 
   /// True when token `i` declares a variable lying inside `[s, e)`.
-  bool isDeclIn(int i, int s, int e) => i >= s && i < e && declTokens.contains(i);
+  bool isDeclIn(int i, int s, int e) =>
+      i >= s && i < e && declTokens.contains(i);
 
   /// Texts of variables declared inside `[s, e)`.
   Set<String> declaredTexts(int s, int e) => <String>{
-        for (var i = s; i < e; i++)
-          if (declTokens.contains(i)) text[i],
-      };
+    for (var i = s; i < e; i++)
+      if (declTokens.contains(i)) text[i],
+  };
 }
 
 class _Collector extends UnifyingAstVisitor<void> {
@@ -144,7 +177,8 @@ class _Collector extends UnifyingAstVisitor<void> {
 
   void _decl(int offset, String? type, String name) {
     final i = lower(offset);
-    if (i < u.tokens.length && u.tokens[i].offset == offset) u.declTokens.add(i);
+    if (i < u.tokens.length && u.tokens[i].offset == offset)
+      u.declTokens.add(i);
     if (type != null && _member >= 0) u.members[_member].declTypes[name] = type;
   }
 
@@ -171,14 +205,26 @@ class _Collector extends UnifyingAstVisitor<void> {
         name = node.name?.lexeme ?? '';
         isAsync = false;
       }
-      u.members.add(MemberInfo(name, s, e, isAsync, top, inExtension: node is MethodDeclaration && node.parent is ExtensionDeclaration));
+      u.members.add(
+        MemberInfo(
+          name,
+          s,
+          e,
+          isAsync,
+          top,
+          inExtension:
+              node is MethodDeclaration && node.parent is ExtensionDeclaration,
+        ),
+      );
       _member = u.members.length - 1;
     }
     if (node is Expression) _expr(node);
     if (node is Block) _block(node);
     if (node is VariableDeclaration) {
       final list = node.parent;
-      final type = list is VariableDeclarationList ? list.type?.toSource() : null;
+      final type = list is VariableDeclarationList
+          ? list.type?.toSource()
+          : null;
       _decl(node.name.offset, type, node.name.lexeme);
     } else if (node is SimpleFormalParameter) {
       final n = node.name;
@@ -193,7 +239,11 @@ class _Collector extends UnifyingAstVisitor<void> {
     } else if (node is DeclaredVariablePattern) {
       _decl(node.name.offset, null, node.name.lexeme);
     } else if (node is FunctionDeclarationStatement) {
-      _decl(node.functionDeclaration.name.offset, null, node.functionDeclaration.name.lexeme);
+      _decl(
+        node.functionDeclaration.name.offset,
+        null,
+        node.functionDeclaration.name.lexeme,
+      );
     }
     node.visitChildren(this);
     _member = prevMember;
@@ -210,7 +260,8 @@ class _Collector extends UnifyingAstVisitor<void> {
         // `Type(x)` (constructor) and `a.f(x)` are not standalone expressions.
         if (par.target != null || par.isCascaded) return;
         final c0 = n.name.replaceFirst(RegExp(r'^_+'), '');
-        if (c0.isEmpty || c0.codeUnitAt(0) < 0x61 || c0.codeUnitAt(0) > 0x7a) return;
+        if (c0.isEmpty || c0.codeUnitAt(0) < 0x61 || c0.codeUnitAt(0) > 0x7a)
+          return;
       }
       if (par is Label || par is ConstructorName || par is Annotation) return;
     }

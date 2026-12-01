@@ -18,7 +18,8 @@ String fnv1a64Hex(String input) {
 }
 
 /// File path of [f] ('' when absent), normalised to forward slashes.
-String findingFile(Finding f) => ((f['file'] as String?) ?? '').replaceAll(r'\', '/');
+String findingFile(Finding f) =>
+    ((f['file'] as String?) ?? '').replaceAll(r'\', '/');
 
 int _int(Object? v, int fallback) => v is int ? v : fallback;
 
@@ -42,8 +43,12 @@ int findingLoc(Finding f) {
 bool isReplaceable(Finding f) => f['kind'] == 'replaceable';
 
 /// Builds a range map.
-Map<String, int> makeRange(int sl, int sc, int el, int ec) =>
-    <String, int>{'startLine': sl, 'startCol': sc, 'endLine': el, 'endCol': ec};
+Map<String, int> makeRange(int sl, int sc, int el, int ec) => <String, int>{
+  'startLine': sl,
+  'startCol': sc,
+  'endLine': el,
+  'endCol': ec,
+};
 
 /// Converts a string offset to (1-based line, 1-based col).
 ({int line, int col}) offsetToLineCol(String text, int offset) {

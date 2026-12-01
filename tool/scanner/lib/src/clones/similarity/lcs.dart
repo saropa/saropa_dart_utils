@@ -33,17 +33,37 @@ int _band(int n, int m, double s) {
 
 /// LCS length of a[a0,a1) and b[b0,b1) restricted to a diagonal band sized
 /// for similarity [floor]. Always a lower bound of the true LCS.
-int lcsLength(Int32List a, int a0, int a1, Int32List b, int b0, int b1,
-    {double floor = 0.5}) =>
-    _run(a, a0, a1, b, b0, b1, floor, false).lcs;
+int lcsLength(
+  Int32List a,
+  int a0,
+  int a1,
+  Int32List b,
+  int b0,
+  int b1, {
+  double floor = 0.5,
+}) => _run(a, a0, a1, b, b0, b1, floor, false).lcs;
 
 /// Banded alignment with traceback.
-Alignment align(Int32List a, int a0, int a1, Int32List b, int b0, int b1,
-        {double floor = 0.5}) =>
-    _run(a, a0, a1, b, b0, b1, floor, true);
+Alignment align(
+  Int32List a,
+  int a0,
+  int a1,
+  Int32List b,
+  int b0,
+  int b1, {
+  double floor = 0.5,
+}) => _run(a, a0, a1, b, b0, b1, floor, true);
 
-Alignment _run(Int32List a, int a0, int a1, Int32List b, int b0, int b1,
-    double floor, bool trace) {
+Alignment _run(
+  Int32List a,
+  int a0,
+  int a1,
+  Int32List b,
+  int b0,
+  int b1,
+  double floor,
+  bool trace,
+) {
   final n = a1 - a0, m = b1 - b0;
   if (n == 0 || m == 0) {
     return Alignment(n, m, 0, math.max(n, m), trace ? Uint8List(0) : null);

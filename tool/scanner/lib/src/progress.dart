@@ -32,7 +32,12 @@ enum ProgressMode { none, jsonl, bar }
 
 /// Emits `start` / `progress` / `done` / `error` events.
 class ProgressReporter {
-  ProgressReporter(this.mode, this.sink, {this.minInterval = const Duration(milliseconds: 100), this.barWidth = 24});
+  ProgressReporter(
+    this.mode,
+    this.sink, {
+    this.minInterval = const Duration(milliseconds: 100),
+    this.barWidth = 24,
+  });
 
   /// Silent reporter.
   ProgressReporter.none() : this(ProgressMode.none, StringBuffer());
@@ -63,7 +68,11 @@ class ProgressReporter {
       ..reset()
       ..start();
     if (mode == ProgressMode.jsonl) {
-      _event(<String, dynamic>{'event': 'start', 'phases': phases, if (files != null) 'files': files});
+      _event(<String, dynamic>{
+        'event': 'start',
+        'phases': phases,
+        if (files != null) 'files': files,
+      });
     }
   }
 
@@ -80,17 +89,27 @@ class ProgressReporter {
 
   /// Reports progress. Throttled to [minInterval] unless [force] or the phase is complete.
   /// `done` never decreases within a phase.
-  void advance(String phase, int done, int total, {String? file, int cached = 0, bool force = false}) {
+  void advance(
+    String phase,
+    int done,
+    int total, {
+    String? file,
+    int cached = 0,
+    bool force = false,
+  }) {
     if (!enabled) return;
     if (_phaseName != phase) beginPhase(phase);
     if (done < _lastDone) done = _lastDone;
     _lastDone = done;
     final now = _total.elapsedMilliseconds;
     final complete = total > 0 && done >= total;
-    if (!force && !complete && now - _lastEmitMs < minInterval.inMilliseconds) return;
+    if (!force && !complete && now - _lastEmitMs < minInterval.inMilliseconds)
+      return;
     _lastEmitMs = now;
     final phaseMs = _phase.elapsedMilliseconds;
-    final eta = done > 0 && total > done ? ((total - done) * phaseMs / done).round() : (complete ? 0 : null);
+    final eta = done > 0 && total > done
+        ? ((total - done) * phaseMs / done).round()
+        : (complete ? 0 : null);
     if (mode == ProgressMode.jsonl) {
       _event(<String, dynamic>{
         'event': 'progress',
@@ -130,7 +149,11 @@ class ProgressReporter {
     if (_finished) return;
     _finished = true;
     if (mode == ProgressMode.jsonl) {
-      _event(<String, dynamic>{'event': 'done', 'summary': summary, 'elapsedMs': _total.elapsedMilliseconds});
+      _event(<String, dynamic>{
+        'event': 'done',
+        'summary': summary,
+        'elapsedMs': _total.elapsedMilliseconds,
+      });
     } else if (mode == ProgressMode.bar) {
       _clearBar();
     }
@@ -140,7 +163,11 @@ class ProgressReporter {
     if (_finished) return;
     _finished = true;
     if (mode == ProgressMode.jsonl) {
-      _event(<String, dynamic>{'event': 'error', 'message': message, 'elapsedMs': _total.elapsedMilliseconds});
+      _event(<String, dynamic>{
+        'event': 'error',
+        'message': message,
+        'elapsedMs': _total.elapsedMilliseconds,
+      });
     } else if (mode == ProgressMode.bar) {
       _clearBar();
     }
@@ -158,7 +185,12 @@ ProgressReporter progressFor(String? flag, StringSink err) {
     case 'none':
       return ProgressReporter.none();
     default:
-      final tty = identical(err, stderr) && stderr.hasTerminal && stderr.supportsAnsiEscapes;
-      return tty ? ProgressReporter(ProgressMode.bar, err) : ProgressReporter.none();
+      final tty =
+          identical(err, stderr) &&
+          stderr.hasTerminal &&
+          stderr.supportsAnsiEscapes;
+      return tty
+          ? ProgressReporter(ProgressMode.bar, err)
+          : ProgressReporter.none();
   }
 }

@@ -22,17 +22,34 @@ void main() {
     expect(t.out, contains('still replaceable'));
     expect(t.out, contains('Lowest adoption by package'));
 
-    final Run j = await cli(<String>['stats', proj.path, '--json', '--no-record']);
+    final Run j = await cli(<String>[
+      'stats',
+      proj.path,
+      '--json',
+      '--no-record',
+    ]);
     expect(j.code, 0);
     final Map<String, dynamic> d = j.json;
     expect((d['overall'] as Map)['replaceable'], greaterThan(0));
     expect(d['perFile'], isNotEmpty);
-    expect(((d['impact'] as Map)['all'] as Map)['minutesSaved'], greaterThan(0));
+    expect(
+      ((d['impact'] as Map)['all'] as Map)['minutesSaved'],
+      greaterThan(0),
+    );
     expect((d['impact'] as Map)['estimate'], isTrue);
 
-    final Run gate = await cli(<String>['stats', proj.path, '--no-record', '--min-adoption', '50']);
+    final Run gate = await cli(<String>[
+      'stats',
+      proj.path,
+      '--no-record',
+      '--min-adoption',
+      '50',
+    ]);
     expect(gate.code, 1);
-    expect((await cli(<String>['stats', proj.path, '--min-adoption', 'abc'])).code, 2);
+    expect(
+      (await cli(<String>['stats', proj.path, '--min-adoption', 'abc'])).code,
+      2,
+    );
   });
 
   test('stats: counts adopted util call sites and records a trend', () async {
@@ -55,9 +72,18 @@ String b(String? s) => s.orEmpty();
   test('stats --badge writes shields JSON or SVG', () async {
     final String js = p.join(proj.path, 'badge.json');
     final String svg = p.join(proj.path, 'badge.svg');
-    expect((await cli(<String>['stats', proj.path, '--no-record', '--badge', js])).code, 0);
-    expect((await cli(<String>['stats', proj.path, '--no-record', '--badge', svg])).code, 0);
-    final Map<String, dynamic> b = jsonDecode(File(js).readAsStringSync()) as Map<String, dynamic>;
+    expect(
+      (await cli(<String>['stats', proj.path, '--no-record', '--badge', js]))
+          .code,
+      0,
+    );
+    expect(
+      (await cli(<String>['stats', proj.path, '--no-record', '--badge', svg]))
+          .code,
+      0,
+    );
+    final Map<String, dynamic> b =
+        jsonDecode(File(js).readAsStringSync()) as Map<String, dynamic>;
     expect(b['schemaVersion'], 1);
     expect(b['label'], 'saropa adoption');
     expect(b['message'], endsWith('%'));
@@ -77,7 +103,13 @@ String b(String? s) => s.orEmpty();
 
   test('heatmap writes a self-contained HTML treemap', () async {
     final String out = p.join(proj.path, 'out', 'heat.html');
-    final Run r = await cli(<String>['heatmap', proj.path, '--output', out, '--json']);
+    final Run r = await cli(<String>[
+      'heatmap',
+      proj.path,
+      '--output',
+      out,
+      '--json',
+    ]);
     expect(r.code, 0);
     expect(r.json['files'], greaterThan(5));
     expect(r.json['replaceableFindings'], greaterThan(0));

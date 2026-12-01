@@ -40,19 +40,29 @@ bool guardsPass(Map<String, dynamic> guards, Map<String, String> caps) {
     final t = caps[h];
     if (t == null || !_plainIdent.hasMatch(t.trim())) return false;
   }
-  for (final h in _holes(guards['holeIsSideEffectFree'], dflt: const <String>[])) {
+  for (final h in _holes(
+    guards['holeIsSideEffectFree'],
+    dflt: const <String>[],
+  )) {
     final t = caps[h];
     if (t == null) continue;
     if (_callLike.hasMatch(t) || _mutation.hasMatch(t)) return false;
   }
-  for (final h in _holes(guards['holeIsNotNullLiteral'], dflt: const <String>[])) {
+  for (final h in _holes(
+    guards['holeIsNotNullLiteral'],
+    dflt: const <String>[],
+  )) {
     if (caps[h]?.trim() == 'null') return false;
   }
   final same = guards['sameTextHoles'];
   if (same is List && same.isNotEmpty) {
-    final groups = same.first is List ? same.cast<List<dynamic>>() : <List<dynamic>>[same];
+    final groups = same.first is List
+        ? same.cast<List<dynamic>>()
+        : <List<dynamic>>[same];
     for (final g in groups) {
-      final texts = <String>{for (final h in g) _squash(caps[_key(h)] ?? '\u0000${_key(h)}')};
+      final texts = <String>{
+        for (final h in g) _squash(caps[_key(h)] ?? '\u0000${_key(h)}'),
+      };
       if (texts.length > 1) return false;
     }
   }
@@ -60,7 +70,8 @@ bool guardsPass(Map<String, dynamic> guards, Map<String, String> caps) {
 }
 
 /// True when [text] contains a call, mutation or `await`: evaluating it twice is not the same as once.
-bool mayHaveSideEffects(String text) => _callLike.hasMatch(text) || _mutation.hasMatch(text);
+bool mayHaveSideEffects(String text) =>
+    _callLike.hasMatch(text) || _mutation.hasMatch(text);
 
 /// Holes (`$1`..`$9`) that [pattern] uses more than once, as keys of the capture map.
 Set<String> repeatedHoles(String pattern) {

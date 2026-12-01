@@ -95,4 +95,5 @@ double winnowSimilarity(List<WinnowFingerprint> a, List<WinnowFingerprint> b) {
 }
 
 /// SHA-1 hex of arbitrary text (used for regex-matched snippets).
-String exactHashOfText(String text) => sha1.convert(utf8.encode(text)).toString();
+String exactHashOfText(String text) =>
+    sha1.convert(utf8.encode(text)).toString();

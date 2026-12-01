@@ -16,7 +16,10 @@ from typing import Dict, List, Tuple
 from . import ui
 
 
-EXCLUDE_DIRS = {".dart_tool", "dependency_overrides"}
+# `tool` holds separate internal packages (e.g. tool/scanner) and `test` holds
+# test-local helper classes (A, B, Box...). Neither is part of the published
+# API, so same-named classes there cannot collide for package consumers.
+EXCLUDE_DIRS = {".dart_tool", "dependency_overrides", "tool", "test"}
 EXCLUDE_FILE_NAMES = {".git"}
 EXCLUDE_CLASS_NAMES = {
     # From original script
@@ -81,6 +84,10 @@ def _find_classes_in_file(path: Path) -> List[str]:
         name = match.group(1)
         if name in EXCLUDE_CLASS_NAMES:
             continue
+        # Underscore-prefixed classes are library-private in Dart, so the same
+        # private name in two files can never conflict.
+        if name.startswith("_"):
+            continue
         class_names.append(name)
 
     return class_names
@@ -108,7 +115,9 @@ def audit_duplicate_classes(project_dir: Path) -> Tuple[List[str], Dict[str, Lis
             continue
 
         rel = str(path.relative_to(project_dir)).replace("\\", "/")
-        for name in class_names:
+        # set(): a name repeated within one file (e.g. a regex hit on a second
+        # line) is not a cross-file duplicate, so count each file once.
+        for name in set(class_names):
             class_to_files[name].append(rel)
 
     duplicates: Dict[str, List[str]] = {

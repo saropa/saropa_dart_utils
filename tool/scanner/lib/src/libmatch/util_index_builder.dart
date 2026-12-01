@@ -31,17 +31,17 @@ class LibIndexData {
   });
 
   factory LibIndexData.fromJson(Map<String, dynamic> j) => LibIndexData(
-        version: (j['version'] as int?) ?? 0,
-        libHash: (j['libHash'] as String?) ?? '',
-        package: (j['package'] as String?) ?? 'saropa_dart_utils',
-        generated: (j['generated'] as String?) ?? '',
-        utilVersion: j['utilVersion'] as String?,
-        ulf: j['ulf'] as Map<String, dynamic>?,
-        members: [
-          for (final m in (j['members'] as List<dynamic>? ?? const <dynamic>[]))
-            UtilMember.fromJson(m as Map<String, dynamic>),
-        ],
-      );
+    version: (j['version'] as int?) ?? 0,
+    libHash: (j['libHash'] as String?) ?? '',
+    package: (j['package'] as String?) ?? 'saropa_dart_utils',
+    generated: (j['generated'] as String?) ?? '',
+    utilVersion: j['utilVersion'] as String?,
+    ulf: j['ulf'] as Map<String, dynamic>?,
+    members: [
+      for (final m in (j['members'] as List<dynamic>? ?? const <dynamic>[]))
+        UtilMember.fromJson(m as Map<String, dynamic>),
+    ],
+  );
 
   final int version;
   final String libHash;
@@ -56,14 +56,14 @@ class LibIndexData {
   Map<String, dynamic>? ulf;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'version': version,
-        'libHash': libHash,
-        'package': package,
-        'generated': generated,
-        if (utilVersion != null) 'utilVersion': utilVersion,
-        'members': members.map((m) => m.toJson()).toList(),
-        if (ulf != null) 'ulf': ulf,
-      };
+    'version': version,
+    'libHash': libHash,
+    'package': package,
+    'generated': generated,
+    if (utilVersion != null) 'utilVersion': utilVersion,
+    'members': members.map((m) => m.toJson()).toList(),
+    if (ulf != null) 'ulf': ulf,
+  };
 }
 
 /// Content hash of a `lib/` directory (paths + file contents).
@@ -82,7 +82,9 @@ String hashLibDir(String libDir) {
 
 List<String> _dartFiles(String libDir) {
   final out = <String>[];
-  for (final e in Directory(libDir).listSync(recursive: true, followLinks: false)) {
+  for (final e in Directory(
+    libDir,
+  ).listSync(recursive: true, followLinks: false)) {
     if (e is File && e.path.endsWith('.dart')) out.add(e.path);
   }
   out.sort();
@@ -90,12 +92,62 @@ List<String> _dartFiles(String libDir) {
 }
 
 const Set<String> _builtinNames = <String>{
-  'print', 'identical', 'identityHashCode', 'min', 'max', 'pow', 'sqrt', 'log', 'exp', 'sin', 'cos',
-  'tan', 'atan', 'atan2', 'acos', 'asin', 'pi', 'e', 'ln2', 'ln10', 'log2e', 'log10e', 'sqrt2',
-  'sqrt1_2', 'debugPrint', 'compute', 'runtimeType', 'hashCode', 'jsonEncode', 'jsonDecode',
-  'base64Encode', 'base64Decode', 'utf8', 'latin1', 'stdout', 'stderr', 'stdin', 'exit', 'sleep',
-  'unawaited', 'scheduleMicrotask', 'kDebugMode', 'kReleaseMode', 'kIsWeb', 'dynamic', 'void',
-  'null', 'true', 'false', 'this', 'super', 'int', 'double', 'num', 'bool', 'identity',
+  'print',
+  'identical',
+  'identityHashCode',
+  'min',
+  'max',
+  'pow',
+  'sqrt',
+  'log',
+  'exp',
+  'sin',
+  'cos',
+  'tan',
+  'atan',
+  'atan2',
+  'acos',
+  'asin',
+  'pi',
+  'e',
+  'ln2',
+  'ln10',
+  'log2e',
+  'log10e',
+  'sqrt2',
+  'sqrt1_2',
+  'debugPrint',
+  'compute',
+  'runtimeType',
+  'hashCode',
+  'jsonEncode',
+  'jsonDecode',
+  'base64Encode',
+  'base64Decode',
+  'utf8',
+  'latin1',
+  'stdout',
+  'stderr',
+  'stdin',
+  'exit',
+  'sleep',
+  'unawaited',
+  'scheduleMicrotask',
+  'kDebugMode',
+  'kReleaseMode',
+  'kIsWeb',
+  'dynamic',
+  'void',
+  'null',
+  'true',
+  'false',
+  'this',
+  'super',
+  'int',
+  'double',
+  'num',
+  'bool',
+  'identity',
 };
 
 class _FileInfo {
@@ -103,7 +155,8 @@ class _FileInfo {
   final String rel;
   final String source;
   final CompilationUnit unit;
-  final List<String> imports = <String>[]; // resolved rel paths (lib-relative) or raw uris
+  final List<String> imports =
+      <String>[]; // resolved rel paths (lib-relative) or raw uris
   bool directFlutter = false;
 }
 
@@ -151,17 +204,24 @@ class LibIndexBuilder {
 
     final members = <UtilMember>[];
     for (final fi in infos.values) {
-      final category = fi.rel.contains('/') ? fi.rel.substring(0, fi.rel.indexOf('/')) : 'core';
+      final category = fi.rel.contains('/')
+          ? fi.rel.substring(0, fi.rel.indexOf('/'))
+          : 'core';
       final isFlutter = flutterFiles.contains(fi.rel);
       for (final d in fi.unit.declarations) {
         if (d is ExtensionDeclaration) {
           final name = d.name?.lexeme;
           if (name == null || name.startsWith('_')) continue;
           final on = d.onClause?.extendedType.toSource() ?? '';
-          final extTp = <String>[for (final t in d.typeParameters?.typeParameters ?? const <TypeParameter>[]) t.name.lexeme];
+          final extTp = <String>[
+            for (final t
+                in d.typeParameters?.typeParameters ?? const <TypeParameter>[])
+              t.name.lexeme,
+          ];
           final staticNames = <String>{};
           for (final m in d.members) {
-            if (m is MethodDeclaration && m.isStatic) staticNames.add(m.name.lexeme);
+            if (m is MethodDeclaration && m.isStatic)
+              staticNames.add(m.name.lexeme);
             if (m is FieldDeclaration && m.isStatic) {
               for (final v in m.fields.variables) {
                 staticNames.add(v.name.lexeme);
@@ -170,10 +230,23 @@ class LibIndexBuilder {
           }
           for (final m in d.members) {
             if (m is! MethodDeclaration) continue;
-            final u = _member(m, fi, category, name, on, extTp, staticNames, topLevelNames, isFlutter, barrelAllowed);
+            final u = _member(
+              m,
+              fi,
+              category,
+              name,
+              on,
+              extTp,
+              staticNames,
+              topLevelNames,
+              isFlutter,
+              barrelAllowed,
+            );
             if (u != null) members.add(u);
           }
-        } else if (d is ClassDeclaration || d is MixinDeclaration || d is EnumDeclaration) {
+        } else if (d is ClassDeclaration ||
+            d is MixinDeclaration ||
+            d is EnumDeclaration) {
           final String name;
           final List<ClassMember> body;
           if (d is ClassDeclaration) {
@@ -190,7 +263,8 @@ class LibIndexBuilder {
           if (name.startsWith('_')) continue;
           final staticNames = <String>{};
           for (final m in body) {
-            if (m is MethodDeclaration && m.isStatic) staticNames.add(m.name.lexeme);
+            if (m is MethodDeclaration && m.isStatic)
+              staticNames.add(m.name.lexeme);
             if (m is FieldDeclaration && m.isStatic) {
               for (final v in m.fields.variables) {
                 staticNames.add(v.name.lexeme);
@@ -199,12 +273,30 @@ class LibIndexBuilder {
           }
           for (final m in body) {
             if (m is! MethodDeclaration || !m.isStatic) continue;
-            final u = _member(m, fi, category, name, '', const <String>[], staticNames, topLevelNames, isFlutter, barrelAllowed);
+            final u = _member(
+              m,
+              fi,
+              category,
+              name,
+              '',
+              const <String>[],
+              staticNames,
+              topLevelNames,
+              isFlutter,
+              barrelAllowed,
+            );
             if (u != null) members.add(u);
           }
         } else if (d is FunctionDeclaration) {
           if (d.name.lexeme.startsWith('_')) continue;
-          final u = _function(d, fi, category, topLevelNames, isFlutter, barrelAllowed);
+          final u = _function(
+            d,
+            fi,
+            category,
+            topLevelNames,
+            isFlutter,
+            barrelAllowed,
+          );
           if (u != null) members.add(u);
         }
       }
@@ -216,7 +308,11 @@ class LibIndexBuilder {
     if (pkgRoot != null) {
       final since = SinceResolver(pkgRoot);
       for (final m in members) {
-        m.since = since.sinceFor(container: m.container, name: m.name, file: m.file);
+        m.since = since.sinceFor(
+          container: m.container,
+          name: m.name,
+          file: m.file,
+        );
       }
     }
     return LibIndexData(
@@ -230,11 +326,16 @@ class LibIndexBuilder {
 
   // ---- directives ---------------------------------------------------------
 
-  void _collectDirectives(_FileInfo fi, Map<String, _FileInfo> infos, Map<String, List<_Export>> edges) {
+  void _collectDirectives(
+    _FileInfo fi,
+    Map<String, _FileInfo> infos,
+    Map<String, List<_Export>> edges,
+  ) {
     for (final d in fi.unit.directives) {
       if (d is! NamespaceDirective) continue;
       final uri = d.uri.stringValue ?? '';
-      if (uri.startsWith('package:flutter') || uri == 'dart:ui') fi.directFlutter = true;
+      if (uri.startsWith('package:flutter') || uri == 'dart:ui')
+        fi.directFlutter = true;
       String? target;
       if (!uri.contains(':')) {
         target = p.posix.normalize(p.posix.join(p.posix.dirname(fi.rel), uri));
@@ -258,7 +359,10 @@ class LibIndexBuilder {
   }
 
   Set<String> _flutterClosure(Map<String, _FileInfo> infos) {
-    final out = <String>{for (final f in infos.values) if (f.directFlutter) f.rel};
+    final out = <String>{
+      for (final f in infos.values)
+        if (f.directFlutter) f.rel,
+    };
     var changed = true;
     while (changed) {
       changed = false;
@@ -275,7 +379,10 @@ class LibIndexBuilder {
 
   /// file -> (show set | null, hide set | null) for files reachable by exports
   /// from the barrel.
-  Map<String, _Filter> _barrelClosure(Map<String, List<_Export>> edges, Map<String, _FileInfo> infos) {
+  Map<String, _Filter> _barrelClosure(
+    Map<String, List<_Export>> edges,
+    Map<String, _FileInfo> infos,
+  ) {
     final out = <String, _Filter>{};
     if (!infos.containsKey(barrel)) return out;
     out[barrel] = const _Filter(null, null);
@@ -314,8 +421,14 @@ class LibIndexBuilder {
     Map<String, _Filter> barrelAllowed,
   ) {
     final name = m.name.lexeme;
-    if (name.startsWith('_') || m.isOperator || m.isSetter || m.isAbstract) return null;
-    if (_hasAnnotation(m.metadata, const {'visibleForTesting', 'internal', 'protected'})) return null;
+    if (name.startsWith('_') || m.isOperator || m.isSetter || m.isAbstract)
+      return null;
+    if (_hasAnnotation(m.metadata, const {
+      'visibleForTesting',
+      'internal',
+      'protected',
+    }))
+      return null;
     final isStatic = m.isStatic;
     final kind = m.isGetter
         ? (isStatic ? UtilKind.staticMethod : UtilKind.getter)
@@ -327,7 +440,10 @@ class LibIndexBuilder {
       name: name,
       kind: kind,
       on: isStatic ? '' : on,
-      typeParams: <String>[...extTp, ...?m.typeParameters?.typeParameters.map((t) => t.name.lexeme)],
+      typeParams: <String>[
+        ...extTp,
+        ...?m.typeParameters?.typeParameters.map((t) => t.name.lexeme),
+      ],
       params: m.parameters,
       returnType: m.returnType?.toSource() ?? 'dynamic',
       body: m.body,
@@ -351,7 +467,8 @@ class LibIndexBuilder {
     Map<String, _Filter> barrelAllowed,
   ) {
     if (d.isGetter || d.isSetter) return null;
-    if (_hasAnnotation(d.metadata, const {'visibleForTesting', 'internal'})) return null;
+    if (_hasAnnotation(d.metadata, const {'visibleForTesting', 'internal'}))
+      return null;
     final fe = d.functionExpression;
     return _assemble(
       fi: fi,
@@ -360,7 +477,9 @@ class LibIndexBuilder {
       name: d.name.lexeme,
       kind: UtilKind.function,
       on: '',
-      typeParams: <String>[...?fe.typeParameters?.typeParameters.map((t) => t.name.lexeme)],
+      typeParams: <String>[
+        ...?fe.typeParameters?.typeParameters.map((t) => t.name.lexeme),
+      ],
       params: fe.parameters,
       returnType: d.returnType?.toSource() ?? 'dynamic',
       body: fe.body,
@@ -399,12 +518,17 @@ class LibIndexBuilder {
     required bool isGetter,
   }) {
     if (body is EmptyFunctionBody || body is NativeFunctionBody) return null;
-    final deprecated = _hasAnnotation(metadata, const {'Deprecated', 'deprecated'});
+    final deprecated = _hasAnnotation(metadata, const {
+      'Deprecated',
+      'deprecated',
+    });
     final plist = <UtilParam>[];
     var unsupported = '';
     for (final fp in params?.parameters ?? const <FormalParameter>[]) {
       final inner = fp is DefaultFormalParameter ? fp.parameter : fp;
-      final def = fp is DefaultFormalParameter ? fp.defaultValue?.toSource() : null;
+      final def = fp is DefaultFormalParameter
+          ? fp.defaultValue?.toSource()
+          : null;
       if (inner is! SimpleFormalParameter) {
         unsupported = 'complex-parameter';
         break;
@@ -414,13 +538,15 @@ class LibIndexBuilder {
         unsupported = 'unnamed-parameter';
         break;
       }
-      plist.add(UtilParam(
-        name: pn,
-        type: inner.type?.toSource() ?? 'dynamic',
-        named: fp.isNamed,
-        required: fp.isRequired,
-        defaultText: def,
-      ));
+      plist.add(
+        UtilParam(
+          name: pn,
+          type: inner.type?.toSource() ?? 'dynamic',
+          named: fp.isNamed,
+          required: fp.isRequired,
+          defaultText: def,
+        ),
+      );
     }
     final isAsync = body.isAsynchronous || body.isGenerator;
     final hasRecv = kind == UtilKind.method || kind == UtilKind.getter;
@@ -455,8 +581,16 @@ class LibIndexBuilder {
     }
     // Rewrite the body (implicit receiver -> __recv).
     final bodyNode = body is ExpressionFunctionBody ? body.expression : body;
-    final rewritten = _rewrite(bodyNode, fi.source, hasRecv, plist.map((x) => x.name).toSet(), staticNames, topLevel,
-        onSupportsThis: on.isNotEmpty, paramRename: paramRename);
+    final rewritten = _rewrite(
+      bodyNode,
+      fi.source,
+      hasRecv,
+      plist.map((x) => x.name).toSet(),
+      staticNames,
+      topLevel,
+      onSupportsThis: on.isNotEmpty,
+      paramRename: paramRename,
+    );
     if (rewritten == null) {
       matchable = false;
       skip = skip.isEmpty ? 'unsupported-body' : skip;
@@ -471,10 +605,20 @@ class LibIndexBuilder {
       }
       if (body is BlockFunctionBody) {
         final stmts = body.block.statements;
-        if (stmts.length == 1 && stmts.single is ReturnStatement && (stmts.single as ReturnStatement).expression != null) {
+        if (stmts.length == 1 &&
+            stmts.single is ReturnStatement &&
+            (stmts.single as ReturnStatement).expression != null) {
           final rs = stmts.single as ReturnStatement;
-          final inner = _rewrite(rs.expression!, fi.source, hasRecv, plist.map((x) => x.name).toSet(), staticNames,
-              topLevel, onSupportsThis: on.isNotEmpty, paramRename: paramRename);
+          final inner = _rewrite(
+            rs.expression!,
+            fi.source,
+            hasRecv,
+            plist.map((x) => x.name).toSet(),
+            staticNames,
+            topLevel,
+            onSupportsThis: on.isNotEmpty,
+            paramRename: paramRename,
+          );
           if (inner != null) {
             bodyText = inner.text;
             bodyIsExpr = true;
@@ -489,7 +633,8 @@ class LibIndexBuilder {
       }
     }
     if (matchable) {
-      final header = 'dynamic __t(${allNames.map((n) => 'dynamic $n').join(', ')}) ';
+      final header =
+          'dynamic __t(${allNames.map((n) => 'dynamic $n').join(', ')}) ';
       final String src;
       final int from;
       if (bodyIsExpr) {
@@ -505,7 +650,8 @@ class LibIndexBuilder {
         skip = 'parse-error';
       } else {
         var toks = unit.tokens.where((t) => t.offset >= from).toList();
-        if (toks.isNotEmpty) toks = toks.sublist(0, toks.length - 1); // closing ';' or '}'
+        if (toks.isNotEmpty)
+          toks = toks.sublist(0, toks.length - 1); // closing ';' or '}'
         for (var i = 0; i < toks.length; i++) {
           final t = toks[i];
           tokens.add(t.text);
@@ -515,7 +661,8 @@ class LibIndexBuilder {
             if (k < allNames.length) h = k;
           }
           holes.add(h);
-          if (isLiteralText(t.text)) lits[i] = litValue(src.substring(t.offset, t.end));
+          if (isLiteralText(t.text))
+            lits[i] = litValue(src.substring(t.offset, t.end));
         }
         if (tokens.length < 2) {
           matchable = false;
@@ -529,7 +676,9 @@ class LibIndexBuilder {
       holes = <int>[];
     }
     final rel = fi.rel;
-    final exported = _exported(barrelAllowed, rel, topName) || _exportedViaBarrelChain(barrelAllowed, rel, topName);
+    final exported =
+        _exported(barrelAllowed, rel, topName) ||
+        _exportedViaBarrelChain(barrelAllowed, rel, topName);
     final uri = exported
         ? 'package:$packageName/$packageName.dart'
         : 'package:$packageName/$rel';
@@ -560,7 +709,8 @@ class LibIndexBuilder {
     );
   }
 
-  bool _exportedViaBarrelChain(Map<String, _Filter> a, String f, String n) => false;
+  bool _exportedViaBarrelChain(Map<String, _Filter> a, String f, String n) =>
+      false;
 
   String plistSig(List<UtilParam> ps) => '(${ps.map((e) => e.name).join(',')})';
 
@@ -599,7 +749,8 @@ class LibIndexBuilder {
     final edits = <(int, int, String)>[];
     final renames = <String, String>{...paramRename};
     for (final n in declared.names) {
-      if (unrenamedNames.contains(n) && !paramNames.contains(n)) renames[n] = '__l${renames.length}';
+      if (unrenamedNames.contains(n) && !paramNames.contains(n))
+        renames[n] = '__l${renames.length}';
     }
     for (final t in declared.declTokens) {
       final r = renames[t.lexeme];
@@ -734,7 +885,10 @@ class _ThisVisitor extends RecursiveAstVisitor<void> {
 
   bool _isImplicit(String name) {
     if (!hasRecv) return false;
-    if (locals.contains(name) || staticNames.contains(name) || topLevel.contains(name)) return false;
+    if (locals.contains(name) ||
+        staticNames.contains(name) ||
+        topLevel.contains(name))
+      return false;
     if (_builtinNames.contains(name)) return false;
     final c = name.codeUnitAt(0);
     if (c >= 0x41 && c <= 0x5a) return false; // Type or Constant-like
@@ -746,7 +900,10 @@ class _ThisVisitor extends RecursiveAstVisitor<void> {
     final par = node.parent;
     if (par is PrefixedIdentifier && par.identifier == node) return;
     if (par is PropertyAccess && par.propertyName == node) return;
-    if (par is MethodInvocation && par.methodName == node && (par.target != null || par.isCascaded)) return;
+    if (par is MethodInvocation &&
+        par.methodName == node &&
+        (par.target != null || par.isCascaded))
+      return;
     if (par is Label) return;
     if (par is ConstructorFieldInitializer) return;
     if (par is Annotation || par is ConstructorName) return;
@@ -756,7 +913,8 @@ class _ThisVisitor extends RecursiveAstVisitor<void> {
     }
     final rn = renames[node.name];
     if (rn != null) {
-      if (par is InterpolationExpression && par.leftBracket.type == TokenType.STRING_INTERPOLATION_IDENTIFIER) {
+      if (par is InterpolationExpression &&
+          par.leftBracket.type == TokenType.STRING_INTERPOLATION_IDENTIFIER) {
         edits.add((par.offset, par.end, '\${$rn}'));
       } else {
         edits.add((node.offset, node.end, rn));
@@ -764,7 +922,8 @@ class _ThisVisitor extends RecursiveAstVisitor<void> {
       return;
     }
     if (!_isImplicit(node.name)) return;
-    if (par is InterpolationExpression && par.leftBracket.type == TokenType.STRING_INTERPOLATION_IDENTIFIER) {
+    if (par is InterpolationExpression &&
+        par.leftBracket.type == TokenType.STRING_INTERPOLATION_IDENTIFIER) {
       edits.add((par.offset, par.end, '\${__recv.${node.name}}'));
       return;
     }

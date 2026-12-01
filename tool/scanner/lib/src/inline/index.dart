@@ -78,8 +78,11 @@ class FnIndex {
     if (cands.isEmpty) return null;
     if (target == null || target is ThisExpression) {
       if (ctx.owner != null) {
-        final sib = _unique(cands.where((c) => c.owner == ctx.owner && c.file == ctx.file));
-        if (sib != null && (!sib.needsReceiver || ctx.needsReceiver)) return Resolved(sib, null, 'scope');
+        final sib = _unique(
+          cands.where((c) => c.owner == ctx.owner && c.file == ctx.file),
+        );
+        if (sib != null && (!sib.needsReceiver || ctx.needsReceiver))
+          return Resolved(sib, null, 'scope');
       }
       if (target == null) {
         final tops = cands.where((c) => c.kind == OwnerKind.top);
@@ -92,13 +95,21 @@ class FnIndex {
       }
       return null;
     }
-    if (target is SimpleIdentifier && target.name.isNotEmpty && _isUpper(target.name)) {
-      final st = _unique(cands.where((c) => c.owner == target.name && c.isStatic));
-      if (st != null && (!st.isPrivate || st.file == ctx.file)) return Resolved(st, null, 'static');
+    if (target is SimpleIdentifier &&
+        target.name.isNotEmpty &&
+        _isUpper(target.name)) {
+      final st = _unique(
+        cands.where((c) => c.owner == target.name && c.isStatic),
+      );
+      if (st != null && (!st.isPrivate || st.file == ctx.file))
+        return Resolved(st, null, 'static');
     }
     if (name.startsWith('_')) {
-      final e = _unique(cands.where((c) => c.needsReceiver && c.file == ctx.file));
-      if (e != null && cands.every((c) => c.needsReceiver)) return Resolved(e, target, 'unique-name');
+      final e = _unique(
+        cands.where((c) => c.needsReceiver && c.file == ctx.file),
+      );
+      if (e != null && cands.every((c) => c.needsReceiver))
+        return Resolved(e, target, 'unique-name');
       return null;
     }
     // Receiver call: only if every same-named member is an extension member
@@ -120,11 +131,16 @@ class FnIndex {
     for (final f in fns) {
       final out = <String>{};
       if (f.unsupported == null) {
-        final unit = parseString(content: canonicalText(f), throwIfDiagnostics: false).unit;
-        unit.accept(_Calls((m) {
-          final r = resolve(m, f);
-          if (r != null) out.add(r.fn.id);
-        }));
+        final unit = parseString(
+          content: canonicalText(f),
+          throwIfDiagnostics: false,
+        ).unit;
+        unit.accept(
+          _Calls((m) {
+            final r = resolve(m, f);
+            if (r != null) out.add(r.fn.id);
+          }),
+        );
       }
       callGraph[f.id] = out;
     }
@@ -156,17 +172,20 @@ class FnIndex {
           scc[w] = sccN;
           members.add(w);
         } while (w != v);
-        if (members.length > 1 || (callGraph[v]?.contains(v) ?? false)) recursive.addAll(members);
+        if (members.length > 1 || (callGraph[v]?.contains(v) ?? false))
+          recursive.addAll(members);
         sccN++;
       }
     }
+
     for (final f in fns) {
       if (!idx.containsKey(f.id)) strong(f.id);
     }
   }
 
   /// True when [a] and [b] are in one recursion cycle.
-  bool sameCycle(FnDef a, FnDef b) => scc[a.id] == scc[b.id] && recursive.contains(a.id);
+  bool sameCycle(FnDef a, FnDef b) =>
+      scc[a.id] == scc[b.id] && recursive.contains(a.id);
 
   /// Callers (by resolved id) of every function.
   Map<String, Set<String>> callersMap() {
@@ -225,18 +244,24 @@ class _Collect extends RecursiveAstVisitor<void> {
   }
 
   @override
-  void visitClassDeclaration(ClassDeclaration node) => _owned(node.name.lexeme, OwnerKind.classLike, node);
+  void visitClassDeclaration(ClassDeclaration node) =>
+      _owned(node.name.lexeme, OwnerKind.classLike, node);
   @override
-  void visitMixinDeclaration(MixinDeclaration node) => _owned(node.name.lexeme, OwnerKind.classLike, node);
+  void visitMixinDeclaration(MixinDeclaration node) =>
+      _owned(node.name.lexeme, OwnerKind.classLike, node);
   @override
-  void visitEnumDeclaration(EnumDeclaration node) => _owned(node.name.lexeme, OwnerKind.classLike, node);
+  void visitEnumDeclaration(EnumDeclaration node) =>
+      _owned(node.name.lexeme, OwnerKind.classLike, node);
   @override
   // ignore: experimental_member_use
   void visitExtensionTypeDeclaration(ExtensionTypeDeclaration node) =>
       _owned(node.name.lexeme, OwnerKind.classLike, node);
   @override
-  void visitExtensionDeclaration(ExtensionDeclaration node) =>
-      _owned(node.name?.lexeme ?? '<ext@${node.offset}>', OwnerKind.extension, node);
+  void visitExtensionDeclaration(ExtensionDeclaration node) => _owned(
+    node.name?.lexeme ?? '<ext@${node.offset}>',
+    OwnerKind.extension,
+    node,
+  );
 
   @override
   void visitTopLevelVariableDeclaration(TopLevelVariableDeclaration node) {
@@ -250,16 +275,27 @@ class _Collect extends RecursiveAstVisitor<void> {
     if (node.parent is! CompilationUnit) return;
     ix.topLevelNames.add(node.name.lexeme);
     if (node.isGetter || node.isSetter) return;
-    _fn(node.name.lexeme, node.functionExpression.parameters, node.functionExpression.body, false);
+    _fn(
+      node.name.lexeme,
+      node.functionExpression.parameters,
+      node.functionExpression.body,
+      false,
+    );
   }
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
-    if (node.isGetter || node.isSetter || node.isOperator || node.isAbstract) return;
+    if (node.isGetter || node.isSetter || node.isOperator || node.isAbstract)
+      return;
     _fn(node.name.lexeme, node.parameters, node.body, node.isStatic);
   }
 
-  void _fn(String name, FormalParameterList? pl, FunctionBody body, bool isStatic) {
+  void _fn(
+    String name,
+    FormalParameterList? pl,
+    FunctionBody body,
+    bool isStatic,
+  ) {
     String? unsup;
     String text;
     if (body is BlockFunctionBody) {
@@ -268,7 +304,8 @@ class _Collect extends RecursiveAstVisitor<void> {
       text = src.substring(b.leftBracket.end, b.rightBracket.offset);
     } else if (body is ExpressionFunctionBody) {
       if (body.isAsynchronous) unsup = 'async';
-      text = 'return ${src.substring(body.expression.offset, body.expression.end)};';
+      text =
+          'return ${src.substring(body.expression.offset, body.expression.end)};';
     } else {
       return;
     }
@@ -276,27 +313,35 @@ class _Collect extends RecursiveAstVisitor<void> {
     for (final p in pl?.parameters ?? const <FormalParameter>[]) {
       final inner = p is DefaultFormalParameter ? p.parameter : p;
       final n = inner.name?.lexeme;
-      if (n == null || inner is FieldFormalParameter || inner is SuperFormalParameter) {
+      if (n == null ||
+          inner is FieldFormalParameter ||
+          inner is SuperFormalParameter) {
         unsup ??= 'field/super formal';
         continue;
       }
-      params.add(ParamInfo(n,
+      params.add(
+        ParamInfo(
+          n,
           named: p.isNamed,
           required: p.isRequired,
           defaultText: p is DefaultFormalParameter && p.defaultValue != null
               ? src.substring(p.defaultValue!.offset, p.defaultValue!.end)
-              : null));
+              : null,
+        ),
+      );
     }
-    ix._add(FnDef(
-      id: '$path#${_owner ?? ''}.$name',
-      name: name,
-      file: path,
-      kind: _kind,
-      owner: _owner,
-      isStatic: isStatic,
-      params: params,
-      bodyText: text,
-      unsupported: unsup,
-    ));
+    ix._add(
+      FnDef(
+        id: '$path#${_owner ?? ''}.$name',
+        name: name,
+        file: path,
+        kind: _kind,
+        owner: _owner,
+        isStatic: isStatic,
+        params: params,
+        bodyText: text,
+        unsupported: unsup,
+      ),
+    );
   }
 }

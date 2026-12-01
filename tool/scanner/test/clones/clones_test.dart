@@ -82,8 +82,9 @@ int g(int zz) {
   group('fixtures', () {
     test('Type-1/2 functions cluster with inferred parameters', () async {
       final runner = CloneRunner(jobs: 1);
-      final (clusters, _) =
-          await runner.detectClusters(root: '$_fixtures/type12');
+      final (clusters, _) = await runner.detectClusters(
+        root: '$_fixtures/type12',
+      );
       expect(clusters, hasLength(1));
       final c = clusters.single;
       expect(c.nearMiss, isFalse);
@@ -125,11 +126,11 @@ int g(int zz) {
     });
 
     test('repeated expressions are found', () async {
-      final f = await CloneRunner(jobs: 1)
-          .run(
-              root: '$_fixtures/expr',
-              options: CloneOptions.legacy(minStatements: 6)
-                  .copyWith(minExpressionTokens: 0));
+      final f = await CloneRunner(jobs: 1).run(
+        root: '$_fixtures/expr',
+        options: CloneOptions.legacy(minStatements: 6)
+            .copyWith(minExpressionTokens: 0),
+      );
       expect(f, isNotEmpty);
       expect((f.first['cluster'] as Map)['blockKind'], 'expression');
     });
@@ -151,7 +152,8 @@ int g(int zz) {
     test('overlapping windows merge into one run', () async {
       final d = _tmp('win');
       addTearDown(() => d.deleteSync(recursive: true));
-      String body(String v) => '''
+      String body(String v) =>
+          '''
 void f$v(List<int> xs) {
   final a = xs.length;
   print(a);
@@ -174,8 +176,8 @@ int other$v(int q) {
 ${body(v).replaceFirst('void f$v', 'void g$v')}
 ''');
       }
-      final (clusters, _) =
-          await CloneRunner(jobs: 1).detectClusters(root: d.path);
+      final (clusters, _) = await CloneRunner(jobs: 1)
+          .detectClusters(root: d.path);
       // function-level cluster subsumes the windows
       expect(clusters, hasLength(1));
       expect(clusters.single.blocks.first.kind, BlockKind.function);
@@ -208,8 +210,9 @@ $region
       }
       final (clusters, _) = await CloneRunner(jobs: 1)
           .detectClusters(root: d.path, minStatements: 6);
-      final win =
-          clusters.where((c) => c.blocks.first.kind == BlockKind.statements);
+      final win = clusters.where(
+        (c) => c.blocks.first.kind == BlockKind.statements,
+      );
       expect(win, hasLength(1));
       // merged run is longer than the min window of 6 statements
       expect(win.single.blocks.first.statementCount, greaterThan(6));
@@ -221,7 +224,8 @@ $region
       final sb = StringBuffer('int $name(List<int> items) {\n');
       for (var i = 0; i < 30; i++) {
         sb.writeln(
-            '  final v$i = items[$i % items.length] * ${i + 2} + ${i}00;');
+          '  final v$i = items[$i % items.length] * ${i + 2} + ${i}00;',
+        );
         sb.writeln('  if (v$i > $i) { items.add(v$i - 1); }');
         if (extra != null && i == 15) sb.writeln(extra);
       }
@@ -239,7 +243,10 @@ $region
       final f = await CloneRunner(jobs: 1).run(root: d.path, similarity: 0.6);
       final near = f.where((m) => m['kind'] == 'near-duplicate').toList();
       expect(near, hasLength(3));
-      expect((near.first['related'] as List), hasLength(greaterThanOrEqualTo(2))); // siblings first, then nested blocks
+      expect(
+        (near.first['related'] as List),
+        hasLength(greaterThanOrEqualTo(2)),
+      ); // siblings first, then nested blocks
       expect(near.first['confidence'], greaterThanOrEqualTo(0.6));
     });
 
@@ -251,13 +258,9 @@ $region
         final sb = StringBuffer('int fn$f(List<int> xs) {\n');
         for (var i = 0; i < 20; i++) {
           sb.writeln(
-              '  xs.${['add', 'remove', 'indexOf', 'contains'][rnd.nextInt(4)]}'
-              '(xs.length ${[
-            '+',
-            '-',
-            '*',
-            '~/'
-          ][rnd.nextInt(4)]} ${rnd.nextInt(9) + 1});');
+            '  xs.${['add', 'remove', 'indexOf', 'contains'][rnd.nextInt(4)]}'
+            '(xs.length ${['+', '-', '*', '~/'][rnd.nextInt(4)]} ${rnd.nextInt(9) + 1});',
+          );
           if (rnd.nextBool()) sb.writeln('  if (xs.isEmpty) { return $i; }');
           if (rnd.nextBool()) {
             sb.writeln('  for (final q in xs) { q.toString(); }');
@@ -275,7 +278,8 @@ $region
     test('more occurrences / spread rank higher', () async {
       final d = _tmp('rank');
       addTearDown(() => d.deleteSync(recursive: true));
-      String fn(String n, String op) => '''
+      String fn(String n, String op) =>
+          '''
 int $n(List<int> xs) {
   var s = 0;
   for (final x in xs) {
@@ -293,8 +297,8 @@ int $n(List<int> xs) {
       for (var i = 0; i < 3; i++) {
         _w(d, 'small$i.dart', fn('small$i', '-'));
       }
-      final (clusters, _) =
-          await CloneRunner(jobs: 1).detectClusters(root: d.path);
+      final (clusters, _) = await CloneRunner(jobs: 1)
+          .detectClusters(root: d.path);
       expect(clusters, hasLength(2));
       expect(clusters.first.occurrences, 6);
       expect(clusters.first.score, greaterThan(clusters.last.score));
@@ -303,35 +307,38 @@ int $n(List<int> xs) {
   });
 
   group('benchmark', tags: ['slow'], () {
-    test('5k-file synthetic tree scales (inverted index, no all-pairs)',
-        () async {
-      final d = _tmp('bench');
-      addTearDown(() => d.deleteSync(recursive: true));
-      const files = 5000;
-      final rnd = Random(42);
-      // Each file: one unique function (distinct structure) plus, for 1 in 10
-      // files, a shared clone template. Unique functions share common tokens
-      // but must not trigger pairwise work.
-      const ops = ['+', '-', '*', '%'];
-      const calls = ['add', 'remove', 'contains', 'indexOf', 'insert'];
-      for (var i = 0; i < files; i++) {
-        final sb = StringBuffer();
-        sb.writeln('int unique$i(List<int> xs) {');
-        for (var j = 0; j < 8; j++) {
-          final c = calls[rnd.nextInt(calls.length)];
-          final o = ops[rnd.nextInt(ops.length)];
-          sb.writeln('  xs.$c(xs.length $o ${rnd.nextInt(97)} $o '
-              'xs.first $o ${rnd.nextInt(5)});');
-          if (rnd.nextInt(3) == 0) {
-            sb.writeln('  if (xs.isEmpty) { xs.clear(); }');
+    test(
+      '5k-file synthetic tree scales (inverted index, no all-pairs)',
+      () async {
+        final d = _tmp('bench');
+        addTearDown(() => d.deleteSync(recursive: true));
+        const files = 5000;
+        final rnd = Random(42);
+        // Each file: one unique function (distinct structure) plus, for 1 in 10
+        // files, a shared clone template. Unique functions share common tokens
+        // but must not trigger pairwise work.
+        const ops = ['+', '-', '*', '%'];
+        const calls = ['add', 'remove', 'contains', 'indexOf', 'insert'];
+        for (var i = 0; i < files; i++) {
+          final sb = StringBuffer();
+          sb.writeln('int unique$i(List<int> xs) {');
+          for (var j = 0; j < 8; j++) {
+            final c = calls[rnd.nextInt(calls.length)];
+            final o = ops[rnd.nextInt(ops.length)];
+            sb.writeln(
+              '  xs.$c(xs.length $o ${rnd.nextInt(97)} $o '
+              'xs.first $o ${rnd.nextInt(5)});',
+            );
+            if (rnd.nextInt(3) == 0) {
+              sb.writeln('  if (xs.isEmpty) { xs.clear(); }');
+            }
+            if (rnd.nextInt(4) == 0) {
+              sb.writeln('  for (final q in xs) { q.abs(); }');
+            }
           }
-          if (rnd.nextInt(4) == 0) {
-            sb.writeln('  for (final q in xs) { q.abs(); }');
-          }
-        }
-        sb.writeln('  return xs.length;\n}');
-        if (i % 10 == 0) {
-          sb.writeln('''
+          sb.writeln('  return xs.length;\n}');
+          if (i % 10 == 0) {
+            sb.writeln('''
 String shared$i(String s, int n) {
   final t = s.trim();
   final u = t.toUpperCase();
@@ -341,41 +348,48 @@ String shared$i(String s, int n) {
   print(q);
   return q;
 }''');
-        }
-        if (i % 25 == 3) {
-          // Type-3 family: same 24-statement body, one random extra line.
-          sb.writeln('int fam$i(List<int> xs) {');
-          for (var j = 0; j < 24; j++) {
-            sb.writeln('  xs.add(xs.length * $j + xs.first - $i);');
-            sb.writeln('  if (xs.length > $j) { xs.removeLast(); }');
-            if (j == i % 24) sb.writeln('  xs.extra$i();');
           }
-          sb.writeln('  return xs.length;\n}');
+          if (i % 25 == 3) {
+            // Type-3 family: same 24-statement body, one random extra line.
+            sb.writeln('int fam$i(List<int> xs) {');
+            for (var j = 0; j < 24; j++) {
+              sb.writeln('  xs.add(xs.length * $j + xs.first - $i);');
+              sb.writeln('  if (xs.length > $j) { xs.removeLast(); }');
+              if (j == i % 24) sb.writeln('  xs.extra$i();');
+            }
+            sb.writeln('  return xs.length;\n}');
+          }
+          _w(d, 'pkg${i % 50}/f$i.dart', sb.toString());
         }
-        _w(d, 'pkg${i % 50}/f$i.dart', sb.toString());
-      }
-      final jobs = int.tryParse(Platform.environment['CLONE_BENCH_JOBS'] ?? '');
-      final runner = CloneRunner(jobs: jobs ?? 2);
-      final sw = Stopwatch()..start();
-      final f = await runner.run(root: d.path, similarity: 0.6);
-      sw.stop();
-      final st = runner.stats;
-      // ignore: avoid_print
-      print('bench: files=${st.files} blocks=${st.blocks} '
+        final jobs = int.tryParse(
+          Platform.environment['CLONE_BENCH_JOBS'] ?? '',
+        );
+        final runner = CloneRunner(jobs: jobs ?? 2);
+        final sw = Stopwatch()..start();
+        final f = await runner.run(root: d.path, similarity: 0.6);
+        sw.stop();
+        final st = runner.stats;
+        // ignore: avoid_print
+        print(
+          'bench: files=${st.files} blocks=${st.blocks} '
           'extract=${st.extract.inMilliseconds}ms '
           'cluster=${st.cluster.inMilliseconds}ms '
           'pairs=${st.candidatePairs} clusters=${st.clusters} '
-          'findings=${f.length} total=${sw.elapsedMilliseconds}ms');
-      expect(st.files, files);
-      // 500 shared functions found as one Type-2 cluster.
-      final big =
-          f.where((m) => (m['cluster'] as Map)['occurrences'] == files ~/ 10);
-      expect(big, isNotEmpty);
-      expect(f.where((m) => m['kind'] == 'near-duplicate'), isNotEmpty);
-      expect(st.candidatePairs, greaterThan(0));
-      // Candidate pairs stay far below n^2 / 2.
-      expect(st.candidatePairs, lessThan(files * files ~/ 20));
-      expect(sw.elapsed, lessThan(const Duration(minutes: 4)));
-    }, timeout: const Timeout(Duration(minutes: 8)));
+          'findings=${f.length} total=${sw.elapsedMilliseconds}ms',
+        );
+        expect(st.files, files);
+        // 500 shared functions found as one Type-2 cluster.
+        final big = f.where(
+          (m) => (m['cluster'] as Map)['occurrences'] == files ~/ 10,
+        );
+        expect(big, isNotEmpty);
+        expect(f.where((m) => m['kind'] == 'near-duplicate'), isNotEmpty);
+        expect(st.candidatePairs, greaterThan(0));
+        // Candidate pairs stay far below n^2 / 2.
+        expect(st.candidatePairs, lessThan(files * files ~/ 20));
+        expect(sw.elapsed, lessThan(const Duration(minutes: 4)));
+      },
+      timeout: const Timeout(Duration(minutes: 8)),
+    );
   });
 }

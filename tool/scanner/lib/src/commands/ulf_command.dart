@@ -35,18 +35,65 @@ class UlfCommand implements SubcommandRunner {
   void configure(ArgParser parser) {
     parser
       ..addFlag('help', abbr: 'h', negatable: false)
-      ..addOption('lib', help: 'saropa_dart_utils lib/ directory used as the library corpus (auto-detected)')
-      ..addFlag('no-lib', negatable: false, help: 'Do not index the library corpus')
-      ..addOption('level', defaultsTo: 'L1', help: 'Abstraction level: L0 exact, L1 alpha+holes, L2 +literals, L3 shape, all')
-      ..addOption('min-tokens', defaultsTo: '12', help: 'Smallest node (meaningful tokens) to report')
-      ..addOption('top', defaultsTo: '10', help: 'How many groups/matches to print')
-      ..addOption('occ', defaultsTo: '4', help: 'dupes: occurrences printed per group')
-      ..addOption('window', defaultsTo: '10', help: 'Longest statement window recorded')
-      ..addOption('repeat', defaultsTo: '1', help: 'Index the project N times (scale test)')
-      ..addOption('members', defaultsTo: '150', help: 'ulf hit: sampled library members')
-      ..addFlag('all-nodes', negatable: false, help: 'libmatch: keep nested sub-matches too')
-      ..addFlag('stateful', negatable: false, help: 'libmatch: also match members whose body reads instance fields')
-      ..addFlag('include-lib', negatable: false, help: 'dupes: also report occurrences inside the library corpus');
+      ..addOption(
+        'lib',
+        help: 'saropa_dart_utils lib/ directory used as the library corpus (auto-detected)',
+      )
+      ..addFlag(
+        'no-lib',
+        negatable: false,
+        help: 'Do not index the library corpus',
+      )
+      ..addOption(
+        'level',
+        defaultsTo: 'L1',
+        help: 'Abstraction level: L0 exact, L1 alpha+holes, L2 +literals, L3 shape, all',
+      )
+      ..addOption(
+        'min-tokens',
+        defaultsTo: '12',
+        help: 'Smallest node (meaningful tokens) to report',
+      )
+      ..addOption(
+        'top',
+        defaultsTo: '10',
+        help: 'How many groups/matches to print',
+      )
+      ..addOption(
+        'occ',
+        defaultsTo: '4',
+        help: 'dupes: occurrences printed per group',
+      )
+      ..addOption(
+        'window',
+        defaultsTo: '10',
+        help: 'Longest statement window recorded',
+      )
+      ..addOption(
+        'repeat',
+        defaultsTo: '1',
+        help: 'Index the project N times (scale test)',
+      )
+      ..addOption(
+        'members',
+        defaultsTo: '150',
+        help: 'ulf hit: sampled library members',
+      )
+      ..addFlag(
+        'all-nodes',
+        negatable: false,
+        help: 'libmatch: keep nested sub-matches too',
+      )
+      ..addFlag(
+        'stateful',
+        negatable: false,
+        help: 'libmatch: also match members whose body reads instance fields',
+      )
+      ..addFlag(
+        'include-lib',
+        negatable: false,
+        help: 'dupes: also report occurrences inside the library corpus',
+      );
   }
 
   @override
@@ -64,8 +111,13 @@ class UlfCommand implements SubcommandRunner {
         c.out.write(runScaling());
         return 0;
       case 'hit':
-        if (libDir == null) throw const FormatException('library lib/ directory not found; pass --lib');
-        c.out.write(runHitBench(libDir, n: int.parse(args['members'] as String)));
+        if (libDir == null)
+          throw const FormatException(
+            'library lib/ directory not found; pass --lib',
+          );
+        c.out.write(
+          runHitBench(libDir, n: int.parse(args['members'] as String)),
+        );
         return 0;
     }
     final fuzzy = action == 'fuzzy';
@@ -79,25 +131,33 @@ class UlfCommand implements SubcommandRunner {
     int? lookupLine;
     if (action == 'lookup') {
       final m = RegExp(r'^(.*):(\d+)$').firstMatch(target);
-      if (m == null) throw const FormatException('usage: ulf lookup <file>:<line>');
+      if (m == null)
+        throw const FormatException('usage: ulf lookup <file>:<line>');
       lookupLine = int.parse(m.group(2)!);
       proj = m.group(1)!;
     }
     var projAbs = p.normalize(p.absolute(proj));
     final isLookup = action == 'lookup';
     var projDir = isLookup ? _projectDirOf(projAbs) : projAbs;
-    final sameAsLib = libDir != null && p.equals(p.canonicalize(projDir), p.canonicalize(libDir));
+    final sameAsLib =
+        libDir != null &&
+        p.equals(p.canonicalize(projDir), p.canonicalize(libDir));
     final repeat = int.parse(args['repeat'] as String);
-    if (libDir != null && args['no-lib'] != true && !sameAsLib) corpus.addRoot(libDir, lib: true);
+    if (libDir != null && args['no-lib'] != true && !sameAsLib)
+      corpus.addRoot(libDir, lib: true);
     final libFiles = corpus.files.length;
     final libNodes = corpus.table.length;
-    if (Directory(projDir).existsSync() && Directory(p.join(projDir, 'lib')).existsSync() && !isLookup) {
+    if (Directory(projDir).existsSync() &&
+        Directory(p.join(projDir, 'lib')).existsSync() &&
+        !isLookup) {
       // a package root: index lib/ only (mirrors what scan/dupes analyse)
       projDir = p.join(projDir, 'lib');
     }
     corpus.addRoot(projDir, repeat: repeat, maxFileBytes: c.maxFileBytes);
     for (final f in corpus.skippedLarge) {
-      c.err.writeln('$f: skipped: too large (over ${c.maxFileBytes} bytes; see --max-file-bytes)');
+      c.err.writeln(
+        '$f: skipped: too large (over ${c.maxFileBytes} bytes; see --max-file-bytes)',
+      );
     }
     final ix = UlfIndex(corpus);
     final level = _level(args['level'] as String);
@@ -105,8 +165,10 @@ class UlfCommand implements SubcommandRunner {
     final top = int.parse(args['top'] as String);
     switch (action) {
       case 'index':
-        c.out.writeln('indexed library files=$libFiles nodes=$libNodes, project files=${corpus.files.length - libFiles} '
-            'nodes=${corpus.table.length - libNodes}, library members=${corpus.hasher.members.length}');
+        c.out.writeln(
+          'indexed library files=$libFiles nodes=$libNodes, project files=${corpus.files.length - libFiles} '
+          'nodes=${corpus.table.length - libNodes}, library members=${corpus.hasher.members.length}',
+        );
         c.out.write(ix.stats(title: 'ULF'));
         return 0;
       case 'stats':
@@ -119,14 +181,22 @@ class UlfCommand implements SubcommandRunner {
       case 'dupes':
         final lv = level == -1 ? <int>[0, 1, 2, 3] : <int>[level];
         for (final l in lv) {
-          final g = ix.dupes(l, minTokens: minTok, includeLib: args['include-lib'] == true);
+          final g = ix.dupes(
+            l,
+            minTokens: minTok,
+            includeLib: args['include-lib'] == true,
+          );
           var occ = 0;
           for (final x in g) {
             occ += x.occ.length;
           }
-          c.out.writeln('${kLevelNames[l]}: ${g.length} maximal repeated subtrees (min-tokens=$minTok), $occ occurrences');
+          c.out.writeln(
+            '${kLevelNames[l]}: ${g.length} maximal repeated subtrees (min-tokens=$minTok), $occ occurrences',
+          );
           for (final x in g.take(top)) {
-            c.out.writeln('  x${x.occ.length} tok=${x.tokens} ${corpus.hasher.kindName(corpus.table.kind[x.occ.first])}');
+            c.out.writeln(
+              '  x${x.occ.length} tok=${x.tokens} ${corpus.hasher.kindName(corpus.table.kind[x.occ.first])}',
+            );
             for (final o in x.occ.take(int.parse(args['occ'] as String))) {
               c.out.writeln('     ${corpus.where(o)}');
             }
@@ -138,16 +208,25 @@ class UlfCommand implements SubcommandRunner {
         final lv = level == -1 ? <int>[1, 2, 3] : <int>[level];
         for (final l in lv) {
           final dropped = <String, int>{};
-          final all = ix.libmatch(l, minTokens: minTok, allowStateful: args['stateful'] == true, dropped: dropped);
+          final all = ix.libmatch(
+            l,
+            minTokens: minTok,
+            allowStateful: args['stateful'] == true,
+            dropped: dropped,
+          );
           final ms = args['all-nodes'] == true ? all : ix.maximalOnly(all);
           final nodes = <int>{for (final m in ms) m.projNode};
           final rawNodes = <int>{for (final m in all) m.projNode}.length;
           final members = <String>{for (final m in ms) m.member.label};
-          c.out.writeln('${kLevelNames[l]}: ${nodes.length} project nodes (>= $minTok tokens) equal a library member body '
-              '(${members.length} distinct members; $rawNodes before dropping nested sub-matches)');
+          c.out.writeln(
+            '${kLevelNames[l]}: ${nodes.length} project nodes (>= $minTok tokens) equal a library member body '
+            '(${members.length} distinct members; $rawNodes before dropping nested sub-matches)',
+          );
           if (dropped.isNotEmpty) c.out.writeln('  (filtered: $dropped)');
           for (final m in ms.take(top)) {
-            c.out.writeln('  ${corpus.where(m.projNode)}  ->  ${ix.proposeCall(m)}   [${m.member.label}]');
+            c.out.writeln(
+              '  ${corpus.where(m.projNode)}  ->  ${ix.proposeCall(m)}   [${m.member.label}]',
+            );
             c.out.writeln('     ${corpus.snippet(m.projNode, maxLen: 110)}');
           }
         }
@@ -162,21 +241,27 @@ class UlfCommand implements SubcommandRunner {
     throw FormatException('unknown ulf action "$action"');
   }
 
-  String configureUsage() => 'actions: index stats lookup dupes libmatch fuzzy collide hit scaling';
+  String configureUsage() =>
+      'actions: index stats lookup dupes libmatch fuzzy collide hit scaling';
 }
 
 int _level(String s) {
   final t = s.toLowerCase();
   if (t == 'all') return -1;
   final n = int.tryParse(t.startsWith('l') ? t.substring(1) : t);
-  if (n == null || n < 0 || n > 3) throw const FormatException('--level must be L0..L3 or all');
+  if (n == null || n < 0 || n > 3)
+    throw const FormatException('--level must be L0..L3 or all');
   return n;
 }
 
 String _projectDirOf(String file) {
   var d = p.dirname(file);
   while (true) {
-    if (File(p.join(d, 'pubspec.yaml')).existsSync()) return p.join(d, 'lib').isNotEmpty && Directory(p.join(d, 'lib')).existsSync() ? p.join(d, 'lib') : d;
+    if (File(p.join(d, 'pubspec.yaml')).existsSync())
+      return p.join(d, 'lib').isNotEmpty &&
+              Directory(p.join(d, 'lib')).existsSync()
+          ? p.join(d, 'lib')
+          : d;
     final up = p.dirname(d);
     if (up == d) return p.dirname(file);
     d = up;
@@ -187,12 +272,18 @@ String? _findLib(String? explicit) {
   if (explicit != null) return explicit;
   final env = Platform.environment['SAROPA_UTILS_LIB'];
   if (env != null && Directory(env).existsSync()) return env;
-  final starts = <String>[p.dirname(Platform.script.toFilePath()), Directory.current.path];
+  final starts = <String>[
+    p.dirname(Platform.script.toFilePath()),
+    Directory.current.path,
+  ];
   for (final s in starts) {
     var d = p.normalize(p.absolute(s));
     for (var i = 0; i < 6; i++) {
       final pub = File(p.join(d, 'pubspec.yaml'));
-      if (pub.existsSync() && pub.readAsStringSync().contains(RegExp(r'^name:\s*saropa_dart_utils', multiLine: true)) &&
+      if (pub.existsSync() &&
+          pub.readAsStringSync().contains(
+            RegExp(r'^name:\s*saropa_dart_utils', multiLine: true),
+          ) &&
           Directory(p.join(d, 'lib')).existsSync()) {
         return p.join(d, 'lib');
       }
@@ -221,8 +312,10 @@ String _collide(UlfCorpus c) {
       if (pk != null && pk != k) nondet++;
       byCanon[s] = k;
     }
-    sb.writeln('collision guard @$bits bits (level L1, $n nodes): distinct canonical texts=${byCanon.length} '
-        'distinct hashes=${byHash.length} collisions=$coll nondeterministic=$nondet');
+    sb.writeln(
+      'collision guard @$bits bits (level L1, $n nodes): distinct canonical texts=${byCanon.length} '
+      'distinct hashes=${byHash.length} collisions=$coll nondeterministic=$nondet',
+    );
   }
   return sb.toString();
 }

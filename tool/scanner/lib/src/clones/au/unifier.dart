@@ -22,14 +22,18 @@ import 'au_types.dart';
 import 'source.dart';
 
 /// Anti-unifies two nodes.
-AuResult unify(AstNodeLike a, AstNodeLike b,
-        [AuOptions options = const AuOptions()]) =>
-    unifyMany(<AstNode>[a, b], options);
+AuResult unify(
+  AstNodeLike a,
+  AstNodeLike b, [
+  AuOptions options = const AuOptions(),
+]) => unifyMany(<AstNode>[a, b], options);
 
 /// Anti-unifies a cluster. At most `options.maxOccurrences` inputs are used
 /// (cost cap O(sum n^2)); [AuResult.sampledFrom] records the original count.
-AuResult unifyMany(List<AstNodeLike> nodes,
-    [AuOptions options = const AuOptions()]) {
+AuResult unifyMany(
+  List<AstNodeLike> nodes, [
+  AuOptions options = const AuOptions(),
+]) {
   if (nodes.isEmpty) throw ArgumentError('unifyMany needs at least one node');
   final used = nodes.length > options.maxOccurrences
       ? nodes.sublist(0, options.maxOccurrences)
@@ -46,8 +50,11 @@ AuResult unifyMany(List<AstNodeLike> nodes,
 /// Each hole's [Hole.name] is the pattern variable; binding 0 is the pattern's
 /// own identifier, binding 1 the target text.
 AuResult? matchPattern(
-    AstNodeLike pattern, AstNodeLike target, Set<String> patternVars,
-    [AuOptions options = const AuOptions()]) {
+  AstNodeLike pattern,
+  AstNodeLike target,
+  Set<String> patternVars, [
+  AuOptions options = const AuOptions(),
+]) {
   final e = _Engine(<AstNode>[pattern, target], options, patternVars);
   try {
     e.run();
@@ -78,8 +85,8 @@ class _IdCollector extends RecursiveAstVisitor<void> {
 
 class _Engine {
   _Engine(this.roots, this.opts, this.patternVars)
-      : n = roots.length,
-        strict = patternVars.isNotEmpty {
+    : n = roots.length,
+      strict = patternVars.isNotEmpty {
     srcs = [for (final r in roots) sourceOf(r)];
     env = [for (var i = 0; i < n; i++) <String, int>{}];
     pivot = opts.pivot == AuPivot.medoidByLength && n > 2 ? _medoid() : 0;
@@ -112,9 +119,7 @@ class _Engine {
     for (final h in holes) {
       final key = h.name != null
           ? 'p:${h.name}'
-          : '${h.kind.name}\u0001${[
-              for (final b in h.bindings) b.present ? b.normalized : '\u0002'
-            ].join('\u0001')}';
+          : '${h.kind.name}\u0001${[for (final b in h.bindings) b.present ? b.normalized : '\u0002'].join('\u0001')}';
       h.group = byKey.putIfAbsent(key, () => h.id);
     }
     return AuResult(
@@ -128,8 +133,9 @@ class _Engine {
   }
 
   // ---- checkpoints ----
-  _Snap _snap() => _Snap(segs.length, holes.length, bound.length,
-      [for (final m in env) Map<String, int>.of(m)], Map<String, String>.of(pat));
+  _Snap _snap() => _Snap(segs.length, holes.length, bound.length, [
+    for (final m in env) Map<String, int>.of(m),
+  ], Map<String, String>.of(pat));
 
   void _restore(_Snap s) {
     segs.length = s.segs;
@@ -178,7 +184,8 @@ class _Engine {
         return false;
       }
     }
-    final collapse = opts.collapseChains &&
+    final collapse =
+        opts.collapseChains &&
         !strict &&
         (p is PrefixedIdentifier || p is PropertyAccess);
     final before = holes.length;
@@ -189,7 +196,7 @@ class _Engine {
 
   bool _generic(List<AstNode> ns, String path) {
     final ents = <List<SyntacticEntity>>[
-      for (final x in ns) x.childEntities.toList()
+      for (final x in ns) x.childEntities.toList(),
     ];
     final len = ents[pivot].length;
     if (ents.any((e) => e.length != len)) return false;
@@ -261,7 +268,8 @@ class _Engine {
 
   bool _tokens(List<AstNode> ns, List<Token> ts) {
     if (_isDeclName(ns[pivot], ts[pivot]) &&
-        [for (var i = 0; i < n; i++) _isDeclName(ns[i], ts[i])].every((b) => b)) {
+        [for (var i = 0; i < n; i++) _isDeclName(ns[i], ts[i])]
+            .every((b) => b)) {
       final id = bound.length;
       final names = [for (final t in ts) t.lexeme];
       bound.add(BoundVar(id, names));
@@ -383,10 +391,10 @@ class _Engine {
           final boundary = first && last
               ? GapBoundary.only
               : first
-                  ? GapBoundary.start
-                  : last
-                      ? GapBoundary.end
-                      : GapBoundary.middle;
+              ? GapBoundary.start
+              : last
+              ? GapBoundary.end
+              : GapBoundary.middle;
           _gap(bs, lists, starts, next, boundary, path);
         }
       }
@@ -398,8 +406,14 @@ class _Engine {
     }
   }
 
-  void _gap(List<Block> bs, List<List<Statement>> lists, List<int> starts,
-      List<int> ends, GapBoundary boundary, String path) {
+  void _gap(
+    List<Block> bs,
+    List<List<Statement>> lists,
+    List<int> starts,
+    List<int> ends,
+    GapBoundary boundary,
+    String path,
+  ) {
     final bindings = <HoleBinding>[];
     var anyEmpty = false;
     for (var i = 0; i < n; i++) {
@@ -409,22 +423,28 @@ class _Engine {
         final at = ends[i] < lists[i].length
             ? lists[i][ends[i]].offset
             : bs[i].rightBracket.offset;
-        bindings.add(HoleBinding(
+        bindings.add(
+          HoleBinding(
             occurrence: i,
             offset: at,
             end: at,
             text: '',
             normalized: '',
-            present: false));
+            present: false,
+          ),
+        );
       } else {
-        bindings.add(HoleBinding(
+        bindings.add(
+          HoleBinding(
             occurrence: i,
             offset: run.first.offset,
             end: run.last.end,
             text: srcs[i].substring(run.first.offset, run.last.end),
             normalized: normTexts(run),
             present: true,
-            nodes: run));
+            nodes: run,
+          ),
+        );
       }
     }
     final ids = <int>{};
@@ -459,7 +479,7 @@ class _Engine {
     }
     return {
       for (final id in c.ids)
-        if (env[i][id.name] != null) env[i][id.name]!
+        if (env[i][id.name] != null) env[i][id.name]!,
     };
   }
 
@@ -498,11 +518,16 @@ class _Engine {
         cond = true;
       } else if (p is IfStatement && !identical(p.expression, child)) {
         cond = true;
-      } else if (p is SwitchCase || p is SwitchDefault || p is SwitchPatternCase) {
+      } else if (p is SwitchCase ||
+          p is SwitchDefault ||
+          p is SwitchPatternCase) {
         cond = true;
-      } else if ((p is MethodInvocation && p.isNullAware &&
+      } else if ((p is MethodInvocation &&
+              p.isNullAware &&
               !identical(p.target, child)) ||
-          (p is PropertyAccess && p.isNullAware && !identical(p.target, child))) {
+          (p is PropertyAccess &&
+              p.isNullAware &&
+              !identical(p.target, child))) {
         cond = true;
       } else if (p is ForStatement ||
           p is WhileStatement ||
@@ -520,7 +545,8 @@ class _Engine {
   String _slot(AstNode parent, AstNode child) {
     if (parent is MethodInvocation) {
       if (identical(parent.target, child)) return 'MethodInvocation.target';
-      if (identical(parent.methodName, child)) return 'MethodInvocation.methodName';
+      if (identical(parent.methodName, child))
+        return 'MethodInvocation.methodName';
       return 'MethodInvocation.argumentList';
     }
     if (parent is ArgumentList) return 'argument';
@@ -543,16 +569,17 @@ class _Engine {
     final bindings = <HoleBinding>[
       for (var i = 0; i < n; i++)
         HoleBinding(
-            occurrence: i,
-            offset: ns[i].offset,
-            end: ns[i].end,
-            text: srcs[i].substring(ns[i].offset, ns[i].end),
-            normalized: normText(ns[i]),
-            present: true,
-            nodes: <AstNode>[ns[i]])
+          occurrence: i,
+          offset: ns[i].offset,
+          end: ns[i].end,
+          text: srcs[i].substring(ns[i].offset, ns[i].end),
+          normalized: normText(ns[i]),
+          present: true,
+          nodes: <AstNode>[ns[i]],
+        ),
     ];
     final ids = <int>{
-      for (var i = 0; i < n; i++) ..._boundUsed(i, <AstNode>[ns[i]])
+      for (var i = 0; i < n; i++) ..._boundUsed(i, <AstNode>[ns[i]]),
     };
     final c = _ctx(p, roots[pivot]);
     final h = Hole(
@@ -576,12 +603,13 @@ class _Engine {
     final bindings = [
       for (var i = 0; i < n; i++)
         HoleBinding(
-            occurrence: i,
-            offset: ns[i].operator.offset,
-            end: ns[i].operator.end,
-            text: ns[i].operator.lexeme,
-            normalized: ns[i].operator.lexeme,
-            present: true)
+          occurrence: i,
+          offset: ns[i].operator.offset,
+          end: ns[i].operator.end,
+          text: ns[i].operator.lexeme,
+          normalized: ns[i].operator.lexeme,
+          present: true,
+        ),
     ];
     final h = Hole(
       id: holes.length,
@@ -608,21 +636,23 @@ class _Engine {
     pat[p.name] = key;
     final bindings = <HoleBinding>[
       HoleBinding(
-          occurrence: 0,
-          offset: p.offset,
-          end: p.end,
-          text: p.name,
-          normalized: p.name,
-          present: true,
-          nodes: <AstNode>[p]),
+        occurrence: 0,
+        offset: p.offset,
+        end: p.end,
+        text: p.name,
+        normalized: p.name,
+        present: true,
+        nodes: <AstNode>[p],
+      ),
       HoleBinding(
-          occurrence: 1,
-          offset: target.offset,
-          end: target.end,
-          text: srcs[1].substring(target.offset, target.end),
-          normalized: key,
-          present: true,
-          nodes: <AstNode>[target]),
+        occurrence: 1,
+        offset: target.offset,
+        end: target.end,
+        text: srcs[1].substring(target.offset, target.end),
+        normalized: key,
+        present: true,
+        nodes: <AstNode>[target],
+      ),
     ];
     final h = Hole(
       id: holes.length,

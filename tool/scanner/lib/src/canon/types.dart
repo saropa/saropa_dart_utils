@@ -16,7 +16,13 @@ import 'ir.dart';
 enum TypeMode { none, declared, resolved }
 
 /// Collection receivers for which `isEmpty`/`length` agree.
-const Set<String> collectionTypes = <String>{'String', 'List', 'Map', 'Set', 'Iterable'};
+const Set<String> collectionTypes = <String>{
+  'String',
+  'List',
+  'Map',
+  'Set',
+  'Iterable',
+};
 const Set<String> numericTypes = <String>{'int', 'double', 'num'};
 
 class TypeEnv {
@@ -39,7 +45,8 @@ class TypeEnv {
 
   bool get typed => mode != TypeMode.none;
 
-  bool isExtension(String type, String member) => extensions[type]?.contains(member) ?? false;
+  bool isExtension(String type, String member) =>
+      extensions[type]?.contains(member) ?? false;
 
   Ty? typeOf(N n0) {
     if (!typed) return null;
@@ -64,29 +71,46 @@ class TypeEnv {
         if (name == 'isEmpty' || name == 'isNotEmpty') return const Ty('bool');
         if (name == 'length') {
           final t = typeOf(n.kids[0]);
-          if (t != null && collectionTypes.contains(t.base)) return const Ty('int');
+          if (t != null && collectionTypes.contains(t.base))
+            return const Ty('int');
         }
         return null;
       case 'not':
         return const Ty('bool');
       case 'bin':
         switch (n.s) {
-          case '==' || '!=' || '<' || '>' || '<=' || '>=' || '&&' || '||' || 'is' || 'is!':
+          case '==' ||
+              '!=' ||
+              '<' ||
+              '>' ||
+              '<=' ||
+              '>=' ||
+              '&&' ||
+              '||' ||
+              'is' ||
+              'is!':
             return const Ty('bool');
           case '+' || '-' || '*' || '~/' || '%':
             final a = typeOf(n.kids[0]);
             final b = typeOf(n.kids[1]);
             if (a == null || b == null || a.nullable || b.nullable) return null;
-            if (a.base == 'String' && b.base == 'String' && n.s == '+') return const Ty('String');
-            if (!numericTypes.contains(a.base) || !numericTypes.contains(b.base)) return null;
+            if (a.base == 'String' && b.base == 'String' && n.s == '+')
+              return const Ty('String');
+            if (!numericTypes.contains(a.base) ||
+                !numericTypes.contains(b.base))
+              return null;
             if (n.s == '~/') return const Ty('int');
             if (a.base == 'int' && b.base == 'int') return const Ty('int');
-            if (a.base == 'double' || b.base == 'double') return const Ty('double');
+            if (a.base == 'double' || b.base == 'double')
+              return const Ty('double');
             return const Ty('num');
           case '/':
             final a = typeOf(n.kids[0]);
             final b = typeOf(n.kids[1]);
-            if (a != null && b != null && numericTypes.contains(a.base) && numericTypes.contains(b.base)) {
+            if (a != null &&
+                b != null &&
+                numericTypes.contains(a.base) &&
+                numericTypes.contains(b.base)) {
               return const Ty('double');
             }
             return null;
@@ -115,7 +139,18 @@ class TypeEnv {
     if (n.k == 'not') return true;
     if (n.k == 'lit') return n.ty == 'bool';
     if (n.k == 'bin') {
-      return const <String>{'==', '!=', '<', '>', '<=', '>=', '&&', '||', 'is', 'is!'}.contains(n.s);
+      return const <String>{
+        '==',
+        '!=',
+        '<',
+        '>',
+        '<=',
+        '>=',
+        '&&',
+        '||',
+        'is',
+        'is!',
+      }.contains(n.s);
     }
     final t = typeOf(n);
     return t != null && !t.nullable && t.base == 'bool';

@@ -33,12 +33,19 @@ class NormalizerHasher implements InlineHasher {
     // for inlining evidence use the raw literal text instead.
     final sb = StringBuffer();
     for (final t in u.tokens) {
-      final lit = t.abstractText == 'STR' || t.abstractText == 'INT' || t.abstractText == 'DBL';
+      final lit =
+          t.abstractText == 'STR' ||
+          t.abstractText == 'INT' ||
+          t.abstractText == 'DBL';
       sb
         ..write(lit ? u.source.substring(t.offset, t.end) : t.text)
         ..write(' ');
     }
-    return (exact: sha1.convert(utf8.encode(sb.toString())).toString(), struct: structHash(u.tokens), tokens: u.tokens.length);
+    return (
+      exact: sha1.convert(utf8.encode(sb.toString())).toString(),
+      struct: structHash(u.tokens),
+      tokens: u.tokens.length,
+    );
   }
 }
 
@@ -49,15 +56,23 @@ String canonicalForHash(String text) {
   if (fd == null) return text;
   final body = fd.functionExpression.body;
   if (body is! BlockFunctionBody) return text;
-  final names = <String>[for (final p in fd.functionExpression.parameters!.parameters) p.name!.lexeme];
+  final names = <String>[
+    for (final p in fd.functionExpression.parameters!.parameters)
+      p.name!.lexeme,
+  ];
   final first = <String, int>{};
   body.accept(_FirstUse(names.toSet(), first));
   names.sort((a, b) {
     final fa = first[a] ?? 1 << 30;
     final fb = first[b] ?? 1 << 30;
-    return fa != fb ? fa.compareTo(fb) : names.indexOf(a).compareTo(names.indexOf(b));
+    return fa != fb
+        ? fa.compareTo(fb)
+        : names.indexOf(a).compareTo(names.indexOf(b));
   });
-  var inner = text.substring(body.block.leftBracket.end, body.block.rightBracket.offset);
+  var inner = text.substring(
+    body.block.leftBracket.end,
+    body.block.rightBracket.offset,
+  );
   final st = body.block.statements;
   if (st.length >= 2) {
     final last = st.last;
@@ -67,13 +82,15 @@ String canonicalForHash(String text) {
         prev is VariableDeclarationStatement &&
         prev.variables.variables.length == 1 &&
         prev.variables.variables.first.initializer != null &&
-        prev.variables.variables.first.name.lexeme == (last.expression as SimpleIdentifier).name) {
+        prev.variables.variables.first.name.lexeme ==
+            (last.expression as SimpleIdentifier).name) {
       final n = (last.expression as SimpleIdentifier).name;
       var uses = 0;
       body.accept(_CountName(n, () => uses++));
       if (uses == 1) {
         final init = prev.variables.variables.first.initializer!;
-        inner = '${text.substring(body.block.leftBracket.end, prev.offset)}'
+        inner =
+            '${text.substring(body.block.leftBracket.end, prev.offset)}'
             'return ${text.substring(init.offset, init.end)};';
       }
     }
@@ -85,16 +102,18 @@ String canonicalForHash(String text) {
 String _stripParens(String text) {
   final unit = parseString(content: text, throwIfDiagnostics: false).unit;
   final drop = <int>[];
-  unit.accept(_Parens((p) {
-    final inner = p.expression;
-    final parent = p.parent;
-    if (parent == null) return;
-    if (!needParen(inner.precedence, parent, p, postfix: isTargetCtx(p))) {
-      drop
-        ..add(p.leftParenthesis.offset)
-        ..add(p.rightParenthesis.offset);
-    }
-  }));
+  unit.accept(
+    _Parens((p) {
+      final inner = p.expression;
+      final parent = p.parent;
+      if (parent == null) return;
+      if (!needParen(inner.precedence, parent, p, postfix: isTargetCtx(p))) {
+        drop
+          ..add(p.leftParenthesis.offset)
+          ..add(p.rightParenthesis.offset);
+      }
+    }),
+  );
   if (drop.isEmpty) return text;
   final set = drop.toSet();
   final sb = StringBuffer();
@@ -120,7 +139,8 @@ class _FirstUse extends RecursiveAstVisitor<void> {
   final Map<String, int> first;
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    if (names.contains(node.name)) first.putIfAbsent(node.name, () => node.offset);
+    if (names.contains(node.name))
+      first.putIfAbsent(node.name, () => node.offset);
   }
 }
 
@@ -147,15 +167,17 @@ List<LevelHash> levelHashes(
     final canon = canonicalForHash(e.text);
     final h = hasher.hash(canon);
     if (!seen.add(h.exact)) return;
-    out.add(LevelHash(
-      level: level,
-      exact: h.exact,
-      struct: h.struct,
-      tokens: h.tokens,
-      inlined: <String>[...e.inlined],
-      caveats: <String>[...e.caveats],
-      text: canon,
-    ));
+    out.add(
+      LevelHash(
+        level: level,
+        exact: h.exact,
+        struct: h.struct,
+        tokens: h.tokens,
+        inlined: <String>[...e.inlined],
+        caveats: <String>[...e.caveats],
+        text: canon,
+      ),
+    );
   }
 
   if (f.unsupported != null) return out;

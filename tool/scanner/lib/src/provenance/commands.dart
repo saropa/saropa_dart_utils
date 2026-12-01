@@ -14,7 +14,11 @@ import 'provenance_config.dart';
 import 'revert.dart';
 import 'verify_provenance.dart';
 
-const Set<String> kProvenanceCommands = <String>{'comments', 'verify-provenance', 'revert'};
+const Set<String> kProvenanceCommands = <String>{
+  'comments',
+  'verify-provenance',
+  'revert',
+};
 
 /// Returns the exit code (0 ok, 1 verification failed, 2 usage/tool error).
 Future<int> provenanceMain(
@@ -41,20 +45,31 @@ Future<int> provenanceMain(
           ..addOption('root');
         final ArgResults r = p.parse(rest);
         if (r.rest.isEmpty || r.rest.first != 'strip') {
-          e.writeln('usage: saropa_scan comments strip [path] [--dry-run] [--json]');
+          e.writeln(
+            'usage: saropa_scan comments strip [path] [--dry-run] [--json]',
+          );
           return 2;
         }
-        final String dir = r.rest.length > 1 ? r.rest[1] : (r['root'] as String? ?? root ?? '.');
-        final StripReport s = stripCommentsInTree(dir, dryRun: r['dry-run'] as bool);
+        final String dir = r.rest.length > 1
+            ? r.rest[1]
+            : (r['root'] as String? ?? root ?? '.');
+        final StripReport s = stripCommentsInTree(
+          dir,
+          dryRun: r['dry-run'] as bool,
+        );
         if (r['json'] == true) {
-          o.writeln(jsonEncode(<String, dynamic>{
-            'dryRun': r['dry-run'],
-            'removed': s.removedComments,
-            'files': s.changed,
-          }));
+          o.writeln(
+            jsonEncode(<String, dynamic>{
+              'dryRun': r['dry-run'],
+              'removed': s.removedComments,
+              'files': s.changed,
+            }),
+          );
         } else {
-          o.writeln('${r['dry-run'] == true ? 'would remove' : 'removed'} ${s.removedComments} '
-              'provenance comment(s) in ${s.changed.length} file(s)');
+          o.writeln(
+            '${r['dry-run'] == true ? 'would remove' : 'removed'} ${s.removedComments} '
+            'provenance comment(s) in ${s.changed.length} file(s)',
+          );
           for (final String f in s.changed) {
             o.writeln('  $f');
           }
@@ -66,11 +81,19 @@ Future<int> provenanceMain(
           ..addOption('root')
           ..addOption('max-commits')
           ..addFlag('json', negatable: false)
-          ..addFlag('strict', negatable: false, help: 'Treat drift as failure.');
+          ..addFlag(
+            'strict',
+            negatable: false,
+            help: 'Treat drift as failure.',
+          );
         final ArgResults r = p.parse(rest);
-        final GitClient g = git ?? ProcessGitClient((r['root'] as String?) ?? root ?? '.');
-        final VerifyReport rep = await verifyProvenance(g,
-            rev: r['rev'] as String, maxCommits: int.tryParse('${r['max-commits']}'));
+        final GitClient g =
+            git ?? ProcessGitClient((r['root'] as String?) ?? root ?? '.');
+        final VerifyReport rep = await verifyProvenance(
+          g,
+          rev: r['rev'] as String,
+          maxCommits: int.tryParse('${r['max-commits']}'),
+        );
         o.writeln(r['json'] == true ? jsonEncode(rep.toJson()) : rep.toText());
         return (rep.hasErrors || (r['strict'] == true && rep.hasDrift)) ? 1 : 0;
       case 'revert':
@@ -81,23 +104,35 @@ Future<int> provenanceMain(
           ..addOption('root')
           ..addFlag('dry-run', negatable: false)
           ..addFlag('allow-dirty', negatable: false)
-          ..addOption('sign', allowed: <String>['auto', 'always', 'never'], defaultsTo: 'auto')
+          ..addOption(
+            'sign',
+            allowed: <String>['auto', 'always', 'never'],
+            defaultsTo: 'auto',
+          )
           ..addOption('sign-key');
         final ArgResults r = p.parse(rest);
-        final GitClient g = git ?? ProcessGitClient((r['root'] as String?) ?? root ?? '.');
+        final GitClient g =
+            git ?? ProcessGitClient((r['root'] as String?) ?? root ?? '.');
         final RevertReport rep = await revertScanCommits(
           g,
           GitOptions(
-              enabled: true,
-              allowDirty: r['allow-dirty'] == true,
-              sign: SignMode.parse(r['sign']),
-              signKey: r['sign-key'] as String?),
-          RevertSelector(run: r['run'] as String?, rule: r['rule'] as String?, step: r['step'] as String?),
+            enabled: true,
+            allowDirty: r['allow-dirty'] == true,
+            sign: SignMode.parse(r['sign']),
+            signKey: r['sign-key'] as String?,
+          ),
+          RevertSelector(
+            run: r['run'] as String?,
+            rule: r['rule'] as String?,
+            step: r['step'] as String?,
+          ),
           dryRun: r['dry-run'] == true,
         );
         for (final ScanCommit c in rep.selected) {
-          o.writeln('${rep.dryRun ? 'would revert' : 'reverted'} ${c.sha.substring(0, 10)} ${c.subject}'
-              '${rep.reverted[c.sha] == null ? '' : ' -> ${rep.reverted[c.sha]!.substring(0, 10)}'}');
+          o.writeln(
+            '${rep.dryRun ? 'would revert' : 'reverted'} ${c.sha.substring(0, 10)} ${c.subject}'
+            '${rep.reverted[c.sha] == null ? '' : ' -> ${rep.reverted[c.sha]!.substring(0, 10)}'}',
+          );
         }
         for (final String s in rep.skipped) {
           o.writeln('skipped $s');

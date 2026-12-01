@@ -12,7 +12,12 @@ import 'package:path/path.dart' as p;
 
 /// One declared parameter.
 class SigParam {
-  const SigParam(this.name, this.type, {this.named = false, this.required = false});
+  const SigParam(
+    this.name,
+    this.type, {
+    this.named = false,
+    this.required = false,
+  });
   final String name;
   final String type;
   final bool named;
@@ -65,7 +70,8 @@ class SigIndex {
   final Map<String, List<SigMember>> _byFile = <String, List<SigMember>>{};
 
   /// typedef name -> (type parameter names, aliased type source).
-  final Map<String, ({List<String> params, String body})> typedefs = <String, ({List<String> params, String body})>{};
+  final Map<String, ({List<String> params, String body})> typedefs =
+      <String, ({List<String> params, String body})>{};
   Map<String, Set<String>>? _declared;
 
   /// Files under `lib/` declaring a member/function named [name].
@@ -74,10 +80,15 @@ class SigIndex {
       final Map<String, Set<String>> d = <String, Set<String>>{};
       final Directory lib = Directory(p.join(repoRoot, 'lib'));
       if (lib.existsSync()) {
-        for (final FileSystemEntity f in lib.listSync(recursive: true, followLinks: false)) {
+        for (final FileSystemEntity f in lib.listSync(
+          recursive: true,
+          followLinks: false,
+        )) {
           if (f is File && f.path.endsWith('.dart')) {
             for (final SigMember m in membersOf(f.path)) {
-              d.putIfAbsent(m.name, () => <String>{}).add(m.file == f.path ? f.path : f.path);
+              d
+                  .putIfAbsent(m.name, () => <String>{})
+                  .add(m.file == f.path ? f.path : f.path);
             }
           }
         }
@@ -95,14 +106,14 @@ class SigIndex {
   }
 
   List<SigMember> membersOf(String path) => _byFile.putIfAbsent(path, () {
-        try {
-          final File f = File(path);
-          if (!f.existsSync()) return <SigMember>[];
-          return _parse(path, f.readAsStringSync());
-        } on Object {
-          return <SigMember>[];
-        }
-      });
+    try {
+      final File f = File(path);
+      if (!f.existsSync()) return <SigMember>[];
+      return _parse(path, f.readAsStringSync());
+    } on Object {
+      return <SigMember>[];
+    }
+  });
 
   /// Members named [name] declared in the library at [importUri] (and the
   /// libraries it re-exports). [owner] narrows to a class/extension name.
@@ -118,9 +129,16 @@ class SigIndex {
       }
       final File f = File(path);
       if (!f.existsSync()) return;
-      for (final RegExpMatch m in RegExp(r'''^\s*export\s+['"]([^'"]+)['"]''', multiLine: true).allMatches(f.readAsStringSync())) {
+      for (final RegExpMatch m in RegExp(
+        r'''^\s*export\s+['"]([^'"]+)['"]''',
+        multiLine: true,
+      ).allMatches(f.readAsStringSync())) {
         final String d = m.group(1)!;
-        final String? ep = d.startsWith('package:') ? pathOf(d) : (d.contains(':') ? null : p.normalize(p.join(p.dirname(path), d)));
+        final String? ep = d.startsWith('package:')
+            ? pathOf(d)
+            : (d.contains(':')
+                  ? null
+                  : p.normalize(p.join(p.dirname(path), d)));
         if (ep != null) visit(ep, depth + 1);
       }
     }
@@ -143,15 +161,33 @@ class SigIndex {
     }
     for (final CompilationUnitMember d in unit.declarations) {
       if (d is GenericTypeAlias) {
-        typedefs[d.name.lexeme] = (params: <String>[for (final TypeParameter t in d.typeParameters?.typeParameters ?? <TypeParameter>[]) t.name.lexeme], body: d.type.toSource());
+        typedefs[d.name.lexeme] = (
+          params: <String>[
+            for (final TypeParameter t
+                in d.typeParameters?.typeParameters ?? <TypeParameter>[])
+              t.name.lexeme,
+          ],
+          body: d.type.toSource(),
+        );
       } else if (d is FunctionTypeAlias) {
-        final String ps = d.parameters.parameters.map((FormalParameter fp) => fp.toSource()).join(', ');
-        typedefs[d.name.lexeme] = (params: <String>[for (final TypeParameter t in d.typeParameters?.typeParameters ?? <TypeParameter>[]) t.name.lexeme], body: '${d.returnType?.toSource() ?? 'dynamic'} Function($ps)');
+        final String ps = d.parameters.parameters
+            .map((FormalParameter fp) => fp.toSource())
+            .join(', ');
+        typedefs[d.name.lexeme] = (
+          params: <String>[
+            for (final TypeParameter t
+                in d.typeParameters?.typeParameters ?? <TypeParameter>[])
+              t.name.lexeme,
+          ],
+          body: '${d.returnType?.toSource() ?? 'dynamic'} Function($ps)',
+        );
       }
     }
     Map<String, String> tvars(TypeParameterList? l) => <String, String>{
-          if (l != null) for (final TypeParameter t in l.typeParameters) t.name.lexeme: t.bound?.toSource() ?? '',
-        };
+      if (l != null)
+        for (final TypeParameter t in l.typeParameters)
+          t.name.lexeme: t.bound?.toSource() ?? '',
+    };
     String ptype(FormalParameter fp) {
       FormalParameter q = fp;
       if (q is DefaultFormalParameter) q = q.parameter;
@@ -165,10 +201,15 @@ class SigIndex {
     }
 
     List<SigParam> params(FormalParameterList? l) => <SigParam>[
-          if (l != null)
-            for (final FormalParameter fp in l.parameters)
-              SigParam(fp.name?.lexeme ?? '_', ptype(fp), named: fp.isNamed, required: fp.isRequired),
-        ];
+      if (l != null)
+        for (final FormalParameter fp in l.parameters)
+          SigParam(
+            fp.name?.lexeme ?? '_',
+            ptype(fp),
+            named: fp.isNamed,
+            required: fp.isRequired,
+          ),
+    ];
     void add({
       required String name,
       required String owner,
@@ -180,21 +221,25 @@ class SigIndex {
       required Map<String, String> tv,
       required AstNode node,
     }) {
-      final int start = node is AnnotatedNode ? (node.firstTokenAfterCommentAndMetadata.offset) : node.offset;
+      final int start = node is AnnotatedNode
+          ? (node.firstTokenAfterCommentAndMetadata.offset)
+          : node.offset;
       final int docStart = node is AnnotatedNode ? node.offset : node.offset;
-      out.add(SigMember(
-        name: name,
-        owner: owner,
-        onType: onType,
-        isStatic: isStatic,
-        isGetter: isGetter,
-        params: params(ps),
-        returnType: ret,
-        typeVars: tv,
-        start: docStart < start ? docStart : start,
-        end: node.end,
-        file: path,
-      ));
+      out.add(
+        SigMember(
+          name: name,
+          owner: owner,
+          onType: onType,
+          isStatic: isStatic,
+          isGetter: isGetter,
+          params: params(ps),
+          returnType: ret,
+          typeVars: tv,
+          start: docStart < start ? docStart : start,
+          end: node.end,
+          file: path,
+        ),
+      );
     }
 
     for (final CompilationUnitMember d in unit.declarations) {
@@ -227,7 +272,9 @@ class SigIndex {
             );
           }
         }
-      } else if (d is ClassDeclaration || d is MixinDeclaration || d is EnumDeclaration) {
+      } else if (d is ClassDeclaration ||
+          d is MixinDeclaration ||
+          d is EnumDeclaration) {
         final String cname = (d as NamedCompilationUnitMember).name.lexeme;
         final List<ClassMember> members = switch (d) {
           ClassDeclaration c => c.members,

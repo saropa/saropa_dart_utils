@@ -309,5 +309,4 @@ RegExp _likeToRegExp(String pattern) {
 /// Strips the single quotes from a lexed string literal (length ≥ 2 guaranteed
 /// by the str token regex).
 /// Audited: 2026-06-12 11:26 EDT
-String _unquote(String literal) =>
-    literal.substring(1, literal.length - 1);
+String _unquote(String literal) => literal.substring(1, literal.length - 1);

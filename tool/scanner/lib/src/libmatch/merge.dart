@@ -9,7 +9,12 @@ import 'util_model.dart';
 
 /// Outcome of [mergeWithCatalog].
 class MergeResult {
-  MergeResult(this.libFindings, this.catalogFindings, this.corroborated, this.suppressed);
+  MergeResult(
+    this.libFindings,
+    this.catalogFindings,
+    this.corroborated,
+    this.suppressed,
+  );
 
   /// libmatch findings that no catalog finding covers.
   final List<Map<String, dynamic>> libFindings;
@@ -25,7 +30,8 @@ bool _overlap(Map<String, dynamic> a, Map<String, dynamic> b) {
   if (a['file'] != b['file']) return false;
   final ra = a['range'] as Map<String, dynamic>;
   final rb = b['range'] as Map<String, dynamic>;
-  int key(Map<String, dynamic> r, String l, String c) => (r[l] as int) * 100000 + (r[c] as int);
+  int key(Map<String, dynamic> r, String l, String c) =>
+      (r[l] as int) * 100000 + (r[c] as int);
   final aStart = key(ra, 'startLine', 'startCol');
   final aEnd = key(ra, 'endLine', 'endCol');
   final bStart = key(rb, 'startLine', 'startCol');
@@ -37,7 +43,10 @@ bool _overlap(Map<String, dynamic> a, Map<String, dynamic> b) {
 /// is suppressed; when it recommends the same util member (named in the catalog
 /// rule id, message or replacement) the catalog finding is marked corroborated
 /// and its confidence raised by 0.03 (max 0.99).
-MergeResult mergeWithCatalog(List<Map<String, dynamic>> catalog, List<Map<String, dynamic>> lib) {
+MergeResult mergeWithCatalog(
+  List<Map<String, dynamic>> catalog,
+  List<Map<String, dynamic>> lib,
+) {
   final byFile = <String, List<Map<String, dynamic>>>{};
   for (final c in catalog) {
     (byFile[c['file'] as String] ??= <Map<String, dynamic>>[]).add(c);
@@ -47,11 +56,15 @@ MergeResult mergeWithCatalog(List<Map<String, dynamic>> catalog, List<Map<String
   var corroborated = 0;
   var suppressed = 0;
   for (final f in lib) {
-    final ev = f['libmatch'] as Map<String, dynamic>? ?? const <String, dynamic>{};
+    final ev =
+        f['libmatch'] as Map<String, dynamic>? ?? const <String, dynamic>{};
     final util = ev['util'] as String? ?? '';
-    final name = util.contains('.') ? util.substring(util.lastIndexOf('.') + 1) : util;
+    final name = util.contains('.')
+        ? util.substring(util.lastIndexOf('.') + 1)
+        : util;
     Map<String, dynamic>? hit;
-    for (final c in byFile[f['file'] as String] ?? const <Map<String, dynamic>>[]) {
+    for (final c
+        in byFile[f['file'] as String] ?? const <Map<String, dynamic>>[]) {
       if (_overlap(c, f)) {
         hit = c;
         break;
@@ -62,13 +75,21 @@ MergeResult mergeWithCatalog(List<Map<String, dynamic>> catalog, List<Map<String
       continue;
     }
     suppressed++;
-    final edits = ((hit['fix'] as Map?)?['edits'] as List?)?.map((e) => (e as Map)['newText']).join(' ') ?? '';
+    final edits =
+        ((hit['fix'] as Map?)?['edits'] as List?)
+            ?.map((e) => (e as Map)['newText'])
+            .join(' ') ??
+        '';
     final text = '${hit['ruleId']} ${hit['message']} $edits';
-    if (name.isNotEmpty && RegExp('\\b${RegExp.escape(name)}\\b').hasMatch(text) && raised.add(hit)) {
+    if (name.isNotEmpty &&
+        RegExp('\\b${RegExp.escape(name)}\\b').hasMatch(text) &&
+        raised.add(hit)) {
       corroborated++;
       hit['corroboratedBy'] = f['ruleId'];
       final c0 = ((hit['confidence'] as num?) ?? 0).toDouble();
-      hit['confidence'] = double.parse((c0 + 0.03 > 0.99 ? 0.99 : c0 + 0.03).toStringAsFixed(3));
+      hit['confidence'] = double.parse(
+        (c0 + 0.03 > 0.99 ? 0.99 : c0 + 0.03).toStringAsFixed(3),
+      );
     }
   }
   return MergeResult(out, catalog, corroborated, suppressed);
@@ -76,12 +97,19 @@ MergeResult mergeWithCatalog(List<Map<String, dynamic>> catalog, List<Map<String
 
 /// Turns proven (safe, exact) matches into candidate catalog rules for human
 /// review: expression-bodied utils without internal locals only.
-List<Map<String, dynamic>> deriveCatalogEntries(UtilIndex index, List<Map<String, dynamic>> findings) {
+List<Map<String, dynamic>> deriveCatalogEntries(
+  UtilIndex index,
+  List<Map<String, dynamic>> findings,
+) {
   final byId = <String, int>{};
   for (final f in findings) {
     final ev = f['libmatch'] as Map<String, dynamic>?;
     final fix = f['fix'] as Map<String, dynamic>?;
-    if (ev == null || fix == null || ev['tier'] != 'exact' || fix['safety'] != 'safe') continue;
+    if (ev == null ||
+        fix == null ||
+        ev['tier'] != 'exact' ||
+        fix['safety'] != 'safe')
+      continue;
     final id = ev['memberId'] as String?;
     if (id != null) byId[id] = (byId[id] ?? 0) + 1;
   }
@@ -92,7 +120,10 @@ List<Map<String, dynamic>> deriveCatalogEntries(UtilIndex index, List<Map<String
     final m = index.members[i];
     if (!m.bodyIsExpr || !m.matchable) continue;
     final nHoles = m.holeNames.length;
-    if (m.tokens.any((t) => localTokenRe.hasMatch(t) && int.parse(t.substring(1)) >= nHoles)) continue;
+    if (m.tokens.any(
+      (t) => localTokenRe.hasMatch(t) && int.parse(t.substring(1)) >= nHoles,
+    ))
+      continue;
     final tmpl = index.templateOf(i);
     final holes = <int, BoundHole>{};
     for (var h = 0; h < nHoles; h++) {
@@ -114,8 +145,10 @@ List<Map<String, dynamic>> deriveCatalogEntries(UtilIndex index, List<Map<String
       'confidence': 0.8,
       'safety': 'review',
       'matcher': 'tokens',
-      'message': 'Consider ${plan.call} instead of this copy of ${m.qualified}.',
-      'notes': 'derived by saropa_scan libmatch from ${e.value} proven clone(s) of lib/${m.file}; review before adding',
+      'message':
+          'Consider ${plan.call} instead of this copy of ${m.qualified}.',
+      'notes':
+          'derived by saropa_scan libmatch from ${e.value} proven clone(s) of lib/${m.file}; review before adding',
     });
   }
   entries.sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));

@@ -27,7 +27,12 @@ class Binding {
 
 /// True when [arg] (precedence [p]) replacing [child] under [parent] needs
 /// parentheses to keep the same parse.
-bool needParen(Precedence p, AstNode? parent, AstNode child, {required bool postfix}) {
+bool needParen(
+  Precedence p,
+  AstNode? parent,
+  AstNode child, {
+  required bool postfix,
+}) {
   if (postfix) return p < Precedence.postfix;
   if (_parenFree(parent, child)) return false;
   if (parent is BinaryExpression) {
@@ -36,10 +41,14 @@ bool needParen(Precedence p, AstNode? parent, AstNode child, {required bool post
     return p == pp && parent.rightOperand == child;
   }
   if (parent is ConditionalExpression) {
-    return parent.condition == child ? p <= Precedence.conditional : p < Precedence.conditional;
+    return parent.condition == child
+        ? p <= Precedence.conditional
+        : p < Precedence.conditional;
   }
-  if (parent is PrefixExpression || parent is AwaitExpression) return p < Precedence.prefix;
-  if (parent is AsExpression || parent is IsExpression) return p <= Precedence.relational;
+  if (parent is PrefixExpression || parent is AwaitExpression)
+    return p < Precedence.prefix;
+  if (parent is AsExpression || parent is IsExpression)
+    return p <= Precedence.relational;
   return p < Precedence.postfix;
 }
 
@@ -56,8 +65,29 @@ class Expansion {
 }
 
 const Set<String> _coreFns = <String>{
-  'print', 'identical', 'min', 'max', 'sqrt', 'pow', 'log', 'exp', 'sin', 'cos', 'tan', 'atan2',
-  'throw', 'assert', 'int', 'double', 'num', 'String', 'List', 'Map', 'Set', 'Duration', 'DateTime',
+  'print',
+  'identical',
+  'min',
+  'max',
+  'sqrt',
+  'pow',
+  'log',
+  'exp',
+  'sin',
+  'cos',
+  'tan',
+  'atan2',
+  'throw',
+  'assert',
+  'int',
+  'double',
+  'num',
+  'String',
+  'List',
+  'Map',
+  'Set',
+  'Duration',
+  'DateTime',
 };
 
 bool _isPure(Expression e) {
@@ -72,7 +102,8 @@ class _Impure extends RecursiveAstVisitor<void> {
   @override
   void visitMethodInvocation(MethodInvocation n) => bad();
   @override
-  void visitFunctionExpressionInvocation(FunctionExpressionInvocation n) => bad();
+  void visitFunctionExpressionInvocation(FunctionExpressionInvocation n) =>
+      bad();
   @override
   void visitAssignmentExpression(AssignmentExpression n) => bad();
   @override
@@ -89,13 +120,17 @@ class _Impure extends RecursiveAstVisitor<void> {
 
   @override
   void visitPostfixExpression(PostfixExpression n) {
-    if (n.operator.type == TokenType.PLUS_PLUS || n.operator.type == TokenType.MINUS_MINUS) bad();
+    if (n.operator.type == TokenType.PLUS_PLUS ||
+        n.operator.type == TokenType.MINUS_MINUS)
+      bad();
     super.visitPostfixExpression(n);
   }
 
   @override
   void visitPrefixExpression(PrefixExpression n) {
-    if (n.operator.type == TokenType.PLUS_PLUS || n.operator.type == TokenType.MINUS_MINUS) bad();
+    if (n.operator.type == TokenType.PLUS_PLUS ||
+        n.operator.type == TokenType.MINUS_MINUS)
+      bad();
     super.visitPrefixExpression(n);
   }
 }
@@ -133,7 +168,11 @@ class _Hoist {
 
 String _apply(String src, int start, int end, List<_Edit> edits) {
   final es = edits.where((e) => e.start >= start && e.end <= end).toList()
-    ..sort((a, b) => a.start != b.start ? a.start.compareTo(b.start) : a.seq.compareTo(b.seq));
+    ..sort(
+      (a, b) => a.start != b.start
+          ? a.start.compareTo(b.start)
+          : a.seq.compareTo(b.seq),
+    );
   final sb = StringBuffer();
   var pos = start;
   for (final e in es) {
@@ -173,26 +212,32 @@ class Expander {
   List<_Hoist> _pending = <_Hoist>[];
 
   List<ParamInfo> paramsOf(FnDef f) => <ParamInfo>[
-        if (f.needsReceiver) const ParamInfo('self'),
-        ...f.params,
-      ];
+    if (f.needsReceiver) const ParamInfo('self'),
+    ...f.params,
+  ];
 
   /// Level-0 canonical text (extension receiver bound to explicit `self`).
   String base(FnDef f) {
     final raw = canonicalText(f);
     if (!f.needsReceiver) return raw;
-    final inst = _instantiate(raw, const <String, Binding>{},
-        recv: const Binding('self', prec: Precedence.primary, pure: true), renameLocals: false, ext: _siblings(f));
+    final inst = _instantiate(
+      raw,
+      const <String, Binding>{},
+      recv: const Binding('self', prec: Precedence.primary, pure: true),
+      renameLocals: false,
+      ext: _siblings(f),
+    );
     if (inst == null) return raw;
     return 'void f(${paramsOf(f).map((p) => p.name).join(', ')}) {\n${inst.stmts.join('\n')}\n}';
   }
 
   Set<String> _siblings(FnDef f) => <String>{
-        for (final s in index.byOwner[f.owner] ?? const <FnDef>[])
-          if (s.needsReceiver && s.file == f.file) s.name,
-      };
+    for (final s in index.byOwner[f.owner] ?? const <FnDef>[])
+      if (s.needsReceiver && s.file == f.file) s.name,
+  };
 
-  int tokens(String text) => _tokMemo.putIfAbsent(text, () => normalizeSource(text).tokens.length);
+  int tokens(String text) =>
+      _tokMemo.putIfAbsent(text, () => normalizeSource(text).tokens.length);
 
   /// Callees of [f] inlined to [depth] (0 returns level 0).
   Expansion expand(FnDef f, int depth) {
@@ -220,21 +265,23 @@ class Expander {
     final body = fd?.functionExpression.body;
     if (fd == null || body is! BlockFunctionBody) return;
     final cands = <_Cand>[];
-    body.accept(_CandFinder((m) {
-      final r = index.resolve(m, f);
-      if (r == null) return;
-      final callee = r.fn;
-      if (callee.unsupported != null) {
-        out.refused.add('${callee.name}: ${callee.unsupported}');
-        return;
-      }
-      if (only != null && !only.contains(callee.id)) return;
-      if (index.recursive.contains(callee.id) || callee.id == f.id) {
-        out.refused.add('${callee.name}: recursion cycle');
-        return;
-      }
-      cands.add(_Cand(m, r));
-    }));
+    body.accept(
+      _CandFinder((m) {
+        final r = index.resolve(m, f);
+        if (r == null) return;
+        final callee = r.fn;
+        if (callee.unsupported != null) {
+          out.refused.add('${callee.name}: ${callee.unsupported}');
+          return;
+        }
+        if (only != null && !only.contains(callee.id)) return;
+        if (index.recursive.contains(callee.id) || callee.id == f.id) {
+          out.refused.add('${callee.name}: recursion cycle');
+          return;
+        }
+        cands.add(_Cand(m, r));
+      }),
+    );
     if (cands.isEmpty) return;
     var budget = budgetTokens - tokens(src);
     final edits = <_Edit>[];
@@ -270,7 +317,8 @@ class Expander {
       out.inlined.add(callee.id);
       out.caveats.addAll(ex.caveats);
       out.inlined.addAll(ex.inlined);
-      if (c.res.how == 'unique-name') out.caveats.add('${callee.name}: resolved by unique name only');
+      if (c.res.how == 'unique-name')
+        out.caveats.add('${callee.name}: resolved by unique name only');
       return true;
     }
 
@@ -303,7 +351,13 @@ class Expander {
   }
 
   /// Builds the replacement text for [c]; null = refused (recorded).
-  String? _inlineCall(_Cand c, String calleeText, FnDef callee, String Function(int, int) render, Expansion out) {
+  String? _inlineCall(
+    _Cand c,
+    String calleeText,
+    FnDef callee,
+    String Function(int, int) render,
+    Expansion out,
+  ) {
     final m = c.m;
     final params = paramsOf(callee);
     // Map args to params.
@@ -353,7 +407,10 @@ class Expander {
     final binds = <String, Binding>{};
     final temps = <String>[]; // param names needing a temp
     final tempText = <String, String>{};
-    final unit = parseString(content: calleeText, throwIfDiagnostics: false).unit;
+    final unit = parseString(
+      content: calleeText,
+      throwIfDiagnostics: false,
+    ).unit;
     final fd = unit.declarations.whereType<FunctionDeclaration>().first;
     final cbody = (fd.functionExpression.body as BlockFunctionBody).block;
     final counts = _useCounts(cbody, params.map((p) => p.name).toSet());
@@ -378,18 +435,26 @@ class Expander {
         tempText[p.name] = text;
       } else {
         if (uc.count != 1 || uc.inClosure) {
-          out.refused.add('${callee.name}: impure argument "${p.name}" used ${uc.count}x (needs temp)');
+          out.refused.add(
+            '${callee.name}: impure argument "${p.name}" used ${uc.count}x (needs temp)',
+          );
           return null;
         }
         binds[p.name] = Binding(text, prec: prec, pure: false);
-        out.caveats.add('${callee.name}: impure argument evaluation order assumed');
+        out.caveats.add(
+          '${callee.name}: impure argument evaluation order assumed',
+        );
       }
     }
     final id = _fresh++;
-    final renames = <String, String>{
-      for (final t in temps) t: '_i${id}_$t',
-    };
-    final inst = _instantiate(calleeText, binds, renames: renames, fresh: '_i${id}_', ext: const <String>{});
+    final renames = <String, String>{for (final t in temps) t: '_i${id}_$t'};
+    final inst = _instantiate(
+      calleeText,
+      binds,
+      renames: renames,
+      fresh: '_i${id}_',
+      ext: const <String>{},
+    );
     if (inst == null) {
       out.refused.add('${callee.name}: shadowing or unsupported construct');
       return null;
@@ -407,24 +472,50 @@ class Expander {
         if (!isE) {
           // Hoist the callee statements before the enclosing statement.
           if (!c.hoistable) {
-            out.refused.add('${callee.name}: multi-statement body at non-hoistable expression position');
+            out.refused.add(
+              '${callee.name}: multi-statement body at non-hoistable expression position',
+            );
             return null;
           }
           final last = cbody.statements.last;
-          if (_returnCount(cbody) != 1 || last is! ReturnStatement || last.expression == null) {
+          if (_returnCount(cbody) != 1 ||
+              last is! ReturnStatement ||
+              last.expression == null) {
             out.refused.add('${callee.name}: not a single trailing return');
             return null;
           }
-          final lastText = inst.stmts.last.trim().replaceFirst(RegExp(r'^return\s+'), '').replaceFirst(RegExp(r';\s*$'), '');
-          _pending.add(_Hoist(c.hoistStmt!, <String>[...tempDecls, ...inst.stmts.sublist(0, inst.stmts.length - 1)].join('\n')));
-          return needParen(last.expression!.precedence, m.parent, m, postfix: isTargetCtx(m)) ? '($lastText)' : lastText;
+          final lastText = inst.stmts.last
+              .trim()
+              .replaceFirst(RegExp(r'^return\s+'), '')
+              .replaceFirst(RegExp(r';\s*$'), '');
+          _pending.add(
+            _Hoist(
+              c.hoistStmt!,
+              <String>[
+                ...tempDecls,
+                ...inst.stmts.sublist(0, inst.stmts.length - 1),
+              ].join('\n'),
+            ),
+          );
+          return needParen(
+                last.expression!.precedence,
+                m.parent,
+                m,
+                postfix: isTargetCtx(m),
+              )
+              ? '($lastText)'
+              : lastText;
         }
         if (tempDecls.isNotEmpty) return null;
         final e = inst.expr!;
-        return needParen(inst.exprPrec!, m.parent, m, postfix: isTargetCtx(m)) ? '($e)' : e;
+        return needParen(inst.exprPrec!, m.parent, m, postfix: isTargetCtx(m))
+            ? '($e)'
+            : e;
       case _Form.ret:
         if (isE) {
-          return tempDecls.isEmpty ? 'return ${inst.expr!};' : _wrap(parent, <String>[...tempDecls, 'return ${inst.expr!};']);
+          return tempDecls.isEmpty
+              ? 'return ${inst.expr!};'
+              : _wrap(parent, <String>[...tempDecls, 'return ${inst.expr!};']);
         }
         return _wrap(parent, <String>[...tempDecls, ...inst.stmts]);
       case _Form.decl:
@@ -437,17 +528,24 @@ class Expander {
           return _wrap(parent, <String>[...tempDecls, '$prefix$e;']);
         }
         final last = cbody.statements.last;
-        if (retCount != 1 || last is! ReturnStatement || last.expression == null) {
+        if (retCount != 1 ||
+            last is! ReturnStatement ||
+            last.expression == null) {
           out.refused.add('${callee.name}: not a single trailing return');
           return null;
         }
         final stmts = inst.stmts.sublist(0, inst.stmts.length - 1);
         final lastText = inst.stmts.last;
-        final e = lastText.trim().replaceFirst(RegExp(r'^return\s+'), '').replaceFirst(RegExp(r';\s*$'), '');
+        final e = lastText
+            .trim()
+            .replaceFirst(RegExp(r'^return\s+'), '')
+            .replaceFirst(RegExp(r';\s*$'), '');
         return <String>[...tempDecls, ...stmts, '$prefix$e;'].join('\n');
       case _Form.stmt:
         if (_returnCount(cbody) > 0) {
-          out.refused.add('${callee.name}: return inside statement-position call');
+          out.refused.add(
+            '${callee.name}: return inside statement-position call',
+          );
           return null;
         }
         return _wrap(parent, <String>[...tempDecls, ...inst.stmts]);
@@ -494,65 +592,95 @@ class Expander {
     final fd = unit.declarations.whereType<FunctionDeclaration>().first;
     final block = (fd.functionExpression.body as BlockFunctionBody).block;
     final paramNames = <String>{
-      for (final p in fd.functionExpression.parameters!.parameters) p.name!.lexeme,
+      for (final p in fd.functionExpression.parameters!.parameters)
+        p.name!.lexeme,
     };
     final locals = _Locals();
     block.accept(locals);
     if (locals.names.intersection(paramNames).isNotEmpty) return null;
     final edits = <_Edit>[];
     final localRename = <String, String>{
-      if (renameLocals && fresh != null) for (final n in locals.names) n: '$fresh$n',
+      if (renameLocals && fresh != null)
+        for (final n in locals.names) n: '$fresh$n',
     };
     for (final t in locals.tokens) {
       final r = localRename[t.lexeme];
       if (r != null) edits.add(_Edit(t.offset, t.end, r));
     }
     var ok = true;
-    block.accept(_RefVisitor((n, parent) {
-      final name = n.name;
-      final isCall = parent is MethodInvocation && parent.methodName == n && parent.target == null && !parent.isCascaded;
-      final b = binds[name];
-      if (b != null && paramNames.contains(name) && !locals.names.contains(name)) {
-        if (isCall && !RegExp(r'^\w+$').hasMatch(b.text)) {
-          ok = false;
-          return;
-        }
-        var t = b.text;
-        final inInterp = parent is InterpolationExpression && parent.leftBracket.lexeme == r'$';
-        if (inInterp) {
-          edits.add(_Edit(n.offset, n.end, '{$t}'));
-          return;
-        }
-        final postfixCtx = parent is PrefixedIdentifier && parent.prefix == n ||
-            parent is MethodInvocation && parent.target == n ||
-            parent is PropertyAccess && parent.target == n ||
-            parent is IndexExpression && parent.target == n;
-        if (needParen(b.prec, parent, n, postfix: postfixCtx)) t = '($t)';
-        edits.add(_Edit(n.offset, n.end, t));
-        return;
-      }
-      final rn = renames[name] ?? localRename[name];
-      if (rn != null && (paramNames.contains(name) || locals.names.contains(name))) {
-        edits.add(_Edit(n.offset, n.end, rn));
-        return;
-      }
-      if (recv != null && !paramNames.contains(name) && !locals.names.contains(name)) {
-        final c = name.codeUnitAt(0);
-        final lower = (c >= 97 && c <= 122) || c == 95;
-        final unqualCall = isCall;
-        if (!lower || index.topLevelNames.contains(name) || _coreFns.contains(name)) return;
-        if (unqualCall && !ext.contains(name) && index.byName.containsKey(name) &&
-            index.byName[name]!.any((f) => f.kind == OwnerKind.top)) {
-          return;
-        }
-        final r = recv.atom ? recv.text : '(${recv.text})';
-        final inInterp = parent is InterpolationExpression && parent.leftBracket.lexeme == r'$';
-        edits.add(_Edit(n.offset, n.end, inInterp ? '{$r.$name}' : '$r.$name'));
-      }
-    }, onThis: (t) {
-      if (recv == null) return;
-      edits.add(_Edit(t.offset, t.end, recv.atom ? recv.text : '(${recv.text})'));
-    }));
+    block.accept(
+      _RefVisitor(
+        (n, parent) {
+          final name = n.name;
+          final isCall =
+              parent is MethodInvocation &&
+              parent.methodName == n &&
+              parent.target == null &&
+              !parent.isCascaded;
+          final b = binds[name];
+          if (b != null &&
+              paramNames.contains(name) &&
+              !locals.names.contains(name)) {
+            if (isCall && !RegExp(r'^\w+$').hasMatch(b.text)) {
+              ok = false;
+              return;
+            }
+            var t = b.text;
+            final inInterp =
+                parent is InterpolationExpression &&
+                parent.leftBracket.lexeme == r'$';
+            if (inInterp) {
+              edits.add(_Edit(n.offset, n.end, '{$t}'));
+              return;
+            }
+            final postfixCtx =
+                parent is PrefixedIdentifier && parent.prefix == n ||
+                parent is MethodInvocation && parent.target == n ||
+                parent is PropertyAccess && parent.target == n ||
+                parent is IndexExpression && parent.target == n;
+            if (needParen(b.prec, parent, n, postfix: postfixCtx)) t = '($t)';
+            edits.add(_Edit(n.offset, n.end, t));
+            return;
+          }
+          final rn = renames[name] ?? localRename[name];
+          if (rn != null &&
+              (paramNames.contains(name) || locals.names.contains(name))) {
+            edits.add(_Edit(n.offset, n.end, rn));
+            return;
+          }
+          if (recv != null &&
+              !paramNames.contains(name) &&
+              !locals.names.contains(name)) {
+            final c = name.codeUnitAt(0);
+            final lower = (c >= 97 && c <= 122) || c == 95;
+            final unqualCall = isCall;
+            if (!lower ||
+                index.topLevelNames.contains(name) ||
+                _coreFns.contains(name))
+              return;
+            if (unqualCall &&
+                !ext.contains(name) &&
+                index.byName.containsKey(name) &&
+                index.byName[name]!.any((f) => f.kind == OwnerKind.top)) {
+              return;
+            }
+            final r = recv.atom ? recv.text : '(${recv.text})';
+            final inInterp =
+                parent is InterpolationExpression &&
+                parent.leftBracket.lexeme == r'$';
+            edits.add(
+              _Edit(n.offset, n.end, inInterp ? '{$r.$name}' : '$r.$name'),
+            );
+          }
+        },
+        onThis: (t) {
+          if (recv == null) return;
+          edits.add(
+            _Edit(t.offset, t.end, recv.atom ? recv.text : '(${recv.text})'),
+          );
+        },
+      ),
+    );
     if (!ok) return null;
     final stmts = <String>[
       for (final s in block.statements) _apply(fnText, s.offset, s.end, edits),
@@ -617,14 +745,20 @@ extension on _Cand {
       final p = node.parent;
       if (p == null) return;
       if (p is Statement) {
-        final ok = p.parent is Block &&
-            (p is ReturnStatement || p is ExpressionStatement || p is VariableDeclarationStatement || (p is IfStatement && p.expression == node));
+        final ok =
+            p.parent is Block &&
+            (p is ReturnStatement ||
+                p is ExpressionStatement ||
+                p is VariableDeclarationStatement ||
+                (p is IfStatement && p.expression == node));
         if (!ok) return;
         hoistStmt = p;
         hoistable = true;
         return;
       }
-      if (p is FunctionExpression || p is ConditionalExpression && p.condition != node) return;
+      if (p is FunctionExpression ||
+          p is ConditionalExpression && p.condition != node)
+        return;
       if (p is BinaryExpression && p.rightOperand == node) {
         final t = p.operator.lexeme;
         if (t == '&&' || t == '||' || t == '??') return;
@@ -643,7 +777,10 @@ extension on _Cand {
         }
         // the method name/target is evaluated before arguments
         final owner = p.parent;
-        if (owner is MethodInvocation && owner.target != null && !_isPure(owner.target!)) return;
+        if (owner is MethodInvocation &&
+            owner.target != null &&
+            !_isPure(owner.target!))
+          return;
       }
       node = p;
     }
@@ -704,11 +841,22 @@ class _UseVisitor extends RecursiveAstVisitor<void> {
 
   void _bump(String k, AstNode node) {
     final p = node.parent;
-    final asg = p is AssignmentExpression && p.leftHandSide == node ||
-        p is PostfixExpression && p.operand == node && (p.operator.type == TokenType.PLUS_PLUS || p.operator.type == TokenType.MINUS_MINUS) ||
-        p is PrefixExpression && p.operand == node && (p.operator.type == TokenType.PLUS_PLUS || p.operator.type == TokenType.MINUS_MINUS);
+    final asg =
+        p is AssignmentExpression && p.leftHandSide == node ||
+        p is PostfixExpression &&
+            p.operand == node &&
+            (p.operator.type == TokenType.PLUS_PLUS ||
+                p.operator.type == TokenType.MINUS_MINUS) ||
+        p is PrefixExpression &&
+            p.operand == node &&
+            (p.operator.type == TokenType.PLUS_PLUS ||
+                p.operator.type == TokenType.MINUS_MINUS);
     final old = res[k] ?? const _Use(0, false, false);
-    res[k] = _Use(old.count + 1, old.inClosure || _closure > 0, old.assigned || asg);
+    res[k] = _Use(
+      old.count + 1,
+      old.inClosure || _closure > 0,
+      old.assigned || asg,
+    );
   }
 }
 
@@ -716,7 +864,10 @@ bool isRefPos(SimpleIdentifier n) {
   final p = n.parent;
   if (p is PrefixedIdentifier && p.identifier == n) return false;
   if (p is PropertyAccess && p.propertyName == n) return false;
-  if (p is MethodInvocation && p.methodName == n && (p.target != null || p.isCascaded)) return false;
+  if (p is MethodInvocation &&
+      p.methodName == n &&
+      (p.target != null || p.isCascaded))
+    return false;
   if (p is Label) return false;
   if (p is ConstructorName || p is NamedType) return false;
   return true;

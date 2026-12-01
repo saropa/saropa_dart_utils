@@ -60,7 +60,10 @@ class ClusterAlignment {
 /// Aligns token slices `[aFrom,aTo)` and `[bFrom,bTo)` by LCS on [CanonToken.text]
 /// (O(n*m); only run for the one cluster the user asked about).
 ClusterAlignment alignTokens(List<CanonToken> a, List<CanonToken> b) =>
-    alignTexts(<String>[for (final t in a) t.text], <String>[for (final t in b) t.text]);
+    alignTexts(
+      <String>[for (final t in a) t.text],
+      <String>[for (final t in b) t.text],
+    );
 
 /// Same as [alignTokens] over plain token texts (used by clones/ tokens, which
 /// are not [CanonToken]s).
@@ -80,7 +83,9 @@ ClusterAlignment alignTexts(List<String> a, List<String> b) {
   void flush() {
     final k = ra.length < rb.length ? ra.length : rb.length;
     for (var x = 0; x < k; x++) {
-      diffs.add(TokenDiff(_cause(a[ra[x]], b[rb[x]]), a[ra[x]], b[rb[x]], ra[x], rb[x]));
+      diffs.add(
+        TokenDiff(_cause(a[ra[x]], b[rb[x]]), a[ra[x]], b[rb[x]], ra[x], rb[x]),
+      );
     }
     for (var x = k; x < ra.length; x++) {
       diffs.add(TokenDiff(DiffCause.extra, a[ra[x]], null, ra[x], -1));
@@ -121,8 +126,14 @@ DiffCause _cause(String x, String y) {
   bool lit(String s) => _lit.contains(s) || RegExp(r'^[0-9"\x27]').hasMatch(s);
   if (lit(x) && lit(y)) return DiffCause.literal;
   if (_id.hasMatch(x) && _id.hasMatch(y)) return DiffCause.identifier;
-  if (!_id.hasMatch(x) && !_id.hasMatch(y) && !lit(x) && !lit(y) && x.length <= 3 && y.length <= 3 &&
-      !'()[]{};,'.contains(x) && !'()[]{};,'.contains(y)) {
+  if (!_id.hasMatch(x) &&
+      !_id.hasMatch(y) &&
+      !lit(x) &&
+      !lit(y) &&
+      x.length <= 3 &&
+      y.length <= 3 &&
+      !'()[]{};,'.contains(x) &&
+      !'()[]{};,'.contains(y)) {
     return DiffCause.operator;
   }
   return DiffCause.structure;

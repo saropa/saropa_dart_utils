@@ -24,16 +24,44 @@ void main() {
       confidence: 0.9,
     );
     final j = jsonDecode(jsonEncode(f.toJson())) as Map<String, dynamic>;
-    expect(j.keys, containsAll(<String>['kind', 'ruleId', 'file', 'range', 'severity', 'message', 'snippet', 'hash', 'fix', 'related', 'confidence']));
-    expect((j['range'] as Map).keys, containsAll(<String>['startLine', 'startCol', 'endLine', 'endCol']));
-    expect(((j['fix'] as Map)['edits'] as List).first, containsPair('newText', 'x.isNullOrEmpty'));
+    expect(
+      j.keys,
+      containsAll(<String>[
+        'kind',
+        'ruleId',
+        'file',
+        'range',
+        'severity',
+        'message',
+        'snippet',
+        'hash',
+        'fix',
+        'related',
+        'confidence',
+      ]),
+    );
+    expect(
+      (j['range'] as Map).keys,
+      containsAll(<String>['startLine', 'startCol', 'endLine', 'endCol']),
+    );
+    expect(
+      ((j['fix'] as Map)['edits'] as List).first,
+      containsPair('newText', 'x.isNullOrEmpty'),
+    );
     final back = Finding.fromJson(j);
     expect(jsonEncode(back.toJson()), jsonEncode(f.toJson()));
   });
 
   test('Finding without fix serialises fix as null', () {
     const r = Range(startLine: 1, startCol: 1, endLine: 1, endCol: 2);
-    final f = Finding(kind: 'duplicate', ruleId: 'r', file: 'f', range: r, severity: 'warning', message: 'm');
+    final f = Finding(
+      kind: 'duplicate',
+      ruleId: 'r',
+      file: 'f',
+      range: r,
+      severity: 'warning',
+      message: 'm',
+    );
     expect(f.toJson()['fix'], isNull);
     expect(Finding.fromJson(f.toJson()).fix, isNull);
   });

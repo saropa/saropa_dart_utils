@@ -21,8 +21,10 @@ class TypeVerifier {
   TypeVerifier(String root) : root = p.normalize(p.absolute(root)) {
     if (!hasPackageConfig(this.root)) {
       _synthesised = true;
-      _warnings.add('No .dart_tool/package_config.json under ${this.root}: run `dart pub get` '
-          'in the target project. Package types will be unresolved (core types still verify).');
+      _warnings.add(
+        'No .dart_tool/package_config.json under ${this.root}: run `dart pub get` '
+        'in the target project. Package types will be unresolved (core types still verify).',
+      );
     }
   }
 
@@ -30,7 +32,8 @@ class TypeVerifier {
   static bool hasPackageConfig(String dir) {
     var d = p.normalize(p.absolute(dir));
     for (var i = 0; i < 64; i++) {
-      if (File(p.join(d, '.dart_tool', 'package_config.json')).existsSync()) return true;
+      if (File(p.join(d, '.dart_tool', 'package_config.json')).existsSync())
+        return true;
       final up = p.dirname(d);
       if (up == d) return false;
       d = up;
@@ -45,13 +48,17 @@ class TypeVerifier {
   static String syntheticPackageConfig(String root) {
     String? name;
     try {
-      final m = RegExp(r'^name:\s*([A-Za-z_]\w*)\s*$', multiLine: true)
-          .firstMatch(File(p.join(root, 'pubspec.yaml')).readAsStringSync());
+      final m = RegExp(
+        r'^name:\s*([A-Za-z_]\w*)\s*$',
+        multiLine: true,
+      ).firstMatch(File(p.join(root, 'pubspec.yaml')).readAsStringSync());
       name = m?.group(1);
     } on Object {
       // no pubspec: no own package
     }
-    final own = name == null ? '' : '{"name":"$name","rootUri":"../","packageUri":"lib/"}';
+    final own = name == null
+        ? ''
+        : '{"name":"$name","rootUri":"../","packageUri":"lib/"}';
     return '{"configVersion":2,"packages":[$own]}';
   }
 
@@ -60,7 +67,8 @@ class TypeVerifier {
   final String root;
   final List<String> _warnings = <String>[];
   AnalysisContextCollection? _collection;
-  final Map<String, ResolvedUnitResult?> _units = <String, ResolvedUnitResult?>{};
+  final Map<String, ResolvedUnitResult?> _units =
+      <String, ResolvedUnitResult?>{};
 
   /// Human-readable degradation notes (missing `pub get`, resolution failures).
   List<String> get warnings => List<String>.unmodifiable(_warnings);
@@ -69,7 +77,10 @@ class TypeVerifier {
     final existing = _collection;
     if (existing != null) return existing;
     if (!_synthesised) {
-      return _collection = AnalysisContextCollection(includedPaths: <String>[root], sdkPath: _sdkPath());
+      return _collection = AnalysisContextCollection(
+        includedPaths: <String>[root],
+        sdkPath: _sdkPath(),
+      );
     }
     final overlay = OverlayResourceProvider(PhysicalResourceProvider.INSTANCE)
       ..setOverlay(
@@ -91,7 +102,10 @@ class TypeVerifier {
       // "Unable to find the context": the file is not under any collected root
       // (excluded by analysis_options, symlinked root). Retry with a context
       // rooted at the file's own directory.
-      final extra = AnalysisContextCollection(includedPaths: <String>[p.dirname(path)], sdkPath: _sdkPath());
+      final extra = AnalysisContextCollection(
+        includedPaths: <String>[p.dirname(path)],
+        sdkPath: _sdkPath(),
+      );
       _extra.add(extra);
       return extra.contextFor(path);
     }
@@ -99,8 +113,16 @@ class TypeVerifier {
 
   final List<AnalysisContextCollection> _extra = <AnalysisContextCollection>[];
 
-  static bool _validSdk(String dir) =>
-      File(p.join(dir, 'lib', '_internal', 'sdk_library_metadata', 'lib', 'libraries.dart')).existsSync();
+  static bool _validSdk(String dir) => File(
+    p.join(
+      dir,
+      'lib',
+      '_internal',
+      'sdk_library_metadata',
+      'lib',
+      'libraries.dart',
+    ),
+  ).existsSync();
 
   /// A compiled (AOT) exe cannot locate the SDK by itself. Search, in order: `DART_SDK`,
   /// `dart` on PATH (resolving symlinks; a Flutter `bin/dart` shim maps to
@@ -110,24 +132,31 @@ class TypeVerifier {
     final env = Platform.environment['DART_SDK'];
     if (env != null && _validSdk(env)) return env;
     final exe = Platform.resolvedExecutable;
-    if (p.basenameWithoutExtension(exe) == 'dart') return null; // JIT: the analyzer finds it
+    if (p.basenameWithoutExtension(exe) == 'dart')
+      return null; // JIT: the analyzer finds it
     return _findSdk();
   }
 
   static String? _findSdk() {
     final out = <String>[];
     final fr = Platform.environment['FLUTTER_ROOT'];
-    if (fr != null && fr.isNotEmpty) out.add(p.join(fr, 'bin', 'cache', 'dart-sdk'));
+    if (fr != null && fr.isNotEmpty)
+      out.add(p.join(fr, 'bin', 'cache', 'dart-sdk'));
     final sep = Platform.isWindows ? ';' : ':';
     for (final dir in (Platform.environment['PATH'] ?? '').split(sep)) {
       if (dir.isEmpty) continue;
-      for (final n in Platform.isWindows ? <String>['dart.exe', 'dart.bat'] : <String>['dart']) {
+      for (final n
+          in Platform.isWindows
+              ? <String>['dart.exe', 'dart.bat']
+              : <String>['dart']) {
         final dart = File(p.join(dir, n));
         if (!dart.existsSync()) continue;
         try {
           final real = dart.resolveSymbolicLinksSync();
           out.add(p.dirname(p.dirname(real)));
-          out.add(p.join(p.dirname(real), 'cache', 'dart-sdk')); // Flutter bin/dart shim
+          out.add(
+            p.join(p.dirname(real), 'cache', 'dart-sdk'),
+          ); // Flutter bin/dart shim
         } on FileSystemException {
           // ignore
         }
@@ -147,17 +176,30 @@ class TypeVerifier {
   /// True when this process cannot run the analyzer for lack of a Dart SDK
   /// (AOT executable with no SDK found). The type check then uses syntactic proofs only.
   static bool get sdkMissing {
-    if (Platform.environment['SAROPA_SCAN_NO_SDK'] == '1') return true; // test hook
-    return _sdkPath() == null && p.basenameWithoutExtension(Platform.resolvedExecutable) != 'dart';
+    if (Platform.environment['SAROPA_SCAN_NO_SDK'] == '1')
+      return true; // test hook
+    return _sdkPath() == null &&
+        p.basenameWithoutExtension(Platform.resolvedExecutable) != 'dart';
   }
 
   final SyntacticTypes _syntactic = SyntacticTypes();
   bool _noSdkWarned = false;
 
-  bool? _syntacticVerdict(String file, int offset, int length, String expected) {
+  bool? _syntacticVerdict(
+    String file,
+    int offset,
+    int length,
+    String expected,
+  ) {
     try {
       final path = p.normalize(p.isAbsolute(file) ? file : p.join(root, file));
-      return _syntactic.receiverMatches(path, File(path).readAsStringSync(), offset, length, expected);
+      return _syntactic.receiverMatches(
+        path,
+        File(path).readAsStringSync(),
+        offset,
+        length,
+        expected,
+      );
     } on Object {
       return null;
     }
@@ -168,7 +210,9 @@ class TypeVerifier {
     if (_units.containsKey(path)) return _units[path];
     ResolvedUnitResult? out;
     try {
-      final ctx = _contextFor(path); // one context per package; session caches elements
+      final ctx = _contextFor(
+        path,
+      ); // one context per package; session caches elements
       final r = await ctx.currentSession.getResolvedUnit(path);
       if (r is ResolvedUnitResult) out = r;
     } on Object catch (e) {
@@ -180,7 +224,12 @@ class TypeVerifier {
   /// True when the receiver(s) within `[offset, offset+length)` have a static
   /// type matching [expectedType]; false when provably not; null when unknown
   /// (unresolved, dynamic, no receiver found, or unparsable expectation).
-  Future<bool?> receiverMatches(String file, int offset, int length, String expectedType) async {
+  Future<bool?> receiverMatches(
+    String file,
+    int offset,
+    int length,
+    String expectedType,
+  ) async {
     final expected = baseTypeName(expectedType);
     if (expected == null) return null;
     if (expected == 'Object' || expected == 'dynamic') return true;
@@ -204,15 +253,22 @@ class TypeVerifier {
   /// Like [receiverMatches] but for a range that is exactly the receiver
   /// expression itself (what `CatalogMatcher.scanSourceDetailed` records as
   /// `receiverOffset`/`receiverLength`). True/false/null as in [receiverMatches].
-  Future<bool?> expressionMatches(String file, int offset, int length, String expectedType) async {
+  Future<bool?> expressionMatches(
+    String file,
+    int offset,
+    int length,
+    String expectedType,
+  ) async {
     final expected = baseTypeName(expectedType);
     if (expected == null) return null;
     if (expected == 'Object' || expected == 'dynamic') return true;
     if (sdkMissing) {
       if (!_noSdkWarned) {
         _noSdkWarned = true;
-        _warnings.add('No Dart SDK found for type resolution (set DART_SDK or put `dart`/`flutter` on PATH): '
-            'using syntactic type hints (declared types and literals); other receivers stay unresolved.');
+        _warnings.add(
+          'No Dart SDK found for type resolution (set DART_SDK or put `dart`/`flutter` on PATH): '
+          'using syntactic type hints (declared types and literals); other receivers stay unresolved.',
+        );
       }
       return _syntacticVerdict(file, offset, length, expected);
     }
@@ -240,7 +296,8 @@ class TypeVerifier {
 
   /// `Iterable<T>?` -> `Iterable`; null for empty/unusable text.
   static String? baseTypeName(String t) {
-    final m = RegExp(r'^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)').firstMatch(t);
+    final m = RegExp(r'^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)')
+        .firstMatch(t);
     if (m == null) return null;
     final n = m.group(1)!;
     return n.contains('.') ? n.split('.').last : n;
@@ -273,8 +330,13 @@ class _ExactExpression extends GeneralizingAstVisitor<void> {
 
   @override
   void visitNode(AstNode node) {
-    if (found == null && node.end >= start && node.offset <= end) super.visitNode(node);
-    if (found == null && node is Expression && node.offset == start && node.end == end) found = node;
+    if (found == null && node.end >= start && node.offset <= end)
+      super.visitNode(node);
+    if (found == null &&
+        node is Expression &&
+        node.offset == start &&
+        node.end == end)
+      found = node;
   }
 }
 
@@ -322,8 +384,13 @@ class _ReceiverCollector extends RecursiveAstVisitor<void> {
 
   /// Drops candidates nested inside another candidate's receiver.
   List<Expression> outermost() => <Expression>[
-        for (final a in _c)
-          if (!_c.any((b) => !identical(a, b) && a.node.offset >= b.receiver.offset && a.node.end <= b.receiver.end))
-            a.receiver,
-      ];
+    for (final a in _c)
+      if (!_c.any(
+        (b) =>
+            !identical(a, b) &&
+            a.node.offset >= b.receiver.offset &&
+            a.node.end <= b.receiver.end,
+      ))
+        a.receiver,
+  ];
 }

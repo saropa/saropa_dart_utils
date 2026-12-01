@@ -14,7 +14,13 @@ class HoleColumn {
 enum ColumnFate { kept, inlined, merged, derived }
 
 class ColumnDecision {
-  const ColumnDecision(this.column, this.fate, {this.into, this.expression, this.value});
+  const ColumnDecision(
+    this.column,
+    this.fate, {
+    this.into,
+    this.expression,
+    this.value,
+  });
   final int column;
   final ColumnFate fate;
 
@@ -29,7 +35,15 @@ class ColumnDecision {
 }
 
 class KeptParam {
-  const KeptParam(this.column, this.name, this.type, {this.defaultValue, this.isFlag = false, this.isCallback = false, this.isDynamic = false});
+  const KeptParam(
+    this.column,
+    this.name,
+    this.type, {
+    this.defaultValue,
+    this.isFlag = false,
+    this.isCallback = false,
+    this.isDynamic = false,
+  });
   final int column;
   final String name;
   final String? type;
@@ -41,7 +55,15 @@ class KeptParam {
 }
 
 class ParamPlan {
-  ParamPlan(this.decisions, this.params, this.notes, this.cost, this.rejectReason, this.argsPerRow, this.derivationNodes);
+  ParamPlan(
+    this.decisions,
+    this.params,
+    this.notes,
+    this.cost,
+    this.rejectReason,
+    this.argsPerRow,
+    this.derivationNodes,
+  );
   final List<ColumnDecision> decisions;
   final List<KeptParam> params;
   final List<String> notes;
@@ -77,25 +99,58 @@ String? deriveExpression(List<String> from, List<String> to) {
     return true;
   }
 
-  if (all((String a, String b) => _str(a) != null && _intLit.hasMatch(b) && _str(a)!.length == int.parse(b))) return '{}.length';
-  if (all((String a, String b) => _str(a) != null && _str(b) != null && _str(a)!.toLowerCase() == _str(b)!)) return '{}.toLowerCase()';
-  if (all((String a, String b) => _str(a) != null && _str(b) != null && _str(a)!.toUpperCase() == _str(b)!)) return '{}.toUpperCase()';
+  if (all(
+    (String a, String b) =>
+        _str(a) != null &&
+        _intLit.hasMatch(b) &&
+        _str(a)!.length == int.parse(b),
+  ))
+    return '{}.length';
+  if (all(
+    (String a, String b) =>
+        _str(a) != null &&
+        _str(b) != null &&
+        _str(a)!.toLowerCase() == _str(b)!,
+  ))
+    return '{}.toLowerCase()';
+  if (all(
+    (String a, String b) =>
+        _str(a) != null &&
+        _str(b) != null &&
+        _str(a)!.toUpperCase() == _str(b)!,
+  ))
+    return '{}.toUpperCase()';
   if (all((String a, String b) => _intLit.hasMatch(a) && _intLit.hasMatch(b))) {
     final int k = int.parse(to[0].trim()) - int.parse(from[0].trim());
-    if (k != 0 && all((String a, String b) => int.parse(b) - int.parse(a) == k)) return k > 0 ? '{} + $k' : '{} - ${-k}';
+    if (k != 0 && all((String a, String b) => int.parse(b) - int.parse(a) == k))
+      return k > 0 ? '{} + $k' : '{} - ${-k}';
   }
-  if (all((String a, String b) => (_intLit.hasMatch(a) || a == 'true' || a == 'false') && b == _q(a))) return '{}.toString()';
+  if (all(
+    (String a, String b) =>
+        (_intLit.hasMatch(a) || a == 'true' || a == 'false') && b == _q(a),
+  ))
+    return '{}.toString()';
   return null;
 }
 
-bool _isFlagCol(List<String> v) => v.every((String s) => s.trim() == 'true' || s.trim() == 'false') && v.toSet().length > 1;
+bool _isFlagCol(List<String> v) =>
+    v.every((String s) => s.trim() == 'true' || s.trim() == 'false') &&
+    v.toSet().length > 1;
 
-bool _isCallback(List<String> v) => v.any((String s) => s.contains('=>') || RegExp(r'^\(?[A-Za-z_$][\w$, ]*\)?\s*\{').hasMatch(s.trim()));
+bool _isCallback(List<String> v) => v.any(
+  (String s) =>
+      s.contains('=>') ||
+      RegExp(r'^\(?[A-Za-z_$][\w$, ]*\)?\s*\{').hasMatch(s.trim()),
+);
 
 /// Plans parameters for [columns] (all with the same number of rows).
 ///
 /// [statementsSaved] = S, [riskReview] = the label is REVIEW or worse.
-ParamPlan optimizeParams(List<HoleColumn> columns, {int statementsSaved = 1, bool riskReview = false}) {
+ParamPlan optimizeParams(
+  List<HoleColumn> columns, {
+  int statementsSaved = 1,
+  bool riskReview = false,
+}) {
   final int n = columns.isEmpty ? 0 : columns.first.values.length;
   final List<ColumnDecision> decisions = <ColumnDecision>[];
   final List<String> notes = <String>[];
@@ -108,7 +163,9 @@ ParamPlan optimizeParams(List<HoleColumn> columns, {int statementsSaved = 1, boo
     final List<String> v = columns[j].values;
     if (v.toSet().length <= 1 && v.isNotEmpty) {
       decisions.add(ColumnDecision(j, ColumnFate.inlined, value: v.first));
-      notes.add('`${columns[j].name}` is constant (${v.first}): inline into the body');
+      notes.add(
+        '`${columns[j].name}` is constant (${v.first}): inline into the body',
+      );
       continue;
     }
     int? twin;
@@ -120,7 +177,9 @@ ParamPlan optimizeParams(List<HoleColumn> columns, {int statementsSaved = 1, boo
     }
     if (twin != null) {
       decisions.add(ColumnDecision(j, ColumnFate.merged, into: twin));
-      notes.add('`${columns[j].name}` co-varies identically with `${columns[twin].name}`: merged');
+      notes.add(
+        '`${columns[j].name}` co-varies identically with `${columns[twin].name}`: merged',
+      );
       continue;
     }
     kept.add(j);
@@ -133,10 +192,14 @@ ParamPlan optimizeParams(List<HoleColumn> columns, {int statementsSaved = 1, boo
       if (i == j) continue;
       final String? e = deriveExpression(columns[i].values, columns[j].values);
       if (e != null) {
-        decisions.add(ColumnDecision(j, ColumnFate.derived, into: i, expression: e));
+        decisions.add(
+          ColumnDecision(j, ColumnFate.derived, into: i, expression: e),
+        );
         derivedExpr[j] = e;
         derivNodes++;
-        notes.add('`${columns[j].name}` = ${e.replaceAll('{}', columns[i].name)}: derived, not a parameter');
+        notes.add(
+          '`${columns[j].name}` = ${e.replaceAll('{}', columns[i].name)}: derived, not a parameter',
+        );
         roots.remove(j);
         break;
       }
@@ -161,40 +224,71 @@ ParamPlan optimizeParams(List<HoleColumn> columns, {int statementsSaved = 1, boo
       for (final String s in c.values) {
         freq[s] = (freq[s] ?? 0) + 1;
       }
-      final MapEntry<String, int> top = freq.entries.reduce((MapEntry<String, int> a, MapEntry<String, int> b) => a.value >= b.value ? a : b);
+      final MapEntry<String, int> top = freq.entries.reduce(
+        (MapEntry<String, int> a, MapEntry<String, int> b) =>
+            a.value >= b.value ? a : b,
+      );
       final int need = (0.6 * n).ceil() > 2 ? (0.6 * n).ceil() : 2;
       if (top.value >= need && freq.length > 1) {
         def = top.key;
         optionals++;
-        notes.add('`${c.name}` defaults to ${top.key} (${top.value}/$n occurrences): call sites drop the argument');
+        notes.add(
+          '`${c.name}` defaults to ${top.key} (${top.value}/$n occurrences): call sites drop the argument',
+        );
       }
     }
-    final bool isDyn = c.type == null || c.type == 'dynamic' || c.type == 'Object';
+    final bool isDyn =
+        c.type == null || c.type == 'dynamic' || c.type == 'Object';
     if (isDyn) dyn++;
     var name = c.name;
     var k = 2;
     while (!used.add(name)) {
       name = '${c.name}${k++}';
     }
-    params.add(KeptParam(j, name, c.type, defaultValue: def, isFlag: flag, isCallback: cb, isDynamic: isDyn));
+    params.add(
+      KeptParam(
+        j,
+        name,
+        c.type,
+        defaultValue: def,
+        isFlag: flag,
+        isCallback: cb,
+        isDynamic: isDyn,
+      ),
+    );
   }
-  if (flags > 0) notes.add('boolean flag parameter(s): prefer two thin wrappers over one private core');
+  if (flags > 0)
+    notes.add(
+      'boolean flag parameter(s): prefer two thin wrappers over one private core',
+    );
 
   final int p = params.length;
   final double s = statementsSaved.toDouble();
-  final double j = 3 * p + 5 * flags + 2 * callbacks + 1.5 * derivNodes + 0.5 * optionals + 4 * dyn - 0.4 * s * (n > 0 ? n - 1 : 0) + (riskReview ? 6 : 0);
+  final double j =
+      3 * p +
+      5 * flags +
+      2 * callbacks +
+      1.5 * derivNodes +
+      0.5 * optionals +
+      4 * dyn -
+      0.4 * s * (n > 0 ? n - 1 : 0) +
+      (riskReview ? 6 : 0);
   String? reject;
   if (flags > 1) {
     reject = 'more than one flag parameter: REVIEW, split recommended';
   } else if (p > 5) {
     reject = 'more than 5 parameters after minimisation';
   } else if (j > 0) {
-    reject = 'extraction costs more than it saves (J=${j.toStringAsFixed(1)} > 0)';
+    reject =
+        'extraction costs more than it saves (J=${j.toStringAsFixed(1)} > 0)';
   }
   final List<List<String?>> rows = <List<String?>>[
     for (var r = 0; r < n; r++)
       <String?>[
-        for (final KeptParam kp in params) columns[kp.column].values[r] == kp.defaultValue ? null : columns[kp.column].values[r],
+        for (final KeptParam kp in params)
+          columns[kp.column].values[r] == kp.defaultValue
+              ? null
+              : columns[kp.column].values[r],
       ],
   ];
   return ParamPlan(decisions, params, notes, j, reject, rows, derivNodes);

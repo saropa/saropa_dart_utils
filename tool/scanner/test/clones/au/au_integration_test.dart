@@ -5,8 +5,9 @@ import 'package:saropa_scan/src/clones/clones.dart';
 import 'package:test/test.dart';
 
 String get _fixtures {
-  final fromScript =
-      Platform.script.resolve('../../fixtures/clones').toFilePath();
+  final fromScript = Platform.script
+      .resolve('../../fixtures/clones')
+      .toFilePath();
   for (final c in <String>[
     fromScript,
     'test/fixtures/clones',
@@ -26,11 +27,17 @@ void main() {
         final c = m['cluster'] as Map;
         final s = c['suggestion'] as Map;
         expect(
-            s.keys,
-            containsAll(<String>[
-              'name', 'signature', 'body', 'parameters', 'extensionForm', 'note', // legacy
-              'tier', 'refusals', 'holes', 'proposal', 'score', // new
-            ]));
+          s.keys,
+          containsAll(<String>[
+            'name',
+            'signature',
+            'body',
+            'parameters',
+            'extensionForm',
+            'note', // legacy
+            'tier', 'refusals', 'holes', 'proposal', 'score', // new
+          ]),
+        );
         final prop = s['proposal'] as Map;
         expect(prop['params'], isNotEmpty);
         expect(prop['callSites'], hasLength(3));
@@ -40,14 +47,17 @@ void main() {
     });
 
     test('proposeForCluster parses statement runs with file offsets', () async {
-      final (clusters, _) =
-          await CloneRunner(jobs: 1).detectClusters(root: '$_fixtures/type12');
+      final (clusters, _) = await CloneRunner(jobs: 1)
+          .detectClusters(root: '$_fixtures/type12');
       final cluster = clusters.single;
       final units = <String, FileUnit>{};
       for (final b in cluster.blocks) {
         final path = '$_fixtures/type12/${b.file}';
-        units[b.file] = extractFile(b.file, File(path).readAsStringSync(),
-            minStatements: 2)!;
+        units[b.file] = extractFile(
+          b.file,
+          File(path).readAsStringSync(),
+          minStatements: 2,
+        )!;
       }
       final p = proposeForCluster(cluster, units);
       expect(p, isNotNull);

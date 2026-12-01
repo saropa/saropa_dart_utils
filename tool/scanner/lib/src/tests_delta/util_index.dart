@@ -36,7 +36,7 @@ class UtilMemberTests {
 
 class UtilTestsIndex {
   UtilTestsIndex({this.utilVersion = '', Map<String, UtilMemberTests>? members})
-      : members = members ?? <String, UtilMemberTests>{};
+    : members = members ?? <String, UtilMemberTests>{};
 
   static const int schema = 1;
   final String utilVersion;
@@ -44,10 +44,15 @@ class UtilTestsIndex {
 
   bool get isEmpty => members.isEmpty;
 
-  int get caseCount => members.values.fold<int>(0, (a, m) => a + m.cases.length);
+  int get caseCount =>
+      members.values.fold<int>(0, (a, m) => a + m.cases.length);
 
   /// Looks up the util's coverage of one literal case.
-  ({String status, UtilCase? match}) lookup(String member, List<String> inputs, String out) {
+  ({String status, UtilCase? match}) lookup(
+    String member,
+    List<String> inputs,
+    String out,
+  ) {
     final m = members[member];
     if (m == null) return (status: 'unknown', match: null);
     final ih = hashInputs(inputs);
@@ -68,36 +73,55 @@ class UtilTestsIndex {
     final files = <String>[];
     final fileIdx = <String, int>{};
     int idx(String f) => fileIdx.putIfAbsent(f, () {
-          files.add(f);
-          return files.length - 1;
-        });
+      files.add(f);
+      return files.length - 1;
+    });
     final ms = <String, dynamic>{};
     for (final k in members.keys.toList()..sort()) {
       final m = members[k]!;
       ms[k] = <String, dynamic>{
         'cls': (m.classes.toList()..sort()),
         'c': <dynamic>[
-          for (final c in m.cases) <dynamic>[c.inHash, c.outHash, idx(c.file), c.line, c.title],
+          for (final c in m.cases)
+            <dynamic>[c.inHash, c.outHash, idx(c.file), c.line, c.title],
         ],
       };
     }
-    return <String, dynamic>{'schema': schema, 'utilVersion': utilVersion, 'files': files, 'members': ms};
+    return <String, dynamic>{
+      'schema': schema,
+      'utilVersion': utilVersion,
+      'files': files,
+      'members': ms,
+    };
   }
 
   static UtilTestsIndex fromJson(Map<String, dynamic> j) {
-    final files = ((j['files'] as List<dynamic>?) ?? <dynamic>[]).cast<String>();
+    final files = ((j['files'] as List<dynamic>?) ?? <dynamic>[])
+        .cast<String>();
     final ms = <String, UtilMemberTests>{};
-    ((j['members'] as Map<String, dynamic>?) ?? <String, dynamic>{}).forEach((k, v) {
+    ((j['members'] as Map<String, dynamic>?) ?? <String, dynamic>{}).forEach((
+      k,
+      v,
+    ) {
       final m = v as Map<String, dynamic>;
       ms[k] = UtilMemberTests(
         ((m['cls'] as List<dynamic>?) ?? <dynamic>[]).cast<String>().toSet(),
         <UtilCase>[
           for (final c in (m['c'] as List<dynamic>? ?? <dynamic>[]))
-            UtilCase((c as List<dynamic>)[0] as String, c[1] as String, files[c[2] as int], c[3] as int, c[4] as String),
+            UtilCase(
+              (c as List<dynamic>)[0] as String,
+              c[1] as String,
+              files[c[2] as int],
+              c[3] as int,
+              c[4] as String,
+            ),
         ],
       );
     });
-    return UtilTestsIndex(utilVersion: (j['utilVersion'] as String?) ?? '', members: ms);
+    return UtilTestsIndex(
+      utilVersion: (j['utilVersion'] as String?) ?? '',
+      members: ms,
+    );
   }
 
   /// Loads the shipped index (SAROPA_SCAN_CATALOG or `assets/catalog`); empty when absent.
@@ -105,13 +129,17 @@ class UtilTestsIndex {
     try {
       final dir = await defaultCatalogDir();
       final f = File(p.join(dir.path, utilTestsIndexFile));
-      if (f.existsSync()) return fromJson(jsonDecode(f.readAsStringSync()) as Map<String, dynamic>);
+      if (f.existsSync())
+        return fromJson(
+          jsonDecode(f.readAsStringSync()) as Map<String, dynamic>,
+        );
     } on Object {
       // fall through to the embedded copy
     }
     try {
       final text = builtinCatalogTexts()[utilTestsIndexFile];
-      if (text != null) return fromJson(jsonDecode(text) as Map<String, dynamic>);
+      if (text != null)
+        return fromJson(jsonDecode(text) as Map<String, dynamic>);
     } on Object {
       // no embedded index
     }
@@ -158,7 +186,10 @@ Set<String> declaredMembers(Directory libDir) {
 final RegExp _numberPrefix = RegExp(r'^\s*\d+[.)]\s*');
 
 String cleanTitle(String t) {
-  var s = t.replaceFirst(_numberPrefix, '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  var s = t
+      .replaceFirst(_numberPrefix, '')
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
   if (s.length > 60) s = '${s.substring(0, 57)}...';
   return s;
 }
@@ -170,12 +201,12 @@ UtilTestsIndex buildUtilTestsIndex(String utilRoot) {
   final testDir = Directory(p.join(utilRoot, 'test'));
   final files = testDir.existsSync()
       ? (testDir
-          .listSync(recursive: true, followLinks: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('_test.dart'))
-          .map((f) => f.path)
-          .toList()
-        ..sort())
+            .listSync(recursive: true, followLinks: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('_test.dart'))
+            .map((f) => f.path)
+            .toList()
+          ..sort())
       : <String>[];
   final out = <String, UtilMemberTests>{};
   final seen = <String, Set<String>>{};
@@ -186,7 +217,10 @@ UtilTestsIndex buildUtilTestsIndex(String utilRoot) {
     for (final t in parsed.tests) {
       for (final c in t.cases) {
         if (!c.isLiteral || !members.contains(c.member)) continue;
-        final m = out.putIfAbsent(c.member!, () => UtilMemberTests(<String>{}, <UtilCase>[]));
+        final m = out.putIfAbsent(
+          c.member!,
+          () => UtilMemberTests(<String>{}, <UtilCase>[]),
+        );
         final ih = hashInputs(c.inputs!);
         final oh = h8(c.out!);
         m.classes.addAll(inputClasses(c.inputs!, c.out!));
@@ -197,7 +231,10 @@ UtilTestsIndex buildUtilTestsIndex(String utilRoot) {
   }
   var version = '';
   try {
-    final m = RegExp(r'^version:\s*(\S+)', multiLine: true).firstMatch(File(p.join(utilRoot, 'pubspec.yaml')).readAsStringSync());
+    final m = RegExp(
+      r'^version:\s*(\S+)',
+      multiLine: true,
+    ).firstMatch(File(p.join(utilRoot, 'pubspec.yaml')).readAsStringSync());
     version = m?.group(1) ?? '';
   } on Object {
     // unknown version

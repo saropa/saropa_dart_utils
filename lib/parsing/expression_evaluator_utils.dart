@@ -267,5 +267,4 @@ class _Evaluator {
 /// Strips the surrounding quotes from a lexed string literal (always length ≥ 2
 /// — the lexer regex requires both quotes).
 /// Audited: 2026-06-12 11:26 EDT
-String _unquote(String literal) =>
-    literal.substring(1, literal.length - 1);
+String _unquote(String literal) => literal.substring(1, literal.length - 1);

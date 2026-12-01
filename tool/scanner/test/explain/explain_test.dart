@@ -17,7 +17,12 @@ const _rule = CatalogEntry(
 
 void main() {
   test('explain reports tokens, holes, confidence, safety', () {
-    final x = explainAt('String c(String s) => s[0].toUpperCase() + s.substring(1);\n', 'lib/t.dart', 1, [_rule]);
+    final x = explainAt(
+      'String c(String s) => s[0].toUpperCase() + s.substring(1);\n',
+      'lib/t.dart',
+      1,
+      [_rule],
+    );
     expect(x.flagged, isTrue);
     final r = x.rules.single;
     expect(r.holes['1'], 's');
@@ -28,16 +33,26 @@ void main() {
 
   test('explain shows suppression as dropped', () {
     final x = explainAt(
-        '// saropa_scan:ignore string.capitalize\nString c(String s) => s[0].toUpperCase() + s.substring(1);\n',
-        'lib/t.dart', 2, [_rule]);
+      '// saropa_scan:ignore string.capitalize\nString c(String s) => s[0].toUpperCase() + s.substring(1);\n',
+      'lib/t.dart',
+      2,
+      [_rule],
+    );
     expect(x.flagged, isFalse);
     expect(x.render(), contains('suppressed'));
   });
 
   test('why-not finds first failing token', () {
-    final u = normalizeSource('String c(String s) => s[0].toUpperCase() + s.substring(2);\n',
-        options: const NormalizeOptions(renameLocals: false));
-    final n = nearestMiss(u, _rule, CompiledPattern.compile(_rule.pattern)!, 1)!;
+    final u = normalizeSource(
+      'String c(String s) => s[0].toUpperCase() + s.substring(2);\n',
+      options: const NormalizeOptions(renameLocals: false),
+    );
+    final n = nearestMiss(
+      u,
+      _rule,
+      CompiledPattern.compile(_rule.pattern)!,
+      1,
+    )!;
     expect(n.reason, isNot('matches'));
     expect(n.score, greaterThan(0.5));
     expect(n.expected, '1');
@@ -45,9 +60,14 @@ void main() {
   });
 
   test('why-not reports matches when rule fires', () {
-    final u = normalizeSource('String c(String s) => s[0].toUpperCase() + s.substring(1);\n',
-        options: const NormalizeOptions(renameLocals: false));
-    expect(nearestMiss(u, _rule, CompiledPattern.compile(_rule.pattern)!, 1)!.reason, 'matches');
+    final u = normalizeSource(
+      'String c(String s) => s[0].toUpperCase() + s.substring(1);\n',
+      options: const NormalizeOptions(renameLocals: false),
+    );
+    expect(
+      nearestMiss(u, _rule, CompiledPattern.compile(_rule.pattern)!, 1)!.reason,
+      'matches',
+    );
     expect(closestRules(u, [_rule], 1).single.ruleId, 'string.capitalize');
   });
 
@@ -63,8 +83,17 @@ void main() {
   });
 
   test('provenance: last layer wins and is named', () {
-    final m = mergeWithProvenance([('default', {'k': 1}), ('cli', {'k': 2})]);
+    final m = mergeWithProvenance([
+      ('default', {'k': 1}),
+      ('cli', {'k': 2}),
+    ]);
     expect(m['k']!.source, 'cli');
-    expect(excludingGlob('a/b.g.dart', ['x/**', '**.g.dart'], (g, p) => p.endsWith('.g.dart') && g.contains('g.dart')), '**.g.dart');
+    expect(
+      excludingGlob('a/b.g.dart', [
+        'x/**',
+        '**.g.dart',
+      ], (g, p) => p.endsWith('.g.dart') && g.contains('g.dart')),
+      '**.g.dart',
+    );
   });
 }

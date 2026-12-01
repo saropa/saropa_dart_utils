@@ -29,10 +29,17 @@ List<Finding> readFindings(String text) {
   try {
     decoded = jsonDecode(t);
   } on FormatException {
-    decoded = <dynamic>[for (final l in const LineSplitter().convert(t)) if (l.trim().isNotEmpty) jsonDecode(l)];
+    decoded = <dynamic>[
+      for (final l in const LineSplitter().convert(t))
+        if (l.trim().isNotEmpty) jsonDecode(l),
+    ];
   }
-  final list = decoded is Map ? (decoded['findings'] as List<dynamic>? ?? <dynamic>[]) : decoded as List<dynamic>;
-  return <Finding>[for (final e in list) Finding.fromJson(e as Map<String, dynamic>)];
+  final list = decoded is Map
+      ? (decoded['findings'] as List<dynamic>? ?? <dynamic>[])
+      : decoded as List<dynamic>;
+  return <Finding>[
+    for (final e in list) Finding.fromJson(e as Map<String, dynamic>),
+  ];
 }
 
 String findingHash(Finding f) => f.hash.isNotEmpty ? f.hash : h8(f.fingerprint);
@@ -58,8 +65,10 @@ class FindingTarget {
   /// True when the util member is a getter (`recv.member`, no call parentheses).
   final bool getter;
 
-  String get utilId => utilImport.isEmpty ? finding.ruleId : '$utilImport#$utilMember';
-  String get localSymbol => localName == null ? '' : '${localFile ?? finding.file}#$localName';
+  String get utilId =>
+      utilImport.isEmpty ? finding.ruleId : '$utilImport#$utilMember';
+  String get localSymbol =>
+      localName == null ? '' : '${localFile ?? finding.file}#$localName';
 }
 
 class _Fn {
@@ -79,7 +88,16 @@ class _FnCollector extends RecursiveAstVisitor<void> {
   void _add(String name, AstNode node, FunctionBody body) {
     final c = _CallScan();
     body.accept(c);
-    out.add(_Fn(name, file, node.offset, node.end, !c.branching && c.calls == 1, c.names));
+    out.add(
+      _Fn(
+        name,
+        file,
+        node.offset,
+        node.end,
+        !c.branching && c.calls == 1,
+        c.names,
+      ),
+    );
   }
 
   @override
@@ -182,8 +200,14 @@ int _offsetOf(List<int> ls, int line, int col) {
 }
 
 List<String> _words(String id) {
-  final spaced = id.replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}').replaceAll('_', ' ');
-  return spaced.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+  final spaced = id
+      .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (m) => '${m[1]} ${m[2]}')
+      .replaceAll('_', ' ');
+  return spaced
+      .toLowerCase()
+      .split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty)
+      .toList();
 }
 
 bool _titleMentions(String title, String symbol) {
@@ -200,11 +224,19 @@ class ProjectIndex {
   ProjectIndex(this.root) {
     final pub = File(p.join(root, 'pubspec.yaml'));
     if (pub.existsSync()) {
-      packageName = RegExp(r'^name:\s*(\S+)', multiLine: true).firstMatch(pub.readAsStringSync())?.group(1) ?? '';
+      packageName =
+          RegExp(
+            r'^name:\s*(\S+)',
+            multiLine: true,
+          ).firstMatch(pub.readAsStringSync())?.group(1) ??
+          '';
     }
     final lock = File(p.join(root, 'pubspec.lock'));
     if (lock.existsSync()) {
-      final m = RegExp(r'^  saropa_dart_utils:\s*\n(?:    .*\n)*?    version: "([^"]+)"', multiLine: true).firstMatch(lock.readAsStringSync());
+      final m = RegExp(
+        r'^  saropa_dart_utils:\s*\n(?:    .*\n)*?    version: "([^"]+)"',
+        multiLine: true,
+      ).firstMatch(lock.readAsStringSync());
       pinnedUtilVersion = m?.group(1) ?? '';
     }
   }
@@ -216,16 +248,26 @@ class ProjectIndex {
   bool _libLoaded = false;
   List<ParsedTestFile>? _tests;
 
-  String rel(String abs) => p.posix.joinAll(p.split(p.relative(abs, from: root)));
+  String rel(String abs) =>
+      p.posix.joinAll(p.split(p.relative(abs, from: root)));
 
   Iterable<File> _dart(String sub) sync* {
     final d = Directory(p.join(root, sub));
     if (!d.existsSync()) return;
-    final all = d.listSync(recursive: true, followLinks: false).whereType<File>().where((f) => f.path.endsWith('.dart')).toList()
-      ..sort((a, b) => a.path.compareTo(b.path));
+    final all =
+        d
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))
+            .toList()
+          ..sort((a, b) => a.path.compareTo(b.path));
     for (final f in all) {
       final r = rel(f.path);
-      if (r.contains('/.dart_tool/') || r.endsWith('.g.dart') || r.endsWith('.freezed.dart') || r.endsWith('.mocks.dart')) continue;
+      if (r.contains('/.dart_tool/') ||
+          r.endsWith('.g.dart') ||
+          r.endsWith('.freezed.dart') ||
+          r.endsWith('.mocks.dart'))
+        continue;
       yield f;
     }
   }
@@ -238,9 +280,11 @@ class ProjectIndex {
       try {
         final src = f.readAsStringSync();
         _lineStartsByFile[r] = _lineStarts(src);
-        parseString(content: src, throwIfDiagnostics: false, featureSet: FeatureSet.latestLanguageVersion())
-            .unit
-            .accept(_FnCollector(r, _fns));
+        parseString(
+          content: src,
+          throwIfDiagnostics: false,
+          featureSet: FeatureSet.latestLanguageVersion(),
+        ).unit.accept(_FnCollector(r, _fns));
       } on Object {
         continue;
       }
@@ -249,11 +293,12 @@ class ProjectIndex {
 
   /// Parsed `test/**` and `integration_test/**` files (generated mocks excluded).
   List<ParsedTestFile> tests() => _tests ??= <ParsedTestFile>[
-        for (final sub in const <String>['test', 'integration_test'])
-          for (final f in _dart(sub))
-            if (f.path.endsWith('_test.dart'))
-              if (parseTestFile(rel(f.path), f.readAsStringSync()) case final pf?) pf,
-      ];
+    for (final sub in const <String>['test', 'integration_test'])
+      for (final f in _dart(sub))
+        if (f.path.endsWith('_test.dart'))
+          if (parseTestFile(rel(f.path), f.readAsStringSync()) case final pf?)
+            pf,
+  ];
 
   /// Enclosing function of a finding.
   (String?, String?) enclosing(Finding f) {
@@ -274,12 +319,17 @@ class ProjectIndex {
     _loadLib();
     return <String>{
       for (final fn in _fns)
-        if (fn.thin && fn.name != symbol && fn.callees.contains(symbol)) fn.name,
+        if (fn.thin && fn.name != symbol && fn.callees.contains(symbol))
+          fn.name,
     };
   }
 }
 
-FindingTarget targetFor(ProjectIndex px, Finding f, Map<String, CatalogEntry> byId) {
+FindingTarget targetFor(
+  ProjectIndex px,
+  Finding f,
+  Map<String, CatalogEntry> byId,
+) {
   final e = byId[f.ruleId];
   var member = '';
   if (e != null && e.util.isNotEmpty) member = e.util.split('.').last;
@@ -290,8 +340,11 @@ FindingTarget targetFor(ProjectIndex px, Finding f, Map<String, CatalogEntry> by
   }
   if (member.isEmpty) member = f.ruleId.split('.').last;
   var imp = e?.import ?? '';
-  if (imp.isEmpty && f.fix != null && f.fix!.addImports.isNotEmpty) imp = f.fix!.addImports.first;
-  final (name, file) = f.file.startsWith('test/') ? (null, null) : px.enclosing(f);
+  if (imp.isEmpty && f.fix != null && f.fix!.addImports.isNotEmpty)
+    imp = f.fix!.addImports.first;
+  final (name, file) = f.file.startsWith('test/')
+      ? (null, null)
+      : px.enclosing(f);
   return FindingTarget(
     finding: f,
     localName: name,
@@ -299,7 +352,9 @@ FindingTarget targetFor(ProjectIndex px, Finding f, Map<String, CatalogEntry> by
     utilMember: member,
     utilImport: imp,
     template: e?.replacement,
-    getter: e != null && RegExp('\\bget\\s+${RegExp.escape(member)}\\b').hasMatch(e.notes),
+    getter:
+        e != null &&
+        RegExp('\\bget\\s+${RegExp.escape(member)}\\b').hasMatch(e.notes),
   );
 }
 
@@ -308,17 +363,27 @@ class Mapping {
   final double score;
   final String kind;
   final List<String> signals;
-  Map<String, dynamic> toJson() => <String, dynamic>{'score': double.parse(score.toStringAsFixed(2)), 'kind': kind, 'signals': signals};
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'score': double.parse(score.toStringAsFixed(2)),
+    'kind': kind,
+    'signals': signals,
+  };
 }
 
-Mapping? mapTest(ProjectIndex px, ParsedTestFile file, ParsedTest t, FindingTarget tg) {
+Mapping? mapTest(
+  ProjectIndex px,
+  ParsedTestFile file,
+  ParsedTest t,
+  FindingTarget tg,
+) {
   final s = tg.localName;
   if (s == null) return null;
   var score = 0.0;
   final signals = <String>[];
   final importsDefining = _importsDefining(px, file, tg.localFile);
   // A same-named helper declared in the test file itself is a name collision, not a call.
-  final calls = t.names.contains(s) && (!file.declared.contains(s) || importsDefining);
+  final calls =
+      t.names.contains(s) && (!file.declared.contains(s) || importsDefining);
   if (calls) {
     score += 0.5;
     signals.add('call');
@@ -338,19 +403,24 @@ Mapping? mapTest(ProjectIndex px, ParsedTestFile file, ParsedTest t, FindingTarg
       signals.add('transitive');
     }
   }
-  final kind = score >= directThreshold ? 'direct' : (score >= indirectThreshold ? 'indirect' : 'unmapped');
+  final kind = score >= directThreshold
+      ? 'direct'
+      : (score >= indirectThreshold ? 'indirect' : 'unmapped');
   if (kind == 'unmapped') return null;
   return Mapping(score, kind, signals);
 }
 
 bool _importsDefining(ProjectIndex px, ParsedTestFile file, String? defining) {
   if (defining == null) return false;
-  final mirror = file.path.startsWith('test/') && file.path.endsWith('_test.dart')
+  final mirror =
+      file.path.startsWith('test/') && file.path.endsWith('_test.dart')
       ? 'lib/${file.path.substring(5, file.path.length - '_test.dart'.length)}.dart'
       : '';
   if (mirror == defining) return true;
   for (final u in file.imports) {
-    if (px.packageName.isNotEmpty && u == 'package:${px.packageName}/${defining.startsWith('lib/') ? defining.substring(4) : defining}') {
+    if (px.packageName.isNotEmpty &&
+        u ==
+            'package:${px.packageName}/${defining.startsWith('lib/') ? defining.substring(4) : defining}') {
       return true;
     }
     if (!u.contains(':')) {
@@ -363,7 +433,15 @@ bool _importsDefining(ProjectIndex px, ParsedTestFile file, String? defining) {
 
 /// Result of classifying one mapped test.
 class TestDelta {
-  TestDelta(this.file, this.test, this.mapping, this.cls, this.cases, this.reason, this.indirect);
+  TestDelta(
+    this.file,
+    this.test,
+    this.mapping,
+    this.cls,
+    this.cases,
+    this.reason,
+    this.indirect,
+  );
   final ParsedTestFile file;
   final ParsedTest test;
   final Mapping mapping;
@@ -388,7 +466,12 @@ class TestDelta {
     };
     return <String, dynamic>{
       'file': file.path,
-      'range': Range(startLine: test.startLine, startCol: test.startCol, endLine: test.endLine, endCol: test.endCol).toJson(),
+      'range': Range(
+        startLine: test.startLine,
+        startCol: test.startCol,
+        endLine: test.endLine,
+        endCol: test.endCol,
+      ).toJson(),
       'title': test.title,
       'group': test.groups.join(' > '),
       'mapping': mapping.toJson(),
@@ -418,19 +501,31 @@ TestDelta classifyTest(
 }) {
   final s = tg.localName!;
   final cases = <Map<String, dynamic>>[];
-  var anyDiff = false, anyUnknown = false, anyNovel = false, anyOpaque = false, allCovered = true;
+  var anyDiff = false,
+      anyUnknown = false,
+      anyNovel = false,
+      anyOpaque = false,
+      allCovered = true;
   var literalCases = 0;
   for (final c in t.cases) {
     final isLocal = c.member == s;
     if (!isLocal && !c.callsNames.contains(s)) continue;
     if (!isLocal || !c.isLiteral) {
-      cases.add(<String, dynamic>{'in': null, 'out': null, 'status': 'opaque', 'utilCovers': false, 'line': c.line});
+      cases.add(<String, dynamic>{
+        'in': null,
+        'out': null,
+        'status': 'opaque',
+        'utilCovers': false,
+        'line': c.line,
+      });
       anyOpaque = true;
       allCovered = false;
       continue;
     }
     literalCases++;
-    final r = indexStale ? (status: 'unknown', match: null) : index.lookup(tg.utilMember, c.inputs!, c.out!);
+    final r = indexStale
+        ? (status: 'unknown', match: null)
+        : index.lookup(tg.utilMember, c.inputs!, c.out!);
     final covered = r.status == 'covered';
     if (r.status == 'diff') anyDiff = true;
     if (r.status == 'unknown') anyUnknown = true;
@@ -443,12 +538,22 @@ TestDelta classifyTest(
       'utilCovers': covered,
       'utilTest': r.match?.location,
       if (r.status == 'diff') 'utilTitle': r.match?.title,
-      if (r.status == 'novel') 'classes': (inputClasses(c.inputs!, c.out!).difference(index.members[tg.utilMember]?.classes ?? <String>{}).toList()..sort()),
+      if (r.status == 'novel')
+        'classes':
+            (inputClasses(c.inputs!, c.out!)
+                .difference(index.members[tg.utilMember]?.classes ?? <String>{})
+                .toList()
+              ..sort()),
       'line': c.line,
     });
   }
   if (cases.isEmpty) {
-    cases.add(<String, dynamic>{'in': null, 'out': null, 'status': 'opaque', 'utilCovers': false});
+    cases.add(<String, dynamic>{
+      'in': null,
+      'out': null,
+      'status': 'opaque',
+      'utilCovers': false,
+    });
     anyOpaque = true;
     allCovered = false;
   }
@@ -464,8 +569,8 @@ TestDelta classifyTest(
     reason = flagged.contains('golden')
         ? 'golden-risk: golden tests are never edited or deleted'
         : flagged.contains('widget')
-            ? 'widget-test: mapped as indirect only; re-run needed'
-            : 'mocks/stubs: changing the helper breaks the stub';
+        ? 'widget-test: mapped as indirect only; re-run needed'
+        : 'mocks/stubs: changing the helper breaks the stub';
   } else if (anyDiff) {
     cls = 'behaviour-diff';
   } else if (anyUnknown) {
@@ -498,7 +603,9 @@ class DeltaRecord {
   Map<String, dynamic> toJson() {
     final f = target.finding;
     final before = f.fix?.safety ?? 'review';
-    final after = hasBehaviourDiff ? (before == 'safe' ? 'review' : 'unsafe') : before;
+    final after = hasBehaviourDiff
+        ? (before == 'safe' ? 'review' : 'unsafe')
+        : before;
     return <String, dynamic>{
       'schema': deltaSchema,
       'findingHash': findingHash(f),
@@ -519,13 +626,22 @@ class DeltaRecord {
         'blocked': hasBehaviourDiff,
         'riskRaised': hasBehaviourDiff,
       },
-      'coverageDelta': <String, dynamic>{'before': null, 'after': null, 'note': 'lcov optional (not collected)'},
+      'coverageDelta': <String, dynamic>{
+        'before': null,
+        'after': null,
+        'note': 'lcov optional (not collected)',
+      },
     };
   }
 }
 
 class TestsDeltaResult {
-  TestsDeltaResult(this.records, {required this.testsFound, required this.indexStale, required this.indexMembers});
+  TestsDeltaResult(
+    this.records, {
+    required this.testsFound,
+    required this.indexStale,
+    required this.indexMembers,
+  });
   final List<DeltaRecord> records;
   final int testsFound;
   final bool indexStale;
@@ -533,21 +649,26 @@ class TestsDeltaResult {
 
   int total(String cls) => records.fold<int>(0, (a, r) => a + r.count(cls));
 
-  Map<String, dynamic> toJson({List<Map<String, dynamic>> duplicates = const <Map<String, dynamic>>[]}) => <String, dynamic>{
-        'schema': deltaSchema,
-        'tool': 'saropa_scan tests',
-        'testsFound': testsFound,
-        'utilIndex': <String, dynamic>{'members': indexMembers, 'stale': indexStale},
-        'records': <dynamic>[for (final r in records) r.toJson()],
-        'summary': <String, dynamic>{
-          'redundant': total('redundant'),
-          'upstream': total('upstream-candidate'),
-          'retarget': total('retarget'),
-          'behaviourDiff': total('behaviour-diff'),
-          'opaque': total('opaque'),
-        },
-        if (duplicates.isNotEmpty) 'duplicates': duplicates,
-      };
+  Map<String, dynamic> toJson({
+    List<Map<String, dynamic>> duplicates = const <Map<String, dynamic>>[],
+  }) => <String, dynamic>{
+    'schema': deltaSchema,
+    'tool': 'saropa_scan tests',
+    'testsFound': testsFound,
+    'utilIndex': <String, dynamic>{
+      'members': indexMembers,
+      'stale': indexStale,
+    },
+    'records': <dynamic>[for (final r in records) r.toJson()],
+    'summary': <String, dynamic>{
+      'redundant': total('redundant'),
+      'upstream': total('upstream-candidate'),
+      'retarget': total('retarget'),
+      'behaviourDiff': total('behaviour-diff'),
+      'opaque': total('opaque'),
+    },
+    if (duplicates.isNotEmpty) 'duplicates': duplicates,
+  };
 
   /// Human-readable summary.
   String summary() {
@@ -559,34 +680,56 @@ class TestsDeltaResult {
       'behaviour-diff ${total('behaviour-diff')}',
       'opaque ${total('opaque')}',
     ];
-    b.writeln('Test delta: ${records.length} finding(s), $testsFound project test(s) scanned; ${s.join(', ')}.');
-    if (indexStale) b.writeln('Note: util test index version differs from the pinned saropa_dart_utils; nothing is classified redundant.');
-    if (indexMembers == 0) b.writeln('Note: util tests index not found (assets/catalog/$utilTestsIndexFile); run `dart run tool/gen_util_tests_index.dart`.');
+    b.writeln(
+      'Test delta: ${records.length} finding(s), $testsFound project test(s) scanned; ${s.join(', ')}.',
+    );
+    if (indexStale)
+      b.writeln(
+        'Note: util test index version differs from the pinned saropa_dart_utils; nothing is classified redundant.',
+      );
+    if (indexMembers == 0)
+      b.writeln(
+        'Note: util tests index not found (assets/catalog/$utilTestsIndexFile); run `dart run tool/gen_util_tests_index.dart`.',
+      );
     for (final r in records) {
       if (r.deltas.isEmpty) continue;
       final f = r.target.finding;
       b.writeln('');
-      b.writeln('${r.target.localSymbol.isEmpty ? f.file : r.target.localSymbol}  ->  ${r.target.utilId}');
+      b.writeln(
+        '${r.target.localSymbol.isEmpty ? f.file : r.target.localSymbol}  ->  ${r.target.utilId}',
+      );
       for (final d in r.deltas) {
         final tag = switch (d.cls) {
           'behaviour-diff' => 'BEHAVIOUR-DIFF',
           'upstream-candidate' => 'upstream',
           _ => d.cls,
         };
-        b.writeln('  [${tag.padRight(14)}] ${d.file.path}:${d.test.startLine} "${d.test.title}" (${d.mapping.kind} ${d.mapping.score.toStringAsFixed(1)})'
-            '${d.reason == null ? '' : ' - ${d.reason}'}');
+        b.writeln(
+          '  [${tag.padRight(14)}] ${d.file.path}:${d.test.startLine} "${d.test.title}" (${d.mapping.kind} ${d.mapping.score.toStringAsFixed(1)})'
+          '${d.reason == null ? '' : ' - ${d.reason}'}',
+        );
         for (final c in d.cases.where((c) => c['status'] == 'diff')) {
-          b.writeln('      project expects ${c['out']} for ${c['in']}, util test ${c['utilTest']} ("${c['utilTitle']}") expects otherwise');
+          b.writeln(
+            '      project expects ${c['out']} for ${c['in']}, util test ${c['utilTest']} ("${c['utilTitle']}") expects otherwise',
+          );
         }
       }
       if (r.hasBehaviourDiff) {
-        b.writeln('  ! migration hazard: the replacement is not equivalent; fix blocked, risk raised.');
+        b.writeln(
+          '  ! migration hazard: the replacement is not equivalent; fix blocked, risk raised.',
+        );
       }
-      final lose = r.deltas.where((d) => d.cls == 'redundant' && !d.indirect).toList();
+      final lose = r.deltas
+          .where((d) => d.cls == 'redundant' && !d.indirect)
+          .toList();
       if (lose.isNotEmpty) {
-        b.writeln('  Redundant tests (covered by util tests; nothing is deleted by this tool):');
+        b.writeln(
+          '  Redundant tests (covered by util tests; nothing is deleted by this tool):',
+        );
         for (final d in lose) {
-          b.writeln('    - ${d.file.path}:${d.test.startLine} "${d.test.title}"');
+          b.writeln(
+            '    - ${d.file.path}:${d.test.startLine} "${d.test.title}"',
+          );
         }
       }
     }
@@ -603,11 +746,17 @@ TestsDeltaResult analyzeTests({
 }) {
   final px = ProjectIndex(root);
   final byId = <String, CatalogEntry>{for (final e in catalog) e.id: e};
-  final stale = index.utilVersion.isNotEmpty && px.pinnedUtilVersion.isNotEmpty && index.utilVersion != px.pinnedUtilVersion;
+  final stale =
+      index.utilVersion.isNotEmpty &&
+      px.pinnedUtilVersion.isNotEmpty &&
+      index.utilVersion != px.pinnedUtilVersion;
   final tests = px.tests();
   final records = <DeltaRecord>[];
   for (final f in findings) {
-    if (f.kind != 'replaceable' && !f.kind.startsWith('libmatch') && f.fix == null) continue;
+    if (f.kind != 'replaceable' &&
+        !f.kind.startsWith('libmatch') &&
+        f.fix == null)
+      continue;
     final tg = targetFor(px, f, byId);
     final deltas = <TestDelta>[];
     for (final file in tests) {

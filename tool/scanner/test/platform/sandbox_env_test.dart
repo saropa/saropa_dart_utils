@@ -13,7 +13,12 @@ void main() {
   };
 
   test('windows scrubbed env uses real SystemRoot, keeps pub cache vars, drops secrets', () {
-    final Map<String, String> e = scrubbedEnvironment(r'C:\w', exe: r'C:\dart\dart.exe', env: win, windows: true);
+    final Map<String, String> e = scrubbedEnvironment(
+      r'C:\w',
+      exe: r'C:\dart\dart.exe',
+      env: win,
+      windows: true,
+    );
     expect(e['PATH'], r'C:\dart;D:\Win\System32;D:\Win');
     expect(e['SystemRoot'], r'D:\Win');
     expect(e['ComSpec'], r'D:\Win\System32\cmd.exe');
@@ -25,15 +30,37 @@ void main() {
   });
 
   test('windows env var names are matched case-insensitively', () {
-    final Map<String, String> e = scrubbedEnvironment('w', env: <String, String>{'SYSTEMROOT': r'E:\W'}, windows: true);
+    final Map<String, String> e = scrubbedEnvironment(
+      'w',
+      env: <String, String>{'SYSTEMROOT': r'E:\W'},
+      windows: true,
+    );
     expect(e['SystemRoot'], r'E:\W');
   });
 
   test('pubCachePath precedence', () {
-    expect(pubCachePath(env: <String, String>{'PUB_CACHE': 'X', 'LOCALAPPDATA': 'L'}, windows: true), 'X');
-    expect(pubCachePath(env: <String, String>{'LOCALAPPDATA': r'C:\L'}, windows: true), r'C:\L\Pub\Cache');
-    expect(pubCachePath(env: <String, String>{'HOME': '/h'}, windows: false), '/h/.pub-cache');
-    expect(pubCachePath(env: <String, String>{'HOME': '/h'}, windows: true), isNull);
+    expect(
+      pubCachePath(
+        env: <String, String>{'PUB_CACHE': 'X', 'LOCALAPPDATA': 'L'},
+        windows: true,
+      ),
+      'X',
+    );
+    expect(
+      pubCachePath(
+        env: <String, String>{'LOCALAPPDATA': r'C:\L'},
+        windows: true,
+      ),
+      r'C:\L\Pub\Cache',
+    );
+    expect(
+      pubCachePath(env: <String, String>{'HOME': '/h'}, windows: false),
+      '/h/.pub-cache',
+    );
+    expect(
+      pubCachePath(env: <String, String>{'HOME': '/h'}, windows: true),
+      isNull,
+    );
     expect(pubCachePath(env: <String, String>{}, windows: false), isNull);
   });
 

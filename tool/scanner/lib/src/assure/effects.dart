@@ -14,8 +14,32 @@ import 'assure_types.dart';
 import 'ast_util.dart';
 
 const Set<String> _ioNames = <String>{
-  'print', 'stdout', 'stderr', 'stdin', 'File', 'Directory', 'Link', 'Process', 'HttpClient', 'Socket', 'WebSocket', 'exit', 'sleep', 'debugPrint',
-  'readAsString', 'writeAsString', 'readAsLines', 'readAsBytes', 'writeAsBytes', 'writeln', 'Random', 'DateTime.now', 'Stopwatch', 'Timer', 'Future', 'Stream',
+  'print',
+  'stdout',
+  'stderr',
+  'stdin',
+  'File',
+  'Directory',
+  'Link',
+  'Process',
+  'HttpClient',
+  'Socket',
+  'WebSocket',
+  'exit',
+  'sleep',
+  'debugPrint',
+  'readAsString',
+  'writeAsString',
+  'readAsLines',
+  'readAsBytes',
+  'writeAsBytes',
+  'writeln',
+  'Random',
+  'DateTime.now',
+  'Stopwatch',
+  'Timer',
+  'Future',
+  'Stream',
 };
 
 /// Analyses [req]. [resolved] is the pristine resolved unit when available
@@ -25,7 +49,13 @@ List<Hazard> analyzeEffects(AssureRequest req, {CompilationUnit? resolved}) {
   final List<Hazard> hz = <Hazard>[];
   final WrappedSnippet w = wrapSnippet(req.original);
   if (w.hasErrors) {
-    hz.add(const Hazard('unparsable', HazardSeverity.review, 'original snippet does not parse standalone; effects not analysable'));
+    hz.add(
+      const Hazard(
+        'unparsable',
+        HazardSeverity.review,
+        'original snippet does not parse standalone; effects not analysable',
+      ),
+    );
     return hz;
   }
   final WrappedSnippet rw = wrapSnippet(req.replacement);
@@ -39,76 +69,178 @@ List<Hazard> analyzeEffects(AssureRequest req, {CompilationUnit? resolved}) {
   final _Effects e = _Effects()..collect(w.unit);
 
   if (e.awaits > 0) {
-    hz.add(Hazard('await', HazardSeverity.review, 'original contains ${e.awaits} await(s): the replacement must stay inside an async context and keep Future colouring'));
+    hz.add(
+      Hazard(
+        'await',
+        HazardSeverity.review,
+        'original contains ${e.awaits} await(s): the replacement must stay inside an async context and keep Future colouring',
+      ),
+    );
   }
-  if (e.yields > 0) hz.add(const Hazard('yield', HazardSeverity.hard, 'original yields: generator control flow cannot be moved into a call'));
-  if (e.rethrows > 0) hz.add(const Hazard('rethrow', HazardSeverity.hard, 'rethrow depends on the enclosing catch'));
+  if (e.yields > 0)
+    hz.add(
+      const Hazard(
+        'yield',
+        HazardSeverity.hard,
+        'original yields: generator control flow cannot be moved into a call',
+      ),
+    );
+  if (e.rethrows > 0)
+    hz.add(
+      const Hazard(
+        'rethrow',
+        HazardSeverity.hard,
+        'rethrow depends on the enclosing catch',
+      ),
+    );
   if (e.escapingReturns > 0) {
-    hz.add(const Hazard('escaping-return', HazardSeverity.hard, '`return` in non-tail position escapes the region'));
+    hz.add(
+      const Hazard(
+        'escaping-return',
+        HazardSeverity.hard,
+        '`return` in non-tail position escapes the region',
+      ),
+    );
   }
   if (e.escapingJumps > 0) {
-    hz.add(const Hazard('escaping-jump', HazardSeverity.hard, '`break`/`continue` leaves the region'));
+    hz.add(
+      const Hazard(
+        'escaping-jump',
+        HazardSeverity.hard,
+        '`break`/`continue` leaves the region',
+      ),
+    );
   }
   for (final String t in e.writeTargets) {
-    if (!e.declared.contains(t.split('.').first.split('[').first) && !replWrites.contains(t)) {
-      hz.add(Hazard('lost-write', HazardSeverity.hard, 'original writes `$t` (captured/outer/field) but the replacement does not: the mutation would disappear'));
+    if (!e.declared.contains(t.split('.').first.split('[').first) &&
+        !replWrites.contains(t)) {
+      hz.add(
+        Hazard(
+          'lost-write',
+          HazardSeverity.hard,
+          'original writes `$t` (captured/outer/field) but the replacement does not: the mutation would disappear',
+        ),
+      );
     }
   }
-  if (e.io.isNotEmpty) hz.add(Hazard('io', HazardSeverity.review, 'I/O or time/randomness: ${e.io.join(', ')}'));
-  if (e.superUse) hz.add(const Hazard('super', HazardSeverity.hard, '`super.` is never movable'));
-  if (e.throws > 0) hz.add(const Hazard('throws', HazardSeverity.note, 'original throws: extraction adds a stack frame; exception type must be unchanged'));
-  if (e.isAssert) hz.add(const Hazard('assert', HazardSeverity.review, 'assert behaviour differs between debug and release'));
+  if (e.io.isNotEmpty)
+    hz.add(
+      Hazard(
+        'io',
+        HazardSeverity.review,
+        'I/O or time/randomness: ${e.io.join(', ')}',
+      ),
+    );
+  if (e.superUse)
+    hz.add(
+      const Hazard('super', HazardSeverity.hard, '`super.` is never movable'),
+    );
+  if (e.throws > 0)
+    hz.add(
+      const Hazard(
+        'throws',
+        HazardSeverity.note,
+        'original throws: extraction adds a stack frame; exception type must be unchanged',
+      ),
+    );
+  if (e.isAssert)
+    hz.add(
+      const Hazard(
+        'assert',
+        HazardSeverity.review,
+        'assert behaviour differs between debug and release',
+      ),
+    );
 
   // Short-circuit / laziness: impure right operand that the replacement passes as an argument.
   final WrappedSnippet? rwOk = rw.hasErrors ? null : rw;
-  for (final ({String op, Expression rhs, String rhsText}) sc in e.shortCircuit) {
+  for (final ({String op, Expression rhs, String rhsText}) sc
+      in e.shortCircuit) {
     if (!isPureExpression(sc.rhs)) {
       var eager = false;
       if (rwOk != null) {
         for (final ArgumentList al in _argLists(rwOk.unit)) {
           for (final Expression a in al.arguments) {
             final Expression x = a is NamedExpression ? a.expression : a;
-            if (_norm(sliceOf(rwOk, x)) == _norm(sc.rhsText) && !_underShortCircuit(x)) eager = true;
+            if (_norm(sliceOf(rwOk, x)) == _norm(sc.rhsText) &&
+                !_underShortCircuit(x))
+              eager = true;
           }
         }
       }
       if (eager) {
-        hz.add(Hazard('eager-operand', HazardSeverity.hard,
-            'right operand of `${sc.op}` is side-effecting and lazily evaluated in the original but becomes an eagerly evaluated argument'));
+        hz.add(
+          Hazard(
+            'eager-operand',
+            HazardSeverity.hard,
+            'right operand of `${sc.op}` is side-effecting and lazily evaluated in the original but becomes an eagerly evaluated argument',
+          ),
+        );
       } else if (!replIds.isNotEmpty || !_hasOp(req.replacement, sc.op)) {
-        hz.add(Hazard('lazy-operand-moved', HazardSeverity.unknown, 'short-circuit `${sc.op}` with a call operand is not visibly preserved in the replacement: laziness holds only if the util body keeps it'));
+        hz.add(
+          Hazard(
+            'lazy-operand-moved',
+            HazardSeverity.unknown,
+            'short-circuit `${sc.op}` with a call operand is not visibly preserved in the replacement: laziness holds only if the util body keeps it',
+          ),
+        );
       }
     }
   }
   // Evaluation order of impure subexpressions: original text order must match replacement argument order.
   if (rwOk != null) {
-    final List<(int, String)> origImpure = e.impureCalls..sort((a, b) => a.$1.compareTo(b.$1));
+    final List<(int, String)> origImpure = e.impureCalls
+      ..sort((a, b) => a.$1.compareTo(b.$1));
     final List<String> orig = origImpure.map((r) => _norm(r.$2)).toList();
     final List<String> repl = <String>[];
-    final _ImpureCollector rc = _ImpureCollector()..collect(rwOk.unit, rwOk.text);
+    final _ImpureCollector rc = _ImpureCollector()
+      ..collect(rwOk.unit, rwOk.text);
     for (final r in (rc.items..sort((a, b) => a.$1.compareTo(b.$1)))) {
       repl.add(_norm(r.$2));
     }
     final List<String> common = orig.where(repl.contains).toList();
     final List<String> common2 = repl.where(orig.contains).toList();
     if (common.length > 1 && common.join('\u0000') != common2.join('\u0000')) {
-      hz.add(const Hazard('arg-order', HazardSeverity.review, 'side-effecting subexpressions are evaluated in a different order than in the original'));
+      hz.add(
+        const Hazard(
+          'arg-order',
+          HazardSeverity.review,
+          'side-effecting subexpressions are evaluated in a different order than in the original',
+        ),
+      );
     }
     // Evaluation count.
     for (final String o in orig.toSet()) {
       final int a = orig.where((String s) => s == o).length;
       final int b = repl.where((String s) => s == o).length;
       if (b > 0 && a != b) {
-        hz.add(Hazard('eval-count', HazardSeverity.review, 'side-effecting `$o` is evaluated $a time(s) in the original and $b in the replacement'));
+        hz.add(
+          Hazard(
+            'eval-count',
+            HazardSeverity.review,
+            'side-effecting `$o` is evaluated $a time(s) in the original and $b in the replacement',
+          ),
+        );
       }
     }
   }
 
   // Context from the whole file.
-  _contextHazardsImpl(req, parseString(content: req.source, throwIfDiagnostics: false).unit, e, hz);
+  _contextHazardsImpl(
+    req,
+    parseString(content: req.source, throwIfDiagnostics: false).unit,
+    e,
+    hz,
+  );
 
   if (resolved == null) {
-    hz.add(const Hazard('unresolved', HazardSeverity.unknown, 'no resolved types: getters, late fields, operator overloads and callee effects are unverified'));
+    hz.add(
+      const Hazard(
+        'unresolved',
+        HazardSeverity.unknown,
+        'no resolved types: getters, late fields, operator overloads and callee effects are unverified',
+      ),
+    );
   } else {
     _resolvedHazards(req, resolved, hz);
   }
@@ -122,8 +254,13 @@ String _norm(String s) => s.replaceAll(RegExp(r'\s+'), '');
 bool _underShortCircuit(Expression x) {
   for (AstNode? n = x; n != null; n = n.parent) {
     final AstNode? p = n.parent;
-    if (p is BinaryExpression && p.rightOperand == n && const <String>{'&&', '||', '??'}.contains(p.operator.lexeme)) return true;
-    if (p is ConditionalExpression && (p.thenExpression == n || p.elseExpression == n)) return true;
+    if (p is BinaryExpression &&
+        p.rightOperand == n &&
+        const <String>{'&&', '||', '??'}.contains(p.operator.lexeme))
+      return true;
+    if (p is ConditionalExpression &&
+        (p.thenExpression == n || p.elseExpression == n))
+      return true;
   }
   return false;
 }
@@ -160,7 +297,12 @@ class _ImpureCollector extends RecursiveAstVisitor<void> {
   }
 }
 
-void _contextHazardsImpl(AssureRequest req, CompilationUnit unit, _Effects e, List<Hazard> hz) {
+void _contextHazardsImpl(
+  AssureRequest req,
+  CompilationUnit unit,
+  _Effects e,
+  List<Hazard> hz,
+) {
   final AstNode? node = _covering(unit, req.start, req.end);
   if (node == null) return;
   // Loop variables in scope.
@@ -181,9 +323,19 @@ void _contextHazardsImpl(AssureRequest req, CompilationUnit unit, _Effects e, Li
     final Set<String> used = e.closureFree;
     for (final MapEntry<String, bool> lv in loopVars.entries) {
       if (used.contains(lv.key)) {
-        hz.add(lv.value
-            ? Hazard('closure-loop-var', HazardSeverity.hard, 'closure captures C-style loop variable `${lv.key}` (shared binding): moving it changes meaning')
-            : Hazard('closure-loop-var', HazardSeverity.review, 'closure captures for-in loop variable `${lv.key}`: per-iteration binding must be preserved'));
+        hz.add(
+          lv.value
+              ? Hazard(
+                  'closure-loop-var',
+                  HazardSeverity.hard,
+                  'closure captures C-style loop variable `${lv.key}` (shared binding): moving it changes meaning',
+                )
+              : Hazard(
+                  'closure-loop-var',
+                  HazardSeverity.review,
+                  'closure captures for-in loop variable `${lv.key}`: per-iteration binding must be preserved',
+                ),
+        );
       }
     }
   }
@@ -195,7 +347,13 @@ void _contextHazardsImpl(AssureRequest req, CompilationUnit unit, _Effects e, Li
       fb.accept(ar);
       for (final String n in e.closureFree) {
         if (ar.assignedOutside.contains(n) && !loopVars.containsKey(n)) {
-          hz.add(Hazard('closure-mutated-capture', HazardSeverity.hard, 'closure captures `$n`, which is assigned elsewhere in the function'));
+          hz.add(
+            Hazard(
+              'closure-mutated-capture',
+              HazardSeverity.hard,
+              'closure captures `$n`, which is assigned elsewhere in the function',
+            ),
+          );
         }
       }
     }
@@ -203,33 +361,65 @@ void _contextHazardsImpl(AssureRequest req, CompilationUnit unit, _Effects e, Li
   // Null-promotion loss.
   final Set<String> checked = e.nullChecked;
   if (checked.isNotEmpty) {
-    final Statement? stmt = node is Statement ? node : node.thisOrAncestorOfType<Statement>();
+    final Statement? stmt = node is Statement
+        ? node
+        : node.thisOrAncestorOfType<Statement>();
     final AstNode? blk = stmt?.parent;
     if (stmt != null && blk is Block) {
       final int idx = blk.statements.indexOf(stmt);
-      final List<Statement> after = idx >= 0 ? blk.statements.sublist(idx + 1) : const <Statement>[];
+      final List<Statement> after = idx >= 0
+          ? blk.statements.sublist(idx + 1)
+          : const <Statement>[];
       for (final String x in checked) {
         final _PromotedUse pu = _PromotedUse(x);
         for (final Statement s in after) {
           s.accept(pu);
         }
         if (pu.uses > 0) {
-          hz.add(Hazard('lost-null-promotion', HazardSeverity.review,
-              '`$x` is null-checked in the replaced code and dereferenced afterwards (${pu.uses} use(s)) without `?.`/`!`: flow-analysis promotion is lost when the check moves into a call'));
+          hz.add(
+            Hazard(
+              'lost-null-promotion',
+              HazardSeverity.review,
+              '`$x` is null-checked in the replaced code and dereferenced afterwards (${pu.uses} use(s)) without `?.`/`!`: flow-analysis promotion is lost when the check moves into a call',
+            ),
+          );
         }
       }
     }
   }
 }
 
-void _resolvedHazards(AssureRequest req, CompilationUnit resolved, List<Hazard> hz) {
+void _resolvedHazards(
+  AssureRequest req,
+  CompilationUnit resolved,
+  List<Hazard> hz,
+) {
   final _ResolvedScan s = _ResolvedScan(req.start, req.end);
   resolved.accept(s);
-  if (s.lateRead.isNotEmpty) hz.add(Hazard('late', HazardSeverity.unknown, '`late` variable(s) read: ${s.lateRead.join(', ')} (initialisation timing may differ)'));
-  if (s.implicitThis.isNotEmpty) hz.add(Hazard('implicit-this', HazardSeverity.note, 'uses instance members implicitly: ${s.implicitThis.join(', ')}'));
+  if (s.lateRead.isNotEmpty)
+    hz.add(
+      Hazard(
+        'late',
+        HazardSeverity.unknown,
+        '`late` variable(s) read: ${s.lateRead.join(', ')} (initialisation timing may differ)',
+      ),
+    );
+  if (s.implicitThis.isNotEmpty)
+    hz.add(
+      Hazard(
+        'implicit-this',
+        HazardSeverity.note,
+        'uses instance members implicitly: ${s.implicitThis.join(', ')}',
+      ),
+    );
   for (final String n in s.nullableChecked) {
     // keep hazards precise: a null check on a non-nullable is not a promotion source
-    hz.removeWhere((Hazard h) => h.id == 'lost-null-promotion' && h.message.startsWith('`$n`') && !s.nullableChecked.contains(n));
+    hz.removeWhere(
+      (Hazard h) =>
+          h.id == 'lost-null-promotion' &&
+          h.message.startsWith('`$n`') &&
+          !s.nullableChecked.contains(n),
+    );
   }
   final Set<String> keep = s.nullableChecked;
   hz.removeWhere((Hazard h) {
@@ -249,19 +439,29 @@ class _ResolvedScan extends RecursiveAstVisitor<void> {
 
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
-    if (node.offset < start || node.end > end || !isVariableReference(node)) return;
+    if (node.offset < start || node.end > end || !isVariableReference(node))
+      return;
     // ignore: experimental_member_use
     final Element2? el = node.element;
     if (el is PropertyAccessorElement2) {
       final Element2? v = el.variable3;
-      if (v is FieldElement2 && !v.isStatic && node.parent is! PrefixedIdentifier) implicitThis.add(node.name);
+      if (v is FieldElement2 &&
+          !v.isStatic &&
+          node.parent is! PrefixedIdentifier)
+        implicitThis.add(node.name);
       if (v is VariableElement2 && v.isLate) lateRead.add(node.name);
     } else if (el is VariableElement2 && el.isLate) {
       lateRead.add(node.name);
     }
-    if (el is VariableElement2 && el.type.nullabilitySuffix == NullabilitySuffix.question) nullableChecked.add(node.name);
-    if (el is FieldElement2 && !el.isStatic && node.parent is! PrefixedIdentifier) implicitThis.add(node.name);
-    if (el is MethodElement2 && !el.isStatic && node.parent is MethodInvocation) implicitThis.add(node.name);
+    if (el is VariableElement2 &&
+        el.type.nullabilitySuffix == NullabilitySuffix.question)
+      nullableChecked.add(node.name);
+    if (el is FieldElement2 &&
+        !el.isStatic &&
+        node.parent is! PrefixedIdentifier)
+      implicitThis.add(node.name);
+    if (el is MethodElement2 && !el.isStatic && node.parent is MethodInvocation)
+      implicitThis.add(node.name);
   }
 }
 
@@ -325,13 +525,17 @@ class _AssignInRange extends RecursiveAstVisitor<void> {
 
   @override
   void visitPostfixExpression(PostfixExpression node) {
-    if (node.operator.type == TokenType.PLUS_PLUS || node.operator.type == TokenType.MINUS_MINUS) _w(node.operand, node);
+    if (node.operator.type == TokenType.PLUS_PLUS ||
+        node.operator.type == TokenType.MINUS_MINUS)
+      _w(node.operand, node);
     super.visitPostfixExpression(node);
   }
 
   @override
   void visitPrefixExpression(PrefixExpression node) {
-    if (node.operator.type == TokenType.PLUS_PLUS || node.operator.type == TokenType.MINUS_MINUS) _w(node.operand, node);
+    if (node.operator.type == TokenType.PLUS_PLUS ||
+        node.operator.type == TokenType.MINUS_MINUS)
+      _w(node.operand, node);
     super.visitPrefixExpression(node);
   }
 }
@@ -352,7 +556,8 @@ class _Effects extends RecursiveAstVisitor<void> {
   final Set<String> io = <String>{};
   final Set<String> closureFree = <String>{};
   final Set<String> nullChecked = <String>{};
-  final List<({String op, Expression rhs, String rhsText})> shortCircuit = <({String op, Expression rhs, String rhsText})>[];
+  final List<({String op, Expression rhs, String rhsText})> shortCircuit =
+      <({String op, Expression rhs, String rhsText})>[];
   final List<(int, String)> impureCalls = <(int, String)>[];
   int _loopDepth = 0;
   int _fnDepth = 0;
@@ -419,13 +624,17 @@ class _Effects extends RecursiveAstVisitor<void> {
   }
 
   @override
-  void visitForStatement(ForStatement node) => _loop(node, () => super.visitForStatement(node));
+  void visitForStatement(ForStatement node) =>
+      _loop(node, () => super.visitForStatement(node));
   @override
-  void visitWhileStatement(WhileStatement node) => _loop(node, () => super.visitWhileStatement(node));
+  void visitWhileStatement(WhileStatement node) =>
+      _loop(node, () => super.visitWhileStatement(node));
   @override
-  void visitDoStatement(DoStatement node) => _loop(node, () => super.visitDoStatement(node));
+  void visitDoStatement(DoStatement node) =>
+      _loop(node, () => super.visitDoStatement(node));
   @override
-  void visitSwitchStatement(SwitchStatement node) => _loop(node, () => super.visitSwitchStatement(node));
+  void visitSwitchStatement(SwitchStatement node) =>
+      _loop(node, () => super.visitSwitchStatement(node));
 
   @override
   void visitFunctionExpression(FunctionExpression node) {
@@ -450,13 +659,17 @@ class _Effects extends RecursiveAstVisitor<void> {
 
   @override
   void visitPostfixExpression(PostfixExpression node) {
-    if (node.operator.type == TokenType.PLUS_PLUS || node.operator.type == TokenType.MINUS_MINUS) _write(node.operand);
+    if (node.operator.type == TokenType.PLUS_PLUS ||
+        node.operator.type == TokenType.MINUS_MINUS)
+      _write(node.operand);
     super.visitPostfixExpression(node);
   }
 
   @override
   void visitPrefixExpression(PrefixExpression node) {
-    if (node.operator.type == TokenType.PLUS_PLUS || node.operator.type == TokenType.MINUS_MINUS) _write(node.operand);
+    if (node.operator.type == TokenType.PLUS_PLUS ||
+        node.operator.type == TokenType.MINUS_MINUS)
+      _write(node.operand);
     super.visitPrefixExpression(node);
   }
 
@@ -467,7 +680,11 @@ class _Effects extends RecursiveAstVisitor<void> {
   void visitBinaryExpression(BinaryExpression node) {
     final String op = node.operator.lexeme;
     if (op == '&&' || op == '||' || op == '??') {
-      shortCircuit.add((op: op, rhs: node.rightOperand, rhsText: node.rightOperand.toSource()));
+      shortCircuit.add((
+        op: op,
+        rhs: node.rightOperand,
+        rhsText: node.rightOperand.toSource(),
+      ));
     }
     if (op == '==' || op == '!=') {
       final Expression l = node.leftOperand;
@@ -480,8 +697,16 @@ class _Effects extends RecursiveAstVisitor<void> {
 
   @override
   void visitConditionalExpression(ConditionalExpression node) {
-    shortCircuit.add((op: '?:', rhs: node.elseExpression, rhsText: node.elseExpression.toSource()));
-    shortCircuit.add((op: '?:', rhs: node.thenExpression, rhsText: node.thenExpression.toSource()));
+    shortCircuit.add((
+      op: '?:',
+      rhs: node.elseExpression,
+      rhsText: node.elseExpression.toSource(),
+    ));
+    shortCircuit.add((
+      op: '?:',
+      rhs: node.thenExpression,
+      rhsText: node.thenExpression.toSource(),
+    ));
     super.visitConditionalExpression(node);
   }
 
@@ -491,8 +716,17 @@ class _Effects extends RecursiveAstVisitor<void> {
     final String n = node.methodName.name;
     final Expression? t = node.target;
     if (_ioNames.contains(n) && t == null) io.add(n);
-    if (t is SimpleIdentifier && _ioNames.contains(t.name)) io.add('${t.name}.$n');
-    if (const <String>{'readAsString', 'writeAsString', 'readAsLines', 'writeln', 'readAsStringSync', 'writeAsStringSync'}.contains(n)) io.add(n);
+    if (t is SimpleIdentifier && _ioNames.contains(t.name))
+      io.add('${t.name}.$n');
+    if (const <String>{
+      'readAsString',
+      'writeAsString',
+      'readAsLines',
+      'writeln',
+      'readAsStringSync',
+      'writeAsStringSync',
+    }.contains(n))
+      io.add(n);
     super.visitMethodInvocation(node);
   }
 

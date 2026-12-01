@@ -18,8 +18,16 @@ class Verdict {
 /// Verifies a[a0,a1) against b[b0,b1). Returns null when the pair cannot reach
 /// the floor (similarity [floor] adjusted for size) or has too long a gap.
 Verdict? verifyPair(
-    Int32List a, int a0, int a1, Int32List b, int b0, int b1, CloneOptions o,
-    {required double floor, required int maxGap}) {
+  Int32List a,
+  int a0,
+  int a1,
+  Int32List b,
+  int b0,
+  int b1,
+  CloneOptions o, {
+  required double floor,
+  required int maxGap,
+}) {
   final n = a1 - a0, m = b1 - b0;
   if (n == 0 || m == 0) return null;
   final mn = n < m ? n : m;

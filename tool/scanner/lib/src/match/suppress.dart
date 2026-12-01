@@ -1,8 +1,12 @@
 /// `// saropa_scan:ignore <ruleId>[, <ruleId>]` handling.
 library;
 
-final RegExp _re = RegExp(r'(?<!/)//(?!/)\s*saropa_scan:ignore(-file)?\b([^\n]*)');
-final RegExp _commentRe = RegExp(r'^//(?!/)\s*saropa_scan:ignore(-file)?\b([^\n]*)');
+final RegExp _re = RegExp(
+  r'(?<!/)//(?!/)\s*saropa_scan:ignore(-file)?\b([^\n]*)',
+);
+final RegExp _commentRe = RegExp(
+  r'^//(?!/)\s*saropa_scan:ignore(-file)?\b([^\n]*)',
+);
 
 /// Per-file suppression table.
 class Suppressions {
@@ -11,7 +15,11 @@ class Suppressions {
   /// Directives taken only from real `//` comment tokens ([comments] are
   /// `[start, end)` offsets, [lineOf] maps an offset to its 1-based line), so
   /// a directive inside a string literal or `///` doc comment does nothing.
-  factory Suppressions.fromComments(String source, List<(int, int)> comments, int Function(int offset) lineOf) {
+  factory Suppressions.fromComments(
+    String source,
+    List<(int, int)> comments,
+    int Function(int offset) lineOf,
+  ) {
     final fileRules = <String>{};
     final lineRules = <int, Set<String>>{};
     for (final (a, b) in comments) {
@@ -22,7 +30,12 @@ class Suppressions {
     return Suppressions._(fileRules, lineRules);
   }
 
-  static void _add(RegExpMatch m, int line, Set<String> fileRules, Map<int, Set<String>> lineRules) {
+  static void _add(
+    RegExpMatch m,
+    int line,
+    Set<String> fileRules,
+    Map<int, Set<String>> lineRules,
+  ) {
     final ids = (m.group(2) ?? '')
         .split(RegExp(r'[,\s]+'))
         .map((s) => s.trim())
@@ -57,5 +70,7 @@ class Suppressions {
   /// True when [ruleId] is suppressed for a finding starting at 1-based [line]
   /// (same line or the line directly above).
   bool isSuppressed(String ruleId, int line) =>
-      _hit(_fileRules, ruleId) || _hit(_lineRules[line], ruleId) || _hit(_lineRules[line - 1], ruleId);
+      _hit(_fileRules, ruleId) ||
+      _hit(_lineRules[line], ruleId) ||
+      _hit(_lineRules[line - 1], ruleId);
 }

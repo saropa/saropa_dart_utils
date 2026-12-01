@@ -34,9 +34,13 @@ String? nestingProblem(String src) {
           i = e < 0 ? n : e + 1;
           continue;
         }
-        if (++chain[chain.length - 1] > maxOperatorChain) return 'over $maxOperatorChain operator-chain terms';
+        if (++chain[chain.length - 1] > maxOperatorChain)
+          return 'over $maxOperatorChain operator-chain terms';
       case 0x27 || 0x22: // quotes
-        final triple = i + 2 < n && src.codeUnitAt(i + 1) == c && src.codeUnitAt(i + 2) == c;
+        final triple =
+            i + 2 < n &&
+            src.codeUnitAt(i + 1) == c &&
+            src.codeUnitAt(i + 2) == c;
         if (triple) {
           final e = src.indexOf(String.fromCharCode(c) * 3, i + 3);
           i = e < 0 ? n : e + 2;
@@ -48,7 +52,8 @@ String? nestingProblem(String src) {
           }
         }
       case 0x28 || 0x5B: // ( [
-        if (++depth > maxNestingDepth) return 'over $maxNestingDepth bracket levels';
+        if (++depth > maxNestingDepth)
+          return 'over $maxNestingDepth bracket levels';
         chain.add(0);
       case 0x29 || 0x5D: // ) ]
         if (chain.length > 1) {
@@ -56,7 +61,8 @@ String? nestingProblem(String src) {
           depth--;
         }
       case 0x7B: // {
-        if (++depth > maxNestingDepth) return 'over $maxNestingDepth bracket levels';
+        if (++depth > maxNestingDepth)
+          return 'over $maxNestingDepth bracket levels';
         chain.add(0);
       case 0x7D: // }
         if (chain.length > 1) {
@@ -66,8 +72,18 @@ String? nestingProblem(String src) {
         chain[chain.length - 1] = 0;
       case 0x3B || 0x2C: // ; ,
         chain[chain.length - 1] = 0;
-      case 0x2B || 0x2D || 0x2A || 0x25 || 0x26 || 0x7C || 0x5E || 0x3F || 0x2E || 0x7E:
-        if (++chain[chain.length - 1] > maxOperatorChain) return 'over $maxOperatorChain operator-chain terms';
+      case 0x2B ||
+          0x2D ||
+          0x2A ||
+          0x25 ||
+          0x26 ||
+          0x7C ||
+          0x5E ||
+          0x3F ||
+          0x2E ||
+          0x7E:
+        if (++chain[chain.length - 1] > maxOperatorChain)
+          return 'over $maxOperatorChain operator-chain terms';
     }
   }
   return null;

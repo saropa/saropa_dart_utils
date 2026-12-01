@@ -52,13 +52,15 @@ class CloneDetector {
     CloneOptions? options,
     this.graphFloor,
     this.registry,
-  }) : options = options ??
-            // A detector built without explicit options is the raw engine
-            // (used by callers that cluster test code on purpose): noise
-            // filters belong to the product option set.
-            CloneOptions.legacy(
-                    minOccurrences: minOccurrences, similarity: similarity)
-                .copyWith(noiseFilters: false);
+  }) : options =
+           options ??
+           // A detector built without explicit options is the raw engine
+           // (used by callers that cluster test code on purpose): noise
+           // filters belong to the product option set.
+           CloneOptions.legacy(
+             minOccurrences: minOccurrences,
+             similarity: similarity,
+           ).copyWith(noiseFilters: false);
 
   /// Resolved knobs (a preset, or the legacy defaults).
   final CloneOptions options;
@@ -126,8 +128,10 @@ class CloneDetector {
     return sha1.convert(utf8.encode(sb.toString())).toString();
   }
 
-  List<CloneCluster> detect(Map<String, FileUnit> files,
-      {SimilarityGraph? graph}) {
+  List<CloneCluster> detect(
+    Map<String, FileUnit> files, {
+    SimilarityGraph? graph,
+  }) {
     final nf = NoiseFilter(_o);
     lastNoise = nf.stats;
     final kept = nf.filterFiles(files);
@@ -143,14 +147,18 @@ class CloneDetector {
   List<CloneCluster> clusterGraph(SimilarityGraph g, {NoiseFilter? noise}) {
     final o = _o;
     final nf = noise ?? NoiseFilter(_o, lastNoise);
-    final raw = clustersFromGraph(g, o, maxClusterSize: maxClusterSize)
-        .where((c) => c.interest >= o.minInterest)
-        .toList();
+    final raw = clustersFromGraph(
+      g,
+      o,
+      maxClusterSize: maxClusterSize,
+    ).where((c) => c.interest >= o.minInterest).toList();
     nf.stats.clustersSeen = raw.length;
     var cl = raw
-        .where((c) =>
-            nf.clusterVerdict(c, _files) == null &&
-            (o.noiseFilters || !_isBoilerplate(c)))
+        .where(
+          (c) =>
+              nf.clusterVerdict(c, _files) == null &&
+              (o.noiseFilters || !_isBoilerplate(c)),
+        )
         .toList();
     nf.stats.clustersKept = cl.length;
     for (final c in cl) {
@@ -162,7 +170,9 @@ class CloneDetector {
       final d = b.score.compareTo(a.score);
       if (d != 0) return d;
       final f = a.blocks.first.file.compareTo(b.blocks.first.file);
-      return f != 0 ? f : a.blocks.first.offset.compareTo(b.blocks.first.offset);
+      return f != 0
+          ? f
+          : a.blocks.first.offset.compareTo(b.blocks.first.offset);
     }
 
     roots.sort(cmp);
@@ -189,28 +199,37 @@ class CloneDetector {
 
   // ---- graph construction -------------------------------------------------
 
-  SimilarityGraph buildGraph(Map<String, FileUnit> files,
-      {Map<String, FileUnit>? digestFiles}) {
+  SimilarityGraph buildGraph(
+    Map<String, FileUnit> files, {
+    Map<String, FileUnit>? digestFiles,
+  }) {
     final o = _o;
     final g = SimilarityGraph(
-        floor: floor,
-        buildKey: '${o.buildKey}|mt${o.minTokens}',
-        digest: digestOf(digestFiles ?? files));
+      floor: floor,
+      buildKey: '${o.buildKey}|mt${o.minTokens}',
+      digest: digestOf(digestFiles ?? files),
+    );
     final nodeOf = Map<CloneBlock, int>.identity();
     int node(CloneBlock b) => nodeOf.putIfAbsent(b, () {
-          final u = files[b.file]!;
-          final name = b.enclosingName ?? '';
-          return g.addNode(GraphNode(b, b.tokenCount,
-              interest: interestOf(u.tokens, b.tokStart, b.tokEnd),
-              boilerplate: b.kind == BlockKind.function &&
-                  _boilerplateNames.contains(name),
-              isTest: isTestPath(u.path)));
-        });
+      final u = files[b.file]!;
+      final name = b.enclosingName ?? '';
+      return g.addNode(
+        GraphNode(
+          b,
+          b.tokenCount,
+          interest: interestOf(u.tokens, b.tokStart, b.tokEnd),
+          boilerplate:
+              b.kind == BlockKind.function && _boilerplateNames.contains(name),
+          isTest: isTestPath(u.path),
+        ),
+      );
+    });
 
     final abs = Abstraction(
-        level: o.effectiveLevel,
-        ignoreLiterals: o.ignoreLiterals,
-        ignoreIdentifiers: o.ignoreIdentifiers);
+      level: o.effectiveLevel,
+      ignoreLiterals: o.ignoreLiterals,
+      ignoreIdentifiers: o.ignoreIdentifiers,
+    );
 
     // Exact tier: buckets of whole units (windows are the run finder's job).
     final cands = <CloneBlock>[];
@@ -224,8 +243,10 @@ class CloneDetector {
     final buckets = <String, List<CloneBlock>>{};
     for (final b in cands) {
       buckets
-          .putIfAbsent('${b.kind.index}|${useExact ? b.exactHash : b.structHash}',
-              () => <CloneBlock>[])
+          .putIfAbsent(
+            '${b.kind.index}|${useExact ? b.exactHash : b.structHash}',
+            () => <CloneBlock>[],
+          )
           .add(b);
     }
     final reps = <CloneBlock>[];
@@ -242,7 +263,9 @@ class CloneDetector {
       final r = node(rep);
       for (var i = 1; i < members.length; i++) {
         final m = node(members[i]);
-        g.addEdge(GraphEdge(r < m ? r : m, r < m ? m : r, 1.0, 0, 0, exact: true));
+        g.addEdge(
+          GraphEdge(r < m ? r : m, r < m ? m : r, 1.0, 0, 0, exact: true),
+        );
       }
     }
     buckets.clear();
@@ -255,25 +278,34 @@ class CloneDetector {
     _nearMiss(g, reps, files, abs, node);
 
     // Statement runs.
-    final rf = RunFinder(files, o,
-        floor: floor,
-        postingCap: postingCap,
-        maxPosting: maxPosting,
-        neighbourWindow: neighbourWindow);
+    final rf = RunFinder(
+      files,
+      o,
+      floor: floor,
+      postingCap: postingCap,
+      maxPosting: maxPosting,
+      neighbourWindow: neighbourWindow,
+    );
     rf.run(g);
     lastCandidatePairs += rf.candidatePairs;
     return g;
   }
 
-  void _nearMiss(SimilarityGraph g, List<CloneBlock> cands,
-      Map<String, FileUnit> files, Abstraction abs, int Function(CloneBlock) node) {
+  void _nearMiss(
+    SimilarityGraph g,
+    List<CloneBlock> cands,
+    Map<String, FileUnit> files,
+    Abstraction abs,
+    int Function(CloneBlock) node,
+  ) {
     final o = _o;
     lastCandidatePairs = 0;
     final pool = <CloneBlock>[
       for (final b in cands)
         if (b.kind == BlockKind.function ||
-            (b.kind == BlockKind.statements && b.windowStart == wholeBlockWindow))
-          b
+            (b.kind == BlockKind.statements &&
+                b.windowStart == wholeBlockWindow))
+          b,
     ];
     final n = pool.length;
     if (n < 2) return;
@@ -331,15 +363,31 @@ class CloneDetector {
       if (shared < 0.15 * mn) continue;
       final ca = codes[a], cb = codes[b];
       if (math.min(ca.length, cb.length) < o.minTokens) continue;
-      final v = verifyPair(ca, 0, ca.length, cb, 0, cb.length, o,
-          floor: floor, maxGap: maxGap);
+      final v = verifyPair(
+        ca,
+        0,
+        ca.length,
+        cb,
+        0,
+        cb.length,
+        o,
+        floor: floor,
+        maxGap: maxGap,
+      );
       if (v == null) continue;
       final u = node(ba), x = node(bb);
-      g.addEdge(GraphEdge(u < x ? u : x, u < x ? x : u, v.s, v.edits, v.maxInsert,
-          exact: v.s >= 0.9999 && v.edits == 0));
+      g.addEdge(
+        GraphEdge(
+          u < x ? u : x,
+          u < x ? x : u,
+          v.s,
+          v.edits,
+          v.maxInsert,
+          exact: v.s >= 0.9999 && v.edits == 0,
+        ),
+      );
     }
   }
-
 }
 
 /// Assigns rank ids (`clone-001`; explained children `clone-001.1`).

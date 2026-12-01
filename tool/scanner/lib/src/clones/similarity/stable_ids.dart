@@ -16,18 +16,19 @@ class ClusterRegistry {
   /// id -> (shape, member keys)
   final Map<String, (String, Set<String>)> entries;
 
-  static ClusterRegistry empty() => ClusterRegistry(<String, (String, Set<String>)>{});
+  static ClusterRegistry empty() =>
+      ClusterRegistry(<String, (String, Set<String>)>{});
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'version': 1,
-        'clusters': {
-          for (final k in (entries.keys.toList()..sort()))
-            k: <String, dynamic>{
-              'shape': entries[k]!.$1,
-              'members': (entries[k]!.$2.toList()..sort()),
-            }
+    'version': 1,
+    'clusters': {
+      for (final k in (entries.keys.toList()..sort()))
+        k: <String, dynamic>{
+          'shape': entries[k]!.$1,
+          'members': (entries[k]!.$2.toList()..sort()),
         },
-      };
+    },
+  };
 
   static ClusterRegistry? load(String path) {
     try {
@@ -37,7 +38,10 @@ class ClusterRegistry {
       final out = <String, (String, Set<String>)>{};
       (j['clusters'] as Map<String, dynamic>).forEach((k, v) {
         final m = v as Map<String, dynamic>;
-        out[k] = (m['shape'] as String, <String>{...(m['members'] as List).cast<String>()});
+        out[k] = (
+          m['shape'] as String,
+          <String>{...(m['members'] as List).cast<String>()},
+        );
       });
       return ClusterRegistry(out);
     } on Object {
@@ -76,7 +80,8 @@ List<String> memberKeys(CloneCluster c) {
   final seen = <String, int>{};
   final out = <String>[];
   for (final b in c.blocks) {
-    final k = '${b.file}|${b.enclosingName ?? ''}|${b.kind.name}|'
+    final k =
+        '${b.file}|${b.enclosingName ?? ''}|${b.kind.name}|'
         '${b.structHash.length >= 12 ? b.structHash.substring(0, 12) : b.structHash}';
     final n = seen[k] = (seen[k] ?? 0) + 1;
     out.add(n == 1 ? k : '$k#$n');
@@ -86,7 +91,9 @@ List<String> memberKeys(CloneCluster c) {
 
 String shapeOf(CloneCluster c) {
   final b = c.blocks[c.medoidIndex.clamp(0, c.blocks.length - 1)];
-  return b.structHash.length >= 16 ? b.structHash.substring(0, 16) : b.structHash;
+  return b.structHash.length >= 16
+      ? b.structHash.substring(0, 16)
+      : b.structHash;
 }
 
 /// Sets [CloneCluster.stableId] on every cluster and returns the registry to
@@ -94,7 +101,9 @@ String shapeOf(CloneCluster c) {
 /// first; otherwise an unclaimed entry with the same shape; otherwise a new
 /// id `c_` + base32(shape).
 ClusterRegistry assignStableIds(
-    List<CloneCluster> clusters, ClusterRegistry? previous) {
+  List<CloneCluster> clusters,
+  ClusterRegistry? previous,
+) {
   final prev = previous?.entries ?? const <String, (String, Set<String>)>{};
   final keys = [for (final c in clusters) memberKeys(c).toSet()];
   final shapes = [for (final c in clusters) shapeOf(c)];
@@ -125,7 +134,8 @@ ClusterRegistry assignStableIds(
   // shape matches for the rest
   for (var i = 0; i < clusters.length; i++) {
     if (assigned[i] != null) continue;
-    for (final e in prev.entries.toList()..sort((a, b) => a.key.compareTo(b.key))) {
+    for (final e
+        in prev.entries.toList()..sort((a, b) => a.key.compareTo(b.key))) {
       if (taken.contains(e.key) || e.value.$1 != shapes[i]) continue;
       assigned[i] = e.key;
       taken.add(e.key);

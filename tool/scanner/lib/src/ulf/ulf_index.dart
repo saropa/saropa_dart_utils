@@ -111,15 +111,23 @@ class UlfIndex {
       if (table.isLib(i)) lib++;
       if (table.kind[i] == kKindSeq) win++;
     }
-    sb.writeln('${title ?? 'ULF index'}: files=${corpus.files.length} lines=${corpus.totalLines} '
-        'nodes=$n (lib=$lib project=${n - lib}, seq-windows=$win) parseFail=${corpus.parseFailures}');
-    sb.writeln('time: parse=${corpus.parseWatch.elapsedMilliseconds}ms hash=${corpus.hashWatch.elapsedMilliseconds}ms '
-        'index=${buildMs}ms | table=${(table.bytes / 1048576).toStringAsFixed(1)}MB '
-        'index=${(levels.fold<int>(0, (a, l) => a + l.bytes) / 1048576).toStringAsFixed(1)}MB '
-        'rss=${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)}MB maxRss=${(ProcessInfo.maxRss / 1048576).toStringAsFixed(0)}MB');
-    sb.writeln('hasher: maxDepth=${corpus.hasher.maxDepthSeen} astVisits=${corpus.hasher.visited} '
-        'fvMergeSteps=${corpus.hasher.fvMergeSteps} (per node ${(corpus.hasher.fvMergeSteps / (n == 0 ? 1 : n)).toStringAsFixed(2)})');
-    sb.writeln('level  nodes   distinct  dedup(distinct/nodes)  singletons  inRepeated  buckets: 2 | 3-4 | 5-8 | 9-16 | 17+  maxBucket');
+    sb.writeln(
+      '${title ?? 'ULF index'}: files=${corpus.files.length} lines=${corpus.totalLines} '
+      'nodes=$n (lib=$lib project=${n - lib}, seq-windows=$win) parseFail=${corpus.parseFailures}',
+    );
+    sb.writeln(
+      'time: parse=${corpus.parseWatch.elapsedMilliseconds}ms hash=${corpus.hashWatch.elapsedMilliseconds}ms '
+      'index=${buildMs}ms | table=${(table.bytes / 1048576).toStringAsFixed(1)}MB '
+      'index=${(levels.fold<int>(0, (a, l) => a + l.bytes) / 1048576).toStringAsFixed(1)}MB '
+      'rss=${(ProcessInfo.currentRss / 1048576).toStringAsFixed(0)}MB maxRss=${(ProcessInfo.maxRss / 1048576).toStringAsFixed(0)}MB',
+    );
+    sb.writeln(
+      'hasher: maxDepth=${corpus.hasher.maxDepthSeen} astVisits=${corpus.hasher.visited} '
+      'fvMergeSteps=${corpus.hasher.fvMergeSteps} (per node ${(corpus.hasher.fvMergeSteps / (n == 0 ? 1 : n)).toStringAsFixed(2)})',
+    );
+    sb.writeln(
+      'level  nodes   distinct  dedup(distinct/nodes)  singletons  inRepeated  buckets: 2 | 3-4 | 5-8 | 9-16 | 17+  maxBucket',
+    );
     for (var l = 0; l < kLevels; l++) {
       final li = levels[l];
       var single = 0, rep = 0, mx = 0;
@@ -132,11 +140,21 @@ class UlfIndex {
           continue;
         }
         rep += c;
-        h[c == 2 ? 0 : c <= 4 ? 1 : c <= 8 ? 2 : c <= 16 ? 3 : 4]++;
+        h[c == 2
+            ? 0
+            : c <= 4
+            ? 1
+            : c <= 8
+            ? 2
+            : c <= 16
+            ? 3
+            : 4]++;
       }
-      sb.writeln('${kLevelNames[l]}   ${n.toString().padLeft(8)} ${li.buckets.toString().padLeft(8)}   '
-          '${(li.buckets / (n == 0 ? 1 : n)).toStringAsFixed(3)}                  '
-          '${single.toString().padLeft(8)} ${rep.toString().padLeft(8)}     ${h.join(' | ')}  $mx');
+      sb.writeln(
+        '${kLevelNames[l]}   ${n.toString().padLeft(8)} ${li.buckets.toString().padLeft(8)}   '
+        '${(li.buckets / (n == 0 ? 1 : n)).toStringAsFixed(3)}                  '
+        '${single.toString().padLeft(8)} ${rep.toString().padLeft(8)}     ${h.join(' | ')}  $mx',
+      );
     }
     return sb.toString();
   }
@@ -154,7 +172,10 @@ class UlfIndex {
       if (l0 == line) {
         // only the outermost node(s) starting on that line: skip if parent also starts on that line
         final p = table.parent[i];
-        if (p >= 0 && uf.lineOf(table.start[p]) == line && table.kind[i] != kKindSeq) continue;
+        if (p >= 0 &&
+            uf.lineOf(table.start[p]) == line &&
+            table.kind[i] != kKindSeq)
+          continue;
         roots.add(i);
       }
     }
@@ -173,8 +194,10 @@ class UlfIndex {
         final c = levels[l].count[levels[l].slotOf[n]];
         hs.add('${kLevelNames[l]}:$h x$c');
       }
-      sb.writeln('$pad${corpus.hasher.kindName(table.kind[n])} L${uf.lineOf(table.start[n])}-${uf.lineOf(table.end[n])} '
-          'tok=${table.tokens[n]}${table.isLib(n) ? ' [lib]' : ''}  ${hs.join('  ')}');
+      sb.writeln(
+        '$pad${corpus.hasher.kindName(table.kind[n])} L${uf.lineOf(table.start[n])}-${uf.lineOf(table.end[n])} '
+        'tok=${table.tokens[n]}${table.isLib(n) ? ' [lib]' : ''}  ${hs.join('  ')}',
+      );
       for (var l = 0; l < kLevels; l++) {
         final b = levels[l].slotOf[n];
         if (levels[l].count[b] < 2) continue;
@@ -182,14 +205,21 @@ class UlfIndex {
         for (final o in levels[l].members(b)) {
           if (o == n) continue;
           if (shown++ >= maxOcc) {
-            sb.writeln('$pad    ${kLevelNames[l]}   ... +${levels[l].count[b] - 1 - maxOcc} more');
+            sb.writeln(
+              '$pad    ${kLevelNames[l]}   ... +${levels[l].count[b] - 1 - maxOcc} more',
+            );
             break;
           }
-          sb.writeln('$pad    ${kLevelNames[l]} = ${corpus.where(o)}${table.isLib(o) ? ' [lib]' : ''}');
+          sb.writeln(
+            '$pad    ${kLevelNames[l]} = ${corpus.where(o)}${table.isLib(o) ? ' [lib]' : ''}',
+          );
         }
       }
       final fvs = holes(n);
-      if (fvs.isNotEmpty) sb.writeln('$pad    holes: ${fvs.map((h) => '${h.$1}@${h.$2}').join(', ')}');
+      if (fvs.isNotEmpty)
+        sb.writeln(
+          '$pad    holes: ${fvs.map((h) => '${h.$1}@${h.$2}').join(', ')}',
+        );
       for (final c in (children[n] ?? const <int>[]).reversed) {
         if (table.tokens[c] < 2) continue;
         dump(c, ind + 1);
@@ -217,7 +247,12 @@ class UlfIndex {
 
   // ------------------------------------------------------------------ dupes
   /// Maximal repeated subtrees at [level] among project nodes (or all with [includeLib]).
-  List<DupeGroup> dupes(int level, {int minTokens = 12, bool includeLib = false, bool maximalOnly = true}) {
+  List<DupeGroup> dupes(
+    int level, {
+    int minTokens = 12,
+    bool includeLib = false,
+    bool maximalOnly = true,
+  }) {
     final li = levels[level];
     bool use(int i) => (includeLib || !table.isLib(i));
     final n = table.length;
@@ -281,9 +316,20 @@ class UlfIndex {
   }
 
   // ------------------------------------------------------------------ libmatch
-  static const Set<String> _noiseNames = <String>{'toString', 'hashCode', '==', 'noSuchMethod', 'build'};
+  static const Set<String> _noiseNames = <String>{
+    'toString',
+    'hashCode',
+    '==',
+    'noSuchMethod',
+    'build',
+  };
   static const Set<String> _noiseKinds = <String>{
-    'StringInterpolation', 'AdjacentStrings', 'SimpleStringLiteral', 'ListLiteral', 'SetOrMapLiteral', 'RecordLiteral',
+    'StringInterpolation',
+    'AdjacentStrings',
+    'SimpleStringLiteral',
+    'ListLiteral',
+    'SetOrMapLiteral',
+    'RecordLiteral',
   };
 
   /// True when every hole of the library node is a parameter or `this`
@@ -298,19 +344,25 @@ class UlfIndex {
   /// Project nodes whose hash at [level] equals the body of a *callable* library
   /// member (public extension/static/top-level member, stateless unless
   /// [allowStateful]). [dropped] receives counts of filtered candidates.
-  List<LibMatch> libmatch(int level,
-      {int minTokens = 8, bool allowStateful = false, Map<String, int>? dropped}) {
+  List<LibMatch> libmatch(
+    int level, {
+    int minTokens = 8,
+    bool allowStateful = false,
+    Map<String, int>? dropped,
+  }) {
     final li = levels[level];
     final out = <LibMatch>[];
     final seen = <int>{};
-    void drop(String why) => dropped?.update(why, (v) => v + 1, ifAbsent: () => 1);
+    void drop(String why) =>
+        dropped?.update(why, (v) => v + 1, ifAbsent: () => 1);
     for (final m in corpus.hasher.members) {
       if (m.name.startsWith('_') || _noiseNames.contains(m.name)) continue;
       if (!(m.isStatic || m.isExtension)) continue;
       final refs = <int>{m.bodyNode, m.retNode, m.seqNode}..remove(-1);
       for (final r in refs) {
         if (table.tokens[r] < minTokens) continue;
-        if (_noiseKinds.contains(corpus.hasher.kindName(table.kind[r]))) continue;
+        if (_noiseKinds.contains(corpus.hasher.kindName(table.kind[r])))
+          continue;
         final b = li.slotOf[r];
         if (li.count[b] < 2) continue;
         if (!allowStateful && !_stateless(m, r)) {
@@ -340,7 +392,7 @@ class UlfIndex {
 
     return <LibMatch>[
       for (final m in ms)
-        if (!nested(m.projNode)) m
+        if (!nested(m.projNode)) m,
     ];
   }
 
@@ -373,7 +425,8 @@ class UlfIndex {
       final recv = map['this'] ?? '<recv>';
       call = '$recv.${mem.name}(${args.join(', ')})';
     } else {
-      call = '${mem.owner.isEmpty ? '' : '${mem.owner}.'}${mem.name}(${args.join(', ')})';
+      call =
+          '${mem.owner.isEmpty ? '' : '${mem.owner}.'}${mem.name}(${args.join(', ')})';
     }
     return extra.isEmpty ? call : '$call  [free: ${extra.join(', ')}]';
   }

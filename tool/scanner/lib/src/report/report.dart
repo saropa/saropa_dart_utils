@@ -16,18 +16,25 @@ const JsonEncoder _pretty = JsonEncoder.withIndent('  ');
 ///
 /// `hiddenTypeAmbiguous` counts type-ambiguous findings hidden by the default confidence
 /// threshold; it is always 0 with `--all` (or `--min-confidence`) because nothing is hidden then.
-Map<String, dynamic> resolveSummary({int confirmed = 0, int dropped = 0, int unresolved = 0, int hiddenTypeAmbiguous = 0}) =>
-    <String, dynamic>{
-      'confirmed': confirmed,
-      'dropped': dropped,
-      'unresolved': unresolved,
-      'hiddenTypeAmbiguous': hiddenTypeAmbiguous,
-    };
+Map<String, dynamic> resolveSummary({
+  int confirmed = 0,
+  int dropped = 0,
+  int unresolved = 0,
+  int hiddenTypeAmbiguous = 0,
+}) => <String, dynamic>{
+  'confirmed': confirmed,
+  'dropped': dropped,
+  'unresolved': unresolved,
+  'hiddenTypeAmbiguous': hiddenTypeAmbiguous,
+};
 
 /// `summary.libmatch`: library-match findings shown by tier (`exact` = proven/exact/literal copies,
 /// `near` = near copies shown) and `dropped` = candidates removed (own helpers, hidden near matches).
-Map<String, dynamic> libmatchSummary({int exact = 0, int near = 0, int dropped = 0}) =>
-    <String, dynamic>{'exact': exact, 'near': near, 'dropped': dropped};
+Map<String, dynamic> libmatchSummary({
+  int exact = 0,
+  int near = 0,
+  int dropped = 0,
+}) => <String, dynamic>{'exact': exact, 'near': near, 'dropped': dropped};
 
 /// The text-footer clause for [resolveSummary] (null when there is nothing to say); keeps the
 /// text footer and the JSON counts on one source.
@@ -40,8 +47,12 @@ String? renderResolveLine(Map<String, dynamic> r) {
 }
 
 /// Summary counters shared by all formats.
-Map<String, dynamic> summarize(List<Finding> findings,
-    {int filesScanned = 0, Map<String, dynamic>? resolve, Map<String, dynamic>? libmatch}) {
+Map<String, dynamic> summarize(
+  List<Finding> findings, {
+  int filesScanned = 0,
+  Map<String, dynamic>? resolve,
+  Map<String, dynamic>? libmatch,
+}) {
   final byRule = <String, int>{};
   final bySeverity = <String, int>{};
   var fixable = 0;
@@ -60,7 +71,11 @@ Map<String, dynamic> summarize(List<Finding> findings,
   }
   final clusters = <Object>{
     for (final f in findings)
-      if (isRepeatedCode(f)) (f.extra['cluster'] is Map ? (f.extra['cluster'] as Map)['id'] : null) ?? f.hash,
+      if (isRepeatedCode(f))
+        (f.extra['cluster'] is Map
+                ? (f.extra['cluster'] as Map)['id']
+                : null) ??
+            f.hash,
   };
   return <String, dynamic>{
     'total': findings.length,
@@ -83,7 +98,8 @@ Map<String, dynamic> summarize(List<Finding> findings,
 bool isUtilsOpportunity(Finding f) => f.kind == 'replaceable';
 
 /// A member of a repeated-code (duplicate / near-duplicate) cluster.
-bool isRepeatedCode(Finding f) => f.kind == 'duplicate' || f.kind == 'near-duplicate';
+bool isRepeatedCode(Finding f) =>
+    f.kind == 'duplicate' || f.kind == 'near-duplicate';
 
 /// The util a finding recommends (qualified member name), else its rule id.
 String utilOf(Finding f) {
@@ -112,34 +128,50 @@ String renderHeadline(List<Finding> findings) {
 }
 
 /// Machine-readable document: `{version, tool, root, summary, findings}`.
-Map<String, dynamic> toJsonDocument(List<Finding> findings,
-        {String root = '',
-        int filesScanned = 0,
-        Map<String, dynamic>? meta,
-        Map<String, dynamic>? resolve,
-        Map<String, dynamic>? libmatch}) =>
-    <String, dynamic>{
-      'version': 1,
-      'tool': 'saropa_scan',
-      'toolVersion': toolVersion,
-      'root': root,
-      'summary': summarize(findings, filesScanned: filesScanned, resolve: resolve, libmatch: libmatch),
-      'findings': findings.map((f) => f.toJson()).toList(),
-      ...?meta,
-    };
+Map<String, dynamic> toJsonDocument(
+  List<Finding> findings, {
+  String root = '',
+  int filesScanned = 0,
+  Map<String, dynamic>? meta,
+  Map<String, dynamic>? resolve,
+  Map<String, dynamic>? libmatch,
+}) => <String, dynamic>{
+  'version': 1,
+  'tool': 'saropa_scan',
+  'toolVersion': toolVersion,
+  'root': root,
+  'summary': summarize(
+    findings,
+    filesScanned: filesScanned,
+    resolve: resolve,
+    libmatch: libmatch,
+  ),
+  'findings': findings.map((f) => f.toJson()).toList(),
+  ...?meta,
+};
 
-String renderJson(List<Finding> findings,
-        {String root = '',
-        int filesScanned = 0,
-        Map<String, dynamic>? meta,
-        Map<String, dynamic>? resolve,
-        Map<String, dynamic>? libmatch}) =>
-    _pretty.convert(
-        toJsonDocument(findings, root: root, filesScanned: filesScanned, meta: meta, resolve: resolve, libmatch: libmatch));
+String renderJson(
+  List<Finding> findings, {
+  String root = '',
+  int filesScanned = 0,
+  Map<String, dynamic>? meta,
+  Map<String, dynamic>? resolve,
+  Map<String, dynamic>? libmatch,
+}) => _pretty.convert(
+  toJsonDocument(
+    findings,
+    root: root,
+    filesScanned: filesScanned,
+    meta: meta,
+    resolve: resolve,
+    libmatch: libmatch,
+  ),
+);
 
 /// One Finding JSON object per line.
 String renderJsonl(List<Finding> findings) =>
-    findings.map((f) => jsonEncode(f.toJson())).join('\n') + (findings.isEmpty ? '' : '\n');
+    findings.map((f) => jsonEncode(f.toJson())).join('\n') +
+    (findings.isEmpty ? '' : '\n');
 
 /// Shortens the replacement code quoted in a message (`Replace with \`...\``):
 /// at most two lines and [maxChars] characters; the full text stays in json/sarif.
@@ -158,8 +190,11 @@ String truncateReplacement(String message, {int maxChars = 100}) {
 
 /// Distinct files named by [findings] (their own file plus related locations).
 int distinctFiles(List<Finding> findings) => <String>{
-      for (final f in findings) ...<String>[f.file, for (final r in f.related) r.file],
-    }.length;
+  for (final f in findings) ...<String>[
+    f.file,
+    for (final r in f.related) r.file,
+  ],
+}.length;
 
 /// One-line run summary: `N findings in M files (S scanned), K hidden ...`.
 String renderFooter(
@@ -177,20 +212,25 @@ String renderFooter(
   final repeatedOnly = findings.isNotEmpty && findings.every(isRepeatedCode);
   final String lead;
   if (utilsHeadline) {
-    lead = '${renderHeadline(findings)}${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
+    lead =
+        '${renderHeadline(findings)}${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
   } else if (repeatedOnly) {
     final k = s['repeatedCodeClusters'] as int;
-    lead = '$k repeated-code ${k == 1 ? 'cluster' : 'clusters'} worth extracting ($total ${total == 1 ? 'location' : 'locations'}) '
+    lead =
+        '$k repeated-code ${k == 1 ? 'cluster' : 'clusters'} worth extracting ($total ${total == 1 ? 'location' : 'locations'}) '
         'in $files ${files == 1 ? 'file' : 'files'}${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
   } else {
-    lead = '$total ${total == 1 ? 'finding' : 'findings'} in $files ${files == 1 ? 'file' : 'files'}'
+    lead =
+        '$total ${total == 1 ? 'finding' : 'findings'} in $files ${files == 1 ? 'file' : 'files'}'
         '${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
   }
   final parts = <String>[
     lead,
-    if (hidden > 0) '$hidden hidden low-confidence${hiddenByDefault ? ' (--all to show)' : ''}',
+    if (hidden > 0)
+      '$hidden hidden low-confidence${hiddenByDefault ? ' (--all to show)' : ''}',
     '${s['fixable']} fixable',
-    if (elapsed != null) '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}s',
+    if (elapsed != null)
+      '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}s',
     if (catalogVersion != null) 'catalog $catalogVersion',
   ];
   return parts.join(', ');
@@ -200,33 +240,51 @@ const String utilsSectionTitle = 'Opportunities to use saropa_dart_utils';
 const String repeatedSectionTitle = 'Repeated code worth extracting';
 
 /// Findings split into the two peer report sections (others stay with the first).
-(List<Finding>, List<Finding>) splitSections(List<Finding> findings) =>
-    (findings.where((f) => !isRepeatedCode(f)).toList(), findings.where(isRepeatedCode).toList());
+(List<Finding>, List<Finding>) splitSections(List<Finding> findings) => (
+  findings.where((f) => !isRepeatedCode(f)).toList(),
+  findings.where(isRepeatedCode).toList(),
+);
 
-String renderText(List<Finding> findings,
-    {int filesScanned = 0, bool footer = true, bool truncate = true, bool sections = false}) {
+String renderText(
+  List<Finding> findings, {
+  int filesScanned = 0,
+  bool footer = true,
+  bool truncate = true,
+  bool sections = false,
+}) {
   final sb = StringBuffer();
   void line(Finding f) {
-    final fixTag = f.fix == null || f.fix!.edits.isEmpty ? '' : ' [fix:${f.fix!.safety}]';
+    final fixTag = f.fix == null || f.fix!.edits.isEmpty
+        ? ''
+        : ' [fix:${f.fix!.safety}]';
     final nu = f.extra['needsUpgrade'];
-    final up = nu is Map ? ' [needs saropa_dart_utils >=${nu['minVersion']}]' : '';
+    final up = nu is Map
+        ? ' [needs saropa_dart_utils >=${nu['minVersion']}]'
+        : '';
     final msg = truncate ? truncateReplacement(f.message) : f.message;
-    sb.writeln('${f.file}:${f.range.startLine}:${f.range.startCol}: ${f.severity}: $msg (${f.ruleId})$fixTag$up');
+    sb.writeln(
+      '${f.file}:${f.range.startLine}:${f.range.startCol}: ${f.severity}: $msg (${f.ruleId})$fixTag$up',
+    );
   }
 
   if (sections) {
     final (utils, repeated) = splitSections(findings);
-    sb.writeln('== $utilsSectionTitle (${summarize(utils)['utilsOpportunities']}) ==');
+    sb.writeln(
+      '== $utilsSectionTitle (${summarize(utils)['utilsOpportunities']}) ==',
+    );
     utils.forEach(line);
     if (repeated.isNotEmpty) {
       sb.writeln();
-      sb.writeln('== $repeatedSectionTitle (${summarize(repeated)['repeatedCodeClusters']} clusters) ==');
+      sb.writeln(
+        '== $repeatedSectionTitle (${summarize(repeated)['repeatedCodeClusters']} clusters) ==',
+      );
       repeated.forEach(line);
     }
   } else {
     findings.forEach(line);
   }
-  if (footer) sb.writeln('${renderFooter(findings, filesScanned: filesScanned)}.');
+  if (footer)
+    sb.writeln('${renderFooter(findings, filesScanned: filesScanned)}.');
   return sb.toString();
 }
 
@@ -258,7 +316,9 @@ String renderSarif(List<Finding> findings) {
                 <String, dynamic>{
                   'id': r.ruleId,
                   'shortDescription': <String, dynamic>{'text': r.ruleId},
-                  'defaultConfiguration': <String, dynamic>{'level': level(r.severity)},
+                  'defaultConfiguration': <String, dynamic>{
+                    'level': level(r.severity),
+                  },
                 },
             ],
           },
@@ -272,7 +332,9 @@ String renderSarif(List<Finding> findings) {
               'locations': [
                 <String, dynamic>{
                   'physicalLocation': <String, dynamic>{
-                    'artifactLocation': <String, dynamic>{'uri': _sarifUri(f.file)},
+                    'artifactLocation': <String, dynamic>{
+                      'uri': _sarifUri(f.file),
+                    },
                     'region': <String, dynamic>{
                       'startLine': f.range.startLine,
                       'startColumn': f.range.startCol,
@@ -282,15 +344,21 @@ String renderSarif(List<Finding> findings) {
                   },
                 },
               ],
-              'partialFingerprints': <String, dynamic>{'saropaScan/v1': f.fingerprint},
+              'partialFingerprints': <String, dynamic>{
+                'saropaScan/v1': f.fingerprint,
+              },
               if (f.fix != null && f.fix!.edits.isNotEmpty)
                 'fixes': [
                   <String, dynamic>{
-                    'description': <String, dynamic>{'text': 'Replace (${f.fix!.safety})'},
+                    'description': <String, dynamic>{
+                      'text': 'Replace (${f.fix!.safety})',
+                    },
                     'artifactChanges': [
                       for (final e in f.fix!.edits)
                         <String, dynamic>{
-                          'artifactLocation': <String, dynamic>{'uri': _sarifUri(e.file)},
+                          'artifactLocation': <String, dynamic>{
+                            'uri': _sarifUri(e.file),
+                          },
                           'replacements': [
                             <String, dynamic>{
                               'deletedRegion': <String, dynamic>{
@@ -299,14 +367,19 @@ String renderSarif(List<Finding> findings) {
                                 'endLine': e.range.endLine,
                                 'endColumn': e.range.endCol,
                               },
-                              'insertedContent': <String, dynamic>{'text': e.newText},
+                              'insertedContent': <String, dynamic>{
+                                'text': e.newText,
+                              },
                             },
-                        ],
+                          ],
                         },
                     ],
                   },
                 ],
-              'properties': <String, dynamic>{'confidence': f.confidence, 'kind': f.kind},
+              'properties': <String, dynamic>{
+                'confidence': f.confidence,
+                'kind': f.kind,
+              },
             },
         ],
       },
@@ -317,7 +390,11 @@ String renderSarif(List<Finding> findings) {
 
 String _mdEsc(String s) => s.replaceAll('|', r'\|').replaceAll('\n', ' ');
 
-String renderMarkdown(List<Finding> findings, {int filesScanned = 0, bool sections = false}) {
+String renderMarkdown(
+  List<Finding> findings, {
+  int filesScanned = 0,
+  bool sections = false,
+}) {
   final s = summarize(findings, filesScanned: filesScanned);
   final sb = StringBuffer()
     ..writeln('# saropa_scan report')
@@ -326,11 +403,14 @@ String renderMarkdown(List<Finding> findings, {int filesScanned = 0, bool sectio
     sb
       ..writeln('**${renderHeadline(findings)}**')
       ..writeln()
-      ..writeln('- Findings: **${s['total']}** in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s)')
+      ..writeln(
+        '- Findings: **${s['total']}** in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s)',
+      )
       ..writeln('- Auto-fixable: **${s['fixable']}**')
       ..writeln();
     final (utils, repeated) = splitSections(findings);
-    final byUtil = (s['byUtil'] as Map<String, int>).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    final byUtil = (s['byUtil'] as Map<String, int>).entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
     sb.writeln('## $utilsSectionTitle (${s['utilsOpportunities']})\n');
     if (byUtil.isNotEmpty) {
       sb
@@ -342,12 +422,16 @@ String renderMarkdown(List<Finding> findings, {int filesScanned = 0, bool sectio
       sb.writeln();
     }
     _mdTable(sb, utils);
-    sb.writeln('\n## $repeatedSectionTitle (${s['repeatedCodeClusters']} clusters)\n');
+    sb.writeln(
+      '\n## $repeatedSectionTitle (${s['repeatedCodeClusters']} clusters)\n',
+    );
     _mdTable(sb, repeated);
     return sb.toString();
   }
   sb
-    ..writeln('- Findings: **${s['total']}** in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s)')
+    ..writeln(
+      '- Findings: **${s['total']}** in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s)',
+    )
     ..writeln('- Auto-fixable: **${s['fixable']}**')
     ..writeln();
   if (findings.isEmpty) {
@@ -369,7 +453,9 @@ String renderMarkdown(List<Finding> findings, {int filesScanned = 0, bool sectio
     ..writeln('| Location | Severity | Rule | Message |')
     ..writeln('| --- | --- | --- | --- |');
   for (final f in findings) {
-    sb.writeln('| `${f.file}:${f.range.startLine}` | ${f.severity} | `${f.ruleId}` | ${_mdEsc(f.message)} |');
+    sb.writeln(
+      '| `${f.file}:${f.range.startLine}` | ${f.severity} | `${f.ruleId}` | ${_mdEsc(f.message)} |',
+    );
   }
   return sb.toString();
 }
@@ -383,7 +469,9 @@ void _mdTable(StringBuffer sb, List<Finding> fs) {
     ..writeln('| Location | Severity | Rule | Message |')
     ..writeln('| --- | --- | --- | --- |');
   for (final f in fs) {
-    sb.writeln('| `${f.file}:${f.range.startLine}` | ${f.severity} | `${f.ruleId}` | ${_mdEsc(f.message)} |');
+    sb.writeln(
+      '| `${f.file}:${f.range.startLine}` | ${f.severity} | `${f.ruleId}` | ${_mdEsc(f.message)} |',
+    );
   }
 }
 
@@ -393,19 +481,33 @@ String _h(String s) => s
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-String renderHtml(List<Finding> findings, {int filesScanned = 0, bool sections = false}) {
+String renderHtml(
+  List<Finding> findings, {
+  int filesScanned = 0,
+  bool sections = false,
+}) {
   final s = summarize(findings, filesScanned: filesScanned);
   final sb = StringBuffer()
     ..writeln('<!doctype html><html lang="en"><head><meta charset="utf-8">')
-    ..writeln('<meta name="viewport" content="width=device-width,initial-scale=1">')
+    ..writeln(
+      '<meta name="viewport" content="width=device-width,initial-scale=1">',
+    )
     ..writeln('<title>saropa_scan report</title><style>')
-    ..writeln(':root{color-scheme:light dark;--b:#ddd}body{font:14px system-ui,sans-serif;margin:16px;max-width:1100px}')
-    ..writeln('table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--b);padding:6px 8px;text-align:left;vertical-align:top}')
-    ..writeln('code{font-family:ui-monospace,monospace}.warning{color:#b45309}.info{color:#2563eb}')
+    ..writeln(
+      ':root{color-scheme:light dark;--b:#ddd}body{font:14px system-ui,sans-serif;margin:16px;max-width:1100px}',
+    )
+    ..writeln(
+      'table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--b);padding:6px 8px;text-align:left;vertical-align:top}',
+    )
+    ..writeln(
+      'code{font-family:ui-monospace,monospace}.warning{color:#b45309}.info{color:#2563eb}',
+    )
     ..writeln('</style></head><body><h1>saropa_scan report</h1>')
-    ..writeln(sections
-        ? '<p><strong>${_h(renderHeadline(findings))}</strong></p>'
-        : '<p>${s['total']} finding(s) in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s); ${s['fixable']} auto-fixable.</p>');
+    ..writeln(
+      sections
+          ? '<p><strong>${_h(renderHeadline(findings))}</strong></p>'
+          : '<p>${s['total']} finding(s) in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s); ${s['fixable']} auto-fixable.</p>',
+    );
   if (sections) {
     final (utils, repeated) = splitSections(findings);
     void table(List<Finding> fs) {
@@ -413,18 +515,24 @@ String renderHtml(List<Finding> findings, {int filesScanned = 0, bool sections =
         sb.writeln('<p>None.</p>');
         return;
       }
-      sb.writeln('<table><thead><tr><th>Location</th><th>Severity</th><th>Rule</th><th>Message</th><th>Snippet</th></tr></thead><tbody>');
+      sb.writeln(
+        '<table><thead><tr><th>Location</th><th>Severity</th><th>Rule</th><th>Message</th><th>Snippet</th></tr></thead><tbody>',
+      );
       for (final f in fs) {
-        sb.writeln('<tr><td><code>${_h(f.file)}:${f.range.startLine}:${f.range.startCol}</code></td>'
-            '<td class="${_h(f.severity)}">${_h(f.severity)}</td><td><code>${_h(f.ruleId)}</code></td>'
-            '<td>${_h(f.message)}</td><td><code>${_h(f.snippet)}</code></td></tr>');
+        sb.writeln(
+          '<tr><td><code>${_h(f.file)}:${f.range.startLine}:${f.range.startCol}</code></td>'
+          '<td class="${_h(f.severity)}">${_h(f.severity)}</td><td><code>${_h(f.ruleId)}</code></td>'
+          '<td>${_h(f.message)}</td><td><code>${_h(f.snippet)}</code></td></tr>',
+        );
       }
       sb.writeln('</tbody></table>');
     }
 
     sb.writeln('<h2>$utilsSectionTitle (${s['utilsOpportunities']})</h2>');
     table(utils);
-    sb.writeln('<h2>$repeatedSectionTitle (${s['repeatedCodeClusters']} clusters)</h2>');
+    sb.writeln(
+      '<h2>$repeatedSectionTitle (${s['repeatedCodeClusters']} clusters)</h2>',
+    );
     table(repeated);
     sb.writeln('</body></html>');
     return sb.toString();
@@ -433,25 +541,32 @@ String renderHtml(List<Finding> findings, {int filesScanned = 0, bool sections =
     sb.writeln('<p>No findings.</p></body></html>');
     return sb.toString();
   }
-  sb.writeln('<table><thead><tr><th>Location</th><th>Severity</th><th>Rule</th><th>Message</th><th>Snippet</th></tr></thead><tbody>');
+  sb.writeln(
+    '<table><thead><tr><th>Location</th><th>Severity</th><th>Rule</th><th>Message</th><th>Snippet</th></tr></thead><tbody>',
+  );
   for (final f in findings) {
-    sb.writeln('<tr><td><code>${_h(f.file)}:${f.range.startLine}:${f.range.startCol}</code></td>'
-        '<td class="${_h(f.severity)}">${_h(f.severity)}</td><td><code>${_h(f.ruleId)}</code></td>'
-        '<td>${_h(f.message)}</td><td><code>${_h(f.snippet)}</code></td></tr>');
+    sb.writeln(
+      '<tr><td><code>${_h(f.file)}:${f.range.startLine}:${f.range.startCol}</code></td>'
+      '<td class="${_h(f.severity)}">${_h(f.severity)}</td><td><code>${_h(f.ruleId)}</code></td>'
+      '<td>${_h(f.message)}</td><td><code>${_h(f.snippet)}</code></td></tr>',
+    );
   }
   sb.writeln('</tbody></table></body></html>');
   return sb.toString();
 }
 
 /// Renders [findings] in [format] (`text|json|jsonl|sarif|md|html`).
-String render(String format, List<Finding> findings,
-    {String root = '',
-    int filesScanned = 0,
-    bool textFooter = true,
-    bool sections = false,
-    Map<String, dynamic>? meta,
-    Map<String, dynamic>? resolve,
-    Map<String, dynamic>? libmatch}) {
+String render(
+  String format,
+  List<Finding> findings, {
+  String root = '',
+  int filesScanned = 0,
+  bool textFooter = true,
+  bool sections = false,
+  Map<String, dynamic>? meta,
+  Map<String, dynamic>? resolve,
+  Map<String, dynamic>? libmatch,
+}) {
   switch (format) {
     case 'json':
       return '${renderJson(findings, root: root, filesScanned: filesScanned, meta: meta, resolve: resolve, libmatch: libmatch)}\n';
@@ -460,11 +575,24 @@ String render(String format, List<Finding> findings,
     case 'sarif':
       return '${renderSarif(findings)}\n';
     case 'md':
-      return renderMarkdown(findings, filesScanned: filesScanned, sections: sections);
+      return renderMarkdown(
+        findings,
+        filesScanned: filesScanned,
+        sections: sections,
+      );
     case 'html':
-      return renderHtml(findings, filesScanned: filesScanned, sections: sections);
+      return renderHtml(
+        findings,
+        filesScanned: filesScanned,
+        sections: sections,
+      );
     case 'text':
-      return renderText(findings, filesScanned: filesScanned, footer: textFooter, sections: sections);
+      return renderText(
+        findings,
+        filesScanned: filesScanned,
+        footer: textFooter,
+        sections: sections,
+      );
     default:
       throw ArgumentError('Unknown format: $format');
   }
@@ -489,12 +617,13 @@ class ProjectLog {
   }) {
     try {
       final ts = (now ?? DateTime.now()).toUtc();
-      final doc = toJsonDocument(findings, root: root, filesScanned: filesScanned)
-        ..['command'] = command
-        ..['exitCode'] = exitCode
-        ..['timestamp'] = ts.toIso8601String()
-        ..['elapsedMs'] = elapsed.inMilliseconds
-        ..['errors'] = errors;
+      final doc =
+          toJsonDocument(findings, root: root, filesScanned: filesScanned)
+            ..['command'] = command
+            ..['exitCode'] = exitCode
+            ..['timestamp'] = ts.toIso8601String()
+            ..['elapsedMs'] = elapsed.inMilliseconds
+            ..['errors'] = errors;
       final text = '${_pretty.convert(doc)}\n';
       // All writes go through the state gateway: symlinked .saropa_scan (or files in it) are refused.
       if (!writeStateText(root, 'last_run.json', text)) return;
@@ -505,8 +634,8 @@ class ProjectLog {
         root,
         'run.log',
         '${ts.toIso8601String()} $command exit=$exitCode findings=${summary['total']} '
-        'fixable=${summary['fixable']} files=$filesScanned ms=${elapsed.inMilliseconds}'
-        '${errors.isEmpty ? '' : ' errors=${errors.length}'}\n',
+            'fixable=${summary['fixable']} files=$filesScanned ms=${elapsed.inMilliseconds}'
+            '${errors.isEmpty ? '' : ' errors=${errors.length}'}\n',
       );
     } on FileSystemException {
       // Read-only checkout etc.: ignore.

@@ -45,11 +45,12 @@ class CheckError {
 
 /// Result of [extractLibrary].
 class ExtractedLibrary {
-  ExtractedLibrary.ok(String this.source, this.packages, this.removed) : failure = null;
+  ExtractedLibrary.ok(String this.source, this.packages, this.removed)
+    : failure = null;
   ExtractedLibrary.failed(String this.failure)
-      : source = null,
-        packages = const <String>{},
-        removed = const <String>[];
+    : source = null,
+      packages = const <String>{},
+      removed = const <String>[];
 
   /// Pruned source, or null on failure.
   final String? source;
@@ -73,7 +74,9 @@ List<_Span> _spans(String src) {
     } else if (d is ExtensionDeclaration) {
       name = d.name?.lexeme ?? '';
     } else if (d is TopLevelVariableDeclaration) {
-      name = d.variables.variables.map((VariableDeclaration v) => v.name.lexeme).join(',');
+      name = d.variables.variables
+          .map((VariableDeclaration v) => v.name.lexeme)
+          .join(',');
     }
     out.add(_Span('', name, d.offset, d.end, isMember: false));
     List<ClassMember>? members;
@@ -85,7 +88,10 @@ List<_Span> _spans(String src) {
       for (final ClassMember m in members) {
         String mn = '';
         if (m is MethodDeclaration) mn = m.name.lexeme;
-        if (m is FieldDeclaration) mn = m.fields.variables.map((VariableDeclaration v) => v.name.lexeme).join(',');
+        if (m is FieldDeclaration)
+          mn = m.fields.variables
+              .map((VariableDeclaration v) => v.name.lexeme)
+              .join(',');
         if (m is ConstructorDeclaration) mn = m.name?.lexeme ?? '';
         out.add(_Span(name, mn, m.offset, m.end, isMember: true));
       }
@@ -118,7 +124,12 @@ class PreparedLibrary {
 }
 
 /// Directive analysis of [filePath] (no execution); null when it uses `part`.
-PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg, {String? Function(String pkgUri)? localFor}) {
+PreparedLibrary? prepareLibrary(
+  String filePath,
+  String repoRoot,
+  String pkg, {
+  String? Function(String pkgUri)? localFor,
+}) {
   final String src = File(filePath).readAsStringSync();
   final unit = parseString(content: src, throwIfDiagnostics: false).unit;
   final Set<String> packages = <String>{};
@@ -126,7 +137,8 @@ PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg, {S
   final List<String> kept = <String>[];
   final List<String> partTexts = <String>[];
   String out = src;
-  final List<({int start, int end, String? replacement})> edits = <({int start, int end, String? replacement})>[];
+  final List<({int start, int end, String? replacement})> edits =
+      <({int start, int end, String? replacement})>[];
   final String libDir = p.join(repoRoot, 'lib');
   for (final Directive d in unit.directives) {
     if (d is PartOfDirective) return null;
@@ -137,7 +149,9 @@ PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg, {S
       if (!pf.existsSync()) return null;
       final String psrc = pf.readAsStringSync();
       final punit = parseString(content: psrc, throwIfDiagnostics: false).unit;
-      final PartOfDirective? po = punit.directives.whereType<PartOfDirective>().firstOrNull;
+      final PartOfDirective? po = punit.directives
+          .whereType<PartOfDirective>()
+          .firstOrNull;
       if (po == null) return null;
       // The part's declarations are appended to the library text below.
       partTexts.add(psrc.replaceRange(0, po.end, ''.padRight(po.end)));
@@ -154,10 +168,17 @@ PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg, {S
         edits.add((start: d.offset, end: d.end, replacement: null));
         continue;
       }
-      pkgUri = 'package:$pkg/${p.posix.joinAll(p.split(p.relative(abs, from: libDir)))}';
+      pkgUri =
+          'package:$pkg/${p.posix.joinAll(p.split(p.relative(abs, from: libDir)))}';
     }
     if (pkgUri.startsWith('dart:')) {
-      if (const <String>{'dart:ui', 'dart:html', 'dart:js', 'dart:js_interop', 'dart:js_util'}.contains(pkgUri)) {
+      if (const <String>{
+        'dart:ui',
+        'dart:html',
+        'dart:js',
+        'dart:js_interop',
+        'dart:js_util',
+      }.contains(pkgUri)) {
         dropped.add(pkgUri);
         edits.add((start: d.offset, end: d.end, replacement: null));
       }
@@ -166,11 +187,18 @@ PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg, {S
     final ImportClosure c = scanClosure(pkgUri, repoRoot, pkg);
     if (c.blockedBy != null) {
       dropped.add(pkgUri);
-      final String? local = pkgUri.startsWith('package:$pkg/') && localFor != null ? localFor(pkgUri) : null;
+      final String? local =
+          pkgUri.startsWith('package:$pkg/') && localFor != null
+          ? localFor(pkgUri)
+          : null;
       if (local != null) {
         // Replace by the member-pruned sibling copy of that library.
         final String q = src.substring(d.uri.offset, d.uri.end)[0];
-        edits.add((start: d.uri.offset, end: d.uri.end, replacement: '$q$local$q'));
+        edits.add((
+          start: d.uri.offset,
+          end: d.uri.end,
+          replacement: '$q$local$q',
+        ));
       } else {
         edits.add((start: d.offset, end: d.end, replacement: null));
       }
@@ -184,12 +212,18 @@ PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg, {S
     if (pkgUri != uri) {
       final String quoted = src.substring(d.uri.offset, d.uri.end);
       final String q = quoted.isNotEmpty ? quoted[0] : "'";
-      edits.add((start: d.uri.offset, end: d.uri.end, replacement: '$q$pkgUri$q'));
+      edits.add((
+        start: d.uri.offset,
+        end: d.uri.end,
+        replacement: '$q$pkgUri$q',
+      ));
     }
   }
   edits.sort((a, b) => b.start.compareTo(a.start));
   for (final e in edits) {
-    out = e.replacement == null ? _blank(out, e.start, e.end) : out.replaceRange(e.start, e.end, e.replacement!);
+    out = e.replacement == null
+        ? _blank(out, e.start, e.end)
+        : out.replaceRange(e.start, e.end, e.replacement!);
   }
   if (partTexts.isNotEmpty) out = '$out\n${partTexts.join('\n')}';
   return PreparedLibrary(out, packages, dropped, kept);
@@ -210,7 +244,8 @@ Future<ExtractedLibrary> extractLibrary({
   int maxRounds = 8,
 }) async {
   final prep = prepareLibrary(filePath, repoRoot, pkg, localFor: localFor);
-  if (prep == null) return ExtractedLibrary.failed('library uses part directives');
+  if (prep == null)
+    return ExtractedLibrary.failed('library uses part directives');
   String text = prep.text;
   final List<String> removed = <String>[];
   for (int round = 0; round < maxRounds; round++) {
@@ -229,23 +264,37 @@ Future<ExtractedLibrary> extractLibrary({
       final int off = lineStarts[er.line - 1] + er.col - 1;
       _Span? best;
       for (final _Span s in spans) {
-        if (off >= s.start && off < s.end && (best == null || (s.end - s.start) < (best.end - best.start))) best = s;
+        if (off >= s.start &&
+            off < s.end &&
+            (best == null || (s.end - s.start) < (best.end - best.start)))
+          best = s;
       }
       if (best == null) {
         // Error in a directive/outside any declaration: cannot fix by pruning.
-        return ExtractedLibrary.failed('compile error outside any member: ${er.message}');
+        return ExtractedLibrary.failed(
+          'compile error outside any member: ${er.message}',
+        );
       }
-      final String key = best.isMember ? '${best.owner}.${best.name}' : best.name;
-      if (text.substring(best.start, best.end).trim().isEmpty) continue; // already blanked this round
-      if (protected.contains(key) || (!best.isMember && protected.any((String x) => x.startsWith('$key.')))) {
+      final String key = best.isMember
+          ? '${best.owner}.${best.name}'
+          : best.name;
+      if (text.substring(best.start, best.end).trim().isEmpty)
+        continue; // already blanked this round
+      if (protected.contains(key) ||
+          (!best.isMember &&
+              protected.any((String x) => x.startsWith('$key.')))) {
         protectedFailures?[key] = er.message;
-        if (protectedFailures == null) return ExtractedLibrary.failed('member under test does not compile without Flutter: $key (${er.message})');
+        if (protectedFailures == null)
+          return ExtractedLibrary.failed(
+            'member under test does not compile without Flutter: $key (${er.message})',
+          );
       }
       text = _blank(text, best.start, best.end);
       removed.add(key);
       progressed = true;
     }
-    if (!progressed) return ExtractedLibrary.failed('compile errors could not be pruned');
+    if (!progressed)
+      return ExtractedLibrary.failed('compile errors could not be pruned');
   }
   return ExtractedLibrary.failed('pruning did not converge');
 }

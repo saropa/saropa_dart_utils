@@ -31,8 +31,10 @@ class SourceFile {
   final bool bom;
   final String eol;
 
-  List<int> encode(String newText) =>
-      <int>[if (bom) ...<int>[0xEF, 0xBB, 0xBF], ...utf8.encode(newText)];
+  List<int> encode(String newText) => <int>[
+    if (bom) ...<int>[0xEF, 0xBB, 0xBF],
+    ...utf8.encode(newText),
+  ];
 }
 
 /// Dominant line ending of [text] (`\r\n` wins ties only if majority).

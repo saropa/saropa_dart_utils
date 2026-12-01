@@ -43,8 +43,11 @@ Int32List segmentHashes(Int32List codes, int a, int b) {
 ///          literals collapsed by kind. level 3: level 2 plus every
 ///          identifier name collapsed.
 class Abstraction {
-  const Abstraction(
-      {this.level = 2, this.ignoreLiterals = true, this.ignoreIdentifiers = false});
+  const Abstraction({
+    this.level = 2,
+    this.ignoreLiterals = true,
+    this.ignoreIdentifiers = false,
+  });
 
   final int level;
   final bool ignoreLiterals;
@@ -56,9 +59,8 @@ class Abstraction {
   bool get stateless => _lvl >= 2;
 
   /// Seed codes are never stricter than level 2.
-  Abstraction get seed => stateless
-      ? this
-      : Abstraction(level: 2, ignoreLiterals: ignoreLiterals);
+  Abstraction get seed =>
+      stateless ? this : Abstraction(level: 2, ignoreLiterals: ignoreLiterals);
 
   String get tag => '$_lvl${ignoreLiterals ? 'l' : ''}';
 

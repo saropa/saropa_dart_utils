@@ -9,7 +9,9 @@ Future<void> main(List<String> args) async {
     exit(64);
   }
   final out = Directory(args[0])..createSync(recursive: true);
-  final yamlPath = args.length > 1 ? args[1] : '${File.fromUri(Platform.script).parent.path}/corpus.yaml';
+  final yamlPath = args.length > 1
+      ? args[1]
+      : '${File.fromUri(Platform.script).parent.path}/corpus.yaml';
   final pins = File(yamlPath)
       .readAsLinesSync()
       .map((l) => RegExp(r'^\s*-\s*(\S+)@(\S+)\s*$').firstMatch(l))
@@ -23,7 +25,9 @@ Future<void> main(List<String> args) async {
     if (File('${dest.path}/pubspec.yaml').existsSync()) continue;
     dest.createSync(recursive: true);
     try {
-      final req = await client.getUrl(Uri.parse('https://pub.dev/api/archives/$name-$ver.tar.gz'));
+      final req = await client.getUrl(
+        Uri.parse('https://pub.dev/api/archives/$name-$ver.tar.gz'),
+      );
       final res = await req.close();
       if (res.statusCode != 200) throw 'HTTP ${res.statusCode}';
       final tgz = File('${dest.path}.tgz');

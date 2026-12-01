@@ -1,8 +1,8 @@
 # Capabilities Index
 
-**Release 1.6.3** · Generated 2026-06-14
+**Release 2.1.0** · Generated 2026-12-01
 
-A complete, per-symbol catalog of every public utility in `saropa_dart_utils` — for teams evaluating or adopting the library. Covers **2622 public symbols** across **476 files**.
+A complete, per-symbol catalog of every public utility in `saropa_dart_utils` — for teams evaluating or adopting the library. Covers **2624 public symbols** across **476 files**.
 
 Each file is independently importable for minimal bundle size (`import 'package:saropa_dart_utils/<path>';`), or import the barrel `package:saropa_dart_utils/saropa_dart_utils.dart` for everything.
 
@@ -12,7 +12,7 @@ Each file is independently importable for minimal bundle size (`import 'package:
 
 ## Categories
 
-- [Async](#async) — 177 symbols
+- [Async](#async) — 178 symbols
 - [Base64](#base64) — 7 symbols
 - [Bool](#bool) — 15 symbols
 - [Caching](#caching) — 54 symbols
@@ -39,7 +39,7 @@ Each file is independently importable for minimal bundle size (`import 'package:
 - [Random](#random) — 1 symbols
 - [Regex](#regex) — 6 symbols
 - [Stats](#stats) — 76 symbols
-- [String](#string) — 563 symbols
+- [String](#string) — 564 symbols
 - [Suite](#suite) — 21 symbols
 - [Testing](#testing) — 8 symbols
 - [Typed_data](#typed_data) — 4 symbols
@@ -453,6 +453,7 @@ Debounce a stream: emit an item only after a quiet gap.
 | `debounce` | method | Debounces this stream: see [debounceStream]. |
 | `debounceDistinct` | method | Debounces this stream AND suppresses consecutive equal values. |
 | `debounceAfterFirst` | method | Emits the FIRST value immediately, then debounces the rest by [duration]. |
+| `debounceAfterFirstDistinct` | method | Emits the FIRST value immediately, debounces the rest by [duration], AND suppresses consecutive equal values via [distinct]. |
 
 ### `async/stream_window_utils.dart`
 
@@ -1624,7 +1625,7 @@ Trie (prefix tree) with insert/delete/prefix search ().
 | `keysWithPrefix` | method | All keys with prefix [prefix]. |
 | `toString` | method |  |
 | `isEnd` | getter |  |
-| `isEnd` | setter |  |
+| `isEnd` | setter | Marks or unmarks this node as the end of a key. |
 | `getChild` | method |  |
 | `getOrCreateChild` | method |  |
 | `removeChild` | method |  |
@@ -5909,6 +5910,7 @@ Spelling-tolerant key lookup (canonical → variants).
 | `wordWrap` | method | Wraps this string at [columnWidth], breaking at word boundaries when possible. |
 | `truncateAtGrapheme` | method | Truncates at grapheme boundary so no emoji or extended grapheme is cut. |
 | `preventOrphans` | method | Replaces a breaking space with a non-breaking space (`\u{00A0}`) wherever a line wrap at that space would strand a token shorter than [minWrapChars] on its o... |
+| `preventOrphansLastGap` | method | Fuses ONLY the last gap of this string with a non-breaking space (`\u{00A0}`) when the last word or the word before it is shorter than [minWrapChars]; otherw... |
 
 ### `string/template_engine_utils.dart`
 
@@ -6428,7 +6430,7 @@ URI template expansion (RFC 6570 subset).
 | `symbol` | field | The leading operator character in the template (`''` for the default op). |
 | `first` | field | Prepended before the joined result when it is non-empty (e.g. `?`). |
 | `separator` | field | Joins multiple values / varspecs. |
-| `named` | field | Whether each value is rendered as `name=value` (`; ? &`). |
+| `isNamed` | field | Whether each value is rendered as `name=value` (`; ? &`). |
 | `ifEmpty` | field | What follows the name when a named value is empty (`` for `;`, `=` for `?`/`&`). |
 | `allowReserved` | field | Whether reserved characters pass through unencoded. |
 | `expandUriTemplate` | function | Expands every `{...}` expression in [template] against [variables], leaving literal text untouched. |

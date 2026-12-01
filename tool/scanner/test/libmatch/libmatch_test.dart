@@ -85,17 +85,22 @@ extension FlutterText on String {
 late UtilIndex ix;
 late Directory tmp;
 
-LibMatcher matcher([LibMatchOptions o = const LibMatchOptions()]) => LibMatcher(ix, options: o);
+LibMatcher matcher([LibMatchOptions o = const LibMatchOptions()]) =>
+    LibMatcher(ix, options: o);
 
-List<LibFinding> scan(String src, {LibMatchOptions o = const LibMatchOptions(), LibMatcher? m}) =>
-    (m ?? matcher(o)).matchSource('lib/p.dart', src).findings;
+List<LibFinding> scan(
+  String src, {
+  LibMatchOptions o = const LibMatchOptions(),
+  LibMatcher? m,
+}) => (m ?? matcher(o)).matchSource('lib/p.dart', src).findings;
 
 String norm(String s) => s.replaceAll(RegExp(r'\s+'), '');
 
 void main() {
   setUpAll(() {
     tmp = Directory.systemTemp.createTempSync('libmatch_test');
-    final lib = Directory(p.join(tmp.path, 'util', 'lib'))..createSync(recursive: true);
+    final lib = Directory(p.join(tmp.path, 'util', 'lib'))
+      ..createSync(recursive: true);
     void put(String rel, String text) {
       File(p.join(lib.path, rel))
         ..parent.createSync(recursive: true)
@@ -105,33 +110,48 @@ void main() {
     put('saropa_dart_utils.dart', _barrel);
     put('string/text_ext.dart', _textExt);
     put('ui/flutter_text.dart', _flutterExt);
-    put('internal/hidden.dart', 'String hiddenTwice(String s) => s.trim().toLowerCase().replaceAll(" ", "").replaceAll("-", "");\n');
+    put(
+      'internal/hidden.dart',
+      'String hiddenTwice(String s) => s.trim().toLowerCase().replaceAll(" ", "").replaceAll("-", "");\n',
+    );
     ix = UtilIndex(LibIndexBuilder().build(lib.path));
   });
 
   tearDownAll(() => tmp.deleteSync(recursive: true));
 
   group('index', () {
-    test('extracts public members with signature, receiver, imports and flags', () {
-      final m = ix.members.firstWhere((x) => x.name == 'clip');
-      expect(m.container, 'TextExt');
-      expect(m.receiverType, 'String');
-      expect(m.params.map((x) => x.name), <String>['max', 'ellipsis']);
-      expect(m.params[1].named, isTrue);
-      expect(m.params[1].defaultText, "'...'");
-      expect(m.returnType, 'String');
-      expect(m.matchable, isTrue);
-      expect(m.ruleId, 'lib.string.clip');
-      expect(m.doc, contains('Shortens'));
-    });
+    test(
+      'extracts public members with signature, receiver, imports and flags',
+      () {
+        final m = ix.members.firstWhere((x) => x.name == 'clip');
+        expect(m.container, 'TextExt');
+        expect(m.receiverType, 'String');
+        expect(m.params.map((x) => x.name), <String>['max', 'ellipsis']);
+        expect(m.params[1].named, isTrue);
+        expect(m.params[1].defaultText, "'...'");
+        expect(m.returnType, 'String');
+        expect(m.matchable, isTrue);
+        expect(m.ruleId, 'lib.string.clip');
+        expect(m.doc, contains('Shortens'));
+      },
+    );
 
     test('import URI: barrel when exported, specific file otherwise', () {
-      expect(ix.members.firstWhere((x) => x.name == 'clip').importUri, 'package:saropa_dart_utils/saropa_dart_utils.dart');
-      expect(ix.members.firstWhere((x) => x.name == 'hiddenTwice').importUri, 'package:saropa_dart_utils/internal/hidden.dart');
+      expect(
+        ix.members.firstWhere((x) => x.name == 'clip').importUri,
+        'package:saropa_dart_utils/saropa_dart_utils.dart',
+      );
+      expect(
+        ix.members.firstWhere((x) => x.name == 'hiddenTwice').importUri,
+        'package:saropa_dart_utils/internal/hidden.dart',
+      );
     });
 
     test('flutter dependence is detected', () {
-      expect(ix.members.firstWhere((x) => x.name == 'decorate').flutter, isTrue);
+      expect(
+        ix.members.firstWhere((x) => x.name == 'decorate').flutter,
+        isTrue,
+      );
       expect(ix.members.firstWhere((x) => x.name == 'clip').flutter, isFalse);
     });
 
@@ -143,7 +163,10 @@ void main() {
         expect(l.index, isNotNull);
         expect(l.index!.members.length, d.members.length);
         final a = l.index!.members.firstWhere((x) => x.name == 'initials');
-        expect(a.tokens, ix.members.firstWhere((x) => x.name == 'initials').tokens);
+        expect(
+          a.tokens,
+          ix.members.firstWhere((x) => x.name == 'initials').tokens,
+        );
         expect(l.index!.data.libHash, hashLibDir(lib));
         // A reloaded index (including members without parameters) is usable.
         final r = LibMatcher(l.index!).matchSource('lib/p.dart', '''
@@ -151,23 +174,36 @@ String now() => DateTime.now().toUtc().toIso8601String().substring(0, 19).replac
 String abbrev(String phrase) =>
     phrase.split(' ').where((String w) => w.isNotEmpty).map((String w) => w[0].toUpperCase()).join();
 ''');
-        expect(r.findings.map((f) => f.member.name), unorderedEquals(<String>['utcStamp', 'initials']));
-        expect(r.findings.firstWhere((f) => f.member.name == 'utcStamp').replacement, 'utcStamp()');
+        expect(
+          r.findings.map((f) => f.member.name),
+          unorderedEquals(<String>['utcStamp', 'initials']),
+        );
+        expect(
+          r.findings.firstWhere((f) => f.member.name == 'utcStamp').replacement,
+          'utcStamp()',
+        );
       });
     });
   });
 
   group('index loading', () {
     test('installed package is found through package_config.json and the index is cached', () async {
-      final proj = Directory(p.join(tmp.path, 'proj3'))..createSync(recursive: true);
+      final proj = Directory(p.join(tmp.path, 'proj3'))
+        ..createSync(recursive: true);
       final cfgDir = Directory(p.join(proj.path, '.dart_tool'))..createSync();
       final libUri = Uri.directory(p.join(tmp.path, 'util')).toString();
-      File(p.join(cfgDir.path, 'package_config.json')).writeAsStringSync(jsonEncode(<String, dynamic>{
-        'configVersion': 2,
-        'packages': <Map<String, dynamic>>[
-          <String, dynamic>{'name': 'saropa_dart_utils', 'rootUri': libUri, 'packageUri': 'lib/'},
-        ],
-      }));
+      File(p.join(cfgDir.path, 'package_config.json')).writeAsStringSync(
+        jsonEncode(<String, dynamic>{
+          'configVersion': 2,
+          'packages': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'name': 'saropa_dart_utils',
+              'rootUri': libUri,
+              'packageUri': 'lib/',
+            },
+          ],
+        }),
+      );
       final lib = installedUtilsLib(proj.path);
       expect(lib, isNotNull);
       expect(p.normalize(lib!), p.normalize(p.join(tmp.path, 'util', 'lib')));
@@ -176,7 +212,10 @@ String abbrev(String phrase) =>
       final b = await loadLibIndex(libDir: lib, projectRoot: proj.path);
       expect(b.index!.origin, startsWith('cache:'));
       expect(b.index!.members.length, a.index!.members.length);
-      expect(Directory(p.join(proj.path, '.saropa_scan', 'libindex')).listSync(), hasLength(1));
+      expect(
+        Directory(p.join(proj.path, '.saropa_scan', 'libindex')).listSync(),
+        hasLength(1),
+      );
     });
 
     test('a missing index explains how to create one', () async {
@@ -200,7 +239,9 @@ String abbrev(String phrase) {
       expect(f.single.proof, 'ok');
       final j = f.single.toJson();
       expect(j['kind'], 'replaceable');
-      expect((j['fix'] as Map)['addImports'], <String>['package:saropa_dart_utils/saropa_dart_utils.dart']);
+      expect((j['fix'] as Map)['addImports'], <String>[
+        'package:saropa_dart_utils/saropa_dart_utils.dart',
+      ]);
       expect((j['fix'] as Map)['importSymbols'], <String>['TextExt']);
       expect(f.single.confidence, greaterThan(0.9));
     });
@@ -220,18 +261,21 @@ String shorten(String text, int limit) {
       expect(f.single.replacement, 'return text.clip(limit);');
     });
 
-    test('named argument is kept when the literal differs from the default', () {
-      final f = scan('''
+    test(
+      'named argument is kept when the literal differs from the default',
+      () {
+        final f = scan('''
 String shorten(String text, int limit) {
   if (text.isEmpty) return text;
   if (text.length <= limit) return text;
   return text.substring(0, limit - '~'.length) + '~';
 }
 ''');
-      // Same shape, different literal: either a review fix or an exact fix with the argument.
-      expect(f, hasLength(1));
-      expect(f.single.replacement, contains("ellipsis: '~'"));
-    });
+        // Same shape, different literal: either a review fix or an exact fix with the argument.
+        expect(f, hasLength(1));
+        expect(f.single.replacement, contains("ellipsis: '~'"));
+      },
+    );
 
     test('(b) reformatted and commented copy is still safe', () {
       final f = scan('''
@@ -368,8 +412,14 @@ List<String> lines(String text, int w) {
   return out;
 }
 ''';
-      expect(scan(src, o: const LibMatchOptions(includeDiverges: false)), isEmpty);
-      expect(scan(src, o: LibMatchOptions.preset(LibMatchPreset.strict)), isEmpty);
+      expect(
+        scan(src, o: const LibMatchOptions(includeDiverges: false)),
+        isEmpty,
+      );
+      expect(
+        scan(src, o: LibMatchOptions.preset(LibMatchPreset.strict)),
+        isEmpty,
+      );
     });
   });
 
@@ -398,9 +448,11 @@ String first3(String s) => s.length > 3 ? s.substring(0, 3) : s;
       expect(f, isEmpty);
     });
 
-    test('(f) a side-effecting argument that would be duplicated is rejected', () {
-      final m = matcher();
-      final r = m.matchSource('lib/p.dart', '''
+    test(
+      '(f) a side-effecting argument that would be duplicated is rejected',
+      () {
+        final m = matcher();
+        final r = m.matchSource('lib/p.dart', '''
 class Lines {
   String next() => 'a,b';
 }
@@ -408,9 +460,13 @@ class Lines {
 String f(Lines it) =>
     it.next().contains(',') ? it.next().substring(0, it.next().indexOf(',')).trim() : it.next().trim();
 ''');
-      expect(r.findings, isEmpty);
-      expect(r.rejects.map((x) => x.reason).join(' '), contains('side-effecting'));
-    });
+        expect(r.findings, isEmpty);
+        expect(
+          r.rejects.map((x) => x.reason).join(' '),
+          contains('side-effecting'),
+        );
+      },
+    );
 
     test('a pure argument of the same shape is accepted', () {
       final f = scan('''
@@ -440,7 +496,10 @@ String f(int n) =>
     n.contains(',') ? n.substring(0, n.indexOf(',')).trim() : n.trim();
 ''');
       expect(r.findings, isEmpty);
-      expect(r.rejects.map((x) => x.reason).join(' '), contains('type mismatch'));
+      expect(
+        r.rejects.map((x) => x.reason).join(' '),
+        contains('type mismatch'),
+      );
     });
 
     test('nullable value passed to a non-nullable receiver is rejected', () {
@@ -452,17 +511,22 @@ String f(String? line) =>
       expect(r.rejects.map((x) => x.reason).join(' '), contains('nullable'));
     });
 
-    test('function with the util name is not rewritten into a recursive call', () {
-      final r = matcher().matchSource('lib/p.dart', '''
+    test(
+      'function with the util name is not rewritten into a recursive call',
+      () {
+        final r = matcher().matchSource('lib/p.dart', '''
 extension Mine on String {
   String initials() => split(' ').where((String w) => w.isNotEmpty).map((String w) => w[0].toUpperCase()).join();
 }
 ''');
-      expect(r.findings, isEmpty);
-    });
+        expect(r.findings, isEmpty);
+      },
+    );
 
-    test('variables declared in a replaced run and used afterwards block the fix', () {
-      final r = matcher().matchSource('lib/p.dart', '''
+    test(
+      'variables declared in a replaced run and used afterwards block the fix',
+      () {
+        final r = matcher().matchSource('lib/p.dart', '''
 double? average(List<int> numbers) {
   if (numbers.isEmpty) return null;
   double total = 0;
@@ -472,16 +536,20 @@ double? average(List<int> numbers) {
   return total / numbers.length;
 }
 ''');
-      expect(r.findings, hasLength(1)); // sanity: whole body is replaced
-    });
+        expect(r.findings, hasLength(1)); // sanity: whole body is replaced
+      },
+    );
   });
 
   group('seams and wiring', () {
     test('a custom Unifier can replace the simple one', () {
-      final r = LibMatcher(ix, unifier: _NeverUnifier()).matchSource('lib/p.dart', '''
+      final r = LibMatcher(ix, unifier: _NeverUnifier()).matchSource(
+        'lib/p.dart',
+        '''
 String abbrev(String phrase) =>
     phrase.split(' ').where((String part) => part.isNotEmpty).map((String part) => part[0].toUpperCase()).join();
-''');
+''',
+      );
       expect(r.findings, isEmpty);
     });
 
@@ -503,7 +571,11 @@ String abbrev(String phrase) =>
           'fix': <String, dynamic>{
             'safety': 'safe',
             'edits': <Map<String, dynamic>>[
-              <String, dynamic>{'file': 'lib/p.dart', 'range': range, 'newText': 'phrase.initials()'},
+              <String, dynamic>{
+                'file': 'lib/p.dart',
+                'range': range,
+                'newText': 'phrase.initials()',
+              },
             ],
           },
         },
@@ -524,14 +596,18 @@ String f(String line) =>
 ''').map((f) => f.toJson()).toList();
       final entries = deriveCatalogEntries(ix, lib);
       expect(entries, hasLength(1));
-      expect(entries.single['pattern'], r"$1.contains(',') ? $1.substring(0, $1.indexOf(',')).trim() : $1.trim()");
+      expect(
+        entries.single['pattern'],
+        r"$1.contains(',') ? $1.substring(0, $1.indexOf(',')).trim() : $1.trim()",
+      );
       expect(entries.single['replacement'], r'$1.upToComma()');
       expect(entries.single['safety'], 'review');
       expect(entries.single['matcher'], 'tokens');
     });
 
     test('runner: content-hash cache, excludes and progress', () async {
-      final root = Directory(p.join(tmp.path, 'proj'))..createSync(recursive: true);
+      final root = Directory(p.join(tmp.path, 'proj'))
+        ..createSync(recursive: true);
       Directory(p.join(root.path, 'lib')).createSync();
       Directory(p.join(root.path, 'build')).createSync();
       File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: proj\n');
@@ -541,7 +617,11 @@ String abbrev(String phrase) =>
 ''';
       File(p.join(root.path, 'lib', 'a.dart')).writeAsStringSync(body);
       File(p.join(root.path, 'build', 'b.dart')).writeAsStringSync(body);
-      final r = LibMatchRunner(root: root.path, index: ix, config: const ScanConfig());
+      final r = LibMatchRunner(
+        root: root.path,
+        index: ix,
+        config: const ScanConfig(),
+      );
       final first = await r.run();
       expect(first.findings, hasLength(1));
       expect(first.files, 1); // build/ is excluded
@@ -549,49 +629,85 @@ String abbrev(String phrase) =>
       final second = await r.run();
       expect(second.findings, hasLength(1));
       expect(second.cachedFiles, 1);
-      File(p.join(root.path, 'lib', 'a.dart')).writeAsStringSync('$body\n// changed\n');
+      File(p.join(root.path, 'lib', 'a.dart'))
+          .writeAsStringSync('$body\n// changed\n');
       final third = await r.run();
       expect(third.cachedFiles, 0);
-      expect(File(p.join(root.path, '.saropa_scan', 'libmatch', 'cache.json')).existsSync(), isTrue);
+      expect(
+        File(p.join(root.path, '.saropa_scan', 'libmatch', 'cache.json'))
+            .existsSync(),
+        isTrue,
+      );
     });
 
-    test('command: registered, prints findings, exits 1, writes derived catalog', () async {
-      final cmds = libmatchCommands();
-      expect(cmds.keys, contains('libmatch'));
-      final root = Directory(p.join(tmp.path, 'proj2'))..createSync(recursive: true);
-      Directory(p.join(root.path, 'lib')).createSync();
-      File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: proj2\n');
-      File(p.join(root.path, 'lib', 'a.dart')).writeAsStringSync('''
+    test(
+      'command: registered, prints findings, exits 1, writes derived catalog',
+      () async {
+        final cmds = libmatchCommands();
+        expect(cmds.keys, contains('libmatch'));
+        final root = Directory(p.join(tmp.path, 'proj2'))
+          ..createSync(recursive: true);
+        Directory(p.join(root.path, 'lib')).createSync();
+        File(p.join(root.path, 'pubspec.yaml'))
+            .writeAsStringSync('name: proj2\n');
+        File(p.join(root.path, 'lib', 'a.dart')).writeAsStringSync('''
 String f(String line) =>
     line.contains(',') ? line.substring(0, line.indexOf(',')).trim() : line.trim();
 ''');
-      final cmd = cmds['libmatch']!;
-      final parser = ArgParser();
-      cmd.configure(parser);
-      final out = StringBuffer();
-      final err = StringBuffer();
-      final idx = p.join(tmp.path, 'libindex.json');
-      final derived = p.join(tmp.path, 'derived.json');
-      final res = parser.parse(<String>['--index', idx, '--format', 'json', '--derive-catalog', derived, root.path]);
-      final code = await cmd.run(
-        res,
-        RunContext(root: root.path, config: const ScanConfig(), catalog: const [], out: out, err: err),
-      );
-      expect(code, 1, reason: '$err');
-      final doc = jsonDecode(out.toString()) as Map<String, dynamic>;
-      final f = (doc['findings'] as List<dynamic>).single as Map<String, dynamic>;
-      expect(f['ruleId'], 'lib.string.upToComma');
-      expect((f['fix'] as Map)['safety'], 'safe');
-      expect((f['libmatch'] as Map)['tier'], 'exact');
-      final d = jsonDecode(File(derived).readAsStringSync()) as Map<String, dynamic>;
-      expect((d['entries'] as List<dynamic>), hasLength(1));
-      // Replacement text can be applied: sanity check the edit.
-      expect(norm(((f['fix'] as Map)['edits'] as List).single['newText'] as String), 'line.upToComma()');
-    });
+        final cmd = cmds['libmatch']!;
+        final parser = ArgParser();
+        cmd.configure(parser);
+        final out = StringBuffer();
+        final err = StringBuffer();
+        final idx = p.join(tmp.path, 'libindex.json');
+        final derived = p.join(tmp.path, 'derived.json');
+        final res = parser.parse(<String>[
+          '--index',
+          idx,
+          '--format',
+          'json',
+          '--derive-catalog',
+          derived,
+          root.path,
+        ]);
+        final code = await cmd.run(
+          res,
+          RunContext(
+            root: root.path,
+            config: const ScanConfig(),
+            catalog: const [],
+            out: out,
+            err: err,
+          ),
+        );
+        expect(code, 1, reason: '$err');
+        final doc = jsonDecode(out.toString()) as Map<String, dynamic>;
+        final f =
+            (doc['findings'] as List<dynamic>).single as Map<String, dynamic>;
+        expect(f['ruleId'], 'lib.string.upToComma');
+        expect((f['fix'] as Map)['safety'], 'safe');
+        expect((f['libmatch'] as Map)['tier'], 'exact');
+        final d = jsonDecode(
+          File(derived).readAsStringSync(),
+        ) as Map<String, dynamic>;
+        expect((d['entries'] as List<dynamic>), hasLength(1));
+        // Replacement text can be applied: sanity check the edit.
+        expect(
+          norm(
+            ((f['fix'] as Map)['edits'] as List).single['newText'] as String,
+          ),
+          'line.upToComma()',
+        );
+      },
+    );
   });
 }
 
 class _NeverUnifier implements Unifier {
   @override
-  UnifyResult? unify(UnifyTemplate template, UnifyTarget target, {bool exactLiterals = true}) => null;
+  UnifyResult? unify(
+    UnifyTemplate template,
+    UnifyTarget target, {
+    bool exactLiterals = true,
+  }) => null;
 }

@@ -58,7 +58,16 @@ Future<List<Finding>> verifyFindings(
         }
       }
       if (m == false) continue;
-      out.add(m == true ? _with(f, confidence: f.confidence + 0.05 > 0.99 ? 0.99 : f.confidence + 0.05) : _unresolved(f));
+      out.add(
+        m == true
+            ? _with(
+                f,
+                confidence: f.confidence + 0.05 > 0.99
+                    ? 0.99
+                    : f.confidence + 0.05,
+              )
+            : _unresolved(f),
+      );
     }
   } finally {
     for (final w in v.warnings) {
@@ -90,19 +99,22 @@ int? _offset(List<int> starts, int line, int col) {
 Finding _unresolved(Finding f) {
   final fix = f.fix;
   if (fix == null || fix.safety != 'safe') return f;
-  return _with(f, fix: Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports));
+  return _with(
+    f,
+    fix: Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports),
+  );
 }
 
 Finding _with(Finding f, {double? confidence, Fix? fix}) => Finding(
-      kind: f.kind,
-      ruleId: f.ruleId,
-      file: f.file,
-      range: f.range,
-      severity: f.severity,
-      message: f.message,
-      snippet: f.snippet,
-      hash: f.hash,
-      fix: fix ?? f.fix,
-      related: f.related,
-      confidence: confidence ?? f.confidence,
-    );
+  kind: f.kind,
+  ruleId: f.ruleId,
+  file: f.file,
+  range: f.range,
+  severity: f.severity,
+  message: f.message,
+  snippet: f.snippet,
+  hash: f.hash,
+  fix: fix ?? f.fix,
+  related: f.related,
+  confidence: confidence ?? f.confidence,
+);

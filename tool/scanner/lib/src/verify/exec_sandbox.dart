@@ -20,12 +20,20 @@ class ExecNotAllowed implements Exception {
   ExecNotAllowed(this.what);
   final String what;
   @override
-  String toString() => 'Execution of $what is disabled; pass allowExec: true (CLI: --allow-exec)';
+  String toString() =>
+      'Execution of $what is disabled; pass allowExec: true (CLI: --allow-exec)';
 }
 
 /// Outcome of [runSandboxed].
 class SandboxResult {
-  SandboxResult(this.exitCode, this.stdout, this.stderr, {this.timedOut = false, this.outputExceeded = false, this.pid = 0});
+  SandboxResult(
+    this.exitCode,
+    this.stdout,
+    this.stderr, {
+    this.timedOut = false,
+    this.outputExceeded = false,
+    this.pid = 0,
+  });
   final int pid;
   final int exitCode;
   final String stdout;
@@ -75,11 +83,15 @@ Map<String, String> scrubbedEnvironment(
     return null;
   }
 
-  final String exeDir = exe != null && ctx.isAbsolute(exe) ? ctx.dirname(exe) : '';
+  final String exeDir = exe != null && ctx.isAbsolute(exe)
+      ? ctx.dirname(exe)
+      : '';
   final String? sysRoot = get('SystemRoot') ?? get('windir');
   final List<String> path = <String>[
     if (exeDir.isNotEmpty) exeDir,
-    if (win) ...<String>[if (sysRoot != null) ...<String>[ctx.join(sysRoot, 'System32'), sysRoot]] else ...<String>['/usr/bin', '/bin'],
+    if (win) ...<String>[
+      if (sysRoot != null) ...<String>[ctx.join(sysRoot, 'System32'), sysRoot],
+    ] else ...<String>['/usr/bin', '/bin'],
   ];
   final String? cache = pubCachePath(env: real, windows: win);
   return <String, String>{
@@ -104,7 +116,8 @@ Map<String, String> scrubbedEnvironment(
 }
 
 /// Creates a fresh private temp directory.
-Directory freshTempDir(String prefix) => Directory.systemTemp.createTempSync(prefix);
+Directory freshTempDir(String prefix) =>
+    Directory.systemTemp.createTempSync(prefix);
 
 /// Runs [exe] with [args] in [workingDirectory] with a scrubbed environment.
 /// Kills the process (SIGKILL) on [timeout] or when combined output exceeds
@@ -122,7 +135,11 @@ Future<SandboxResult> runSandboxed(
     exe,
     args,
     workingDirectory: workingDirectory,
-    environment: scrubbedEnvironment(workingDirectory, exe: exe, extra: extraEnv),
+    environment: scrubbedEnvironment(
+      workingDirectory,
+      exe: exe,
+      extra: extraEnv,
+    ),
     includeParentEnvironment: false,
     runInShell: false,
   );
@@ -132,7 +149,8 @@ Future<SandboxResult> runSandboxed(
   final BytesBuilder out = BytesBuilder(copy: false);
   final BytesBuilder err = BytesBuilder(copy: false);
   void kill() => proc.kill(ProcessSignal.sigkill);
-  StreamSubscription<List<int>> sub(Stream<List<int>> s, BytesBuilder into) => s.listen((List<int> chunk) {
+  StreamSubscription<List<int>> sub(Stream<List<int>> s, BytesBuilder into) =>
+      s.listen((List<int> chunk) {
         if (exceeded) return;
         if (total + chunk.length > maxOutputBytes) {
           exceeded = true;
@@ -174,22 +192,44 @@ Future<SandboxResult> runSandboxed(
     mem?.cancel();
   }
   // Grandchildren may keep the pipes open; do not wait for them forever.
-  await Future.wait(<Future<void>>[so.asFuture<void>().timeout(const Duration(seconds: 2), onTimeout: () {}), se.asFuture<void>().timeout(const Duration(seconds: 2), onTimeout: () {})]).catchError((Object _) => <void>[]);
+  await Future.wait(<Future<void>>[
+    so.asFuture<void>().timeout(const Duration(seconds: 2), onTimeout: () {}),
+    se.asFuture<void>().timeout(const Duration(seconds: 2), onTimeout: () {}),
+  ]).catchError((Object _) => <void>[]);
   await so.cancel();
   await se.cancel();
-  return SandboxResult(code, utf8.decode(out.takeBytes(), allowMalformed: true), utf8.decode(err.takeBytes(), allowMalformed: true), timedOut: timedOut, outputExceeded: exceeded, pid: proc.pid)..memoryExceeded = memExceeded;
+  return SandboxResult(
+    code,
+    utf8.decode(out.takeBytes(), allowMalformed: true),
+    utf8.decode(err.takeBytes(), allowMalformed: true),
+    timedOut: timedOut,
+    outputExceeded: exceeded,
+    pid: proc.pid,
+  )..memoryExceeded = memExceeded;
 }
 
 /// Unguessable per-run token embedded in harness result lines.
 String newNonce() {
   final Random r = Random.secure();
-  return List<String>.generate(16, (int _) => r.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
+  return List<String>.generate(
+    16,
+    (int _) => r.nextInt(256).toRadixString(16).padLeft(2, '0'),
+  ).join();
 }
 
 // ---- import URI allow-list (F7) ------------------------------------------
 
-const Set<String> _allowedCoreLibs = <String>{'core', 'async', 'convert', 'math', 'collection', 'typed_data'};
-final RegExp _pkgImport = RegExp(r'^package:saropa_dart_utils/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*\.dart$');
+const Set<String> _allowedCoreLibs = <String>{
+  'core',
+  'async',
+  'convert',
+  'math',
+  'collection',
+  'typed_data',
+};
+final RegExp _pkgImport = RegExp(
+  r'^package:saropa_dart_utils/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*\.dart$',
+);
 
 /// True when [uri] may be interpolated into harness source.
 ///
@@ -197,26 +237,40 @@ final RegExp _pkgImport = RegExp(r'^package:saropa_dart_utils/[A-Za-z0-9_]+(?:/[
 /// run) whose plain `package:<name>/<path>.dart` URIs are also allowed.
 bool isAllowedImportUri(String uri, {Set<String> packages = const <String>{}}) {
   if (uri.length > 200) return false;
-  if (uri.startsWith('dart:')) return _allowedCoreLibs.contains(uri.substring(5));
+  if (uri.startsWith('dart:'))
+    return _allowedCoreLibs.contains(uri.substring(5));
   if (_pkgImport.hasMatch(uri)) return true;
   final RegExpMatch? m = _anyPkgImport.firstMatch(uri);
   return m != null && packages.contains(m.group(1));
 }
 
-final RegExp _anyPkgImport = RegExp(r'^package:([a-z_][a-z0-9_]{0,63})/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*\.dart$');
+final RegExp _anyPkgImport = RegExp(
+  r'^package:([a-z_][a-z0-9_]{0,63})/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*\.dart$',
+);
 
 /// Generated sibling library written by the verifier (`x<N>.dart`).
-bool isLocalHarnessLib(String name) => RegExp(r'^x\d{1,6}\.dart$').hasMatch(name);
+bool isLocalHarnessLib(String name) =>
+    RegExp(r'^x\d{1,6}\.dart$').hasMatch(name);
 
 /// Returns [uri] unchanged or throws [ArgumentError].
-String requireAllowedImport(String uri, {Set<String> packages = const <String>{}}) {
-  if (!isAllowedImportUri(uri, packages: packages)) throw ArgumentError.value(uri, 'import', 'import URI not on the allow-list');
+String requireAllowedImport(
+  String uri, {
+  Set<String> packages = const <String>{},
+}) {
+  if (!isAllowedImportUri(uri, packages: packages))
+    throw ArgumentError.value(
+      uri,
+      'import',
+      'import URI not on the allow-list',
+    );
   return uri;
 }
 
 /// Makes [s] safe inside a `//` comment (no line breaks of any kind).
-String commentSafe(String s) => s.replaceAll(RegExp(r'[\u0000-\u001f\u007f\u0085\u2028\u2029]'), ' ');
+String commentSafe(String s) =>
+    s.replaceAll(RegExp(r'[\u0000-\u001f\u007f\u0085\u2028\u2029]'), ' ');
 
 /// True when [expr] is a plausible single expression (no statement breaks).
 bool isPlainExpression(String expr) =>
-    expr.length <= 2000 && !RegExp(r'[\u0000-\u001f\u007f\u0085\u2028\u2029;]').hasMatch(expr);
+    expr.length <= 2000 &&
+    !RegExp(r'[\u0000-\u001f\u007f\u0085\u2028\u2029;]').hasMatch(expr);

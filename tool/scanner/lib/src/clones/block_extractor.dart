@@ -15,9 +15,14 @@ import 'hashing.dart';
 
 /// Everything extracted from one file. Sendable between isolates.
 class FileUnit {
-  FileUnit(this.path, this.source, this.tokens, this.blocks, this.lineStarts,
-      [List<StmtList>? stmtLists])
-      : stmtLists = stmtLists ?? <StmtList>[];
+  FileUnit(
+    this.path,
+    this.source,
+    this.tokens,
+    this.blocks,
+    this.lineStarts, [
+    List<StmtList>? stmtLists,
+  ]) : stmtLists = stmtLists ?? <StmtList>[];
 
   /// Statement lists with at least `minStatements` statements (run finder).
   final List<StmtList> stmtLists;
@@ -114,6 +119,7 @@ bool _degenerateSpan(String source, int off, int end) {
   }
   return false;
 }
+
 const int _maxExprTokens = 80;
 
 /// Parses [source] and returns its candidate blocks, or null on a hard failure.
@@ -135,7 +141,12 @@ FileUnit? extractFile(
     return null;
   }
   final unit = FileUnit(
-      relPath, source, <NormToken>[], <CloneBlock>[], _lineStarts(source));
+    relPath,
+    source,
+    <NormToken>[],
+    <CloneBlock>[],
+    _lineStarts(source),
+  );
   final finder = _FunctionFinder((fn) {
     _processFunction(fn, unit, minStatements, normalizer, emitWindows);
   });
@@ -148,10 +159,12 @@ FileUnit? extractFile(
 bool _trivialFunction(AstNode fn, Block block) {
   final isAccessor = fn is MethodDeclaration && (fn.isGetter || fn.isSetter);
   if (fn is ConstructorDeclaration || isAccessor) {
-    return block.statements.every((s) =>
-        (s is ExpressionStatement && s.expression is AssignmentExpression) ||
-        s is ReturnStatement ||
-        s is EmptyStatement);
+    return block.statements.every(
+      (s) =>
+          (s is ExpressionStatement && s.expression is AssignmentExpression) ||
+          s is ReturnStatement ||
+          s is EmptyStatement,
+    );
   }
   return false;
 }
@@ -182,8 +195,13 @@ class _FunctionFinder extends RecursiveAstVisitor<void> {
 
 int _blockCounter = 0;
 
-void _processFunction(AstNode fn, FileUnit unit, int minStatements,
-    BlockNormalizer normalizer, bool emitWindows) {
+void _processFunction(
+  AstNode fn,
+  FileUnit unit,
+  int minStatements,
+  BlockNormalizer normalizer,
+  bool emitWindows,
+) {
   FunctionBody? body;
   String? name;
   var nameOffset = -1;
@@ -240,20 +258,34 @@ void _processFunction(AstNode fn, FileUnit unit, int minStatements,
     return lo;
   }
 
-  void add(BlockKind kind, int off, int end, int lo, int hi, int stmts,
-      {int blockId = -1, int windowStart = -1, bool isFunction = false}) {
+  void add(
+    BlockKind kind,
+    int off,
+    int end,
+    int lo,
+    int hi,
+    int stmts, {
+    int blockId = -1,
+    int windowStart = -1,
+    bool isFunction = false,
+  }) {
     if (hi <= lo) return;
     if (_degenerateSpan(unit.source, off, end)) return;
     if (strict &&
         !_isInteresting(
-            unit.tokens, base + lo, base + hi, kind == BlockKind.expression)) {
+          unit.tokens,
+          base + lo,
+          base + hi,
+          kind == BlockKind.expression,
+        )) {
       return;
     }
     // The whole-function span starts at the first normalized token; on
     // error-recovered ASTs (e.g. unsupported primary-constructor syntax) the
     // name token can lie before that, which would give the util suggester a
     // negative edit range. A name outside the block span is not renameable.
-    final nameOk = isFunction &&
+    final nameOk =
+        isFunction &&
         nameOffset >= off &&
         nameEnd <= end &&
         nameEnd >= nameOffset &&
@@ -286,59 +318,85 @@ void _processFunction(AstNode fn, FileUnit unit, int minStatements,
       body.block.statements.length >= minStatements) {
     // Start at the first real token: `fn.offset` would include the doc
     // comment, which is not part of the clone.
-    add(BlockKind.function, toks.first.offset, fn.end, 0, toks.length,
-        body.block.statements.length,
-        isFunction: true);
+    add(
+      BlockKind.function,
+      toks.first.offset,
+      fn.end,
+      0,
+      toks.length,
+      body.block.statements.length,
+      isFunction: true,
+    );
   }
 
   // Statement windows + expressions.
-  body.accept(_BlockVisitor((node) {
-    if (node is Block) {
-      final stmts = node.statements;
-      if (stmts.length < minStatements) return;
-      final id = _blockCounter++;
-      // Per-statement ranges for the statement-run finder.
-      final ts = Int32List(stmts.length), te = Int32List(stmts.length);
-      final so = Int32List(stmts.length), se = Int32List(stmts.length);
-      for (var i = 0; i < stmts.length; i++) {
-        ts[i] = base + lowerBound(stmts[i].offset);
-        te[i] = base + upperBound(stmts[i].end);
-        if (te[i] < ts[i]) te[i] = ts[i];
-        so[i] = stmts[i].offset;
-        se[i] = stmts[i].end;
-      }
-      unit.stmtLists.add(StmtList(
-          blockId: id,
-          enclosingName: name,
-          tokStart: ts,
-          tokEnd: te,
-          offset: so,
-          end: se));
-      if (stmts.length > minStatements || !emitWindows) {
-        // Whole-block candidate (used for near-miss detection).
-        final lo = lowerBound(stmts.first.offset);
-        final hi = upperBound(stmts.last.end);
-        add(BlockKind.statements, stmts.first.offset, stmts.last.end, lo, hi,
+  body.accept(
+    _BlockVisitor((node) {
+      if (node is Block) {
+        final stmts = node.statements;
+        if (stmts.length < minStatements) return;
+        final id = _blockCounter++;
+        // Per-statement ranges for the statement-run finder.
+        final ts = Int32List(stmts.length), te = Int32List(stmts.length);
+        final so = Int32List(stmts.length), se = Int32List(stmts.length);
+        for (var i = 0; i < stmts.length; i++) {
+          ts[i] = base + lowerBound(stmts[i].offset);
+          te[i] = base + upperBound(stmts[i].end);
+          if (te[i] < ts[i]) te[i] = ts[i];
+          so[i] = stmts[i].offset;
+          se[i] = stmts[i].end;
+        }
+        unit.stmtLists.add(
+          StmtList(
+            blockId: id,
+            enclosingName: name,
+            tokStart: ts,
+            tokEnd: te,
+            offset: so,
+            end: se,
+          ),
+        );
+        if (stmts.length > minStatements || !emitWindows) {
+          // Whole-block candidate (used for near-miss detection).
+          final lo = lowerBound(stmts.first.offset);
+          final hi = upperBound(stmts.last.end);
+          add(
+            BlockKind.statements,
+            stmts.first.offset,
+            stmts.last.end,
+            lo,
+            hi,
             stmts.length,
-            blockId: id, windowStart: wholeBlockWindow);
+            blockId: id,
+            windowStart: wholeBlockWindow,
+          );
+        }
+        for (var i = 0; emitWindows && i + minStatements <= stmts.length; i++) {
+          final first = stmts[i];
+          final last = stmts[i + minStatements - 1];
+          final lo = lowerBound(first.offset);
+          final hi = upperBound(last.end);
+          add(
+            BlockKind.statements,
+            first.offset,
+            last.end,
+            lo,
+            hi,
+            minStatements,
+            blockId: id,
+            windowStart: i,
+          );
+        }
+      } else if (node is Expression) {
+        final lo = lowerBound(node.offset);
+        final hi = upperBound(node.end);
+        final n = hi - lo;
+        if (n >= _minExprTokens && n <= _maxExprTokens) {
+          add(BlockKind.expression, node.offset, node.end, lo, hi, 0);
+        }
       }
-      for (var i = 0; emitWindows && i + minStatements <= stmts.length; i++) {
-        final first = stmts[i];
-        final last = stmts[i + minStatements - 1];
-        final lo = lowerBound(first.offset);
-        final hi = upperBound(last.end);
-        add(BlockKind.statements, first.offset, last.end, lo, hi, minStatements,
-            blockId: id, windowStart: i);
-      }
-    } else if (node is Expression) {
-      final lo = lowerBound(node.offset);
-      final hi = upperBound(node.end);
-      final n = hi - lo;
-      if (n >= _minExprTokens && n <= _maxExprTokens) {
-        add(BlockKind.expression, node.offset, node.end, lo, hi, 0);
-      }
-    }
-  }));
+    }),
+  );
 }
 
 class _BlockVisitor extends RecursiveAstVisitor<void> {

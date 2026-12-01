@@ -14,11 +14,11 @@ class CodeRange {
   final int endCol;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'startLine': startLine,
-        'startCol': startCol,
-        'endLine': endLine,
-        'endCol': endCol,
-      };
+    'startLine': startLine,
+    'startCol': startCol,
+    'endLine': endLine,
+    'endCol': endCol,
+  };
 
   @override
   String toString() => '$startLine:$startCol-$endLine:$endCol';
@@ -125,8 +125,11 @@ class CloneParameter {
   /// The value each occurrence uses, in occurrence order.
   final List<String> values;
 
-  Map<String, dynamic> toJson() =>
-      <String, dynamic>{'name': name, 'type': type, 'values': values};
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'name': name,
+    'type': type,
+    'values': values,
+  };
 }
 
 /// A proposed shared utility for a cluster.
@@ -150,13 +153,13 @@ class UtilSuggestion {
   final String note;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'name': name,
-        'signature': signature,
-        'body': body,
-        'parameters': parameters.map((p) => p.toJson()).toList(),
-        'extensionForm': extensionForm,
-        'note': note,
-      };
+    'name': name,
+    'signature': signature,
+    'body': body,
+    'parameters': parameters.map((p) => p.toJson()).toList(),
+    'extensionForm': extensionForm,
+    'note': note,
+  };
 }
 
 /// A group of similar blocks.
@@ -234,9 +237,13 @@ class CloneCluster {
 
   int get occurrences => blocks.length;
   int get distinctFiles => blocks.map((b) => b.file).toSet().length;
+
   /// Mean source lines per member (for rough savings estimates).
   double get avgStatementsOrLines =>
-      blocks.fold<int>(0, (a, b) => a + (b.range.endLine - b.range.startLine + 1)) /
+      blocks.fold<int>(
+        0,
+        (a, b) => a + (b.range.endLine - b.range.startLine + 1),
+      ) /
       blocks.length;
   double get avgTokens =>
       blocks.fold<int>(0, (a, b) => a + b.tokenCount) / blocks.length;

@@ -21,8 +21,10 @@ class BlockComplexity {
   });
 
   /// Nothing known (file not indexed or range outside any function).
-  static const BlockComplexity unknown =
-      BlockComplexity(cyclomatic: 1, lines: 0);
+  static const BlockComplexity unknown = BlockComplexity(
+    cyclomatic: 1,
+    lines: 0,
+  );
 
   /// 1 + decision points inside the range (closures excluded).
   final int cyclomatic;
@@ -51,8 +53,12 @@ class MetricsIndex {
   /// Adds or replaces a file.
   void add(FileMetrics fm) {
     final sorted = [...fm.functions]
-      ..sort((a, b) => _key(a.range.startLine, a.range.startCol)
-          .compareTo(_key(b.range.startLine, b.range.startCol)));
+      ..sort(
+        (a, b) => _key(
+          a.range.startLine,
+          a.range.startCol,
+        ).compareTo(_key(b.range.startLine, b.range.startCol)),
+      );
     final sortedFm = FileMetrics(
       file: fm.file,
       functions: sorted,

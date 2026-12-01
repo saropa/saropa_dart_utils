@@ -51,14 +51,32 @@ Future<List<Map<String, dynamic>>> verifyLibFindings(
       if (src == null) continue;
       final r = f['range'] as Map;
       final starts = _lineStarts(src);
-      final a = _offset(starts, r['startLine'] as int, r['startCol'] as int, src.length);
-      final b = _offset(starts, r['endLine'] as int, r['endCol'] as int, src.length);
+      final a = _offset(
+        starts,
+        r['startLine'] as int,
+        r['startCol'] as int,
+        src.length,
+      );
+      final b = _offset(
+        starts,
+        r['endLine'] as int,
+        r['endCol'] as int,
+        src.length,
+      );
       if (a == null || b == null || b < a) continue;
       final verdicts = <bool?>[];
-      for (var at = src.indexOf(text, a); at >= 0 && at + text.length <= b; at = src.indexOf(text, at + 1)) {
-        if (_isIdent(text) && (_wordChar(src, at - 1) || _wordChar(src, at + text.length))) continue;
+      for (
+        var at = src.indexOf(text, a);
+        at >= 0 && at + text.length <= b;
+        at = src.indexOf(text, at + 1)
+      ) {
+        if (_isIdent(text) &&
+            (_wordChar(src, at - 1) || _wordChar(src, at + text.length)))
+          continue;
         try {
-          verdicts.add(await v.expressionMatches(abs, at, text.length, expected));
+          verdicts.add(
+            await v.expressionMatches(abs, at, text.length, expected),
+          );
         } on Object catch (e) {
           onWarning?.call('Type check failed for $rel: $e');
           verdicts.add(null);
@@ -72,7 +90,12 @@ Future<List<Map<String, dynamic>>> verifyLibFindings(
     }
     if (verifier == null) await v.dispose();
   }
-  return drop.isEmpty ? findings : <Map<String, dynamic>>[for (final f in findings) if (!drop.contains(f)) f];
+  return drop.isEmpty
+      ? findings
+      : <Map<String, dynamic>>[
+          for (final f in findings)
+            if (!drop.contains(f)) f,
+        ];
 }
 
 String? _expected(Map<String, dynamic> f, Map<String, String> recvOf) {

@@ -14,12 +14,13 @@ enum AssuranceLabel {
 
   /// Mapping onto the existing `fix.safety` values.
   String get safety => switch (this) {
-        AssuranceLabel.proven || AssuranceLabel.verified => 'safe',
-        AssuranceLabel.tested || AssuranceLabel.review => 'review',
-        AssuranceLabel.unsafe => 'unsafe',
-      };
+    AssuranceLabel.proven || AssuranceLabel.verified => 'safe',
+    AssuranceLabel.tested || AssuranceLabel.review => 'review',
+    AssuranceLabel.unsafe => 'unsafe',
+  };
 
-  static AssuranceLabel min(AssuranceLabel a, AssuranceLabel b) => a.index <= b.index ? a : b;
+  static AssuranceLabel min(AssuranceLabel a, AssuranceLabel b) =>
+      a.index <= b.index ? a : b;
 }
 
 /// Outcome of one layer.
@@ -46,13 +47,13 @@ class LayerResult {
   bool get ran => status != LayerStatus.skipped;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'layer': layer,
-        'status': status.name,
-        'ran': ran,
-        'cap': cap.text,
-        'reason': reason,
-        if (details.isNotEmpty) 'details': details,
-      };
+    'layer': layer,
+    'status': status.name,
+    'ran': ran,
+    'cap': cap.text,
+    'reason': reason,
+    if (details.isNotEmpty) 'details': details,
+  };
 }
 
 /// Severity of a hazard; maps to the cap it imposes.
@@ -82,11 +83,11 @@ class Hazard {
   final String layer;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'severity': severity.name,
-        'message': message,
-        'layer': layer,
-      };
+    'id': id,
+    'severity': severity.name,
+    'message': message,
+    'layer': layer,
+  };
 }
 
 /// What to assess: one occurrence, one replacement.
@@ -160,7 +161,12 @@ class AssureRequest {
 
 /// Result of an L4 run.
 class DifferentialOutcome {
-  const DifferentialOutcome({required this.cases, required this.mismatches, this.counterexample, this.note});
+  const DifferentialOutcome({
+    required this.cases,
+    required this.mismatches,
+    this.counterexample,
+    this.note,
+  });
   final int cases;
   final int mismatches;
   final String? counterexample;
@@ -169,7 +175,9 @@ class DifferentialOutcome {
 
 /// Runs original vs replacement on generated inputs; only called when
 /// [AssureRequest.allowExec] is true.
-typedef DifferentialRunner = Future<DifferentialOutcome> Function(AssureRequest request);
+typedef DifferentialRunner = Future<DifferentialOutcome> Function(
+  AssureRequest request,
+);
 
 /// Result of L5.
 class TestOutcome {
@@ -212,9 +220,9 @@ class Assurance {
   String get safety => label.safety;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'label': label.text,
-        'layers': layers.map((LayerResult l) => l.toJson()).toList(),
-        'hazards': hazards.map((Hazard h) => h.toJson()).toList(),
-        if (paramNotes.isNotEmpty) 'paramNotes': paramNotes,
-      };
+    'label': label.text,
+    'layers': layers.map((LayerResult l) => l.toJson()).toList(),
+    'hazards': hazards.map((Hazard h) => h.toJson()).toList(),
+    if (paramNotes.isNotEmpty) 'paramNotes': paramNotes,
+  };
 }

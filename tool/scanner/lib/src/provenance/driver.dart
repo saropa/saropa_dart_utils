@@ -32,8 +32,9 @@ String newSessionId([DateTime? now]) {
 /// or, for duplicate/near-duplicate findings, `hash`; other findings group by
 /// rule id.
 List<FixStep> planSteps(List<Map<String, dynamic>> findings, CommitPer per) {
-  final List<Map<String, dynamic>> fixable =
-      findings.where((Map<String, dynamic> f) => f['fix'] is Map).toList();
+  final List<Map<String, dynamic>> fixable = findings
+      .where((Map<String, dynamic> f) => f['fix'] is Map)
+      .toList();
   if (per == CommitPer.run) return <FixStep>[FixStep('run', 'run', fixable)];
   final Map<String, FixStep> by = <String, FixStep>{};
   for (final Map<String, dynamic> f in fixable) {
@@ -41,16 +42,24 @@ List<FixStep> planSteps(List<Map<String, dynamic>> findings, CommitPer per) {
     String key = '${f['ruleId'] ?? ''}';
     if (per == CommitPer.cluster) {
       final String k = '${f['kind'] ?? ''}';
-      final Object? cid = f['clusterId'] ??
+      final Object? cid =
+          f['clusterId'] ??
           ((k == 'duplicate' || k == 'near-duplicate') ? f['hash'] : null);
       if (cid != null) {
         kind = 'cluster';
         key = '$cid';
       }
     }
-    (by['$kind\u0000$key'] ??= FixStep(kind, key, <Map<String, dynamic>>[])).findings.add(f);
+    (by['$kind\u0000$key'] ??= FixStep(
+      kind,
+      key,
+      <Map<String, dynamic>>[],
+    )).findings.add(f);
   }
-  return by.values.toList()..sort((FixStep a, FixStep b) => '${a.kind}${a.key}'.compareTo('${b.kind}${b.key}'));
+  return by.values.toList()..sort(
+    (FixStep a, FixStep b) =>
+        '${a.kind}${a.key}'.compareTo('${b.kind}${b.key}'),
+  );
 }
 
 /// What happened in one step.
@@ -75,7 +84,8 @@ class ProvenanceFixReport {
   final String? branch;
   final List<StepReport> steps;
   final List<String> warnings;
-  int get applied => steps.fold(0, (int a, StepReport s) => a + s.fix.appliedCount);
+  int get applied =>
+      steps.fold(0, (int a, StepReport s) => a + s.fix.appliedCount);
 }
 
 /// Runs a fix with the provenance layer.
@@ -115,8 +125,12 @@ Future<ProvenanceFixReport> runFixWithProvenance({
   }
 
   List<Map<String, dynamic>> withComments(List<Map<String, dynamic>> fs) {
-    final CommentAugmentation a = augmentWithProvenanceComments(fs,
-        readSource: readSource, mode: config.comment, placement: config.placement);
+    final CommentAugmentation a = augmentWithProvenanceComments(
+      fs,
+      readSource: readSource,
+      mode: config.comment,
+      placement: config.placement,
+    );
     return a.findings;
   }
 
@@ -127,13 +141,16 @@ Future<ProvenanceFixReport> runFixWithProvenance({
 
   if (dryRun) {
     final FixResult r = await fixer.run(
-        root: rootAbs,
-        findings: withComments(findings),
-        maxSafety: maxSafety,
-        dryRun: true,
-        rules: rules,
-        limit: limit);
-    return ProvenanceFixReport(session, null, <StepReport>[StepReport(step: steps.first, fix: r)], warnings);
+      root: rootAbs,
+      findings: withComments(findings),
+      maxSafety: maxSafety,
+      dryRun: true,
+      rules: rules,
+      limit: limit,
+    );
+    return ProvenanceFixReport(session, null, <StepReport>[
+      StepReport(step: steps.first, fix: r),
+    ], warnings);
   }
 
   GitSession? gs;
@@ -143,7 +160,8 @@ Future<ProvenanceFixReport> runFixWithProvenance({
     final Set<String> targets = <String>{
       for (final Map<String, dynamic> f in findings)
         if (f['fix'] is Map)
-          for (final Object? e in ((f['fix'] as Map)['edits'] as List<dynamic>? ?? <dynamic>[]))
+          for (final Object? e
+              in ((f['fix'] as Map)['edits'] as List<dynamic>? ?? <dynamic>[]))
             if (e is Map) '${e['file'] ?? f['file']}',
     };
     await gs.preflight(targetFiles: targets.toList());
@@ -156,52 +174,67 @@ Future<ProvenanceFixReport> runFixWithProvenance({
     if (limit != null && appliedSoFar >= limit) break;
     FixStep step = steps[i];
     if (i > 0 && rescan != null) {
-      final List<FixStep> fresh = planSteps(await rescan(), config.git.commitPer);
-      final Iterable<FixStep> same = fresh.where((FixStep s) => s.kind == step.kind && s.key == step.key);
+      final List<FixStep> fresh = planSteps(
+        await rescan(),
+        config.git.commitPer,
+      );
+      final Iterable<FixStep> same = fresh.where(
+        (FixStep s) => s.kind == step.kind && s.key == step.key,
+      );
       if (same.isEmpty) continue; // nothing left for this step
       step = same.first;
     } else if (i > 0) {
-      warn('step ${step.key}: no rescan callback, findings may be stale after earlier steps');
+      warn(
+        'step ${step.key}: no rescan callback, findings may be stale after earlier steps',
+      );
     }
     final List<Map<String, dynamic>> input = withComments(step.findings);
     final FixResult r = await fixer.run(
-        root: rootAbs,
-        findings: input,
-        maxSafety: maxSafety,
-        dryRun: false,
-        rules: rules,
-        limit: limit == null ? null : limit - appliedSoFar);
+      root: rootAbs,
+      findings: input,
+      maxSafety: maxSafety,
+      dryRun: false,
+      rules: rules,
+      limit: limit == null ? null : limit - appliedSoFar,
+    );
     appliedSoFar += r.appliedCount;
     if (r.runId == null || r.changedFiles.isEmpty) {
       reports.add(StepReport(step: step, fix: r));
       continue;
     }
     final List<Map<String, dynamic>> applied = r.applied;
-    final String stepId = steps.length == 1 ? session : '$session-${(i + 1).toString().padLeft(2, '0')}';
+    final String stepId = steps.length == 1
+        ? session
+        : '$session-${(i + 1).toString().padLeft(2, '0')}';
 
     String? mPath;
     Map<String, dynamic>? sealed;
     if (config.manifest || useGit) {
-      final ({Map<String, List<int>> before, Map<String, List<int>> after}) bytes =
-          readRunBytes(rootAbs, r.runId!);
-      final Map<String, String> blobs =
-          gs != null ? await gs.blobIds(bytes.after.keys.toList()) : const <String, String>{};
-      sealed = sealManifest(buildManifest(
-        runId: stepId,
-        sessionId: session,
-        stepKey: '${step.kind}:${step.key}',
-        applied: applied,
-        before: bytes.before,
-        after: bytes.after,
-        context: tool,
-        afterBlobs: blobs,
-        now: now,
-      ));
+      final ({Map<String, List<int>> before, Map<String, List<int>> after})
+      bytes = readRunBytes(rootAbs, r.runId!);
+      final Map<String, String> blobs = gs != null
+          ? await gs.blobIds(bytes.after.keys.toList())
+          : const <String, String>{};
+      sealed = sealManifest(
+        buildManifest(
+          runId: stepId,
+          sessionId: session,
+          stepKey: '${step.kind}:${step.key}',
+          applied: applied,
+          before: bytes.before,
+          after: bytes.after,
+          context: tool,
+          afterBlobs: blobs,
+          now: now,
+        ),
+      );
       mPath = writeManifest(rootAbs, sealed);
     }
     CommitOutcome? co;
     if (gs != null && sealed != null) {
-      final Set<String> ruleIds = applied.map((Map<String, dynamic> f) => '${f['ruleId']}').toSet();
+      final Set<String> ruleIds = applied
+          .map((Map<String, dynamic> f) => '${f['ruleId']}')
+          .toSet();
       final Set<String> assur = applied.map(assuranceOf).toSet();
       final int edits = (sealed['edits'] as List<dynamic>).length;
       try {
@@ -221,14 +254,23 @@ Future<ProvenanceFixReport> runFixWithProvenance({
           catalogHash: tool.catalogHash,
         );
       } on GitProvenanceError catch (e) {
-        throw GitProvenanceError(e.code,
-            '${e.message}\n  (files were rewritten by fix run ${r.runId}; undo: saropa_scan fix --undo --run-id ${r.runId})',
-            hint: e.hint);
+        throw GitProvenanceError(
+          e.code,
+          '${e.message}\n  (files were rewritten by fix run ${r.runId}; undo: saropa_scan fix --undo --run-id ${r.runId})',
+          hint: e.hint,
+        );
       }
       co.warnings.forEach(warn);
     }
-    reports.add(StepReport(
-        step: step, fix: r, manifestPath: mPath, manifestDigest: sealed?['digest'] as String?, commit: co));
+    reports.add(
+      StepReport(
+        step: step,
+        fix: r,
+        manifestPath: mPath,
+        manifestDigest: sealed?['digest'] as String?,
+        commit: co,
+      ),
+    );
   }
   return ProvenanceFixReport(session, branch, reports, warnings);
 }

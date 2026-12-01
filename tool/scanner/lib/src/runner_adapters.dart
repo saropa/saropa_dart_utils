@@ -46,25 +46,39 @@ class FixCommand implements SubcommandRunner {
   void configure(ArgParser parser) {
     parser
       ..addFlag('help', abbr: 'h', negatable: false)
-      ..addOption('safety',
-          defaultsTo: 'safe',
-          allowed: <String>['safe', 'review'],
-          help: 'Highest risk level of fixes to apply')
-      ..addFlag('dry-run',
-          negatable: false, help: 'Print the diff, change nothing')
+      ..addOption(
+        'safety',
+        defaultsTo: 'safe',
+        allowed: <String>['safe', 'review'],
+        help: 'Highest risk level of fixes to apply',
+      )
+      ..addFlag(
+        'dry-run',
+        negatable: false,
+        help: 'Print the diff, change nothing',
+      )
       ..addMultiOption('rule', help: 'Only fix these rule ids')
-      ..addOption('limit',
-          help: 'Apply at most N fixes in this run (the rest stay as findings)')
-      ..addOption('low-priority',
-          allowed: <String>['skip', 'low', 'normal'],
-          help: 'How to treat tests/examples/tooling (default from config)')
-      ..addFlag('fail-on-unfixed',
-          negatable: false,
-          help: 'Exit 1 when findings remain unfixed after this run (default: exit 0 '
-              'whenever the run itself succeeded, whether or not it applied anything)')
-      ..addFlag('undo',
-          negatable: false,
-          help: 'Undo the most recent fix run (or the one named by --run-id)')
+      ..addOption(
+        'limit',
+        help: 'Apply at most N fixes in this run (the rest stay as findings)',
+      )
+      ..addOption(
+        'low-priority',
+        allowed: <String>['skip', 'low', 'normal'],
+        help: 'How to treat tests/examples/tooling (default from config)',
+      )
+      ..addFlag(
+        'fail-on-unfixed',
+        negatable: false,
+        help:
+            'Exit 1 when findings remain unfixed after this run (default: exit 0 '
+            'whenever the run itself succeeded, whether or not it applied anything)',
+      )
+      ..addFlag(
+        'undo',
+        negatable: false,
+        help: 'Undo the most recent fix run (or the one named by --run-id)',
+      )
       ..addOption('run-id', help: 'Run id for --undo');
     ProvenanceConfig.addFlags(parser);
   }
@@ -85,12 +99,16 @@ class FixCommand implements SubcommandRunner {
     if (args['limit'] != null) {
       limit = int.tryParse('${args['limit']}');
       if (limit == null || limit < 0) {
-        c.err.writeln('--limit needs a non-negative number, got "${args['limit']}"');
+        c.err.writeln(
+          '--limit needs a non-negative number, got "${args['limit']}"',
+        );
         return 2;
       }
     }
-    final ProvenanceConfig prov =
-        ProvenanceConfig.fromArgs(args, ProvenanceConfig.fromMap(_provenanceYaml(c.root)));
+    final ProvenanceConfig prov = ProvenanceConfig.fromArgs(
+      args,
+      ProvenanceConfig.fromMap(_provenanceYaml(c.root)),
+    );
     final ScanConfig config = args['low-priority'] == null
         ? c.config
         : c.config.copyWith(lowPriorityMode: args['low-priority'] as String);
@@ -105,20 +123,20 @@ class FixCommand implements SubcommandRunner {
     c.progress.start(<String>['discover', 'scan', 'apply']);
 
     Future<ScanResult> scanOnce() => runScanAsync(
-          ScanOptions(
-            root: c.root,
-            paths: target == p.normalize(c.root)
-                ? const <String>[]
-                : <String>[target],
-            config: config,
-            jobs: c.jobs,
-            useCache: c.useCache,
-            useGitignore: c.useGitignore,
-            progress: c.progress,
-            cancel: c.cancel,
-          ),
-          c.catalog,
-        );
+      ScanOptions(
+        root: c.root,
+        paths: target == p.normalize(c.root)
+            ? const <String>[]
+            : <String>[target],
+        config: config,
+        jobs: c.jobs,
+        useCache: c.useCache,
+        useGitignore: c.useGitignore,
+        progress: c.progress,
+        cancel: c.cancel,
+      ),
+      c.catalog,
+    );
 
     final ScanResult scan;
     try {
@@ -131,7 +149,7 @@ class FixCommand implements SubcommandRunner {
       c.progress.done(<String, dynamic>{
         'cancelled': true,
         'signal': scan.cancelReason,
-        'files': scan.filesScanned
+        'files': scan.filesScanned,
       });
       return scan.cancelReason == 'SIGINT' ? 130 : 143;
     }
@@ -140,7 +158,8 @@ class FixCommand implements SubcommandRunner {
     // Digest of the catalog that produced the findings (not of a directory
     // that may not exist, e.g. the embedded catalog of a compiled exe).
     final String catalogHash = catalogDigestOfEntries(c.catalog);
-    final bool multiStep = prov.git.enabled && prov.git.commitPer != CommitPer.run;
+    final bool multiStep =
+        prov.git.enabled && prov.git.commitPer != CommitPer.run;
     final ProvenanceFixReport rep;
     try {
       rep = await runFixWithProvenance(
@@ -153,7 +172,9 @@ class FixCommand implements SubcommandRunner {
         dryRun: dryRun,
         limit: limit,
         rescan: multiStep
-            ? () async => (await scanOnce()).findings.map((Finding f) => f.toJson()).toList()
+            ? () async => (await scanOnce()).findings
+                  .map((Finding f) => f.toJson())
+                  .toList()
             : null,
         onWarning: (String w) => c.err.writeln('warning: $w'),
       );
@@ -173,7 +194,8 @@ class FixCommand implements SubcommandRunner {
       changed.addAll(r.changedFiles.where((String f) => !changed.contains(f)));
       if (r.runId != null) runIds.add(r.runId!);
       for (final SkippedFix k in r.skipped) {
-        if (k.reason.startsWith('unsafe path') || k.reason.startsWith('path outside root')) {
+        if (k.reason.startsWith('unsafe path') ||
+            k.reason.startsWith('path outside root')) {
           c.err.writeln('warning: skipped ${k.file}: ${k.reason}');
         }
       }
@@ -181,21 +203,25 @@ class FixCommand implements SubcommandRunner {
         c.err.writeln('warning: $w');
       }
     }
-    final int commits =
-        rep.steps.where((StepReport s) => s.commit != null).length;
+    final int commits = rep.steps
+        .where((StepReport s) => s.commit != null)
+        .length;
     final String how;
     if (dryRun || runIds.isEmpty) {
       how = '';
     } else if (commits > 0) {
-      how = ' Committed in $commits commit(s)${rep.branch == null ? '' : ' on ${rep.branch}'}. '
+      how =
+          ' Committed in $commits commit(s)${rep.branch == null ? '' : ' on ${rep.branch}'}. '
           'Undo with: saropa_scan revert --run ${rep.sessionId}';
     } else {
-      how = ' Undo with: saropa_scan fix --undo'
+      how =
+          ' Undo with: saropa_scan fix --undo'
           '${runIds.length == 1 ? ' --run-id ${runIds.single}' : ''}';
     }
     c.out.writeln(
-        '${dryRun ? 'Would apply' : 'Applied'} ${rep.applied} fix(es) in '
-        '${changed.length} file(s); $skipped skipped.$how');
+      '${dryRun ? 'Would apply' : 'Applied'} ${rep.applied} fix(es) in '
+      '${changed.length} file(s); $skipped skipped.$how',
+    );
     c.progress.advance('apply', 1, 1, force: true);
     c.progress.done(<String, dynamic>{
       'files': scan.filesScanned,
@@ -207,7 +233,8 @@ class FixCommand implements SubcommandRunner {
     });
     // Exit codes: 0 = applied, or nothing to do (default, backwards compatible);
     // 1 only with --fail-on-unfixed and findings remain; 2 = error; 130/143 = signal.
-    if (args['fail-on-unfixed'] == true && scan.findings.length > rep.applied) return 1;
+    if (args['fail-on-unfixed'] == true && scan.findings.length > rep.applied)
+      return 1;
     return 0;
   }
 }

@@ -6,12 +6,11 @@ import 'util_model.dart';
 
 /// Result of planning a replacement call.
 class CallPlan {
-  CallPlan.ok(this.call, this.args, this.omitted)
-      : reject = null;
+  CallPlan.ok(this.call, this.args, this.omitted) : reject = null;
   CallPlan.rejected(this.reject)
-      : call = '',
-        args = const <String>[],
-        omitted = const <String>[];
+    : call = '',
+      args = const <String>[],
+      omitted = const <String>[];
 
   final String call;
 
@@ -33,11 +32,51 @@ class BoundHole {
 }
 
 const Set<String> _binaryOps = <String>{
-  '+', '-', '*', '/', '~/', '%', '<<', '>>', '>>>', '&', '|', '^', '&&', '||', '??', '?', ':', '==', '!=',
-  '<', '>', '<=', '>=', 'as', 'is', '=', '..', '?..', '+=', '-=', '*=', '/=', '??=', '=>',
+  '+',
+  '-',
+  '*',
+  '/',
+  '~/',
+  '%',
+  '<<',
+  '>>',
+  '>>>',
+  '&',
+  '|',
+  '^',
+  '&&',
+  '||',
+  '??',
+  '?',
+  ':',
+  '==',
+  '!=',
+  '<',
+  '>',
+  '<=',
+  '>=',
+  'as',
+  'is',
+  '=',
+  '..',
+  '?..',
+  '+=',
+  '-=',
+  '*=',
+  '/=',
+  '??=',
+  '=>',
 };
 
-const Set<String> _prefixOps = <String>{'!', '-', '~', 'await', '++', '--', 'throw'};
+const Set<String> _prefixOps = <String>{
+  '!',
+  '-',
+  '~',
+  'await',
+  '++',
+  '--',
+  'throw',
+};
 
 /// True when [t] (a bound expression) must be parenthesised to be used as the
 /// receiver of a call or access.
@@ -77,25 +116,88 @@ bool _looksGeneric(List<String> t, int i) {
 /// Method / getter names treated as side-effect free (a repeated evaluation is
 /// not observable).
 const Set<String> _pureCalls = <String>{
-  'trim', 'trimLeft', 'trimRight', 'toLowerCase', 'toUpperCase', 'toString', 'substring', 'split', 'contains',
-  'startsWith', 'endsWith', 'replaceAll', 'replaceFirst', 'padLeft', 'padRight', 'toList', 'toSet', 'join',
-  'sublist', 'indexOf', 'lastIndexOf', 'abs', 'round', 'floor', 'ceil', 'truncate', 'toInt', 'toDouble',
-  'compareTo', 'map', 'where', 'skip', 'take', 'reversed', 'toIso8601String', 'isBefore', 'isAfter', 'difference',
-  'add', 'subtract', 'containsKey', 'containsValue', 'elementAt', 'firstWhere', 'any', 'every', 'fold', 'reduce',
-  'tryParse', 'parse', 'length', 'toStringAsFixed', 'codeUnitAt', 'runes', 'characters',
+  'trim',
+  'trimLeft',
+  'trimRight',
+  'toLowerCase',
+  'toUpperCase',
+  'toString',
+  'substring',
+  'split',
+  'contains',
+  'startsWith',
+  'endsWith',
+  'replaceAll',
+  'replaceFirst',
+  'padLeft',
+  'padRight',
+  'toList',
+  'toSet',
+  'join',
+  'sublist',
+  'indexOf',
+  'lastIndexOf',
+  'abs',
+  'round',
+  'floor',
+  'ceil',
+  'truncate',
+  'toInt',
+  'toDouble',
+  'compareTo',
+  'map',
+  'where',
+  'skip',
+  'take',
+  'reversed',
+  'toIso8601String',
+  'isBefore',
+  'isAfter',
+  'difference',
+  'add',
+  'subtract',
+  'containsKey',
+  'containsValue',
+  'elementAt',
+  'firstWhere',
+  'any',
+  'every',
+  'fold',
+  'reduce',
+  'tryParse',
+  'parse',
+  'length',
+  'toStringAsFixed',
+  'codeUnitAt',
+  'runes',
+  'characters',
 };
 
 /// Conservative purity test on canonical tokens of a bound expression.
 bool isPure(List<String> t) {
   for (var i = 0; i < t.length; i++) {
     final x = t[i];
-    if (x == '++' || x == '--' || x == 'await' || x == 'throw' || x == 'new' || x == 'yield') return false;
-    if (x == '=' || x == '+=' || x == '-=' || x == '*=' || x == '/=' || x == '??=' || x == '~/=' || x == '%=') {
+    if (x == '++' ||
+        x == '--' ||
+        x == 'await' ||
+        x == 'throw' ||
+        x == 'new' ||
+        x == 'yield')
+      return false;
+    if (x == '=' ||
+        x == '+=' ||
+        x == '-=' ||
+        x == '*=' ||
+        x == '/=' ||
+        x == '??=' ||
+        x == '~/=' ||
+        x == '%=') {
       return false;
     }
     if (x == '(' && i > 0) {
       final prev = t[i - 1];
-      final isCallee = prev != ')' && prev != ']' && prev != '(' && !_isOperatorish(prev);
+      final isCallee =
+          prev != ')' && prev != ']' && prev != '(' && !_isOperatorish(prev);
       if (isCallee) {
         final c = prev.isEmpty ? 0 : prev.codeUnitAt(0);
         final constructorLike = c >= 0x41 && c <= 0x5a; // Type(...)
@@ -109,14 +211,37 @@ bool isPure(List<String> t) {
 }
 
 bool _isOperatorish(String s) =>
-    _binaryOps.contains(s) || s == ',' || s == ';' || s == '{' || s == '[' || s == '=>' || s == '!' || s == '?' || s == ':';
+    _binaryOps.contains(s) ||
+    s == ',' ||
+    s == ';' ||
+    s == '{' ||
+    s == '[' ||
+    s == '=>' ||
+    s == '!' ||
+    s == '?' ||
+    s == ':';
 
 // ---------------------------------------------------------------------------
 // Declared-type compatibility (syntactic; types are not resolved)
 
 const Set<String> _coreTypes = <String>{
-  'String', 'int', 'double', 'num', 'bool', 'List', 'Map', 'Set', 'Iterable', 'DateTime', 'Duration',
-  'Uri', 'RegExp', 'Object', 'dynamic', 'Runes', 'StringBuffer',
+  'String',
+  'int',
+  'double',
+  'num',
+  'bool',
+  'List',
+  'Map',
+  'Set',
+  'Iterable',
+  'DateTime',
+  'Duration',
+  'Uri',
+  'RegExp',
+  'Object',
+  'dynamic',
+  'Runes',
+  'StringBuffer',
 };
 
 String _base(String t) {
@@ -131,10 +256,18 @@ bool _isNullable(String t) => t.trim().endsWith('?');
 
 /// Reason a value declared as [projType] cannot be passed where [utilType]
 /// is expected, or null when compatible / unknown.
-String? typeConflict(String utilType, String projType, Set<String> utilTypeParams) {
+String? typeConflict(
+  String utilType,
+  String projType,
+  Set<String> utilTypeParams,
+) {
   final ub = _base(utilType);
   final pb = _base(projType);
-  if (ub == 'dynamic' || ub == 'Object' || utilTypeParams.contains(ub) || pb == 'dynamic') return null;
+  if (ub == 'dynamic' ||
+      ub == 'Object' ||
+      utilTypeParams.contains(ub) ||
+      pb == 'dynamic')
+    return null;
   if (_isNullable(projType) && !_isNullable(utilType) && ub != 'Object') {
     return 'nullable $projType passed to non-nullable $utilType';
   }
@@ -168,11 +301,20 @@ CallPlan planCall(
     final h = e.value;
     if (!isPure(h.tokens)) {
       impure++;
-      if (uses[e.key] > 1) return CallPlan.rejected('side-effecting argument would be evaluated once instead of ${uses[e.key]} times');
-      if (conditionalUse[e.key]) return CallPlan.rejected('side-effecting argument is evaluated conditionally in the util');
+      if (uses[e.key] > 1)
+        return CallPlan.rejected(
+          'side-effecting argument would be evaluated once instead of ${uses[e.key]} times',
+        );
+      if (conditionalUse[e.key])
+        return CallPlan.rejected(
+          'side-effecting argument is evaluated conditionally in the util',
+        );
     }
   }
-  if (impure > 1) return CallPlan.rejected('several side-effecting arguments could be reordered');
+  if (impure > 1)
+    return CallPlan.rejected(
+      'several side-effecting arguments could be reordered',
+    );
 
   // Declared-type check on single-identifier bindings.
   final tp = m.typeParams.toSet();
@@ -210,7 +352,10 @@ CallPlan planCall(
     final p = m.params[i];
     final b = holes[i + off];
     if (b == null) {
-      if (p.required) return CallPlan.rejected('required parameter `${p.name}` is not used by the util body');
+      if (p.required)
+        return CallPlan.rejected(
+          'required parameter `${p.name}` is not used by the util body',
+        );
       values.add(null);
       continue;
     }
@@ -238,7 +383,9 @@ CallPlan planCall(
         } else if (p.nullable) {
           v = 'null';
         } else {
-          return CallPlan.rejected('cannot skip positional parameter `${p.name}`');
+          return CallPlan.rejected(
+            'cannot skip positional parameter `${p.name}`',
+          );
         }
       }
       positional.add(v!);
@@ -261,7 +408,9 @@ CallPlan planCall(
 
 bool _sameValue(String a, String b) {
   if (a == b) return true;
-  return litValue(a) == litValue(b) && (a.startsWith("'") || a.startsWith('"')) && (b.startsWith("'") || b.startsWith('"'));
+  return litValue(a) == litValue(b) &&
+      (a.startsWith("'") || a.startsWith('"')) &&
+      (b.startsWith("'") || b.startsWith('"'));
 }
 
 /// For each hole: true when its first template use is behind `?`, `&&`, `||`,
@@ -270,7 +419,17 @@ List<bool> conditionalUses(UtilMember m) {
   final out = List<bool>.filled(m.holeNames.length, false);
   final seen = List<bool>.filled(m.holeNames.length, false);
   var lazy = false;
-  const lazyTokens = <String>{'?', '&&', '||', '??', '?.', '=>', 'for', 'while', 'if'};
+  const lazyTokens = <String>{
+    '?',
+    '&&',
+    '||',
+    '??',
+    '?.',
+    '=>',
+    'for',
+    'while',
+    'if',
+  };
   for (var i = 0; i < m.tokens.length; i++) {
     final h = m.holeOfToken[i];
     if (h >= 0 && h < out.length && !seen[h]) {

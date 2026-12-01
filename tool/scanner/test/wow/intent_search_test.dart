@@ -23,8 +23,16 @@ const String md = '''
 void main() {
   test('parse skips noise and keeps path', () {
     final List<CatalogDoc> d = parseCapabilities(md);
-    expect(d.map((CatalogDoc x) => x.symbol), <String>['StringExt', 'isNullOrEmpty', 'nullIfEmpty', 'unique']);
-    expect(d[1].importLine, "import 'package:saropa_dart_utils/string/string_extensions.dart';");
+    expect(d.map((CatalogDoc x) => x.symbol), <String>[
+      'StringExt',
+      'isNullOrEmpty',
+      'nullIfEmpty',
+      'unique',
+    ]);
+    expect(
+      d[1].importLine,
+      "import 'package:saropa_dart_utils/string/string_extensions.dart';",
+    );
   });
 
   test('tokenize camelCase + stem + synonyms', () {
@@ -35,7 +43,10 @@ void main() {
 
   test('natural-language queries rank sensible hits first', () {
     final IntentIndex idx = IntentIndex(parseCapabilities(md));
-    expect(idx.search('null if blank or only whitespace').first.doc.symbol, 'nullIfEmpty');
+    expect(
+      idx.search('null if blank or only whitespace').first.doc.symbol,
+      'nullIfEmpty',
+    );
     expect(idx.search('remove duplicates').first.doc.symbol, 'unique');
     expect(idx.search('check null or blank').first.doc.symbol, 'isNullOrEmpty');
     expect(idx.search('zzzz qqqq'), isEmpty);
@@ -45,9 +56,14 @@ void main() {
   test('works on the real CAPABILITIES.md', () {
     final File f = File('../../CAPABILITIES.md');
     if (!f.existsSync()) return; // run from tool/scanner
-    final IntentIndex idx = IntentIndex(parseCapabilities(f.readAsStringSync()));
+    final IntentIndex idx = IntentIndex(
+      parseCapabilities(f.readAsStringSync()),
+    );
     expect(idx.docs.length, greaterThan(1000));
     final List<SearchHit> h = idx.search('truncate string with ellipsis', k: 5);
-    expect(h.map((SearchHit x) => x.doc.symbol).join(','), contains('truncateWithEllipsis'));
+    expect(
+      h.map((SearchHit x) => x.doc.symbol).join(','),
+      contains('truncateWithEllipsis'),
+    );
   });
 }

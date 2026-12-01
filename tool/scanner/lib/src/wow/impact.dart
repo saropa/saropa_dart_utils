@@ -8,7 +8,11 @@ class Impact {
   final int locSaved;
   final int complexityRemoved;
   final double minutesSaved;
-  Impact operator +(Impact o) => Impact(locSaved + o.locSaved, complexityRemoved + o.complexityRemoved, minutesSaved + o.minutesSaved);
+  Impact operator +(Impact o) => Impact(
+    locSaved + o.locSaved,
+    complexityRemoved + o.complexityRemoved,
+    minutesSaved + o.minutesSaved,
+  );
   Map<String, dynamic> toJson() => <String, dynamic>{
     'locSaved': locSaved,
     'complexityRemoved': complexityRemoved,
@@ -16,7 +20,9 @@ class Impact {
   };
 }
 
-final RegExp _branch = RegExp(r'\b(?:if|for|while|case|catch)\b|&&|\|\||\?\?|\s\?\s');
+final RegExp _branch = RegExp(
+  r'\b(?:if|for|while|case|catch)\b|&&|\|\||\?\?|\s\?\s',
+);
 
 /// Counts decision points (cyclomatic-ish) in [code].
 int branchCount(String code) => _branch.allMatches(code).length;
@@ -39,11 +45,14 @@ Impact impactOf(Finding f) {
   final Map<dynamic, dynamic>? fix = f['fix'] as Map?;
   final List<dynamic>? edits = fix?['edits'] as List<dynamic>?;
   if (edits != null && edits.isNotEmpty) {
-    after = edits.map((dynamic e) => (e as Map)['newText'] as String? ?? '').join('\n');
+    after = edits
+        .map((dynamic e) => (e as Map)['newText'] as String? ?? '')
+        .join('\n');
     afterLines = after.isEmpty ? 0 : '\n'.allMatches(after).length + 1;
   }
   final int loc = before - afterLines;
-  final int cx = branchCount((f['snippet'] as String?) ?? '') - branchCount(after);
+  final int cx =
+      branchCount((f['snippet'] as String?) ?? '') - branchCount(after);
   final int cxPos = cx < 0 ? 0 : cx;
   final int locPos = loc < 0 ? 0 : loc;
   final double min = locPos * minutesPerLoc + cxPos * minutesPerBranch;
@@ -54,7 +63,12 @@ Impact impactOf(Finding f) {
 /// into one helper: (occurrences-1)*loc lines saved (call sites stay 1 line each).
 Impact clusterImpact(int occurrences, int loc, {int branches = 0}) {
   final int saved = (occurrences - 1) * loc - occurrences;
-  return Impact(saved < 0 ? 0 : saved, (occurrences - 1) * branches, ((occurrences - 1) * loc) * minutesPerLoc + (occurrences - 1) * branches * minutesPerBranch);
+  return Impact(
+    saved < 0 ? 0 : saved,
+    (occurrences - 1) * branches,
+    ((occurrences - 1) * loc) * minutesPerLoc +
+        (occurrences - 1) * branches * minutesPerBranch,
+  );
 }
 
 /// Total impact over [findings], optionally only `fix.safety == safe`.
@@ -74,5 +88,8 @@ List<MapEntry<String, Impact>> impactByRule(List<Finding> findings) {
     final String k = (f['ruleId'] as String?) ?? 'unknown';
     m[k] = (m[k] ?? Impact(0, 0, 0)) + impactOf(f);
   }
-  return m.entries.toList()..sort((MapEntry<String, Impact> a, MapEntry<String, Impact> b) => b.value.minutesSaved.compareTo(a.value.minutesSaved));
+  return m.entries.toList()..sort(
+    (MapEntry<String, Impact> a, MapEntry<String, Impact> b) =>
+        b.value.minutesSaved.compareTo(a.value.minutesSaved),
+  );
 }

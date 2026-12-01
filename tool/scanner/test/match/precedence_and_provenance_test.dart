@@ -24,18 +24,23 @@ void main() {
     });
     test('ternary nested in else branch keeps grouping', () {
       const s = "String f(bool c, String? a) => c ? 'x' : a ?? '';\n";
-      expect(fixed(s), "String f(bool c, String? a) => c ? 'x' : a.orEmpty();\n");
+      expect(
+        fixed(s),
+        "String f(bool c, String? a) => c ? 'x' : a.orEmpty();\n",
+      );
     });
   });
 
   group('|| family', () {
     const base = 'DateTime.saturday';
     test('p && sat || sun', () {
-      final s = 'bool f(DateTime d, bool p) => p && d.weekday == $base || d.weekday == DateTime.sunday;\n';
+      final s =
+          'bool f(DateTime d, bool p) => p && d.weekday == $base || d.weekday == DateTime.sunday;\n';
       expect(fixed(s), isNot(contains('p && d.isWeekend')));
     });
     test('sat || sun && p', () {
-      final s = 'bool f(DateTime d, bool p) => d.weekday == $base || d.weekday == DateTime.sunday && p;\n';
+      final s =
+          'bool f(DateTime d, bool p) => d.weekday == $base || d.weekday == DateTime.sunday && p;\n';
       expect(fixed(s), isNot(contains('d.isWeekend && p')));
     });
     test('range check inside && chain', () {
@@ -50,7 +55,8 @@ void main() {
 
   group('&& family', () {
     test('null-or-empty style && chain after ||', () {
-      const s = 'bool f(String? a, bool p) => p || a != null && a.isNotEmpty;\n';
+      const s =
+          'bool f(String? a, bool p) => p || a != null && a.isNotEmpty;\n';
       expect(parsesClean(fixed(s)), isTrue);
     });
   });
@@ -61,12 +67,18 @@ void main() {
       expect(fixed(s), isNot(contains('await a.orEmpty()')));
     });
     test('redundant parens give balanced or no fix', () {
-      for (final s in ["String f(String? a) => (a) ?? '';\n", 'String f(String s) => s[0].toUpperCase() + (s.substring(1));\n']) {
+      for (final s in [
+        "String f(String? a) => (a) ?? '';\n",
+        'String f(String s) => s[0].toUpperCase() + (s.substring(1));\n',
+      ]) {
         expect(parsesClean(fixed(s)), isTrue, reason: s);
       }
     });
     test('every produced fix text is valid Dart', () {
-      for (final s in ["String f(String? a) => (a) ?? '';\n", 'void f(List<int> o, int? v) { if (v != null) o.add(v); else o.clear(); }\n']) {
+      for (final s in [
+        "String f(String? a) => (a) ?? '';\n",
+        'void f(List<int> o, int? v) { if (v != null) o.add(v); else o.clear(); }\n',
+      ]) {
         expect(parsesClean(fixed(s)), isTrue, reason: s);
       }
     });
@@ -74,7 +86,8 @@ void main() {
 
   group('provenance comments are not re-matched', () {
     test('scan of its own (was: ...) comment text yields nothing', () async {
-      const src = "// saropa_scan: string.orEmpty (was: x ?? '') [abc1234]\nfinal a = x.orEmpty();\n";
+      const src =
+          "// saropa_scan: string.orEmpty (was: x ?? '') [abc1234]\nfinal a = x.orEmpty();\n";
       final d = mkProject('prov');
       addTearDown(() => d.deleteSync(recursive: true));
       writeFile(d, 'lib/a.dart', src);

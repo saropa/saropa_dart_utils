@@ -81,7 +81,9 @@ class MissingRunner implements SubcommandRunner {
 
   @override
   Future<int> run(ArgResults args, RunContext context) async {
-    context.err.writeln('saropa_scan $name is not available in this build ($owner has not provided it).');
+    context.err.writeln(
+      'saropa_scan $name is not available in this build ($owner has not provided it).',
+    );
     return 2;
   }
 }

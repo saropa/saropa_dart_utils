@@ -14,7 +14,9 @@ import 'catalog.dart' show builtinCatalogTexts, defaultCatalogDir;
 /// File next to the catalog seeds recording what the catalog was built for.
 const String catalogMetaName = 'catalog_meta.json';
 
-final RegExp _semver = RegExp(r'(\d+)\.(\d+)\.(\d+)(?:[-+]([0-9A-Za-z.\-+]+))?');
+final RegExp _semver = RegExp(
+  r'(\d+)\.(\d+)\.(\d+)(?:[-+]([0-9A-Za-z.\-+]+))?',
+);
 
 /// `x.y.z` out of arbitrary text (a constraint, a tag like `v1.2.3`), or null.
 String? normalizeVersion(String? s) {
@@ -24,7 +26,13 @@ String? normalizeVersion(String? s) {
 
 List<int>? _parts(String? s) {
   final m = s == null ? null : _semver.firstMatch(s);
-  return m == null ? null : <int>[int.parse(m.group(1)!), int.parse(m.group(2)!), int.parse(m.group(3)!)];
+  return m == null
+      ? null
+      : <int>[
+          int.parse(m.group(1)!),
+          int.parse(m.group(2)!),
+          int.parse(m.group(3)!),
+        ];
 }
 
 /// Compares two versions; null when either does not parse.
@@ -42,7 +50,9 @@ const int _maxReadBytes = 2 * 1024 * 1024;
 
 String? _readCapped(File f) {
   try {
-    return f.existsSync() && f.lengthSync() <= _maxReadBytes ? f.readAsStringSync() : null;
+    return f.existsSync() && f.lengthSync() <= _maxReadBytes
+        ? f.readAsStringSync()
+        : null;
   } on Object {
     return null;
   }
@@ -53,7 +63,10 @@ String? readPubspecVersion(String dir) {
   try {
     final text = _readCapped(File(p.join(dir, 'pubspec.yaml')));
     if (text == null) return null;
-    final m = RegExp(r'^version:\s*([^\s#]+)', multiLine: true).firstMatch(text);
+    final m = RegExp(
+      r'^version:\s*([^\s#]+)',
+      multiLine: true,
+    ).firstMatch(text);
     return normalizeVersion(m?.group(1));
   } on Object {
     return null;
@@ -64,7 +77,11 @@ String? readPubspecVersion(String dir) {
 bool isUtilPackageDir(String dir) {
   try {
     final f = File(p.join(dir, 'pubspec.yaml'));
-    return f.existsSync() && RegExp(r'^name:\s*saropa_dart_utils\s*$', multiLine: true).hasMatch(f.readAsStringSync());
+    return f.existsSync() &&
+        RegExp(
+          r'^name:\s*saropa_dart_utils\s*$',
+          multiLine: true,
+        ).hasMatch(f.readAsStringSync());
   } on Object {
     return false;
   }
@@ -87,7 +104,11 @@ class ProjectUtilInfo {
   final String source;
   final String detail;
 
-  Map<String, dynamic> toJson() => <String, dynamic>{'version': version, 'source': source, if (detail.isNotEmpty) 'detail': detail};
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'version': version,
+    'source': source,
+    if (detail.isNotEmpty) 'detail': detail,
+  };
 }
 
 String _depSection(String text) => text;
@@ -99,7 +120,8 @@ String _depSection(String text) => text;
 ProjectUtilInfo detectProjectUtilVersion(String root) {
   try {
     final r = p.normalize(p.absolute(root));
-    if (isUtilPackageDir(r)) return ProjectUtilInfo(readPubspecVersion(r), 'self');
+    if (isUtilPackageDir(r))
+      return ProjectUtilInfo(readPubspecVersion(r), 'self');
     final workspace = _isWorkspaceMember(r);
     var dir = r;
     for (var i = 0; i < 8; i++) {
@@ -127,13 +149,21 @@ ProjectUtilInfo detectProjectUtilVersion(String root) {
 bool _isWorkspaceMember(String root) {
   try {
     final f = File(p.join(root, 'pubspec.yaml'));
-    return f.existsSync() && RegExp(r'^resolution:\s*workspace', multiLine: true).hasMatch(f.readAsStringSync());
+    return f.existsSync() &&
+        RegExp(
+          r'^resolution:\s*workspace',
+          multiLine: true,
+        ).hasMatch(f.readAsStringSync());
   } on Object {
     return false;
   }
 }
 
-ProjectUtilInfo? _fromLock(File lock, String lockDir, {bool viaWorkspace = false}) {
+ProjectUtilInfo? _fromLock(
+  File lock,
+  String lockDir, {
+  bool viaWorkspace = false,
+}) {
   final text = _readCapped(lock);
   if (text == null) return null;
   final doc = loadYaml(text);
@@ -146,11 +176,21 @@ ProjectUtilInfo? _fromLock(File lock, String lockDir, {bool viaWorkspace = false
   if (source == 'path' && desc is YamlMap && desc['path'] != null) {
     final rel = desc['relative'] == true;
     final path = '${desc['path']}';
-    final dir = p.normalize(rel || !p.isAbsolute(path) ? p.join(lockDir, path) : path);
+    final dir = p.normalize(
+      rel || !p.isAbsolute(path) ? p.join(lockDir, path) : path,
+    );
     final v = readPubspecVersion(dir) ?? lockVersion;
-    return ProjectUtilInfo(v, viaWorkspace ? 'workspace' : (_looksMelos(lockDir) ? 'melos' : 'path'), detail: dir);
+    return ProjectUtilInfo(
+      v,
+      viaWorkspace ? 'workspace' : (_looksMelos(lockDir) ? 'melos' : 'path'),
+      detail: dir,
+    );
   }
-  return ProjectUtilInfo(lockVersion, viaWorkspace ? 'workspace' : source, detail: source == 'git' && desc is YamlMap ? '${desc['url']}' : '');
+  return ProjectUtilInfo(
+    lockVersion,
+    viaWorkspace ? 'workspace' : source,
+    detail: source == 'git' && desc is YamlMap ? '${desc['url']}' : '',
+  );
 }
 
 bool _looksMelos(String dir) => File(p.join(dir, 'melos.yaml')).existsSync();
@@ -183,9 +223,12 @@ ProjectUtilInfo? _fromPackageConfig(String root) {
   for (final e in (doc['packages'] as List<dynamic>? ?? const <dynamic>[])) {
     final m = e as Map<String, dynamic>;
     if (m['name'] != 'saropa_dart_utils') continue;
-    final dir = Uri.directory(p.dirname(cfg.path)).resolve(m['rootUri'] as String).toFilePath();
+    final dir = Uri.directory(p.dirname(cfg.path))
+        .resolve(m['rootUri'] as String)
+        .toFilePath();
     final v = readPubspecVersion(dir);
-    if (v != null) return ProjectUtilInfo(v, 'package_config', detail: p.normalize(dir));
+    if (v != null)
+      return ProjectUtilInfo(v, 'package_config', detail: p.normalize(dir));
   }
   return null;
 }
@@ -193,10 +236,19 @@ ProjectUtilInfo? _fromPackageConfig(String root) {
 ProjectUtilInfo? _fromConstraint(String root) {
   final f = File(p.join(root, 'pubspec.yaml'));
   if (!f.existsSync()) return null;
-  final m = RegExp(r'''^\s+saropa_dart_utils:\s*["']?(?:\^|>=)?\s*(\d+\.\d+(?:\.\d+)?)''', multiLine: true).firstMatch(_depSection(f.readAsStringSync()));
+  final m = RegExp(
+    r'''^\s+saropa_dart_utils:\s*["']?(?:\^|>=)?\s*(\d+\.\d+(?:\.\d+)?)''',
+    multiLine: true,
+  ).firstMatch(_depSection(f.readAsStringSync()));
   if (m == null) return null;
-  final v = normalizeVersion('${m.group(1)}${m.group(1)!.split('.').length == 2 ? '.0' : ''}');
-  return ProjectUtilInfo(v, 'constraint', detail: 'lower bound of the declared constraint (no pubspec.lock)');
+  final v = normalizeVersion(
+    '${m.group(1)}${m.group(1)!.split('.').length == 2 ? '.0' : ''}',
+  );
+  return ProjectUtilInfo(
+    v,
+    'constraint',
+    detail: 'lower bound of the declared constraint (no pubspec.lock)',
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -209,7 +261,9 @@ Future<String?> catalogUtilVersion({String? catalogDir}) async {
     final dir = catalogDir ?? (await defaultCatalogDir()).path;
     final f = File(p.join(dir, catalogMetaName));
     if (f.existsSync()) {
-      final v = (jsonDecode(f.readAsStringSync()) as Map<String, dynamic>)['utilVersion'];
+      final v = (jsonDecode(
+        f.readAsStringSync(),
+      ) as Map<String, dynamic>)['utilVersion'];
       if (v is String) return v;
     }
   } on Object {
@@ -217,7 +271,8 @@ Future<String?> catalogUtilVersion({String? catalogDir}) async {
   }
   try {
     final t = builtinCatalogTexts()[catalogMetaName];
-    if (t != null) return (jsonDecode(t) as Map<String, dynamic>)['utilVersion'] as String?;
+    if (t != null)
+      return (jsonDecode(t) as Map<String, dynamic>)['utilVersion'] as String?;
   } on Object {
     // none
   }
@@ -227,10 +282,9 @@ Future<String?> catalogUtilVersion({String? catalogDir}) async {
 /// Writes `<dir>/catalog_meta.json` for the util package at [pkgRoot].
 void writeCatalogMeta(Directory dir, String? pkgRoot) {
   final v = pkgRoot == null ? null : readPubspecVersion(pkgRoot);
-  File(p.join(dir.path, catalogMetaName)).writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{
-        'utilVersion': v,
-        'source': 'written by saropa_scan catalog --refresh from the saropa_dart_utils pubspec.yaml version',
-      })}\n');
+  File(p.join(dir.path, catalogMetaName)).writeAsStringSync(
+    '${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{'utilVersion': v, 'source': 'written by saropa_scan catalog --refresh from the saropa_dart_utils pubspec.yaml version'})}\n',
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -254,7 +308,10 @@ class SinceResolver {
       final f = File(p.join(pkgRoot, 'CHANGELOG.md'));
       if (!f.existsSync()) return;
       final text = _readCapped(f) ?? '';
-      final heads = RegExp(r'^##\s+\[?v?(\d+\.\d+\.\d+)[^\n]*$', multiLine: true).allMatches(text).toList();
+      final heads = RegExp(
+        r'^##\s+\[?v?(\d+\.\d+\.\d+)[^\n]*$',
+        multiLine: true,
+      ).allMatches(text).toList();
       for (var i = 0; i < heads.length; i++) {
         final end = i + 1 < heads.length ? heads[i + 1].start : text.length;
         _sections.add((heads[i].group(1)!, text.substring(heads[i].end, end)));
@@ -267,12 +324,22 @@ class SinceResolver {
   }
 
   /// [file] is relative to `lib/`.
-  String? sinceFor({required String container, required String name, required String file}) {
+  String? sinceFor({
+    required String container,
+    required String name,
+    required String file,
+  }) {
     if (name.length >= 3) {
-      final qualified = container.isEmpty ? null : RegExp('`[^`]*\\b${RegExp.escape(container)}\\.${RegExp.escape(name)}\\b[^`]*`');
+      final qualified = container.isEmpty
+          ? null
+          : RegExp(
+              '`[^`]*\\b${RegExp.escape(container)}\\.${RegExp.escape(name)}\\b[^`]*`',
+            );
       final plain = RegExp('`[^`]*\\b${RegExp.escape(name)}\\b[^`]*`');
       for (final s in _sections) {
-        if ((qualified != null && qualified.hasMatch(s.$2)) || plain.hasMatch(s.$2)) return s.$1;
+        if ((qualified != null && qualified.hasMatch(s.$2)) ||
+            plain.hasMatch(s.$2))
+          return s.$1;
       }
     }
     return _fileCache.putIfAbsent(file, () => _gitSince(file));
@@ -281,10 +348,15 @@ class SinceResolver {
   String? _git(List<String> args) {
     try {
       // The checkout may be untrusted: no fsmonitor / external diff / hooks from its config.
-      final r = Process.runSync(
-          'git',
-          <String>['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'diff.external=', ...args],
-          workingDirectory: pkgRoot);
+      final r = Process.runSync('git', <String>[
+        '-c',
+        'core.fsmonitor=false',
+        '-c',
+        'core.hooksPath=/dev/null',
+        '-c',
+        'diff.external=',
+        ...args,
+      ], workingDirectory: pkgRoot);
       return r.exitCode == 0 ? (r.stdout as String).trim() : null;
     } on Object {
       return null;
@@ -292,15 +364,30 @@ class SinceResolver {
   }
 
   String? _gitSince(String file) {
-    _gitOk ??= _git(<String>['rev-parse', '--is-shallow-repository']) == 'false';
+    _gitOk ??=
+        _git(<String>['rev-parse', '--is-shallow-repository']) == 'false';
     if (_gitOk != true) return null;
-    final added = _git(<String>['log', '--diff-filter=A', '--format=%H', '--', 'lib/$file']);
+    final added = _git(<String>[
+      'log',
+      '--diff-filter=A',
+      '--format=%H',
+      '--',
+      'lib/$file',
+    ]);
     if (added == null || added.isEmpty) return null;
     final sha = added.split('\n').last.trim();
-    final tags = _git(<String>['tag', '--contains', sha, '--sort=version:refname']);
-    if (tags != null && tags.isNotEmpty) return normalizeVersion(tags.split('\n').first);
+    final tags = _git(<String>[
+      'tag',
+      '--contains',
+      sha,
+      '--sort=version:refname',
+    ]);
+    if (tags != null && tags.isNotEmpty)
+      return normalizeVersion(tags.split('\n').first);
     final pub = _git(<String>['show', '$sha:pubspec.yaml']);
-    final m = pub == null ? null : RegExp(r'^version:\s*([^\s#]+)', multiLine: true).firstMatch(pub);
+    final m = pub == null
+        ? null
+        : RegExp(r'^version:\s*([^\s#]+)', multiLine: true).firstMatch(pub);
     return normalizeVersion(m?.group(1));
   }
 }

@@ -36,7 +36,12 @@ class _Ref {
 }
 
 const Set<String> _noiseKinds = <String>{
-  'StringInterpolation', 'AdjacentStrings', 'SimpleStringLiteral', 'ListLiteral', 'SetOrMapLiteral', 'RecordLiteral',
+  'StringInterpolation',
+  'AdjacentStrings',
+  'SimpleStringLiteral',
+  'ListLiteral',
+  'SetOrMapLiteral',
+  'RecordLiteral',
 };
 
 class UlfLibHashes {
@@ -50,7 +55,9 @@ class UlfLibHashes {
   /// top-level function so one parse problem cannot affect another member).
   static UlfLibHashes build(List<UtilMember> members, {int minTokens = 6}) {
     final corpus = UlfCorpus();
-    final lv = <Map<int, List<_Ref>>>[for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{}];
+    final lv = <Map<int, List<_Ref>>>[
+      for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{},
+    ];
     var count = 0;
     for (var i = 0; i < members.length; i++) {
       final m = members[i];
@@ -71,7 +78,8 @@ class UlfLibHashes {
       final um = corpus.hasher.members.last;
       final t = corpus.table;
       final allowed = <String>{...names, 'this'};
-      final refs = <int, int>{um.bodyNode: 0, um.retNode: 1, um.seqNode: 2}..remove(-1);
+      final refs = <int, int>{um.bodyNode: 0, um.retNode: 1, um.seqNode: 2}
+        ..remove(-1);
       for (final e in refs.entries) {
         final n = e.key;
         if (t.tokens[n] < minTokens) continue;
@@ -92,7 +100,8 @@ class UlfLibHashes {
     if (off < 0) return true;
     final cnt = t.fvCnt[node];
     for (var i = 0; i < cnt; i++) {
-      if (!allowed.contains(c.hasher.nameOf(t.fvPool[off + 2 * i]))) return false;
+      if (!allowed.contains(c.hasher.nameOf(t.fvPool[off + 2 * i])))
+        return false;
     }
     return true;
   }
@@ -104,7 +113,13 @@ class UlfLibHashes {
     for (var l = 1; l < kLevels; l++) {
       _byLevel[l].forEach((lo, list) {
         for (final r in list) {
-          refs.add(<Object>[r.member, l, lo.toRadixString(16), r.hi.toRadixString(16), r.kind]);
+          refs.add(<Object>[
+            r.member,
+            l,
+            lo.toRadixString(16),
+            r.hi.toRadixString(16),
+            r.kind,
+          ]);
         }
       });
     }
@@ -115,7 +130,9 @@ class UlfLibHashes {
   static UlfLibHashes? fromJson(Map<String, dynamic>? j, int memberCount) {
     if (j == null || j['v'] != ulfHashVersion) return null;
     try {
-      final lv = <Map<int, List<_Ref>>>[for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{}];
+      final lv = <Map<int, List<_Ref>>>[
+        for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{},
+      ];
       var count = 0;
       for (final e in (j['refs'] as List<dynamic>)) {
         final r = e as List<dynamic>;
@@ -142,7 +159,12 @@ class UlfLibHashes {
 
   /// Candidate regions of one project file, levels 1..[maxLevel]. One region
   /// per (member, range); the lowest level wins.
-  List<UlfRegion> regionsFor(String rel, String source, {int maxLevel = 2, int minTokens = 6}) {
+  List<UlfRegion> regionsFor(
+    String rel,
+    String source, {
+    int maxLevel = 2,
+    int minTokens = 6,
+  }) {
     final corpus = _scratch ??= UlfCorpus()..clear();
     corpus.clear();
     corpus.addFile(rel, source);

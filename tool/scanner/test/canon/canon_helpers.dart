@@ -27,7 +27,13 @@ String hashAt(String src, CanonLevel level, {bool struct = false}) {
   return struct ? h.struct : h.exact;
 }
 
-CanonResult canonOf(String src, CanonLevel level, {TypeMode types = TypeMode.declared}) =>
-    canonicalizeMember(membersOf(src).first, options: CanonOptions(level: level, typeMode: types));
+CanonResult canonOf(
+  String src,
+  CanonLevel level, {
+  TypeMode types = TypeMode.declared,
+}) => canonicalizeMember(
+  membersOf(src).first,
+  options: CanonOptions(level: level, typeMode: types),
+);
 
 String text(String src, CanonLevel level) => canonText(canonOf(src, level));

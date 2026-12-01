@@ -8,7 +8,8 @@ import 'provenance_comments.dart';
 import 'provenance_revert.dart';
 import 'provenance_verify.dart';
 
-Map<String, SubcommandRunner> provenanceCommands() => <String, SubcommandRunner>{
+Map<String, SubcommandRunner> provenanceCommands() =>
+    <String, SubcommandRunner>{
       'comments': commentsCommand(),
       'verify-provenance': verifyProvenanceCommand(),
       'revert': revertCommand(),

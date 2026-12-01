@@ -113,7 +113,8 @@ class DefaultBlockNormalizer implements BlockNormalizer {
       Token? nxt = isLast ? null : next;
       if (nxt != null && nxt.type == TokenType.EOF) nxt = null;
 
-      bool skip = collector.skipOffsets.contains(t.offset) ||
+      bool skip =
+          collector.skipOffsets.contains(t.offset) ||
           collector.typeRanges.any((r) => t!.offset >= r[0] && t.end <= r[1]);
       if (!skip) {
         if (lex == 'final' || lex == 'var' || lex == 'new') {
@@ -140,66 +141,77 @@ class DefaultBlockNormalizer implements BlockNormalizer {
   }
 
   NormToken _convert(
-      Token t, Token? prev, Token? next, _DeclCollector collector) {
+    Token t,
+    Token? prev,
+    Token? next,
+    _DeclCollector collector,
+  ) {
     final String lex = t.lexeme;
     final TokenType type = t.type;
     if (type == TokenType.INT || type == TokenType.HEXADECIMAL) {
       return NormToken(
-          exact: 'i:$lex',
-          struct: '<int>',
-          offset: t.offset,
-          end: t.end,
-          litKind: 'int');
+        exact: 'i:$lex',
+        struct: '<int>',
+        offset: t.offset,
+        end: t.end,
+        litKind: 'int',
+      );
     }
     if (type == TokenType.DOUBLE) {
       return NormToken(
-          exact: 'd:$lex',
-          struct: '<double>',
-          offset: t.offset,
-          end: t.end,
-          litKind: 'double');
+        exact: 'd:$lex',
+        struct: '<double>',
+        offset: t.offset,
+        end: t.end,
+        litKind: 'double',
+      );
     }
     if (type == TokenType.STRING) {
       return NormToken(
-          exact: 's:$lex',
-          struct: '<str>',
-          offset: t.offset,
-          end: t.end,
-          litKind: 'String');
+        exact: 's:$lex',
+        struct: '<str>',
+        offset: t.offset,
+        end: t.end,
+        litKind: 'String',
+      );
     }
     if (lex == 'true' || lex == 'false') {
       return NormToken(
-          exact: 'b:$lex',
-          struct: '<bool>',
-          offset: t.offset,
-          end: t.end,
-          litKind: 'bool');
+        exact: 'b:$lex',
+        struct: '<bool>',
+        offset: t.offset,
+        end: t.end,
+        litKind: 'bool',
+      );
     }
     if (type == TokenType.IDENTIFIER) {
       final bool afterDot = prev?.lexeme == '.' || prev?.lexeme == '?.';
       if (!afterDot && collector.locals.contains(lex)) {
         return NormToken(
-            exact: r'$L',
-            struct: r'$L',
-            offset: t.offset,
-            end: t.end,
-            local: lex,
-            isDecl: collector.declOffsets.contains(t.offset));
+          exact: r'$L',
+          struct: r'$L',
+          offset: t.offset,
+          end: t.end,
+          local: lex,
+          isDecl: collector.declOffsets.contains(t.offset),
+        );
       }
       final bool callee = next?.lexeme == '(' || next?.lexeme == '<';
       final bool label = next?.lexeme == ':' && prev?.lexeme != '?';
       final String bare = lex.startsWith('_') ? lex.substring(1) : lex;
-      final bool lower = bare.isNotEmpty &&
+      final bool lower =
+          bare.isNotEmpty &&
           bare[0].toLowerCase() == bare[0] &&
           bare[0].toUpperCase() != bare[0];
       final bool free =
           !afterDot && !callee && !label && lower && !_keepLower.contains(lex);
       return NormToken(
-          exact: 'id:$lex',
-          struct: free ? '<id>' : 'id:$lex',
-          offset: t.offset,
-          end: t.end,
-          isFree: free);
+        exact: 'id:$lex',
+        struct: free ? '<id>' : 'id:$lex',
+        offset: t.offset,
+        end: t.end,
+        isFree: free,
+      );
     }
     return NormToken(exact: lex, struct: lex, offset: t.offset, end: t.end);
   }
@@ -271,14 +283,15 @@ class _DeclCollector extends RecursiveAstVisitor<void> {
   }
 }
 
-
 /// Returns the normalizer for a canonicalisation level: the untouched
 /// [DefaultBlockNormalizer] at CL0 (clone results unchanged), else a
 /// [CanonBlockNormalizer].
 BlockNormalizer blockNormalizerFor(CanonLevel level, {CanonOptions? options}) =>
     level == CanonLevel.cl0
-        ? const DefaultBlockNormalizer()
-        : CanonBlockNormalizer(options ?? CanonOptions(level: level, keepReturnType: true));
+    ? const DefaultBlockNormalizer()
+    : CanonBlockNormalizer(
+        options ?? CanonOptions(level: level, keepReturnType: true),
+      );
 
 /// Canonicalising normalizer (CL1+): applies the rewrite rules of
 /// `lib/src/canon` to the function AST, then emits [NormToken]s with the
@@ -318,7 +331,12 @@ class CanonBlockNormalizer implements BlockNormalizer {
 
 /// Converts canonical [PTok]s to [NormToken]s (conventions of
 /// [DefaultBlockNormalizer._convert]).
-List<NormToken> normTokensFromCanon(List<PTok> toks, Set<String> locals, int fired, int dMask) {
+List<NormToken> normTokensFromCanon(
+  List<PTok> toks,
+  Set<String> locals,
+  int fired,
+  int dMask,
+) {
   final out = <NormToken>[];
   var lastOff = 0;
   var lastEnd = 0;
@@ -338,42 +356,90 @@ List<NormToken> normTokensFromCanon(List<PTok> toks, Set<String> locals, int fir
     final lex = t.lex;
     NormToken tok;
     if (t.kind == kInt) {
-      tok = NormToken(exact: 'i:$lex', struct: '<int>', offset: off, end: end, litKind: 'int');
+      tok = NormToken(
+        exact: 'i:$lex',
+        struct: '<int>',
+        offset: off,
+        end: end,
+        litKind: 'int',
+      );
     } else if (t.kind == kDouble) {
-      tok = NormToken(exact: 'd:$lex', struct: '<double>', offset: off, end: end, litKind: 'double');
+      tok = NormToken(
+        exact: 'd:$lex',
+        struct: '<double>',
+        offset: off,
+        end: end,
+        litKind: 'double',
+      );
     } else if (t.kind == kStr) {
-      tok = NormToken(exact: 's:$lex', struct: '<str>', offset: off, end: end, litKind: 'String');
+      tok = NormToken(
+        exact: 's:$lex',
+        struct: '<str>',
+        offset: off,
+        end: end,
+        litKind: 'String',
+      );
     } else if (lex == 'true' || lex == 'false') {
-      tok = NormToken(exact: 'b:$lex', struct: '<bool>', offset: off, end: end, litKind: 'bool');
+      tok = NormToken(
+        exact: 'b:$lex',
+        struct: '<bool>',
+        offset: off,
+        end: end,
+        litKind: 'bool',
+      );
     } else if (t.kind == kIdent) {
       final pl = prev?.lex;
       final afterDot = pl == '.' || pl == '?.' || pl == '..' || pl == '?..';
       if (!afterDot && !t.label && locals.contains(lex)) {
-        tok = NormToken(exact: r'$L', struct: r'$L', offset: off, end: end, local: lex, isDecl: t.decl);
+        tok = NormToken(
+          exact: r'$L',
+          struct: r'$L',
+          offset: off,
+          end: end,
+          local: lex,
+          isDecl: t.decl,
+        );
       } else {
         final callee = next?.lex == '(' || next?.lex == '<';
         final label = t.label || (next?.lex == ':' && pl != '?');
         final bare = lex.startsWith('_') ? lex.substring(1) : lex;
-        final lower = bare.isNotEmpty && bare[0].toLowerCase() == bare[0] && bare[0].toUpperCase() != bare[0];
-        final free = !afterDot && !callee && !label && lower && !_keepLower.contains(lex);
-        tok = NormToken(exact: 'id:$lex', struct: free ? '<id>' : 'id:$lex', offset: off, end: end, isFree: free);
+        final lower =
+            bare.isNotEmpty &&
+            bare[0].toLowerCase() == bare[0] &&
+            bare[0].toUpperCase() != bare[0];
+        final free =
+            !afterDot &&
+            !callee &&
+            !label &&
+            lower &&
+            !_keepLower.contains(lex);
+        tok = NormToken(
+          exact: 'id:$lex',
+          struct: free ? '<id>' : 'id:$lex',
+          offset: off,
+          end: end,
+          isFree: free,
+        );
       }
     } else {
       tok = NormToken(exact: lex, struct: lex, offset: off, end: end);
     }
-    out.add(fired == 0
-        ? tok
-        : NormToken(
-            exact: tok.exact,
-            struct: tok.struct,
-            offset: tok.offset,
-            end: tok.end,
-            local: tok.local,
-            litKind: tok.litKind,
-            isDecl: tok.isDecl,
-            isFree: tok.isFree,
-            canonFired: fired,
-            canonD: dMask));
+    out.add(
+      fired == 0
+          ? tok
+          : NormToken(
+              exact: tok.exact,
+              struct: tok.struct,
+              offset: tok.offset,
+              end: tok.end,
+              local: tok.local,
+              litKind: tok.litKind,
+              isDecl: tok.isDecl,
+              isFree: tok.isFree,
+              canonFired: fired,
+              canonD: dMask,
+            ),
+    );
     prev = t;
   }
   return out;

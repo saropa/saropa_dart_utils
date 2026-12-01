@@ -35,12 +35,12 @@ class FixRunner {
   final List<String> _warnings = <String>[];
 
   _Loaded? _load(String abs) => _cache.putIfAbsent(abs, () {
-        final File f = File(abs);
-        if (!f.existsSync()) return null;
-        final List<int> bytes = f.readAsBytesSync();
-        final SourceFile? s = SourceFile.decode(bytes);
-        return s == null ? null : _Loaded(bytes, s);
-      });
+    final File f = File(abs);
+    if (!f.existsSync()) return null;
+    final List<int> bytes = f.readAsBytesSync();
+    final SourceFile? s = SourceFile.decode(bytes);
+    return s == null ? null : _Loaded(bytes, s);
+  });
 
   /// Applies (or, with [dryRun], previews) the fixes in [findings].
   ///
@@ -65,7 +65,8 @@ class FixRunner {
     final List<SkippedFix> skipped = <SkippedFix>[];
     final int maxRank = safetyRank(maxSafety);
 
-    String rel(String abs) => p.relative(abs, from: rootAbs).replaceAll(r'\', '/');
+    String rel(String abs) =>
+        p.relative(abs, from: rootAbs).replaceAll(r'\', '/');
     SkippedFix skip(FixFinding f, String why) =>
         SkippedFix(f.ruleId, f.file, f.range.toString(), why);
 
@@ -98,7 +99,8 @@ class FixRunner {
       int noops = 0;
       for (final FixEdit e in f.edits) {
         final String abs = p.normalize(
-            p.isAbsolute(e.file) ? e.file : p.join(rootAbs, e.file));
+          p.isAbsolute(e.file) ? e.file : p.join(rootAbs, e.file),
+        );
         if (!p.isWithin(rootAbs, abs)) {
           problem = 'path outside root: ${e.file}';
           break;
@@ -117,8 +119,12 @@ class FixRunner {
         }
         final String text = l.src.text;
         final List<int> starts = lineStarts(text);
-        final int? s =
-            toOffset(text, starts, e.range.startLine, e.range.startCol);
+        final int? s = toOffset(
+          text,
+          starts,
+          e.range.startLine,
+          e.range.startCol,
+        );
         final int? en = toOffset(text, starts, e.range.endLine, e.range.endCol);
         if (s == null || en == null || en < s) {
           problem = 'range out of bounds: ${e.range}';
@@ -126,8 +132,7 @@ class FixRunner {
         }
         final String cur = text.substring(s, en);
         final String nt = normalizeEol(e.newText, l.src.eol);
-        if (e.oldText != null &&
-            normalizeEol(e.oldText!, l.src.eol) != cur) {
+        if (e.oldText != null && normalizeEol(e.oldText!, l.src.eol) != cur) {
           problem = 'stale: text at ${e.range} changed';
           break;
         }
@@ -183,23 +188,25 @@ class FixRunner {
     // ---- 2. library resolution for import insertion ----------------------
     final Map<String, String?> libOf = <String, String?>{};
     String? libraryFor(String abs) => libOf.putIfAbsent(abs, () {
-          final _Loaded? l = _load(abs);
-          if (l == null) return null;
-          final ({String? name, String? uri})? po = partOf(l.src.text);
-          if (po == null) return abs;
-          if (po.uri != null) {
-            final String t = p.normalize(p.join(p.dirname(abs), po.uri!));
-            return File(t).existsSync() ? t : null;
-          }
-          return _findLibraryByName(rootAbs, abs, po.name!);
-        });
+      final _Loaded? l = _load(abs);
+      if (l == null) return null;
+      final ({String? name, String? uri})? po = partOf(l.src.text);
+      if (po == null) return abs;
+      if (po.uri != null) {
+        final String t = p.normalize(p.join(p.dirname(abs), po.uri!));
+        return File(t).existsSync() ? t : null;
+      }
+      return _findLibraryByName(rootAbs, abs, po.name!);
+    });
 
     for (final int i in accepted.keys.toList()) {
       final FixFinding f = accepted[i]!;
       if (f.addImports.isEmpty) continue;
       for (final String path in resolved[i]!.map((_Edit e) => e.path).toSet()) {
         if (libraryFor(path) == null) {
-          skipped.add(skip(f, 'cannot locate library for part file ${rel(path)}'));
+          skipped.add(
+            skip(f, 'cannot locate library for part file ${rel(path)}'),
+          );
           _drop(i, accepted, resolved, taken);
           break;
         }
@@ -215,7 +222,9 @@ class FixRunner {
           for (final _Edit e in resolved[i]!)
             if (e.path == path) e,
       ];
-      String t = es.isEmpty ? _load(path)!.src.text : _applyEdits(_load(path)!.src.text, es);
+      String t = es.isEmpty
+          ? _load(path)!.src.text
+          : _applyEdits(_load(path)!.src.text, es);
       final Map<String, ({Set<String> symbols, Set<int> by})> m =
           <String, ({Set<String> symbols, Set<int> by})>{};
       for (final int i in idxs) {
@@ -225,7 +234,8 @@ class FixRunner {
           if (libraryFor(ep) != path) continue;
           for (final String uri in f.addImports) {
             if (!isAllowedFixImportUri(uri)) {
-              fail[i] = 'import not allowed (only package:saropa_dart_utils/ URIs)';
+              fail[i] =
+                  'import not allowed (only package:saropa_dart_utils/ URIs)';
               continue;
             }
             final ({Set<String> symbols, Set<int> by}) cur =
@@ -238,8 +248,12 @@ class FixRunner {
       }
       for (final String uri in m.keys.toList()..sort(_importOrder)) {
         final ({Set<String> symbols, Set<int> by}) v = m[uri]!;
-        final ImportOutcome o =
-            ensureImport(t, uri, _load(path)!.src.eol, symbols: v.symbols.toList()..sort());
+        final ImportOutcome o = ensureImport(
+          t,
+          uri,
+          _load(path)!.src.eol,
+          symbols: v.symbols.toList()..sort(),
+        );
         if (o.blocked != null) {
           for (final int i in v.by) {
             fail[i] = 'import $uri: ${o.blocked}';
@@ -282,13 +296,21 @@ class FixRunner {
         // parse validation of every changed file; roll back one fix at a time
         for (final String bad in texts.keys.toList()) {
           final _Loaded l = _load(bad)!;
-          if (texts[bad] == l.src.text || syntaxErrorCount(texts[bad]!) <= l.errors) continue;
-          final List<int> cands = accepted.keys
-              .where((int i) => resolved[i]!.any((_Edit e) =>
-                  e.path == bad ||
-                  (accepted[i]!.addImports.isNotEmpty && libraryFor(e.path) == bad)))
-              .toList()
-            ..sort();
+          if (texts[bad] == l.src.text ||
+              syntaxErrorCount(texts[bad]!) <= l.errors)
+            continue;
+          final List<int> cands =
+              accepted.keys
+                  .where(
+                    (int i) => resolved[i]!.any(
+                      (_Edit e) =>
+                          e.path == bad ||
+                          (accepted[i]!.addImports.isNotEmpty &&
+                              libraryFor(e.path) == bad),
+                    ),
+                  )
+                  .toList()
+                ..sort();
           final Set<int> kept = <int>{};
           for (final int c in cands) {
             final Set<int> trial = <int>{
@@ -300,12 +322,14 @@ class FixRunner {
             if (t == l.src.text || syntaxErrorCount(t) <= l.errors) {
               kept.add(c);
             } else {
-              failures[c] = 'result failed to parse; rolled back this fix only (${rel(bad)})';
+              failures[c] =
+                  'result failed to parse; rolled back this fix only (${rel(bad)})';
             }
           }
           if (failures.isEmpty) {
             // Every fix parses alone but not together: drop the last candidate.
-            failures[cands.last] = 'result failed to parse; rolled back this fix only (${rel(bad)})';
+            failures[cands.last] =
+                'result failed to parse; rolled back this fix only (${rel(bad)})';
           }
           break; // revalidate from scratch after the drops
         }
@@ -323,10 +347,11 @@ class FixRunner {
     }
 
     // ---- 4. diff, journal, write -----------------------------------------
-    final List<String> changedAbs = outputs.keys
-        .where((String k) => outputs[k] != _load(k)!.src.text)
-        .toList()
-      ..sort();
+    final List<String> changedAbs =
+        outputs.keys
+            .where((String k) => outputs[k] != _load(k)!.src.text)
+            .toList()
+          ..sort();
     final StringBuffer diff = StringBuffer();
     for (final String path in changedAbs) {
       diff.write(unifiedDiff(rel(path), _load(path)!.src.text, outputs[path]!));
@@ -392,8 +417,12 @@ bool _snippetMatches(String cur, String snippet) {
   return a.contains(b) || b.contains(a);
 }
 
-void _drop(int i, Map<int, FixFinding> accepted, Map<int, List<_Edit>> resolved,
-    Map<String, List<_Edit>> taken) {
+void _drop(
+  int i,
+  Map<int, FixFinding> accepted,
+  Map<int, List<_Edit>> resolved,
+  Map<String, List<_Edit>> taken,
+) {
   accepted.remove(i);
   final List<_Edit>? es = resolved.remove(i);
   if (es == null) return;
@@ -418,8 +447,10 @@ bool _overlapAny(List<_Edit> a, List<_Edit> b, {bool selfCompare = false}) {
         if (x.start == y.start && x.end == y.end) return true;
         // insertion strictly inside the other span
         if (x.start < y.end && y.start < x.end) return true;
-        if (x.start == x.end && x.start > y.start && x.start < y.end) return true;
-        if (y.start == y.end && y.start > x.start && y.start < x.end) return true;
+        if (x.start == x.end && x.start > y.start && x.start < y.end)
+          return true;
+        if (y.start == y.end && y.start > x.start && y.start < x.end)
+          return true;
         continue;
       }
       if (x.start < y.end && y.start < x.end) return true;
@@ -432,7 +463,9 @@ String _applyEdits(String text, List<_Edit> edits) {
   // Dedupe identical edits, then apply bottom-up.
   final List<_Edit> list = <_Edit>[];
   for (final _Edit e in edits) {
-    if (!list.any((_Edit o) => o.start == e.start && o.end == e.end && o.text == e.text)) {
+    if (!list.any(
+      (_Edit o) => o.start == e.start && o.end == e.end && o.text == e.text,
+    )) {
       list.add(e);
     }
   }
@@ -458,7 +491,9 @@ String? _findLibraryByName(String rootAbs, String partPath, String name) {
   for (final FileSystemEntity e in dir.listSync()) {
     if (e is File && matches(e)) return p.normalize(e.path);
   }
-  for (final FileSystemEntity e in Directory(rootAbs).listSync(recursive: true, followLinks: false)) {
+  for (final FileSystemEntity e in Directory(
+    rootAbs,
+  ).listSync(recursive: true, followLinks: false)) {
     if (e is File && !e.path.contains('${p.separator}.') && matches(e)) {
       return p.normalize(e.path);
     }

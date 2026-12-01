@@ -24,15 +24,22 @@ enum LockPolicy {
   /// No single-flight lock (escape hatch; machine slots still apply unless max is 0).
   off;
 
-  static LockPolicy parse(String s) =>
-      LockPolicy.values.firstWhere((l) => l.name == s, orElse: () => throw FormatException('--lock must be wait, fail, attach or off, got "$s"'));
+  static LockPolicy parse(String s) => LockPolicy.values.firstWhere(
+    (l) => l.name == s,
+    orElse: () => throw FormatException(
+      '--lock must be wait, fail, attach or off, got "$s"',
+    ),
+  );
 }
 
 /// Parses `--jobs`: null means `auto` (adaptive), a positive int means fixed.
 int? parseJobs(String? v) {
   if (v == null || v == 'auto') return null;
   final n = int.tryParse(v);
-  if (n == null || n < 1) throw FormatException('--jobs must be "auto" or a positive integer, got "$v"');
+  if (n == null || n < 1)
+    throw FormatException(
+      '--jobs must be "auto" or a positive integer, got "$v"',
+    );
   return n;
 }
 
@@ -64,16 +71,21 @@ class GovernorOptions {
       final v = opt(n);
       if (v == null) return null;
       final i = int.tryParse(v);
-      if (i == null || i < min) throw FormatException('--$n must be an integer >= $min, got "$v"');
+      if (i == null || i < min)
+        throw FormatException('--$n must be an integer >= $min, got "$v"');
       return i;
     }
 
     final lockS = opt('lock') ?? e['SAROPA_SCAN_LOCK'];
     final prioS = opt('priority') ?? e['SAROPA_SCAN_PRIORITY'];
-    final maxC = intOpt('max-concurrent-scans') ?? int.tryParse(e['SAROPA_SCAN_MAX_CONCURRENT'] ?? '') ?? 1;
+    final maxC =
+        intOpt('max-concurrent-scans') ??
+        int.tryParse(e['SAROPA_SCAN_MAX_CONCURRENT'] ?? '') ??
+        1;
     final lt = intOpt('lock-timeout');
     final maxCpu = intOpt('max-cpu', min: 1);
-    if (maxCpu != null && maxCpu > 100) throw FormatException('--max-cpu must be 1..100, got "$maxCpu"');
+    if (maxCpu != null && maxCpu > 100)
+      throw FormatException('--max-cpu must be 1..100, got "$maxCpu"');
     return GovernorOptions(
       lock: lockS == null ? LockPolicy.wait : LockPolicy.parse(lockS),
       lockTimeout: lt == null ? null : Duration(seconds: lt),
@@ -92,15 +104,45 @@ class GovernorOptions {
   /// (see [parseJobs]) and default to `auto`.
   static void addFlags(ArgParser p) {
     p
-      ..addOption('lock', allowed: <String>['wait', 'fail', 'attach', 'off'], help: 'Another scan in this project: wait (default, 60s then exit 75), fail (exit 75), attach (reuse its result), off')
-      ..addOption('lock-timeout', help: 'Seconds to wait for another scan (default 60; attach 120)')
-      ..addOption('max-concurrent-scans', help: 'Scans allowed at once on this machine across all projects (default 1)')
-      ..addOption('priority', allowed: <String>['normal', 'low', 'idle'], help: 'Process priority (default low)')
-      ..addFlag('no-priority-change', negatable: false, help: 'Leave process priority alone')
-      ..addOption('max-cpu', help: 'Best-effort CPU cap, percent of the whole machine')
-      ..addOption('max-memory', help: 'Memory budget for this scan in MB (reduces workers/batches, may stop early)')
-      ..addOption('min-free-memory', help: 'Run a single worker when free memory is below this many MB (default 512)')
-      ..addOption('defer-if-busy', help: 'Wait up to N seconds for a busy Dart analysis / saropa_lints to calm down, then run at a reduced rate');
+      ..addOption(
+        'lock',
+        allowed: <String>['wait', 'fail', 'attach', 'off'],
+        help: 'Another scan in this project: wait (default, 60s then exit 75), fail (exit 75), attach (reuse its result), off',
+      )
+      ..addOption(
+        'lock-timeout',
+        help: 'Seconds to wait for another scan (default 60; attach 120)',
+      )
+      ..addOption(
+        'max-concurrent-scans',
+        help: 'Scans allowed at once on this machine across all projects (default 1)',
+      )
+      ..addOption(
+        'priority',
+        allowed: <String>['normal', 'low', 'idle'],
+        help: 'Process priority (default low)',
+      )
+      ..addFlag(
+        'no-priority-change',
+        negatable: false,
+        help: 'Leave process priority alone',
+      )
+      ..addOption(
+        'max-cpu',
+        help: 'Best-effort CPU cap, percent of the whole machine',
+      )
+      ..addOption(
+        'max-memory',
+        help: 'Memory budget for this scan in MB (reduces workers/batches, may stop early)',
+      )
+      ..addOption(
+        'min-free-memory',
+        help: 'Run a single worker when free memory is below this many MB (default 512)',
+      )
+      ..addOption(
+        'defer-if-busy',
+        help: 'Wait up to N seconds for a busy Dart analysis / saropa_lints to calm down, then run at a reduced rate',
+      );
   }
 
   final LockPolicy lock;
@@ -131,32 +173,55 @@ class GovernorOptions {
   final int? maxJobs;
 
   Duration get effectiveLockTimeout =>
-      lockTimeout ?? switch (lock) { LockPolicy.fail => Duration.zero, LockPolicy.attach => const Duration(seconds: 120), _ => const Duration(seconds: 60) };
+      lockTimeout ??
+      switch (lock) {
+        LockPolicy.fail => Duration.zero,
+        LockPolicy.attach => const Duration(seconds: 120),
+        _ => const Duration(seconds: 60),
+      };
 
-  GovernorOptions copyWith({LockPolicy? lock, Duration? lockTimeout, int? maxConcurrentScans, String? slotsDir, int? fixedJobs, Duration? pollInterval, Duration? deferIfBusy, int? maxMemoryMb, int? maxCpuPercent, PriorityLevel? priority}) =>
-      GovernorOptions(
-        lock: lock ?? this.lock,
-        lockTimeout: lockTimeout ?? this.lockTimeout,
-        maxConcurrentScans: maxConcurrentScans ?? this.maxConcurrentScans,
-        priority: priority ?? this.priority,
-        changePriority: changePriority,
-        fixedJobs: fixedJobs ?? this.fixedJobs,
-        maxCpuPercent: maxCpuPercent ?? this.maxCpuPercent,
-        maxMemoryMb: maxMemoryMb ?? this.maxMemoryMb,
-        minFreeMemoryMb: minFreeMemoryMb,
-        deferIfBusy: deferIfBusy ?? this.deferIfBusy,
-        analyzerBusyPercent: analyzerBusyPercent,
-        pollInterval: pollInterval ?? this.pollInterval,
-        heartbeat: heartbeat,
-        staleAfter: staleAfter,
-        slotsDir: slotsDir ?? this.slotsDir,
-        maxJobs: maxJobs,
-      );
+  GovernorOptions copyWith({
+    LockPolicy? lock,
+    Duration? lockTimeout,
+    int? maxConcurrentScans,
+    String? slotsDir,
+    int? fixedJobs,
+    Duration? pollInterval,
+    Duration? deferIfBusy,
+    int? maxMemoryMb,
+    int? maxCpuPercent,
+    PriorityLevel? priority,
+  }) => GovernorOptions(
+    lock: lock ?? this.lock,
+    lockTimeout: lockTimeout ?? this.lockTimeout,
+    maxConcurrentScans: maxConcurrentScans ?? this.maxConcurrentScans,
+    priority: priority ?? this.priority,
+    changePriority: changePriority,
+    fixedJobs: fixedJobs ?? this.fixedJobs,
+    maxCpuPercent: maxCpuPercent ?? this.maxCpuPercent,
+    maxMemoryMb: maxMemoryMb ?? this.maxMemoryMb,
+    minFreeMemoryMb: minFreeMemoryMb,
+    deferIfBusy: deferIfBusy ?? this.deferIfBusy,
+    analyzerBusyPercent: analyzerBusyPercent,
+    pollInterval: pollInterval ?? this.pollInterval,
+    heartbeat: heartbeat,
+    staleAfter: staleAfter,
+    slotsDir: slotsDir ?? this.slotsDir,
+    maxJobs: maxJobs,
+  );
 }
 
 /// What the governor intends to do for a scan of one project.
 class GovernorPlan {
-  GovernorPlan({required this.jobs, required this.maxJobs, required this.priority, required this.deferMs, required this.reasons, required this.polite, required this.fixedJobs});
+  GovernorPlan({
+    required this.jobs,
+    required this.maxJobs,
+    required this.priority,
+    required this.deferMs,
+    required this.reasons,
+    required this.polite,
+    required this.fixedJobs,
+  });
 
   /// Workers to start with.
   final int jobs;
@@ -172,12 +237,12 @@ class GovernorPlan {
   final bool fixedJobs;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'jobs': jobs,
-        'maxJobs': maxJobs,
-        'priority': priority.name,
-        'deferMs': deferMs,
-        'polite': polite,
-        'fixedJobs': fixedJobs,
-        'reasons': reasons,
-      };
+    'jobs': jobs,
+    'maxJobs': maxJobs,
+    'priority': priority.name,
+    'deferMs': deferMs,
+    'polite': polite,
+    'fixedJobs': fixedJobs,
+    'reasons': reasons,
+  };
 }

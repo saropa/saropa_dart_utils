@@ -4,8 +4,24 @@ library;
 import '../block_normalizer.dart';
 
 const Set<String> _control = <String>{
-  'if', 'for', 'while', 'switch', 'catch', 'case', 'do', '&&', '||', '?',
-  '??', 'try', 'else', 'break', 'continue', 'throw', 'rethrow', 'yield',
+  'if',
+  'for',
+  'while',
+  'switch',
+  'catch',
+  'case',
+  'do',
+  '&&',
+  '||',
+  '?',
+  '??',
+  'try',
+  'else',
+  'break',
+  'continue',
+  'throw',
+  'rethrow',
+  'yield',
 };
 
 final RegExp _punct = RegExp(r'^[^A-Za-z0-9_$<]+$');
@@ -18,8 +34,16 @@ bool _isUpperId(String exact) =>
 
 /// Counts over a token range.
 class Shape {
-  Shape(this.total, this.words, this.literals, this.ctorCalls, this.namedArgs,
-      this.constRefs, this.control, this.calls);
+  Shape(
+    this.total,
+    this.words,
+    this.literals,
+    this.ctorCalls,
+    this.namedArgs,
+    this.constRefs,
+    this.control,
+    this.calls,
+  );
 
   /// All tokens / tokens that are not pure punctuation.
   final int total;
@@ -82,6 +106,15 @@ class Shape {
         callees.add(t.exact);
       }
     }
-    return Shape(end - start, words, lit, ctor, named, cref, cf, callees.length);
+    return Shape(
+      end - start,
+      words,
+      lit,
+      ctor,
+      named,
+      cref,
+      cf,
+      callees.length,
+    );
   }
 }

@@ -16,7 +16,11 @@ class QuietResult {
 
 /// Runs [exe] with a hard [timeout]; returns null when it cannot be started or times out.
 /// The child is killed on timeout (it is our own helper process, never a foreign one).
-Future<QuietResult?> runQuiet(String exe, List<String> args, {Duration timeout = const Duration(seconds: 3)}) async {
+Future<QuietResult?> runQuiet(
+  String exe,
+  List<String> args, {
+  Duration timeout = const Duration(seconds: 3),
+}) async {
   Process p;
   try {
     p = await Process.start(exe, args, runInShell: false);
@@ -25,8 +29,12 @@ Future<QuietResult?> runQuiet(String exe, List<String> args, {Duration timeout =
   }
   final out = StringBuffer();
   final err = StringBuffer();
-  final so = p.stdout.transform(const Utf8Decoder(allowMalformed: true)).forEach(out.write);
-  final se = p.stderr.transform(const Utf8Decoder(allowMalformed: true)).forEach(err.write);
+  final so = p.stdout
+      .transform(const Utf8Decoder(allowMalformed: true))
+      .forEach(out.write);
+  final se = p.stderr
+      .transform(const Utf8Decoder(allowMalformed: true))
+      .forEach(err.write);
   try {
     final code = await p.exitCode.timeout(timeout);
     await so;
@@ -43,15 +51,24 @@ Future<QuietResult?> runQuiet(String exe, List<String> args, {Duration timeout =
 bool pidAlive(int pid) {
   try {
     if (Platform.isLinux) {
-      if (Directory('/proc/self').existsSync()) return Directory('/proc/$pid').existsSync();
+      if (Directory('/proc/self').existsSync())
+        return Directory('/proc/$pid').existsSync();
     }
     if (Platform.isWindows) {
-      final r = Process.runSync('tasklist', <String>['/FI', 'PID eq $pid', '/NH', '/FO', 'CSV']);
+      final r = Process.runSync('tasklist', <String>[
+        '/FI',
+        'PID eq $pid',
+        '/NH',
+        '/FO',
+        'CSV',
+      ]);
       return r.exitCode == 0 && RegExp('"$pid"').hasMatch(r.stdout.toString());
     }
     final r = Process.runSync('kill', <String>['-0', '$pid']);
     if (r.exitCode == 0) return true;
-    return r.stderr.toString().toLowerCase().contains('not permitted'); // EPERM: exists, other user
+    return r.stderr.toString().toLowerCase().contains(
+      'not permitted',
+    ); // EPERM: exists, other user
   } on Object {
     return true; // inconclusive: prefer "alive"; the heartbeat age still catches dead holders
   }
@@ -82,7 +99,8 @@ int? cpuTicks(int pid) {
   try {
     final f = _statFields(File('/proc/$pid/stat').readAsStringSync());
     if (f == null) return null;
-    return int.parse(f[11]) + int.parse(f[12]); // utime (14) and stime (15) minus 3
+    return int.parse(f[11]) +
+        int.parse(f[12]); // utime (14) and stime (15) minus 3
   } on Object {
     return null;
   }
@@ -100,7 +118,8 @@ String machineCacheDir({Map<String, String>? env}) {
       return '$base${sep}saropa_scan';
     }
     final home = e['HOME'];
-    if (Platform.isMacOS && home != null) return '$home/Library/Caches/saropa_scan';
+    if (Platform.isMacOS && home != null)
+      return '$home/Library/Caches/saropa_scan';
     final xdg = e['XDG_CACHE_HOME'];
     if (xdg != null && xdg.isNotEmpty) return '$xdg/saropa_scan';
     if (home != null && home.isNotEmpty) return '$home/.cache/saropa_scan';

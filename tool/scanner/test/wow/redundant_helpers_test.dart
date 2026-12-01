@@ -21,18 +21,29 @@ void f(String? name, String t) {
 ''';
 
   test('flags block and arrow helpers, not unrelated ones', () {
-    final List<Map<String, dynamic>> r = findRedundantHelpers(<String, String>{'lib/h.dart': helpers});
-    expect(r.map((Map<String, dynamic> f) => f['ruleId']), <String>['helper.string.isNullOrEmpty', 'helper.string.capitalize']);
+    final List<Map<String, dynamic>> r = findRedundantHelpers(<String, String>{
+      'lib/h.dart': helpers,
+    });
+    expect(r.map((Map<String, dynamic> f) => f['ruleId']), <String>[
+      'helper.string.isNullOrEmpty',
+      'helper.string.capitalize',
+    ]);
     expect(r.first['range']['startLine'], 1);
     expect(r.first['range']['endLine'], 3);
   });
 
   test('redirects callers; unredirectable uses downgrade to review', () {
-    final List<Map<String, dynamic>> r = findRedundantHelpers(<String, String>{'lib/h.dart': helpers, 'lib/u.dart': user});
+    final List<Map<String, dynamic>> r = findRedundantHelpers(<String, String>{
+      'lib/h.dart': helpers,
+      'lib/u.dart': user,
+    });
     final Map<String, dynamic> blank = r.first;
     final List<dynamic> edits = (blank['fix'] as Map)['edits'] as List<dynamic>;
     expect(edits.first['newText'], '');
-    expect(edits.any((dynamic e) => e['newText'] == 'name.isNullOrEmpty'), isTrue);
+    expect(
+      edits.any((dynamic e) => e['newText'] == 'name.isNullOrEmpty'),
+      isTrue,
+    );
     // `final g = isBlank;` is a tear-off we cannot redirect.
     expect(blank['unredirectedUses'], 1);
     expect((blank['fix'] as Map)['safety'], 'review');
@@ -51,7 +62,10 @@ void f(String? name, String t) {
   });
 
   test('normalizeBody renames params', () {
-    expect(normalizeBody('{ return a == null || a.isEmpty; }', <String>['a']), r'$0==null||$0.isEmpty');
+    expect(
+      normalizeBody('{ return a == null || a.isEmpty; }', <String>['a']),
+      r'$0==null||$0.isEmpty',
+    );
     expect(normalizeBody('x.alpha', <String>['a']), 'x.alpha');
   });
 }

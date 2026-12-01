@@ -34,12 +34,17 @@ class _Inlined {
 
 /// Util body with every hole replaced by its bound text (arguments wrapped in
 /// parentheses where needed; marker positions reported relative to the body).
-_Inlined _inline(UtilMember m, Map<int, BoundHole> holes, {required bool renameLocals}) {
+_Inlined _inline(
+  UtilMember m,
+  Map<int, BoundHole> holes, {
+  required bool renameLocals,
+}) {
   final names = m.bodyNames;
   final header = 'dynamic __t(${names.map((n) => 'dynamic $n').join(', ')}) ';
   final src = m.bodyIsExpr ? '$header=> ${m.body};' : '$header${m.body}';
   final parsed = parseString(content: src, throwIfDiagnostics: false);
-  if (parsed.errors.isNotEmpty) return _Inlined('', {}, {}, 'util body does not parse');
+  if (parsed.errors.isNotEmpty)
+    return _Inlined('', {}, {}, 'util body does not parse');
   final fn = parsed.unit.declarations.first as FunctionDeclaration;
   final body = fn.functionExpression.body;
   final AstNode node = body is ExpressionFunctionBody ? body.expression : body;
@@ -48,7 +53,10 @@ _Inlined _inline(UtilMember m, Map<int, BoundHole> holes, {required bool renameL
   node.accept(locals);
   final localNames = <String>{...locals.names}..removeAll(names);
   var counter = 0;
-  final rename = <String, String>{if (renameLocals) for (final n in localNames) n: '__u${counter++}'};
+  final rename = <String, String>{
+    if (renameLocals)
+      for (final n in localNames) n: '__u${counter++}',
+  };
 
   final edits = <_Edit>[];
   for (final t in locals.declTokens) {
@@ -98,7 +106,12 @@ String? substituteHoles(UtilMember m, Map<int, BoundHole> holes) {
 
 /// Inlines [m] with [holes] (project texts) and compares it with
 /// [windowText] of kind [kind].
-ProofResult proveInline(UtilMember m, Map<int, BoundHole> holes, String windowText, WinKind kind) {
+ProofResult proveInline(
+  UtilMember m,
+  Map<int, BoundHole> holes,
+  String windowText,
+  WinKind kind,
+) {
   final inl = _inline(m, holes, renameLocals: true);
   if (inl.error != null) return ProofResult(false, inl.error!);
   final inlinedBody = inl.text;
@@ -115,7 +128,8 @@ ProofResult proveInline(UtilMember m, Map<int, BoundHole> holes, String windowTe
   int bTo;
   var dropOuter = false;
   if (kind == WinKind.expr) {
-    if (!m.bodyIsExpr) return const ProofResult(false, 'block util against expression window');
+    if (!m.bodyIsExpr)
+      return const ProofResult(false, 'block util against expression window');
     a = '$head=> $inlinedBody;';
     b = '$head=> $windowText;';
     aBodyStart = head.length + 3;
@@ -145,7 +159,8 @@ ProofResult proveInline(UtilMember m, Map<int, BoundHole> holes, String windowTe
 
   final ua = normalizeSource(a);
   final ub = normalizeSource(b);
-  if (ua.hasErrors || ub.hasErrors) return const ProofResult(false, 'inlined text does not parse');
+  if (ua.hasErrors || ub.hasErrors)
+    return const ProofResult(false, 'inlined text does not parse');
   var ta = ua.tokens.where((t) => t.offset >= aFrom && t.end <= aTo).toList();
   final tb = ub.tokens.where((t) => t.offset >= bFrom && t.end <= bTo).toList();
   if (dropOuter && ta.length >= 2) ta = ta.sublist(1, ta.length - 1);
@@ -159,7 +174,11 @@ ProofResult proveInline(UtilMember m, Map<int, BoundHole> holes, String windowTe
   while (ia < ta.length || ib < tb.length) {
     if (ia < ta.length) {
       final x = ta[ia];
-      if (open.contains(x.offset) && x.text == '(' && (ib >= tb.length || tb[ib].text != '(' || !_sameAhead(ta, ia, tb, ib))) {
+      if (open.contains(x.offset) &&
+          x.text == '(' &&
+          (ib >= tb.length ||
+              tb[ib].text != '(' ||
+              !_sameAhead(ta, ia, tb, ib))) {
         // Redundant argument parentheses: skip the pair.
         final closeOff = _matchingClose(ta, ia, close);
         if (closeOff != null) skipClose.add(closeOff);
@@ -171,16 +190,22 @@ ProofResult proveInline(UtilMember m, Map<int, BoundHole> holes, String windowTe
         continue;
       }
     }
-    if (ia >= ta.length || ib >= tb.length) return const ProofResult(false, 'token count differs');
+    if (ia >= ta.length || ib >= tb.length)
+      return const ProofResult(false, 'token count differs');
     final x = ta[ia];
     final y = tb[ib];
     if (m.typeParams.contains(x.text)) {
       // Type parameter: consume one project type (name, <args>, ?).
       final end = _typeEnd(tb, ib);
-      if (end == null) return ProofResult(false, 'type argument differs: ${x.text} vs ${y.text}');
+      if (end == null)
+        return ProofResult(
+          false,
+          'type argument differs: ${x.text} vs ${y.text}',
+        );
       final text = tb.sublist(ib, end).map((t) => t.text).join(' ');
       final prev = typeBinding[x.text];
-      if (prev != null && prev != text) return ProofResult(false, 'type parameter ${x.text} bound twice');
+      if (prev != null && prev != text)
+        return ProofResult(false, 'type parameter ${x.text} bound twice');
       typeBinding[x.text] = text;
       ia++;
       ib = end;
@@ -191,7 +216,8 @@ ProofResult proveInline(UtilMember m, Map<int, BoundHole> holes, String windowTe
       // un-renamed on the project side: accept a consistent one-to-one mapping.
       if (localTokenRe.hasMatch(x.text) && unrenamedNames.contains(y.text)) {
         final prev = rawLocals[x.text];
-        if (prev == y.text || (prev == null && !rawLocals.containsValue(y.text))) {
+        if (prev == y.text ||
+            (prev == null && !rawLocals.containsValue(y.text))) {
           rawLocals[x.text] = y.text;
           ia++;
           ib++;
@@ -219,7 +245,8 @@ ProofResult proveInline(UtilMember m, Map<int, BoundHole> holes, String windowTe
 int? _typeEnd(List<CanonToken> t, int i) {
   if (i >= t.length) return null;
   final c = t[i].text.isEmpty ? 0 : t[i].text.codeUnitAt(0);
-  final ident = (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || c == 0x5f;
+  final ident =
+      (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || c == 0x5f;
   if (!ident) return null;
   var q = i + 1;
   if (q < t.length && t[q].text == '<') {
@@ -301,7 +328,6 @@ class _Locals extends RecursiveAstVisitor<void> {
     if (s != null) _add(s.name);
     super.visitCatchClause(node);
   }
-
 }
 
 class _Subst extends RecursiveAstVisitor<void> {
@@ -319,10 +345,15 @@ class _Subst extends RecursiveAstVisitor<void> {
     final par = node.parent;
     if (par is PrefixedIdentifier && par.identifier == node) return;
     if (par is PropertyAccess && par.propertyName == node) return;
-    if (par is MethodInvocation && par.methodName == node && (par.target != null || par.isCascaded)) return;
+    if (par is MethodInvocation &&
+        par.methodName == node &&
+        (par.target != null || par.isCascaded))
+      return;
     if (par is Label || par is ConstructorFieldInitializer) return;
     if (par is Annotation || par is ConstructorName) return;
-    final shorthand = par is InterpolationExpression && par.leftBracket.type == TokenType.STRING_INTERPOLATION_IDENTIFIER;
+    final shorthand =
+        par is InterpolationExpression &&
+        par.leftBracket.type == TokenType.STRING_INTERPOLATION_IDENTIFIER;
     final idx = names.indexOf(node.name);
     if (idx >= 0) {
       final h = holes[idx];
@@ -333,7 +364,9 @@ class _Subst extends RecursiveAstVisitor<void> {
         wrap = needsParens(h.tokens);
       } else {
         final pi = idx - (m.hasReceiver ? 1 : 0);
-        final def = pi >= 0 && pi < m.params.length ? m.params[pi].defaultText : null;
+        final def = pi >= 0 && pi < m.params.length
+            ? m.params[pi].defaultText
+            : null;
         if (def == null) {
           failed = 'parameter `${node.name}` has no binding';
           return;
@@ -341,7 +374,9 @@ class _Subst extends RecursiveAstVisitor<void> {
         text = def;
       }
       if (shorthand) {
-        edits.add(_Edit(par.offset, par.end, '\${${wrap ? '($text)' : text}}', false));
+        edits.add(
+          _Edit(par.offset, par.end, '\${${wrap ? '($text)' : text}}', false),
+        );
       } else {
         edits.add(_Edit(node.offset, node.end, text, wrap));
       }

@@ -111,7 +111,11 @@ MemberInfo collectInfo(AstNode member) {
 
 /// Converts one member (function / method / constructor).
 class Converter extends GeneralizingAstVisitor<N> {
-  Converter(this.info, {this.includeMetadata = false, this.keepReturnType = false});
+  Converter(
+    this.info, {
+    this.includeMetadata = false,
+    this.keepReturnType = false,
+  });
   final MemberInfo info;
   final bool includeMetadata;
 
@@ -123,7 +127,12 @@ class Converter extends GeneralizingAstVisitor<N> {
   N convMember(AstNode member) => _generic(member, root: true);
 
   // ------------------------------------------------------------ helpers
-  PTok _pt(Token t, {bool decl = false, bool label = false, bool member = false}) {
+  PTok _pt(
+    Token t, {
+    bool decl = false,
+    bool label = false,
+    bool member = false,
+  }) {
     final type = t.type;
     var kind = kPunct;
     var isDecl = decl;
@@ -137,13 +146,28 @@ class Converter extends GeneralizingAstVisitor<N> {
     } else if (type == TokenType.STRING) {
       kind = kStr;
     }
-    return PTok(t.lexeme, kind,
-        t.offset, t.end,
-        decl: isDecl, label: label, member: member);
+    return PTok(
+      t.lexeme,
+      kind,
+      t.offset,
+      t.end,
+      decl: isDecl,
+      label: label,
+      member: member,
+    );
   }
 
-  N _tok(Token t, {bool decl = false, bool label = false, bool member = false}) =>
-      N('tok', t: _pt(t, decl: decl, label: label, member: member), off: t.offset, end: t.end);
+  N _tok(
+    Token t, {
+    bool decl = false,
+    bool label = false,
+    bool member = false,
+  }) => N(
+    'tok',
+    t: _pt(t, decl: decl, label: label, member: member),
+    off: t.offset,
+    end: t.end,
+  );
 
   N _lit(Token t, String ty) =>
       N('lit', s: t.lexeme, ty: ty, off: t.offset, end: t.end);
@@ -156,7 +180,7 @@ class Converter extends GeneralizingAstVisitor<N> {
   List<PTok> _typeArgs(TypeArgumentList? l) {
     if (l == null) return const <PTok>[];
     final out = <PTok>[];
-    for (Token? t = l.beginToken;; t = t.next) {
+    for (Token? t = l.beginToken; ; t = t.next) {
       if (t == null) break;
       out.add(_pt(t));
       if (identical(t, l.endToken)) break;
@@ -181,45 +205,91 @@ class Converter extends GeneralizingAstVisitor<N> {
       N('paren', kids: <N>[conv(n.expression)], off: n.offset, end: n.end);
 
   @override
-  N visitBinaryExpression(BinaryExpression n) =>
-      N('bin', s: n.operator.lexeme, kids: <N>[cx(n.leftOperand), cx(n.rightOperand)], off: n.offset, end: n.end);
+  N visitBinaryExpression(BinaryExpression n) => N(
+    'bin',
+    s: n.operator.lexeme,
+    kids: <N>[cx(n.leftOperand), cx(n.rightOperand)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
   N visitPrefixExpression(PrefixExpression n) {
     final op = n.operator.lexeme;
-    return N(op == '!' ? 'not' : 'un', s: op == '!' ? '' : op, kids: <N>[cx(n.operand)], off: n.offset, end: n.end);
+    return N(
+      op == '!' ? 'not' : 'un',
+      s: op == '!' ? '' : op,
+      kids: <N>[cx(n.operand)],
+      off: n.offset,
+      end: n.end,
+    );
   }
 
   @override
-  N visitPostfixExpression(PostfixExpression n) =>
-      N('post', s: n.operator.lexeme, kids: <N>[cx(n.operand)], off: n.offset, end: n.end);
+  N visitPostfixExpression(PostfixExpression n) => N(
+    'post',
+    s: n.operator.lexeme,
+    kids: <N>[cx(n.operand)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
-  N visitAwaitExpression(AwaitExpression n) =>
-      N('un', s: 'await', kids: <N>[cx(n.expression)], off: n.offset, end: n.end);
+  N visitAwaitExpression(AwaitExpression n) => N(
+    'un',
+    s: 'await',
+    kids: <N>[cx(n.expression)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
-  N visitThrowExpression(ThrowExpression n) => N('throw', kids: <N>[cx(n.expression)], off: n.offset, end: n.end);
+  N visitThrowExpression(ThrowExpression n) =>
+      N('throw', kids: <N>[cx(n.expression)], off: n.offset, end: n.end);
 
   @override
-  N visitConditionalExpression(ConditionalExpression n) => N('cond',
-      kids: <N>[cx(n.condition), cx(n.thenExpression), cx(n.elseExpression)], off: n.offset, end: n.end);
+  N visitConditionalExpression(ConditionalExpression n) => N(
+    'cond',
+    kids: <N>[cx(n.condition), cx(n.thenExpression), cx(n.elseExpression)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
-  N visitAssignmentExpression(AssignmentExpression n) => N('assign',
-      s: n.operator.lexeme, kids: <N>[cx(n.leftHandSide), cx(n.rightHandSide)], off: n.offset, end: n.end);
+  N visitAssignmentExpression(AssignmentExpression n) => N(
+    'assign',
+    s: n.operator.lexeme,
+    kids: <N>[cx(n.leftHandSide), cx(n.rightHandSide)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
-  N visitAsExpression(AsExpression n) =>
-      N('bin', s: 'as', kids: <N>[cx(n.expression), _generic(n.type)], off: n.offset, end: n.end);
+  N visitAsExpression(AsExpression n) => N(
+    'bin',
+    s: 'as',
+    kids: <N>[cx(n.expression), _generic(n.type)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
-  N visitIsExpression(IsExpression n) => N('bin',
-      s: n.notOperator == null ? 'is' : 'is!', kids: <N>[cx(n.expression), _generic(n.type)], off: n.offset, end: n.end);
+  N visitIsExpression(IsExpression n) => N(
+    'bin',
+    s: n.notOperator == null ? 'is' : 'is!',
+    kids: <N>[cx(n.expression), _generic(n.type)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
-  N visitSimpleIdentifier(SimpleIdentifier n) =>
-      N('id', s: n.name, ty: info.locals.contains(n.name) ? 'L' : '', off: n.offset, end: n.end);
+  N visitSimpleIdentifier(SimpleIdentifier n) => N(
+    'id',
+    s: n.name,
+    ty: info.locals.contains(n.name) ? 'L' : '',
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
   N visitIntegerLiteral(IntegerLiteral n) => _lit(n.literal, 'int');
@@ -234,59 +304,106 @@ class Converter extends GeneralizingAstVisitor<N> {
   N visitNullLiteral(NullLiteral n) => _lit(n.literal, 'null');
 
   @override
-  N visitSimpleStringLiteral(SimpleStringLiteral n) => _lit(n.literal, 'String');
+  N visitSimpleStringLiteral(SimpleStringLiteral n) =>
+      _lit(n.literal, 'String');
 
   @override
-  N visitPrefixedIdentifier(PrefixedIdentifier n) => N('prop',
-      s: '.', kids: <N>[conv(n.prefix), _tok(n.identifier.token)], off: n.offset, end: n.end);
+  N visitPrefixedIdentifier(PrefixedIdentifier n) => N(
+    'prop',
+    s: '.',
+    kids: <N>[conv(n.prefix), _tok(n.identifier.token)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
   N visitPropertyAccess(PropertyAccess n) {
     final tg = n.target;
     final op = n.operator.lexeme;
     if (tg == null) {
-      return N('prop', s: op, kids: <N>[_none(n), _tok(n.propertyName.token)], off: n.offset, end: n.end);
+      return N(
+        'prop',
+        s: op,
+        kids: <N>[_none(n), _tok(n.propertyName.token)],
+        off: n.offset,
+        end: n.end,
+      );
     }
     if (tg is ThisExpression && op == '.') {
-      return N('id',
-          s: n.propertyName.name,
-          ty: info.locals.contains(n.propertyName.name) ? 'L' : '',
-          off: n.offset,
-          end: n.end);
+      return N(
+        'id',
+        s: n.propertyName.name,
+        ty: info.locals.contains(n.propertyName.name) ? 'L' : '',
+        off: n.offset,
+        end: n.end,
+      );
     }
-    return N('prop', s: op, kids: <N>[cx(tg), _tok(n.propertyName.token)], off: n.offset, end: n.end);
+    return N(
+      'prop',
+      s: op,
+      kids: <N>[cx(tg), _tok(n.propertyName.token)],
+      off: n.offset,
+      end: n.end,
+    );
   }
 
   @override
   N visitMethodInvocation(MethodInvocation n) {
     final tg = n.target;
     final op = n.operator?.lexeme ?? '';
-    final args = N('args',
-        kids: <N>[for (final a in n.argumentList.arguments) _arg(a)], off: n.argumentList.offset, end: n.end);
-    final N target = (tg == null || (tg is ThisExpression && op == '.')) ? _none(n) : cx(tg);
+    final args = N(
+      'args',
+      kids: <N>[for (final a in n.argumentList.arguments) _arg(a)],
+      off: n.argumentList.offset,
+      end: n.end,
+    );
+    final N target = (tg == null || (tg is ThisExpression && op == '.'))
+        ? _none(n)
+        : cx(tg);
     final s = target.k == 'none' && op == '.' ? '' : op;
-    return N('inv', s: s, kids: <N>[target, _tok(n.methodName.token), args],
-        ta: _typeArgs(n.typeArguments), off: n.offset, end: n.end);
+    return N(
+      'inv',
+      s: s,
+      kids: <N>[target, _tok(n.methodName.token), args],
+      ta: _typeArgs(n.typeArguments),
+      off: n.offset,
+      end: n.end,
+    );
   }
 
   @override
-  N visitListLiteral(ListLiteral n) => N('list',
-      s: n.constKeyword != null ? 'const' : '',
-      kids: <N>[for (final e in n.elements) conv(e)],
-      ta: _typeArgs(n.typeArguments),
-      off: n.offset,
-      end: n.end);
+  N visitListLiteral(ListLiteral n) => N(
+    'list',
+    s: n.constKeyword != null ? 'const' : '',
+    kids: <N>[for (final e in n.elements) conv(e)],
+    ta: _typeArgs(n.typeArguments),
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
-  N visitSpreadElement(SpreadElement n) =>
-      N('spread', s: n.spreadOperator.lexeme, kids: <N>[cx(n.expression)], off: n.offset, end: n.end);
+  N visitSpreadElement(SpreadElement n) => N(
+    'spread',
+    s: n.spreadOperator.lexeme,
+    kids: <N>[cx(n.expression)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
   N visitForElement(ForElement n) {
     final p = n.forLoopParts;
     if (p is ForEachPartsWithDeclaration && n.awaitKeyword == null) {
-      return N('efor', kids: <N>[_tok(p.loopVariable.name, decl: true), cx(p.iterable), conv(n.body)],
-          off: n.offset, end: n.end);
+      return N(
+        'efor',
+        kids: <N>[
+          _tok(p.loopVariable.name, decl: true),
+          cx(p.iterable),
+          conv(n.body),
+        ],
+        off: n.offset,
+        end: n.end,
+      );
     }
     return _generic(n);
   }
@@ -294,11 +411,16 @@ class Converter extends GeneralizingAstVisitor<N> {
   @override
   N visitIfElement(IfElement n) {
     if (n.caseClause != null) return _generic(n);
-    return N('eif', kids: <N>[
-      cx(n.expression),
-      conv(n.thenElement),
-      if (n.elseElement != null) conv(n.elseElement!),
-    ], off: n.offset, end: n.end);
+    return N(
+      'eif',
+      kids: <N>[
+        cx(n.expression),
+        conv(n.thenElement),
+        if (n.elseElement != null) conv(n.elseElement!),
+      ],
+      off: n.offset,
+      end: n.end,
+    );
   }
 
   @override
@@ -309,8 +431,12 @@ class Converter extends GeneralizingAstVisitor<N> {
   N visitFormalParameterList(FormalParameterList n) => _params(n);
 
   @override
-  N visitBlockFunctionBody(BlockFunctionBody n) =>
-      N('seq', kids: <N>[..._bodyKw(n.keyword, n.star), conv(n.block)], off: n.offset, end: n.end);
+  N visitBlockFunctionBody(BlockFunctionBody n) => N(
+    'seq',
+    kids: <N>[..._bodyKw(n.keyword, n.star), conv(n.block)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
   N visitExpressionFunctionBody(ExpressionFunctionBody n) {
@@ -318,15 +444,24 @@ class Converter extends GeneralizingAstVisitor<N> {
     final st = _voidReturn
         ? N('expr', kids: <N>[e], off: n.offset, end: n.end)
         : N('ret', kids: <N>[e], off: n.offset, end: n.end);
-    return N('seq', kids: <N>[
-      ..._bodyKw(n.keyword, null),
-      N('block', kids: <N>[st], off: n.offset, end: n.end),
-    ], off: n.offset, end: n.end);
+    return N(
+      'seq',
+      kids: <N>[
+        ..._bodyKw(n.keyword, null),
+        N('block', kids: <N>[st], off: n.offset, end: n.end),
+      ],
+      off: n.offset,
+      end: n.end,
+    );
   }
 
   @override
-  N visitBlock(Block n) =>
-      N('block', kids: <N>[for (final s in n.statements) conv(s)], off: n.offset, end: n.end);
+  N visitBlock(Block n) => N(
+    'block',
+    kids: <N>[for (final s in n.statements) conv(s)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
   N visitExpressionStatement(ExpressionStatement n) =>
@@ -339,12 +474,22 @@ class Converter extends GeneralizingAstVisitor<N> {
   }
 
   @override
-  N visitBreakStatement(BreakStatement n) => N('jump',
-      s: 'break', kids: <N>[if (n.label != null) _tok(n.label!.token, label: true)], off: n.offset, end: n.end);
+  N visitBreakStatement(BreakStatement n) => N(
+    'jump',
+    s: 'break',
+    kids: <N>[if (n.label != null) _tok(n.label!.token, label: true)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
-  N visitContinueStatement(ContinueStatement n) => N('jump',
-      s: 'continue', kids: <N>[if (n.label != null) _tok(n.label!.token, label: true)], off: n.offset, end: n.end);
+  N visitContinueStatement(ContinueStatement n) => N(
+    'jump',
+    s: 'continue',
+    kids: <N>[if (n.label != null) _tok(n.label!.token, label: true)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
   N visitVariableDeclarationStatement(VariableDeclarationStatement n) {
@@ -352,10 +497,16 @@ class Converter extends GeneralizingAstVisitor<N> {
     if (l.variables.length == 1) {
       final v = l.variables.first;
       final s = l.isConst ? 'const' : (l.isLate ? 'late' : '');
-      return N('decl', s: s, kids: <N>[
-        _tok(v.name, decl: true),
-        if (v.initializer != null) cx(v.initializer!),
-      ], off: n.offset, end: n.end);
+      return N(
+        'decl',
+        s: s,
+        kids: <N>[
+          _tok(v.name, decl: true),
+          if (v.initializer != null) cx(v.initializer!),
+        ],
+        off: n.offset,
+        end: n.end,
+      );
     }
     return _generic(n);
   }
@@ -364,22 +515,33 @@ class Converter extends GeneralizingAstVisitor<N> {
   N visitIfStatement(IfStatement n) {
     if (n.caseClause != null) return _generic(n);
     final e = n.elseStatement;
-    return N('if', kids: <N>[
-      cx(n.expression),
-      _block(n.thenStatement),
-      if (e != null) (e is IfStatement ? conv(e) : _block(e)),
-    ], off: n.offset, end: n.end);
+    return N(
+      'if',
+      kids: <N>[
+        cx(n.expression),
+        _block(n.thenStatement),
+        if (e != null) (e is IfStatement ? conv(e) : _block(e)),
+      ],
+      off: n.offset,
+      end: n.end,
+    );
   }
 
   @override
   N visitForStatement(ForStatement n) {
     final p = n.forLoopParts;
     if (p is ForEachPartsWithDeclaration) {
-      return N('foreach', s: n.awaitKeyword != null ? 'await' : '', kids: <N>[
-        _tok(p.loopVariable.name, decl: true),
-        cx(p.iterable),
-        _block(n.body),
-      ], off: n.offset, end: n.end);
+      return N(
+        'foreach',
+        s: n.awaitKeyword != null ? 'await' : '',
+        kids: <N>[
+          _tok(p.loopVariable.name, decl: true),
+          cx(p.iterable),
+          _block(n.body),
+        ],
+        off: n.offset,
+        end: n.end,
+      );
     }
     return _generic(n);
   }
@@ -391,8 +553,12 @@ class Converter extends GeneralizingAstVisitor<N> {
   }
 
   @override
-  N visitLabel(Label n) =>
-      N('seq', kids: <N>[_tok(n.label.token, label: true), _tok(n.colon)], off: n.offset, end: n.end);
+  N visitLabel(Label n) => N(
+    'seq',
+    kids: <N>[_tok(n.label.token, label: true), _tok(n.colon)],
+    off: n.offset,
+    end: n.end,
+  );
 
   @override
   N visitNamedExpression(NamedExpression n) => _arg(n);
@@ -404,27 +570,45 @@ class Converter extends GeneralizingAstVisitor<N> {
   }
 
   N _arg(Expression a) => a is NamedExpression
-      ? N('named', s: a.name.label.name, kids: <N>[cx(a.expression)], off: a.offset, end: a.end)
+      ? N(
+          'named',
+          s: a.name.label.name,
+          kids: <N>[cx(a.expression)],
+          off: a.offset,
+          end: a.end,
+        )
       : cx(a);
 
   List<N> _bodyKw(Token? kw, Token? star) => <N>[
-        if (kw != null) _tok(kw),
-        if (star != null) _tok(star),
-      ];
+    if (kw != null) _tok(kw),
+    if (star != null) _tok(star),
+  ];
 
   N _params(FormalParameterList l) {
-    final simple = l.parameters.every((p) =>
-        p is SimpleFormalParameter &&
-        p.isRequiredPositional &&
-        p.name != null &&
-        p.metadata.isEmpty &&
-        p.covariantKeyword == null);
+    final simple = l.parameters.every(
+      (p) =>
+          p is SimpleFormalParameter &&
+          p.isRequiredPositional &&
+          p.name != null &&
+          p.metadata.isEmpty &&
+          p.covariantKeyword == null,
+    );
     if (!simple) return _generic(l);
-    return N('params', kids: <N>[
-      for (final p in l.parameters)
-        N('param', s: (p as SimpleFormalParameter).name!.lexeme,
-            t: _pt(p.name!, decl: true), off: p.offset, end: p.end),
-    ], off: l.offset, end: l.end);
+    return N(
+      'params',
+      kids: <N>[
+        for (final p in l.parameters)
+          N(
+            'param',
+            s: (p as SimpleFormalParameter).name!.lexeme,
+            t: _pt(p.name!, decl: true),
+            off: p.offset,
+            end: p.end,
+          ),
+      ],
+      off: l.offset,
+      end: l.end,
+    );
   }
 
   N _lambda(FunctionExpression f) {
@@ -442,14 +626,22 @@ class Converter extends GeneralizingAstVisitor<N> {
       b = _generic(body);
     }
     // async* / sync* lambdas stay opaque (star carried in the key).
-    return N('fn',
-        s: isAsync ? 'async${body.star?.lexeme ?? ''}' : (body.star != null ? 'sync*' : ''),
-        kids: <N>[params, b], off: f.offset, end: f.end);
+    return N(
+      'fn',
+      s: isAsync
+          ? 'async${body.star?.lexeme ?? ''}'
+          : (body.star != null ? 'sync*' : ''),
+      kids: <N>[params, b],
+      off: f.offset,
+      end: f.end,
+    );
   }
 
   bool _isSkippedType(AstNode node, AstNode parent) {
     if (node is! TypeAnnotation) return false;
-    if (keepReturnType && (parent is MethodDeclaration || parent is FunctionDeclaration)) return false;
+    if (keepReturnType &&
+        (parent is MethodDeclaration || parent is FunctionDeclaration))
+      return false;
     return parent is VariableDeclarationList ||
         parent is SimpleFormalParameter ||
         parent is DeclaredIdentifier ||
@@ -462,7 +654,10 @@ class Converter extends GeneralizingAstVisitor<N> {
     final kids = <N>[];
     final parent = node;
     final isStmt = node is Statement;
-    final wrapBody = parent is WhileStatement || parent is ForStatement || parent is DoStatement ||
+    final wrapBody =
+        parent is WhileStatement ||
+        parent is ForStatement ||
+        parent is DoStatement ||
         parent is LabeledStatement;
     if (root) {
       final rt = node is FunctionDeclaration
@@ -474,7 +669,9 @@ class Converter extends GeneralizingAstVisitor<N> {
       if (e is Token) {
         final t = e;
         final lx = t.lexeme;
-        if (t.type.isKeyword && (lx == 'final' || lx == 'var' || lx == 'late' || lx == 'new')) continue;
+        if (t.type.isKeyword &&
+            (lx == 'final' || lx == 'var' || lx == 'late' || lx == 'new'))
+          continue;
         if (lx == 'this' && t.next?.type == TokenType.PERIOD) continue;
         if (lx == '.' && t.previous?.lexeme == 'this') continue;
         if (lx == ',') {
@@ -487,7 +684,9 @@ class Converter extends GeneralizingAstVisitor<N> {
           }
         }
         var member = false;
-        if (root && (node is FunctionDeclaration && t == node.name || node is MethodDeclaration && t == node.name)) {
+        if (root &&
+            (node is FunctionDeclaration && t == node.name ||
+                node is MethodDeclaration && t == node.name)) {
           member = true;
         }
         kids.add(_tok(t, member: member));
@@ -505,6 +704,12 @@ class Converter extends GeneralizingAstVisitor<N> {
         kids.add(conv(e));
       }
     }
-    return N('seq', s: isStmt ? 'stmt' : '', kids: kids, off: node.offset, end: node.end);
+    return N(
+      'seq',
+      s: isStmt ? 'stmt' : '',
+      kids: kids,
+      off: node.offset,
+      end: node.end,
+    );
   }
 }

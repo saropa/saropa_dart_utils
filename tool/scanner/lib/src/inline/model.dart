@@ -3,7 +3,12 @@ library;
 
 /// One formal parameter (names only: types are irrelevant for hashing).
 class ParamInfo {
-  const ParamInfo(this.name, {this.named = false, this.required = true, this.defaultText});
+  const ParamInfo(
+    this.name, {
+    this.named = false,
+    this.required = true,
+    this.defaultText,
+  });
   final String name;
   final bool named;
   final bool required;

@@ -47,7 +47,9 @@ class AdoptionScore {
   Map<String, dynamic> toJson() => <String, dynamic>{
     'adopted': adopted,
     'replaceable': replaceable,
-    'percent': percent == null ? null : double.parse(percent!.toStringAsFixed(1)),
+    'percent': percent == null
+        ? null
+        : double.parse(percent!.toStringAsFixed(1)),
   };
 }
 
@@ -61,16 +63,21 @@ class AdoptionReport {
   Map<String, dynamic> toJson() => <String, dynamic>{
     'overall': overall.toJson(),
     'perPackage': <String, dynamic>{
-      for (final MapEntry<String, AdoptionScore> e in perPackage.entries) e.key: e.value.toJson(),
+      for (final MapEntry<String, AdoptionScore> e in perPackage.entries)
+        e.key: e.value.toJson(),
     },
     'perFile': <String, dynamic>{
-      for (final MapEntry<String, AdoptionScore> e in perFile.entries) e.key: e.value.toJson(),
+      for (final MapEntry<String, AdoptionScore> e in perFile.entries)
+        e.key: e.value.toJson(),
     },
   };
 }
 
 /// Computes adoption. [adoptedByFile] maps file -> util call sites already used.
-AdoptionReport computeAdoption(List<Finding> findings, Map<String, int> adoptedByFile) {
+AdoptionReport computeAdoption(
+  List<Finding> findings,
+  Map<String, int> adoptedByFile,
+) {
   final Map<String, int> repl = <String, int>{};
   for (final Finding f in findings) {
     if (!isReplaceable(f)) continue;
@@ -91,14 +98,19 @@ AdoptionReport computeAdoption(List<Finding> findings, Map<String, int> adoptedB
     r += rp;
   }
   final Map<String, AdoptionScore> perPackage = <String, AdoptionScore>{
-    for (final MapEntry<String, List<int>> e in pk.entries) e.key: AdoptionScore(e.value[0], e.value[1]),
+    for (final MapEntry<String, List<int>> e in pk.entries)
+      e.key: AdoptionScore(e.value[0], e.value[1]),
   };
   return AdoptionReport(AdoptionScore(a, r), perFile, perPackage);
 }
 
 /// Writes a snapshot to `<projectDir>/.saropa_scan/history/adoption_<ts>.json`.
 /// [now] is injectable for tests. Returns the file written.
-File appendAdoptionHistory(String projectDir, AdoptionReport report, {DateTime? now}) {
+File appendAdoptionHistory(
+  String projectDir,
+  AdoptionReport report, {
+  DateTime? now,
+}) {
   final DateTime t = (now ?? DateTime.now()).toUtc();
   final String stamp = t.toIso8601String().replaceAll(RegExp(r'[:.]'), '-');
   final String rel = 'history/adoption_$stamp.json';
@@ -111,7 +123,11 @@ File appendAdoptionHistory(String projectDir, AdoptionReport report, {DateTime? 
       'perPackage': report.toJson()['perPackage'],
     }),
   );
-  if (!ok) throw FileSystemException('refusing to write .saropa_scan state (symlink or outside project)', projectDir);
+  if (!ok)
+    throw FileSystemException(
+      'refusing to write .saropa_scan state (symlink or outside project)',
+      projectDir,
+    );
   return File('$projectDir/.saropa_scan/$rel');
 }
 
@@ -130,15 +146,26 @@ List<TrendPoint> loadAdoptionTrend(String projectDir) {
   final Directory dir = Directory('$projectDir/.saropa_scan/history');
   if (!dir.existsSync()) return <TrendPoint>[];
   final List<File> files =
-      dir.listSync().whereType<File>().where((File f) => f.uri.pathSegments.last.startsWith('adoption_')).toList()
+      dir
+          .listSync()
+          .whereType<File>()
+          .where((File f) => f.uri.pathSegments.last.startsWith('adoption_'))
+          .toList()
         ..sort((File a, File b) => a.path.compareTo(b.path));
   final List<TrendPoint> out = <TrendPoint>[];
   double? prev;
   for (final File f in files) {
     try {
-      final Map<String, dynamic> j = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
+      final Map<String, dynamic> j =
+          jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
       final double? p = ((j['overall'] as Map)['percent'] as num?)?.toDouble();
-      out.add(TrendPoint(j['timestamp'] as String, p, (p != null && prev != null) ? p - prev : null));
+      out.add(
+        TrendPoint(
+          j['timestamp'] as String,
+          p,
+          (p != null && prev != null) ? p - prev : null,
+        ),
+      );
       if (p != null) prev = p;
     } on Object {
       continue;
@@ -150,8 +177,11 @@ List<TrendPoint> loadAdoptionTrend(String projectDir) {
 /// One-line text rendering, e.g. `Adoption 42.5% (+3.1 vs last)`.
 String renderAdoptionLine(AdoptionReport r, List<TrendPoint> trend) {
   final double? p = r.overall.percent;
-  if (p == null) return 'Adoption n/a (no util usages or replaceable code found)';
+  if (p == null)
+    return 'Adoption n/a (no util usages or replaceable code found)';
   final double? d = trend.isEmpty ? null : trend.last.delta;
-  final String ds = d == null ? '' : ' (${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)} vs last)';
+  final String ds = d == null
+      ? ''
+      : ' (${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)} vs last)';
   return 'Adoption ${p.toStringAsFixed(1)}%$ds';
 }

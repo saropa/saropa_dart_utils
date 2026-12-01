@@ -50,7 +50,9 @@ String show(Object? Function() f) {
 
 String _copyOf(HoleSpec h, bool statement) {
   final String t = h.type;
-  if (statement && (t.startsWith('List<') || t.startsWith('Map<') || t.startsWith('Set<')) && !t.endsWith('?')) {
+  if (statement &&
+      (t.startsWith('List<') || t.startsWith('Map<') || t.startsWith('Set<')) &&
+      !t.endsWith('?')) {
     return '$t.of(${h.variable})';
   }
   return h.variable;
@@ -81,17 +83,31 @@ String generateEntrySource({
     final List<String> parts = raw.split(' as ');
     final String uri = parts.first;
     final String? prefix = parts.length > 1 ? parts[1] : null;
-    if (prefix != null && !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,30}$').hasMatch(prefix)) throw ArgumentError.value(raw, 'extraImports');
-    if (seen.add(raw)) b.writeln("import '${requireAllowedImport(uri, packages: packages)}'${prefix == null ? '' : ' as $prefix'};");
+    if (prefix != null &&
+        !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,30}$').hasMatch(prefix))
+      throw ArgumentError.value(raw, 'extraImports');
+    if (seen.add(raw))
+      b.writeln(
+        "import '${requireAllowedImport(uri, packages: packages)}'${prefix == null ? '' : ' as $prefix'};",
+      );
   }
   if (s.preamble != null) b.writeln(s.preamble);
-  final bool usesNow = s.original.contains('.now()') || s.replacement.contains('.now()');
-  final String sig = s.params.map((HoleSpec h) => '${h.type} ${h.variable}').join(', ');
-  final String args = s.params.map((HoleSpec h) => _copyOf(h, s.statement)).join(', ');
+  final bool usesNow =
+      s.original.contains('.now()') || s.replacement.contains('.now()');
+  final String sig = s.params
+      .map((HoleSpec h) => '${h.type} ${h.variable}')
+      .join(', ');
+  final String args = s.params
+      .map((HoleSpec h) => _copyOf(h, s.statement))
+      .join(', ');
   if (s.statement) {
     b
-      ..writeln('Object? _o($sig) { ${s.original} return ${s.resultVariable}; }')
-      ..writeln('Object? _r($sig) { ${s.replacement} return ${s.resultVariable}; }');
+      ..writeln(
+        'Object? _o($sig) { ${s.original} return ${s.resultVariable}; }',
+      )
+      ..writeln(
+        'Object? _r($sig) { ${s.replacement} return ${s.resultVariable}; }',
+      );
   } else {
     b
       ..writeln('Object? _o($sig) => ${s.original};')
@@ -100,8 +116,12 @@ String generateEntrySource({
   b.writeln('Map<String, Object?> run() {');
   for (final HoleSpec h in s.params) {
     b
-      ..writeln('  final List<${h.type}> s${h.key} = <${h.type}>[${h.literals.join(', ')}];')
-      ..writeln('  final List<String> n${h.key} = <String>[${h.labels.map((String l) => jsonEncode(l).replaceAll(r'$', r'\$')).join(', ')}];');
+      ..writeln(
+        '  final List<${h.type}> s${h.key} = <${h.type}>[${h.literals.join(', ')}];',
+      )
+      ..writeln(
+        '  final List<String> n${h.key} = <String>[${h.labels.map((String l) => jsonEncode(l).replaceAll(r'$', r'\$')).join(', ')}];',
+      );
   }
   b
     ..writeln('  int total = 0;')
@@ -109,9 +129,13 @@ String generateEntrySource({
     ..writeln('  int nondet = 0;')
     ..writeln('  final Set<String> seen = <String>{};')
     ..writeln('  String? first;')
-    ..writeln('  final List<Map<String, Object?>> div = <Map<String, Object?>>[];');
+    ..writeln(
+      '  final List<Map<String, Object?>> div = <Map<String, Object?>>[];',
+    );
   for (final HoleSpec h in s.params) {
-    b.writeln('  for (int i${h.key} = 0; i${h.key} < s${h.key}.length; i${h.key}++) {');
+    b.writeln(
+      '  for (int i${h.key} = 0; i${h.key} < s${h.key}.length; i${h.key}++) {',
+    );
     b.writeln('  final ${h.type} ${h.variable} = s${h.key}[i${h.key}];');
   }
   b
@@ -121,11 +145,17 @@ String generateEntrySource({
     ..writeln('  first ??= a;')
     ..writeln('  if (seen.length < 100) seen.add(a);')
     ..writeln('  if (a != r) {')
-    ..writeln(usesNow ? '    spin();\n    if (show(() => _o($args)) != a) { total--; nondet++; continue; }' : '')
+    ..writeln(
+      usesNow
+          ? '    spin();\n    if (show(() => _o($args)) != a) { total--; nondet++; continue; }'
+          : '',
+    )
     ..writeln('    bad++;')
     ..writeln('    if (div.length < 5) {')
     ..writeln('      div.add(<String, Object?>{')
-    ..writeln("        'input': <String, String>{${s.params.map((HoleSpec h) => "'${h.key}': n${h.key}[i${h.key}]").join(', ')}},")
+    ..writeln(
+      "        'input': <String, String>{${s.params.map((HoleSpec h) => "'${h.key}': n${h.key}[i${h.key}]").join(', ')}},",
+    )
     ..writeln("        'original': a,")
     ..writeln("        'replacement': r,")
     ..writeln('      });')
@@ -135,7 +165,9 @@ String generateEntrySource({
     b.writeln('  }');
   }
   b
-    ..writeln("  return <String, Object?>{'samples': total, 'diverged': bad, 'divergences': div, 'distinct': seen.length, 'first': first, 'nondeterministic': nondet};")
+    ..writeln(
+      "  return <String, Object?>{'samples': total, 'diverged': bad, 'divergences': div, 'distinct': seen.length, 'first': first, 'nondeterministic': nondet};",
+    )
     ..writeln('}');
   return b.toString();
 }
@@ -145,7 +177,8 @@ String generateEntrySource({
 /// The line is `@@VERIFY@@<nonce>:<json>`; the parent only trusts a line that
 /// carries its own [nonce] and appears exactly once.
 String generateMain(List<int> indices, {required String nonce}) {
-  if (!RegExp(r'^[0-9a-f]{16,64}$').hasMatch(nonce)) throw ArgumentError.value(nonce, 'nonce');
+  if (!RegExp(r'^[0-9a-f]{16,64}$').hasMatch(nonce))
+    throw ArgumentError.value(nonce, 'nonce');
   final StringBuffer b = StringBuffer()
     ..writeln('// GENERATED by saropa_scan verifyCatalog. Do not edit.')
     ..writeln("import 'dart:convert';");
@@ -160,7 +193,9 @@ String generateMain(List<int> indices, {required String nonce}) {
       ..writeln('  try {')
       ..writeln("    out['$i'] = e$i.run();")
       ..writeln('  } on Object catch (e) {')
-      ..writeln("    out['$i'] = <String, Object?>{'error': '\${e.runtimeType}: \$e'};")
+      ..writeln(
+        "    out['$i'] = <String, Object?>{'error': '\${e.runtimeType}: \$e'};",
+      )
       ..writeln('  }');
   }
   b

@@ -65,10 +65,13 @@ ImportOutcome ensureImport(
   String eol, {
   List<String> symbols = const <String>[],
 }) {
-  final CompilationUnit unit =
-      parseString(content: text, throwIfDiagnostics: false).unit;
-  final List<ImportDirective> imports =
-      unit.directives.whereType<ImportDirective>().toList();
+  final CompilationUnit unit = parseString(
+    content: text,
+    throwIfDiagnostics: false,
+  ).unit;
+  final List<ImportDirective> imports = unit.directives
+      .whereType<ImportDirective>()
+      .toList();
 
   // 1. satisfied / extendable existing imports.
   for (final ImportDirective d in imports) {
@@ -84,7 +87,8 @@ ImportOutcome ensureImport(
     if (barrel) continue; // fall through: add a direct import instead.
     if (symbols.isEmpty) {
       return ImportOutcome.blocked(
-          'existing import of $uri has show/hide and the needed symbols are unknown');
+        'existing import of $uri has show/hide and the needed symbols are unknown',
+      );
     }
     return ImportOutcome.changed(_rewriteCombinators(text, d, symbols));
   }
@@ -94,7 +98,9 @@ ImportOutcome ensureImport(
     final Set<String> local = declaredNames(unit);
     for (final String s in symbols) {
       if (local.contains(s)) {
-        return ImportOutcome.blocked('name clash: "$s" is declared in this library');
+        return ImportOutcome.blocked(
+          'name clash: "$s" is declared in this library',
+        );
       }
     }
     for (final ImportDirective d in imports) {
@@ -104,7 +110,8 @@ ImportOutcome ensureImport(
           for (final SimpleIdentifier n in c.shownNames) {
             if (symbols.contains(n.toString())) {
               return ImportOutcome.blocked(
-                  'name clash: "$n" already imported from ${d.uri.stringValue}');
+                'name clash: "$n" already imported from ${d.uri.stringValue}',
+              );
             }
           }
         }
@@ -119,22 +126,31 @@ bool _exposes(ImportDirective d, List<String> symbols) {
   if (symbols.isEmpty) return false;
   for (final Combinator c in d.combinators) {
     if (c is ShowCombinator) {
-      final Set<String> shown = c.shownNames.map((SimpleIdentifier n) => n.toString()).toSet();
+      final Set<String> shown = c.shownNames
+          .map((SimpleIdentifier n) => n.toString())
+          .toSet();
       if (!symbols.every(shown.contains)) return false;
     } else if (c is HideCombinator) {
-      final Set<String> hidden = c.hiddenNames.map((SimpleIdentifier n) => n.toString()).toSet();
+      final Set<String> hidden = c.hiddenNames
+          .map((SimpleIdentifier n) => n.toString())
+          .toSet();
       if (symbols.any(hidden.contains)) return false;
     }
   }
   return true;
 }
 
-String _rewriteCombinators(String text, ImportDirective d, List<String> symbols) {
+String _rewriteCombinators(
+  String text,
+  ImportDirective d,
+  List<String> symbols,
+) {
   final List<String> parts = <String>[];
   for (final Combinator c in d.combinators) {
     if (c is ShowCombinator) {
-      final List<String> names =
-          c.shownNames.map((SimpleIdentifier n) => n.toString()).toList();
+      final List<String> names = c.shownNames
+          .map((SimpleIdentifier n) => n.toString())
+          .toList();
       for (final String s in symbols) {
         if (!names.contains(s)) names.add(s);
       }
@@ -206,10 +222,16 @@ bool _nextLineBlank(String text, int off) {
   return text.substring(off, e).trim().isEmpty;
 }
 
-String _insert(String text, CompilationUnit unit, List<ImportDirective> imports,
-    String uri, String eol) {
+String _insert(
+  String text,
+  CompilationUnit unit,
+  List<ImportDirective> imports,
+  String uri,
+  String eol,
+) {
   String quote = "'";
-  if (imports.isNotEmpty && imports.every((ImportDirective d) => d.uri.toSource().startsWith('"'))) {
+  if (imports.isNotEmpty &&
+      imports.every((ImportDirective d) => d.uri.toSource().startsWith('"'))) {
     quote = '"';
   }
   final String line = 'import $quote$uri$quote;';
@@ -224,7 +246,10 @@ String _insert(String text, CompilationUnit unit, List<ImportDirective> imports,
       }
     }
     if (j != null) {
-      final int at = _lineStart(text, _attachedStart(text, imports[j].beginToken));
+      final int at = _lineStart(
+        text,
+        _attachedStart(text, imports[j].beginToken),
+      );
       final bool gap = _group(imports[j].uri.stringValue ?? '') != g;
       return text.replaceRange(at, at, '$line$eol${gap ? eol : ''}');
     }
@@ -233,21 +258,31 @@ String _insert(String text, CompilationUnit unit, List<ImportDirective> imports,
     final bool noEol = at > 0 && text[at - 1] != '\n' && text[at - 1] != '\r';
     final bool gap = _group(last.uri.stringValue ?? '') != g;
     return text.replaceRange(
-        at, at, '${noEol ? eol : ''}${gap ? eol : ''}$line$eol');
+      at,
+      at,
+      '${noEol ? eol : ''}${gap ? eol : ''}$line$eol',
+    );
   }
 
   // No imports yet.
-  final LibraryDirective? lib = unit.directives.whereType<LibraryDirective>().firstOrNull;
+  final LibraryDirective? lib = unit.directives
+      .whereType<LibraryDirective>()
+      .firstOrNull;
   if (lib != null) {
     final int at = _afterLine(text, lib.end);
     final bool noEol = at > 0 && text[at - 1] != '\n' && text[at - 1] != '\r';
     final bool needBlankAfter = !_nextLineBlank(text, at);
-    return text.replaceRange(at, at,
-        '${noEol ? eol : ''}$eol$line$eol${needBlankAfter ? eol : ''}');
+    return text.replaceRange(
+      at,
+      at,
+      '${noEol ? eol : ''}$eol$line$eol${needBlankAfter ? eol : ''}',
+    );
   }
   final Token? first = unit.directives.isNotEmpty
       ? unit.directives.first.beginToken
-      : (unit.declarations.isNotEmpty ? unit.declarations.first.beginToken : null);
+      : (unit.declarations.isNotEmpty
+            ? unit.declarations.first.beginToken
+            : null);
   if (first == null) return '$text$line$eol';
   final int at = _lineStart(text, _attachedStart(text, first));
   return text.replaceRange(at, at, '$line$eol$eol');
@@ -256,8 +291,10 @@ String _insert(String text, CompilationUnit unit, List<ImportDirective> imports,
 /// Library reference of a `part of` file, or null if [text] is not a part.
 /// Returns either a relative uri (`uri`) or a library name (`name`).
 ({String? uri, String? name})? partOf(String text) {
-  final CompilationUnit unit =
-      parseString(content: text, throwIfDiagnostics: false).unit;
+  final CompilationUnit unit = parseString(
+    content: text,
+    throwIfDiagnostics: false,
+  ).unit;
   for (final Directive d in unit.directives) {
     if (d is PartOfDirective) {
       return (uri: d.uri?.stringValue, name: d.libraryName?.toString());
@@ -268,8 +305,10 @@ String _insert(String text, CompilationUnit unit, List<ImportDirective> imports,
 
 /// Declared library name (`library foo;`) or null.
 String? libraryName(String text) {
-  final CompilationUnit unit =
-      parseString(content: text, throwIfDiagnostics: false).unit;
+  final CompilationUnit unit = parseString(
+    content: text,
+    throwIfDiagnostics: false,
+  ).unit;
   for (final Directive d in unit.directives) {
     if (d is LibraryDirective) return d.name2?.toString();
   }

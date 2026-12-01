@@ -103,7 +103,11 @@ FileSelection selectFiles(String root, Iterable<String> raw) {
 /// Reads a `--files-from` list ("-" = stdin), one path per line.
 List<String> readFileList(String source) {
   final text = source == '-' ? _readStdin() : File(source).readAsStringSync();
-  return text.split(RegExp(r'\r?\n')).map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
+  return text
+      .split(RegExp(r'\r?\n'))
+      .map((l) => l.trim())
+      .where((l) => l.isNotEmpty)
+      .toList();
 }
 
 String _readStdin() {
@@ -118,9 +122,10 @@ String _readStdin() {
 /// Exit code for [findings]: 1 when any is at/above [failOn], else 0.
 int exitCodeFor(Iterable<Finding> findings, String failOn) {
   if (failOn == 'none') return 0;
-  return findings.any((f) => failOn == 'info' || f.severity == 'warning') ? 1 : 0;
+  return findings.any((f) => failOn == 'info' || f.severity == 'warning')
+      ? 1
+      : 0;
 }
-
 
 /// What the library-match stage did (reported in the footer and JSON).
 class LibMatchSummary {
@@ -149,7 +154,11 @@ class LibMatchSummary {
   final int ownDefinitionsSkipped;
 
   /// `summary.libmatch` (JSON): `dropped` = hidden near matches + own definitions skipped.
-  Map<String, dynamic> toSummaryJson() => libmatchSummary(exact: exact, near: near, dropped: hiddenNear + ownDefinitionsSkipped);
+  Map<String, dynamic> toSummaryJson() => libmatchSummary(
+    exact: exact,
+    near: near,
+    dropped: hiddenNear + ownDefinitionsSkipped,
+  );
 
   final bool ran;
   final String indexOrigin;
@@ -167,20 +176,20 @@ class LibMatchSummary {
   final String? error;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'ran': ran,
-        'index': indexOrigin,
-        if (indexNote.isNotEmpty) 'indexNote': indexNote,
-        'indexUtilVersion': indexUtilVersion,
-        'members': members,
-        'found': found,
-        'corroboratedCatalogFindings': corroborated,
-        'suppressedByCatalog': suppressed,
-        'exact': exact,
-        'near': near,
-        'hiddenNear': hiddenNear,
-        'ownDefinitionsSkipped': ownDefinitionsSkipped,
-        if (error != null) 'error': error,
-      };
+    'ran': ran,
+    'index': indexOrigin,
+    if (indexNote.isNotEmpty) 'indexNote': indexNote,
+    'indexUtilVersion': indexUtilVersion,
+    'members': members,
+    'found': found,
+    'corroboratedCatalogFindings': corroborated,
+    'suppressedByCatalog': suppressed,
+    'exact': exact,
+    'near': near,
+    'hiddenNear': hiddenNear,
+    'ownDefinitionsSkipped': ownDefinitionsSkipped,
+    if (error != null) 'error': error,
+  };
 
   /// One footer clause.
   String get footer {
@@ -216,7 +225,11 @@ class _SinceLookup {
 /// Adds the additive version fields to a utils finding: `utilSince`,
 /// `needsUpgrade` (`{minVersion: x.y.z}` when the project's util is older) / `notInstalled`
 /// (the project does not depend on the package), `fix.requiresUpgrade`.
-Finding annotateUtilVersion(Finding f, {required String? since, required ProjectUtilInfo project}) {
+Finding annotateUtilVersion(
+  Finding f, {
+  required String? since,
+  required ProjectUtilInfo project,
+}) {
   final extra = <String, dynamic>{...f.extra};
   if (since != null) extra['utilSince'] = since;
   var fix = f.fix;
@@ -239,11 +252,15 @@ Finding annotateUtilVersion(Finding f, {required String? since, required Project
     }
   }
   // Imports a catalog / index entry asks us to insert must name this package only.
-  if (fix != null && fix.addImports.any((i) => !i.startsWith('package:saropa_dart_utils/'))) {
+  if (fix != null &&
+      fix.addImports.any((i) => !i.startsWith('package:saropa_dart_utils/'))) {
     fix = Fix(
       safety: fix.safety,
       edits: fix.edits,
-      addImports: <String>[for (final i in fix.addImports) if (i.startsWith('package:saropa_dart_utils/')) i],
+      addImports: <String>[
+        for (final i in fix.addImports)
+          if (i.startsWith('package:saropa_dart_utils/')) i,
+      ],
       extra: fix.extra,
     );
   }
@@ -262,12 +279,18 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
   bool verifyTypes = true,
 }) async {
   final root = options.root;
-  final load = await loadLibIndex(projectRoot: root, useCache: options.useCache);
+  final load = await loadLibIndex(
+    projectRoot: root,
+    useCache: options.useCache,
+  );
   final index = load.index;
   if (index == null) {
     final msg = load.message;
     onWarning?.call('library match skipped: $msg');
-    return (_annotate(catalogFindings, catalog, null, project), LibMatchSummary(error: msg));
+    return (
+      _annotate(catalogFindings, catalog, null, project),
+      LibMatchSummary(error: msg),
+    );
   }
   final run = await LibMatchRunner(
     root: root,
@@ -288,7 +311,8 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
     (catalogIdsByUtil[e.util] ??= <String>[]).add(e.id);
   }
   final suppressionsByFile = <String, Suppressions>{};
-  Suppressions suppressionsOf(String rel) => suppressionsByFile.putIfAbsent(rel, () {
+  Suppressions suppressionsOf(String rel) =>
+      suppressionsByFile.putIfAbsent(rel, () {
         try {
           return Suppressions.parse(File(p.join(root, rel)).readAsStringSync());
         } on Object {
@@ -301,17 +325,27 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
     final ids = <String>['${f['ruleId']}', ...?catalogIdsByUtil[util]];
     final line = ((f['range'] as Map?)?['startLine'] as int?) ?? 0;
     final sup = suppressionsOf('${f['file']}');
-    return ids.any((id) => cfg.ignoreRules.contains(id) || cfg.severities[id] == 'off' || sup.isSuppressed(id, line));
+    return ids.any(
+      (id) =>
+          cfg.ignoreRules.contains(id) ||
+          cfg.severities[id] == 'off' ||
+          sup.isSuppressed(id, line),
+    );
   }
 
   var lib = <Map<String, dynamic>>[
     for (final f in run.findings)
-      if (!libSilenced(f) && ((f['confidence'] as num?) ?? 0) >= cfg.minConfidence) f,
+      if (!libSilenced(f) &&
+          ((f['confidence'] as num?) ?? 0) >= cfg.minConfidence)
+        f,
   ];
   // Same receiver-type verification the catalog findings get: a util whose receiver
   // type is known is dropped when the matched receiver is provably another type.
-  if (verifyTypes) lib = await verifyLibFindings(lib, root, index, onWarning: onWarning);
-  final cat = <Map<String, dynamic>>[for (final f in catalogFindings) f.toJson()];
+  if (verifyTypes)
+    lib = await verifyLibFindings(lib, root, index, onWarning: onWarning);
+  final cat = <Map<String, dynamic>>[
+    for (final f in catalogFindings) f.toJson(),
+  ];
   final m = mergeWithCatalog(cat, lib);
   final merged = <Finding>[
     for (final f in m.catalogFindings) Finding.fromJson(f),
@@ -321,8 +355,8 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
   final note = origin.startsWith('prebuilt:')
       ? ''
       : origin == 'embedded'
-          ? 'util index built into the executable'
-          : 'util index built on the fly from the installed package ($origin)';
+      ? 'util index built into the executable'
+      : 'util index built on the fly from the installed package ($origin)';
   final summary = LibMatchSummary(
     ran: true,
     indexOrigin: origin,
@@ -333,15 +367,24 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
     corroborated: m.corroborated,
     suppressed: m.suppressed,
     flutterSuppressed: run.flutterSuppressed,
-    exact: m.libFindings.where((f) => (f['libmatch'] as Map?)?['tier'] != 'near').length,
-    near: m.libFindings.where((f) => (f['libmatch'] as Map?)?['tier'] == 'near').length,
+    exact: m.libFindings
+        .where((f) => (f['libmatch'] as Map?)?['tier'] != 'near')
+        .length,
+    near: m.libFindings
+        .where((f) => (f['libmatch'] as Map?)?['tier'] == 'near')
+        .length,
     hiddenNear: run.hiddenNear.length,
     ownDefinitionsSkipped: run.selfSkipped,
   );
   return (_annotate(merged, catalog, index, project), summary);
 }
 
-List<Finding> _annotate(List<Finding> findings, List<CatalogEntry> catalog, UtilIndex? index, ProjectUtilInfo project) {
+List<Finding> _annotate(
+  List<Finding> findings,
+  List<CatalogEntry> catalog,
+  UtilIndex? index,
+  ProjectUtilInfo project,
+) {
   final since = _SinceLookup(index);
   final utilOf = <String, String>{for (final e in catalog) e.id: e.util};
   return <Finding>[
@@ -360,7 +403,11 @@ List<Finding> _annotate(List<Finding> findings, List<CatalogEntry> catalog, Util
             util = utilOf[f.ruleId] ?? f.ruleId;
             s = since.sinceOf(util);
           }
-          return annotateUtilVersion(f.copyWith(extra: <String, dynamic>{...f.extra, 'util': util}), since: s, project: project);
+          return annotateUtilVersion(
+            f.copyWith(extra: <String, dynamic>{...f.extra, 'util': util}),
+            since: s,
+            project: project,
+          );
         }(),
   ];
 }
@@ -407,7 +454,12 @@ Future<PipelineResult> runPipeline(
   }
   final scan = await runScanAsync(opts, catalog);
   if (scan.cancelled) {
-    return PipelineResult(scan: scan, findings: scan.findings, hidden: const <Finding>[], warnings: warnings);
+    return PipelineResult(
+      scan: scan,
+      findings: scan.findings,
+      hidden: const <Finding>[],
+      warnings: warnings,
+    );
   }
   var found = scan.findings;
   if (libMatch && opts.baselinePath != null) {
@@ -422,11 +474,25 @@ Future<PipelineResult> runPipeline(
   }
   final rstats = ResolveStats();
   if (resolve) {
-    found = await resolveFindings(found, options.root, catalog, onWarning: warnings.add, cancel: options.cancel, stats: rstats);
+    found = await resolveFindings(
+      found,
+      options.root,
+      catalog,
+      onWarning: warnings.add,
+      cancel: options.cancel,
+      stats: rstats,
+    );
   } else if (autoResolve) {
     // Default: ambiguous rules (list./iterable./map./string.) are verified lazily, only for files with candidates.
-    found = await resolveFindings(found, options.root, catalog,
-        onWarning: warnings.add, cancel: options.cancel, ambiguousOnly: true, stats: rstats);
+    found = await resolveFindings(
+      found,
+      options.root,
+      catalog,
+      onWarning: warnings.add,
+      cancel: options.cancel,
+      ambiguousOnly: true,
+      stats: rstats,
+    );
   }
   LibMatchSummary? libSummary;
   if (libMatch) {
@@ -437,7 +503,9 @@ Future<PipelineResult> runPipeline(
     if (opts.changedSince != null && libPaths.isEmpty) {
       changed = gitChangedFiles(opts.root, opts.changedSince!, <String>[]);
       if (changed != null && changed.isNotEmpty) {
-        libPaths = <String>[for (final c in changed) p.join(opts.root, c)].where((f) => f.endsWith('.dart')).toList();
+        libPaths = <String>[for (final c in changed) p.join(opts.root, c)]
+            .where((f) => f.endsWith('.dart'))
+            .toList();
       }
     }
     var (merged, summary) = await runLibMatchStage(
@@ -448,19 +516,31 @@ Future<PipelineResult> runPipeline(
       paths: libPaths,
       onWarning: warnings.add,
     );
-    if (changed != null) merged = <Finding>[for (final f in merged) if (changed.contains(f.file)) f];
-    final base = options.baselinePath == null ? const <String>{} : loadBaseline(options.baselinePath!);
+    if (changed != null)
+      merged = <Finding>[
+        for (final f in merged)
+          if (changed.contains(f.file)) f,
+      ];
+    final base = options.baselinePath == null
+        ? const <String>{}
+        : loadBaseline(options.baselinePath!);
     final keys = occurrenceFingerprints(merged);
     found = <Finding>[
       for (var i = 0; i < merged.length; i++)
-        if ((options.minConfidence == null || merged[i].confidence >= options.minConfidence!) && !base.contains(keys[i])) merged[i],
+        if ((options.minConfidence == null ||
+                merged[i].confidence >= options.minConfidence!) &&
+            !base.contains(keys[i]))
+          merged[i],
     ];
     libSummary = summary;
   } else {
     found = _annotate(found, catalog, null, projectUtil);
   }
   found = dropSelfDefinitions(found, options.root, catalog, projectUtil);
-  final ambiguousIds = <String>{for (final e in catalog) if (e.isTypeAmbiguous) e.id};
+  final ambiguousIds = <String>{
+    for (final e in catalog)
+      if (e.isTypeAmbiguous) e.id,
+  };
   final hide = !showAll && options.minConfidence == null;
   final shown = <Finding>[];
   final hidden = <Finding>[];
@@ -468,15 +548,18 @@ Future<PipelineResult> runPipeline(
     (hide && f.confidence < displayConfidence ? hidden : shown).add(f);
   }
   return PipelineResult(
-      scan: scan,
-      findings: shown,
-      hidden: hidden,
-      warnings: warnings,
-      resolved: resolve,
-      libMatch: libSummary,
-      projectUtil: projectUtil,
-      resolveStats: rstats,
-      hiddenTypeAmbiguous: hidden.where((f) => ambiguousIds.contains(f.ruleId)).length);
+    scan: scan,
+    findings: shown,
+    hidden: hidden,
+    warnings: warnings,
+    resolved: resolve,
+    libMatch: libSummary,
+    projectUtil: projectUtil,
+    resolveStats: rstats,
+    hiddenTypeAmbiguous: hidden
+        .where((f) => ambiguousIds.contains(f.ruleId))
+        .length,
+  );
 }
 
 /// Counters of one [resolveFindings] run (for the footer).
@@ -490,15 +573,23 @@ class ResolveStats {
 }
 
 bool _overlaps(Range a, Range b) {
-  bool before(int l1, int c1, int l2, int c2) => l1 < l2 || (l1 == l2 && c1 <= c2);
-  return before(a.startLine, a.startCol, b.endLine, b.endCol) && before(b.startLine, b.startCol, a.endLine, a.endCol) &&
-      !(a.endLine == b.startLine && a.endCol == b.startCol) && !(b.endLine == a.startLine && b.endCol == a.startCol);
+  bool before(int l1, int c1, int l2, int c2) =>
+      l1 < l2 || (l1 == l2 && c1 <= c2);
+  return before(a.startLine, a.startCol, b.endLine, b.endCol) &&
+      before(b.startLine, b.startCol, a.endLine, a.endCol) &&
+      !(a.endLine == b.startLine && a.endCol == b.startCol) &&
+      !(b.endLine == a.startLine && b.endCol == a.startCol);
 }
 
 /// Drops findings that flag the util library's own code: everything under `lib/` when the
 /// scanned package IS saropa_dart_utils, and any finding inside an extension member that is
 /// the very util the rule suggests (`String nullIfEmpty()` defined as `isEmpty ? null : this`).
-List<Finding> dropSelfDefinitions(List<Finding> findings, String root, List<CatalogEntry> catalog, ProjectUtilInfo project) {
+List<Finding> dropSelfDefinitions(
+  List<Finding> findings,
+  String root,
+  List<CatalogEntry> catalog,
+  ProjectUtilInfo project,
+) {
   if (findings.isEmpty) return findings;
   final self = project.source == 'self';
   final utilOf = <String, String>{for (final e in catalog) e.id: e.util};
@@ -531,21 +622,34 @@ List<Finding> dropSelfDefinitions(List<Finding> findings, String root, List<Cata
       if (src.codeUnitAt(i) == 10) lineStarts.add(i + 1);
     }
     for (final f in entry.value) {
-      final name = (utilOf[f.ruleId] ?? f.ruleId.split('.').last).replaceAll(RegExp(r'[^\w].*$'), '');
+      final name = (utilOf[f.ruleId] ?? f.ruleId.split('.').last).replaceAll(
+        RegExp(r'[^\w].*$'),
+        '',
+      );
       final ruleName = f.ruleId.split('.').last;
-      if (f.range.startLine < 1 || f.range.startLine > lineStarts.length) continue;
+      if (f.range.startLine < 1 || f.range.startLine > lineStarts.length)
+        continue;
       final off = lineStarts[f.range.startLine - 1] + f.range.startCol - 1;
       for (final d in unit.declarations) {
         if (d is! ExtensionDeclaration) continue;
         for (final m in d.members) {
-          if (m is MethodDeclaration && off >= m.offset && off < m.end && (m.name.lexeme == ruleName || (name.isNotEmpty && m.name.lexeme == name))) {
+          if (m is MethodDeclaration &&
+              off >= m.offset &&
+              off < m.end &&
+              (m.name.lexeme == ruleName ||
+                  (name.isNotEmpty && m.name.lexeme == name))) {
             drop.add(f);
           }
         }
       }
     }
   }
-  return drop.isEmpty ? findings : <Finding>[for (final f in findings) if (!drop.contains(f)) f];
+  return drop.isEmpty
+      ? findings
+      : <Finding>[
+          for (final f in findings)
+            if (!drop.contains(f)) f,
+        ];
 }
 
 /// Receiver-type verification of replaceable findings whose rule declares a
@@ -566,9 +670,13 @@ Future<List<Finding>> resolveFindings(
   // hidden by a later, non-ambiguous entry of the same id.
   final typed = <String, CatalogEntry>{};
   for (final e in catalog) {
-    if (e.receiverType.isEmpty || !e.isMatchable || (ambiguousOnly && !e.isTypeAmbiguous)) continue;
+    if (e.receiverType.isEmpty ||
+        !e.isMatchable ||
+        (ambiguousOnly && !e.isTypeAmbiguous))
+      continue;
     final prev = typed[e.id];
-    if (prev == null || (!prev.isTypeAmbiguous && e.isTypeAmbiguous)) typed[e.id] = e;
+    if (prev == null || (!prev.isTypeAmbiguous && e.isTypeAmbiguous))
+      typed[e.id] = e;
   }
   if (typed.isEmpty) return findings;
   final byFile = <String, List<int>>{};
@@ -580,7 +688,9 @@ Future<List<Finding>> resolveFindings(
   }
   if (byFile.isEmpty) return findings;
 
-  final matcher = CatalogMatcher(catalog); // full catalog: same overlap resolution as the engine
+  final matcher = CatalogMatcher(
+    catalog,
+  ); // full catalog: same overlap resolution as the engine
   final v = verifier ?? TypeVerifier(root);
   final replaced = <int, Finding?>{}; // null = drop
   final extra = <Finding>[]; // findings recovered from overlap alternates
@@ -614,7 +724,12 @@ Future<List<Finding>> resolveFindings(
         bool? ok;
         if (m != null && m.receiverOffset != null && m.receiverLength != null) {
           try {
-            ok = await v.expressionMatches(abs, m.receiverOffset!, m.receiverLength!, typed[f.ruleId]!.receiverType);
+            ok = await v.expressionMatches(
+              abs,
+              m.receiverOffset!,
+              m.receiverLength!,
+              typed[f.ruleId]!.receiverType,
+            );
           } on Object catch (e) {
             onWarning?.call('Type check failed for ${f.file}: $e');
           }
@@ -624,13 +739,29 @@ Future<List<Finding>> resolveFindings(
           // retry the rules it had beaten before giving the finding up.
           Finding? recovered;
           for (final alt in alternates) {
-            if (alt.finding.ruleId == f.ruleId || !_overlaps(alt.finding.range, f.range)) continue;
+            if (alt.finding.ruleId == f.ruleId ||
+                !_overlaps(alt.finding.range, f.range))
+              continue;
             final ae = alt.entry;
-            if (ae.receiverType.isEmpty || alt.receiverOffset == null || alt.receiverLength == null) continue;
-            if (findings.any((o) => !identical(o, f) && o.file == f.file && _overlaps(o.range, alt.finding.range))) continue;
+            if (ae.receiverType.isEmpty ||
+                alt.receiverOffset == null ||
+                alt.receiverLength == null)
+              continue;
+            if (findings.any(
+              (o) =>
+                  !identical(o, f) &&
+                  o.file == f.file &&
+                  _overlaps(o.range, alt.finding.range),
+            ))
+              continue;
             bool? aok;
             try {
-              aok = await v.expressionMatches(abs, alt.receiverOffset!, alt.receiverLength!, ae.receiverType);
+              aok = await v.expressionMatches(
+                abs,
+                alt.receiverOffset!,
+                alt.receiverLength!,
+                ae.receiverType,
+              );
             } on Object {
               aok = null;
             }
@@ -641,7 +772,9 @@ Future<List<Finding>> resolveFindings(
           }
           replaced[i] = null;
           if (recovered != null) {
-            extra.add(_copy(recovered, confidence: confirmedConfidence(recovered)));
+            extra.add(
+              _copy(recovered, confidence: confirmedConfidence(recovered)),
+            );
             stats?.retried++;
             stats?.confirmed++;
           } else {
@@ -655,16 +788,27 @@ Future<List<Finding>> resolveFindings(
           stats?.unresolved++;
           // Unproven receiver type: never `safe`. Rules that already ship below the display tier
           // (`needsResolve`) keep their low confidence; other ambiguous rules are lowered.
-          final lowered = f.confidence - 0.15 < 0.05 ? 0.05 : f.confidence - 0.15;
+          final lowered = f.confidence - 0.15 < 0.05
+              ? 0.05
+              : f.confidence - 0.15;
           // A `needsResolve` rule whose receiver stays unproven is never above the display tier,
           // whatever confidence the rule ships with (it is only a candidate until proven).
           final needs = typed[f.ruleId]?.needsResolve ?? false;
-          final capped = needs && f.confidence >= defaultDisplayConfidence ? _unprovenConfidence : null;
-          replaced[i] = _copy(f,
-              confidence: needs ? capped : (ambiguousOnly ? lowered : null),
-              fix: fix == null || fix.safety != 'safe'
-                  ? null
-                  : Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports, extra: fix.extra));
+          final capped = needs && f.confidence >= defaultDisplayConfidence
+              ? _unprovenConfidence
+              : null;
+          replaced[i] = _copy(
+            f,
+            confidence: needs ? capped : (ambiguousOnly ? lowered : null),
+            fix: fix == null || fix.safety != 'safe'
+                ? null
+                : Fix(
+                    safety: 'review',
+                    edits: fix.edits,
+                    addImports: fix.addImports,
+                    extra: fix.extra,
+                  ),
+          );
         }
       }
     }
@@ -687,4 +831,5 @@ Future<List<Finding>> resolveFindings(
 String _key(Finding f) =>
     '${f.ruleId}|${f.range.startLine}:${f.range.startCol}-${f.range.endLine}:${f.range.endCol}';
 
-Finding _copy(Finding f, {double? confidence, Fix? fix}) => f.copyWith(confidence: confidence, fix: fix);
+Finding _copy(Finding f, {double? confidence, Fix? fix}) =>
+    f.copyWith(confidence: confidence, fix: fix);

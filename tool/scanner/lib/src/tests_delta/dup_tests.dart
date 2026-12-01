@@ -67,12 +67,21 @@ class _Collector extends RecursiveAstVisitor<void> {
     final n = node.methodName.name;
     final args = node.argumentList.arguments;
     if (node.target == null && n == 'group' && args.isNotEmpty) {
-      groups.add(args.first is SimpleStringLiteral ? (args.first as SimpleStringLiteral).value : args.first.toSource());
+      groups.add(
+        args.first is SimpleStringLiteral
+            ? (args.first as SimpleStringLiteral).value
+            : args.first.toSource(),
+      );
       super.visitMethodInvocation(node);
       groups.removeLast();
       return;
     }
-    if (node.target == null && n == 'test' && args.length == 2 && args.first is SimpleStringLiteral && args[1] is FunctionExpression && node.parent is ExpressionStatement) {
+    if (node.target == null &&
+        n == 'test' &&
+        args.length == 2 &&
+        args.first is SimpleStringLiteral &&
+        args[1] is FunctionExpression &&
+        node.parent is ExpressionStatement) {
       final fn = args[1] as FunctionExpression;
       final b = _Body();
       fn.body.accept(b);
@@ -81,17 +90,19 @@ class _Collector extends RecursiveAstVisitor<void> {
         for (var i = 0; i < source.length; i++) {
           if (source.codeUnitAt(i) == 10) ls.add(i + 1);
         }
-        out.add(_DupTest(
-          file: file,
-          source: source,
-          groupKey: '$file|${groups.join('>')}',
-          title: (args.first as SimpleStringLiteral).value,
-          stmt: node.parent! as ExpressionStatement,
-          fn: fn,
-          slots: b.slots,
-          signature: '${b.statements}|${b.names.join(',')}',
-          lineStart: ls,
-        ));
+        out.add(
+          _DupTest(
+            file: file,
+            source: source,
+            groupKey: '$file|${groups.join('>')}',
+            title: (args.first as SimpleStringLiteral).value,
+            stmt: node.parent! as ExpressionStatement,
+            fn: fn,
+            slots: b.slots,
+            signature: '${b.statements}|${b.names.join(',')}',
+            lineStart: ls,
+          ),
+        );
       }
       return;
     }
@@ -99,7 +110,16 @@ class _Collector extends RecursiveAstVisitor<void> {
   }
 }
 
-const Set<String> _unsuitable = <String>{'when', 'verify', 'verifyNever', 'verifyInOrder', 'mock', 'matchesGoldenFile', 'pumpWidget', 'tester'};
+const Set<String> _unsuitable = <String>{
+  'when',
+  'verify',
+  'verifyNever',
+  'verifyInOrder',
+  'mock',
+  'matchesGoldenFile',
+  'pumpWidget',
+  'tester',
+};
 
 class _Body extends RecursiveAstVisitor<void> {
   final List<_Slot> slots = <_Slot>[];
@@ -144,7 +164,8 @@ class _Body extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    if (node.target == null && node.methodName.name == 'expect') hasExpect = true;
+    if (node.target == null && node.methodName.name == 'expect')
+      hasExpect = true;
     super.visitMethodInvocation(node);
   }
 
@@ -251,7 +272,8 @@ Range _lineRange(_DupTest t, AstNode s, {required bool wholeLine}) {
     }
     if (a == 0 || t.source[a - 1] == '\n') start = a;
     var e = end;
-    while (e < t.source.length && (t.source[e] == ' ' || t.source[e] == '\t' || t.source[e] == '\r')) {
+    while (e < t.source.length &&
+        (t.source[e] == ' ' || t.source[e] == '\t' || t.source[e] == '\r')) {
       e++;
     }
     if (e < t.source.length && t.source[e] == '\n') end = e + 1;
@@ -266,13 +288,19 @@ String _str(String v) => quoteDart(v);
 /// Builds the table-driven replacement text for [members] (first test is the template).
 String _tableText(List<_DupTest> members, List<int> varying, int indent) {
   final first = members.first;
-  final types = <String>[for (final s in varying) _typeOf(members.map((m) => m.slots[s].kind))];
+  final types = <String>[
+    for (final s in varying) _typeOf(members.map((m) => m.slots[s].kind)),
+  ];
   final vars = <String>[for (var i = 0; i < varying.length; i++) 'v${i + 1}'];
   final fnStart = first.fn.offset;
   var body = first.source.substring(fnStart, first.fn.end);
   for (final i in varying.reversed) {
     final s = first.slots[i];
-    body = body.replaceRange(s.offset - fnStart, s.end - fnStart, vars[varying.indexOf(i)]);
+    body = body.replaceRange(
+      s.offset - fnStart,
+      s.end - fnStart,
+      vars[varying.indexOf(i)],
+    );
   }
   final pad = ' ' * indent;
   final titles = <String>[];
@@ -287,7 +315,10 @@ String _tableText(List<_DupTest> members, List<int> varying, int indent) {
   }
   final rows = StringBuffer();
   for (var r = 0; r < members.length; r++) {
-    final vals = <String>[_str(titles[r]), for (final s in varying) members[r].slots[s].value];
+    final vals = <String>[
+      _str(titles[r]),
+      for (final s in varying) members[r].slots[s].value,
+    ];
     rows.writeln('$pad    (${vals.join(', ')}),');
   }
   final tuple = <String>['String', ...types].join(', ');
@@ -300,19 +331,24 @@ Future<List<Finding>> findDuplicateTests(String root, {int jobs = 1}) async {
   final tests = <_DupTest>[];
   final dir = Directory(p.join(root, 'test'));
   if (!dir.existsSync()) return <Finding>[];
-  final files = dir
-      .listSync(recursive: true, followLinks: false)
-      .whereType<File>()
-      .where((f) => f.path.endsWith('_test.dart'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      dir
+          .listSync(recursive: true, followLinks: false)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('_test.dart'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
   for (final f in files) {
     final rel = p.posix.joinAll(p.split(p.relative(f.path, from: root)));
     if (rel.contains('/.dart_tool/')) continue;
     final src = f.readAsStringSync();
     final ParseStringResult res;
     try {
-      res = parseString(content: src, throwIfDiagnostics: false, featureSet: FeatureSet.latestLanguageVersion());
+      res = parseString(
+        content: src,
+        throwIfDiagnostics: false,
+        featureSet: FeatureSet.latestLanguageVersion(),
+      );
     } on Object {
       continue;
     }
@@ -338,10 +374,17 @@ Future<List<Finding>> findDuplicateTests(String root, {int jobs = 1}) async {
     } else {
       inner = t.source.substring(body.offset + 1, body.end - 1);
     }
-    final u = extractFile('t$i', 'void tt$i() {\n$inner\n}\n', minStatements: 1);
+    final u = extractFile(
+      't$i',
+      'void tt$i() {\n$inner\n}\n',
+      minStatements: 1,
+    );
     if (u != null) units['t$i'] = u;
   }
-  final clusters = CloneDetector(minOccurrences: dupMinMembers, similarity: dupSimilarity).detect(units);
+  final clusters = CloneDetector(
+    minOccurrences: dupMinMembers,
+    similarity: dupSimilarity,
+  ).detect(units);
 
   final out = <Finding>[];
   for (final c in clusters) {
@@ -354,7 +397,9 @@ Future<List<Finding>> findDuplicateTests(String root, {int jobs = 1}) async {
     final buckets = <String, List<_DupTest>>{};
     for (final i in ids.toList()..sort()) {
       final t = tests[i];
-      buckets.putIfAbsent('${t.groupKey}|${t.signature}', () => <_DupTest>[]).add(t);
+      buckets
+          .putIfAbsent('${t.groupKey}|${t.signature}', () => <_DupTest>[])
+          .add(t);
     }
     for (final members in buckets.values) {
       if (members.length < dupMinMembers) continue;
@@ -363,7 +408,11 @@ Future<List<Finding>> findDuplicateTests(String root, {int jobs = 1}) async {
       out.add(f);
     }
   }
-  out.sort((a, b) => a.file != b.file ? a.file.compareTo(b.file) : a.range.startLine.compareTo(b.range.startLine));
+  out.sort(
+    (a, b) => a.file != b.file
+        ? a.file.compareTo(b.file)
+        : a.range.startLine.compareTo(b.range.startLine),
+  );
   return out;
 }
 
@@ -378,19 +427,31 @@ Finding? _proposal(List<_DupTest> members, double similarity) {
   // A table row is only sound when every row has the same kinds per slot (or null).
   for (final s in varying) {
     final kinds = members.map((m) => m.slots[s].kind).toSet()..remove('Null');
-    if (kinds.length > 1 && kinds.difference(<String>{'int', 'double'}).isNotEmpty) return null;
+    if (kinds.length > 1 &&
+        kinds.difference(<String>{'int', 'double'}).isNotEmpty)
+      return null;
   }
   final first = members.first;
   final firstLc = _lc(first.lineStart, first.stmt.offset);
   final indent = firstLc.$2 - 1;
   final text = _tableText(members, varying, indent);
   final edits = <Edit>[
-    Edit(file: first.file, range: _lineRange(first, first.stmt, wholeLine: true), newText: '$text\n'),
-    for (final m in members.skip(1)) Edit(file: m.file, range: _lineRange(m, m.stmt, wholeLine: true), newText: ''),
+    Edit(
+      file: first.file,
+      range: _lineRange(first, first.stmt, wholeLine: true),
+      newText: '$text\n',
+    ),
+    for (final m in members.skip(1))
+      Edit(
+        file: m.file,
+        range: _lineRange(m, m.stmt, wholeLine: true),
+        newText: '',
+      ),
   ];
   final r0 = _lineRange(first, first.stmt, wholeLine: false);
   final group = first.groupKey.split('|').last;
-  final msg = '${members.length} tests${group.isEmpty ? '' : ' in group "$group"'} differ only in ${varying.length} data value(s): '
+  final msg =
+      '${members.length} tests${group.isEmpty ? '' : ' in group "$group"'} differ only in ${varying.length} data value(s): '
       'propose one table-driven test (${members.length} tests -> 1 loop of ${members.length} rows; test count unchanged, each row keeps its own title). Review before applying.';
   return Finding(
     kind: 'near-duplicate',
@@ -399,10 +460,19 @@ Finding? _proposal(List<_DupTest> members, double similarity) {
     range: r0,
     severity: 'info',
     message: msg,
-    snippet: first.source.substring(first.stmt.offset, first.stmt.end).split('\n').first.trim(),
-    hash: h8('$dupRuleId|${first.file}|${first.groupKey}|${members.map((m) => m.title).join('|')}'),
+    snippet: first.source
+        .substring(first.stmt.offset, first.stmt.end)
+        .split('\n')
+        .first
+        .trim(),
+    hash: h8(
+      '$dupRuleId|${first.file}|${first.groupKey}|${members.map((m) => m.title).join('|')}',
+    ),
     fix: Fix(safety: 'review', edits: edits),
-    related: <Related>[for (final m in members.skip(1)) Related(file: m.file, range: _lineRange(m, m.stmt, wholeLine: false))],
+    related: <Related>[
+      for (final m in members.skip(1))
+        Related(file: m.file, range: _lineRange(m, m.stmt, wholeLine: false)),
+    ],
     confidence: similarity < dupSimilarity ? similarity : dupSimilarity,
   );
 }

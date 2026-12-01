@@ -16,7 +16,8 @@ import 'path_filters.dart';
 import 'shape.dart';
 
 class NoiseFilter {
-  NoiseFilter(this.options, [NoiseStats? stats]) : stats = stats ?? NoiseStats();
+  NoiseFilter(this.options, [NoiseStats? stats])
+    : stats = stats ?? NoiseStats();
 
   final CloneOptions options;
   final NoiseStats stats;
@@ -67,7 +68,9 @@ class NoiseFilter {
     final o = options;
     final s = Shape.of(u.tokens, b.tokStart, b.tokEnd);
     if (s.words == 0) return null;
-    if (o.excludeDataTables && s.words >= 8 && s.literalRatio >= o.dataLiteralRatio) {
+    if (o.excludeDataTables &&
+        s.words >= 8 &&
+        s.literalRatio >= o.dataLiteralRatio) {
       return NoiseReason.dataTable;
     }
     if (o.excludeDeclarative &&

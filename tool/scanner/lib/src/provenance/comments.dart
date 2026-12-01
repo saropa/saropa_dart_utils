@@ -22,7 +22,8 @@ import 'provenance_config.dart';
 const String kProvenanceEditKey = 'provenance';
 
 final RegExp _headerRe = RegExp(
-    r'^//[ \t]?saropa_scan:[ \t]+(?!ignore)(\S+)(?:[ \t]+\(was:.*\))?[ \t]+\[([0-9a-f]{7})\][ \t]*$');
+  r'^//[ \t]?saropa_scan:[ \t]+(?!ignore)(\S+)(?:[ \t]+\(was:.*\))?[ \t]+\[([0-9a-f]{7})\][ \t]*$',
+);
 final RegExp _wasRe = RegExp(r'^//[ \t]?saropa_scan-was:.*$');
 
 /// True when [lexeme] (a whole `//` comment) is a provenance comment.
@@ -31,7 +32,8 @@ bool isProvenanceComment(String lexeme) =>
 
 /// Short stable tag for a replacement (content based, not position based).
 String provenanceTag(String ruleId, String before, String after) =>
-    sha256OfString('$ruleId\u0000${_norm(before)}\u0000${_norm(after)}').substring(0, 7);
+    sha256OfString('$ruleId\u0000${_norm(before)}\u0000${_norm(after)}')
+        .substring(0, 7);
 
 String _norm(String s) => s.replaceAll(RegExp(r'\s+'), ' ').trim();
 
@@ -90,7 +92,8 @@ class _Ctx {
 
   int lineEnd(int line) {
     int e = line + 1 < starts.length ? starts[line + 1] : text.length;
-    while (e > starts[line] && (text.codeUnitAt(e - 1) == 0x0A || text.codeUnitAt(e - 1) == 0x0D)) {
+    while (e > starts[line] &&
+        (text.codeUnitAt(e - 1) == 0x0A || text.codeUnitAt(e - 1) == 0x0D)) {
       e--;
     }
     return e;
@@ -105,7 +108,8 @@ class _Ctx {
     return text.substring(starts[line], i);
   }
 
-  bool insideSpan(int off) => spans.any(((int, int) s) => s.$1 < off && off < s.$2);
+  bool insideSpan(int off) =>
+      spans.any(((int, int) s) => s.$1 < off && off < s.$2);
 
   /// Moves a line-start offset out of any multi-line string / block comment.
   int climb(int off) {
@@ -166,7 +170,14 @@ class _Site {
 }
 
 class _Plan {
-  _Plan(this.findingIndex, this.file, this.tag, this.rule, this.lines, this.site);
+  _Plan(
+    this.findingIndex,
+    this.file,
+    this.tag,
+    this.rule,
+    this.lines,
+    this.site,
+  );
   final int findingIndex;
   final String file;
   final String tag;
@@ -183,19 +194,21 @@ CommentAugmentation augmentWithProvenanceComments(
   CommentMode mode = CommentMode.brief,
   CommentPlacement placement = CommentPlacement.above,
 }) {
-  if (mode == CommentMode.off) return CommentAugmentation(findings, <String>[], 0);
+  if (mode == CommentMode.off)
+    return CommentAugmentation(findings, <String>[], 0);
   final List<String> notes = <String>[];
   final Map<String, _Ctx?> ctxs = <String, _Ctx?>{};
   final Map<String, List<(int, int)>> editSpans = <String, List<(int, int)>>{};
   final List<_Plan> plans = <_Plan>[];
 
   _Ctx? ctx(String f) => ctxs.putIfAbsent(f, () {
-        final String? t = readSource(f);
-        return t == null ? null : _Ctx(t);
-      });
+    final String? t = readSource(f);
+    return t == null ? null : _Ctx(t);
+  });
 
   // Pass 0: edit spans per file (to avoid inserting inside another edit).
-  final Map<int, List<(String, int, int, String, String?)>> resolved = <int, List<(String, int, int, String, String?)>>{};
+  final Map<int, List<(String, int, int, String, String?)>> resolved =
+      <int, List<(String, int, int, String, String?)>>{};
   for (int i = 0; i < findings.length; i++) {
     final Object? fix = findings[i]['fix'];
     if (fix is! Map) continue;
@@ -208,11 +221,26 @@ CommentAugmentation augmentWithProvenanceComments(
       final Object? r = e['range'];
       final _Ctx? c = ctx(file);
       if (c == null || r is! Map) continue;
-      final int? s = toOffset(c.text, c.starts, r['startLine'] as int, r['startCol'] as int);
-      final int? en = toOffset(c.text, c.starts, r['endLine'] as int, r['endCol'] as int);
+      final int? s = toOffset(
+        c.text,
+        c.starts,
+        r['startLine'] as int,
+        r['startCol'] as int,
+      );
+      final int? en = toOffset(
+        c.text,
+        c.starts,
+        r['endLine'] as int,
+        r['endCol'] as int,
+      );
       if (s == null || en == null || en < s) continue;
-      (resolved[i] ??= <(String, int, int, String, String?)>[])
-          .add((file, s, en, '${e['newText']}', e['oldText'] as String?));
+      (resolved[i] ??= <(String, int, int, String, String?)>[]).add((
+        file,
+        s,
+        en,
+        '${e['newText']}',
+        e['oldText'] as String?,
+      ));
       (editSpans[file] ??= <(int, int)>[]).add((s, en));
     }
   }
@@ -227,8 +255,9 @@ CommentAugmentation augmentWithProvenanceComments(
       notes.add('finding #$i: no usable ruleId, no comment');
       continue;
     }
-    final List<(String, int, int, String, String?)> mine =
-        es.where(((String, int, int, String, String?) e) => e.$1 == file).toList();
+    final List<(String, int, int, String, String?)> mine = es
+        .where(((String, int, int, String, String?) e) => e.$1 == file)
+        .toList();
     final String eol = detectEol(c.text);
     bool allNoop = true;
     final List<String> befores = <String>[], afters = <String>[];
@@ -244,17 +273,27 @@ CommentAugmentation augmentWithProvenanceComments(
     final String after = afters.join(' | ');
     final String tag = provenanceTag(rule, before, after);
 
-    final int start = mine.map(((String, int, int, String, String?) e) => e.$2).reduce((int a, int b) => a < b ? a : b);
-    final int end = mine.map(((String, int, int, String, String?) e) => e.$3).reduce((int a, int b) => a > b ? a : b);
+    final int start = mine
+        .map(((String, int, int, String, String?) e) => e.$2)
+        .reduce((int a, int b) => a < b ? a : b);
+    final int end = mine
+        .map(((String, int, int, String, String?) e) => e.$3)
+        .reduce((int a, int b) => a > b ? a : b);
 
-    final _Site? site = _chooseSite(c, start, end, placement == CommentPlacement.eol && mode == CommentMode.brief);
+    final _Site? site = _chooseSite(
+      c,
+      start,
+      end,
+      placement == CommentPlacement.eol && mode == CommentMode.brief,
+    );
     if (site == null) {
       notes.add('finding #$i ($rule): no safe comment site');
       continue;
     }
     // Never insert strictly inside another edit's span.
-    final bool inside = (editSpans[file] ?? const <(int, int)>[])
-        .any(((int, int) s) => s.$1 < site.offset && site.offset < s.$2);
+    final bool inside = (editSpans[file] ?? const <(int, int)>[]).any(
+      ((int, int) s) => s.$1 < site.offset && site.offset < s.$2,
+    );
     if (inside) {
       notes.add('finding #$i ($rule): comment site lies inside another edit');
       continue;
@@ -263,7 +302,9 @@ CommentAugmentation augmentWithProvenanceComments(
       notes.add('finding #$i ($rule): comment [$tag] already present');
       continue;
     }
-    plans.add(_Plan(i, file, tag, rule, _commentLines(rule, tag, befores, mode), site));
+    plans.add(
+      _Plan(i, file, tag, rule, _commentLines(rule, tag, befores, mode), site),
+    );
   }
 
   // eol sites shared by several findings cannot hold several comments.
@@ -276,8 +317,12 @@ CommentAugmentation augmentWithProvenanceComments(
     if (p.site.eol && eolCount[key(p)]! > 1) {
       final _Ctx c = ctx(p.file)!;
       final es = resolved[p.findingIndex]!;
-      final int st = es.map((e) => e.$2).reduce((int a, int b) => a < b ? a : b);
-      final int en = es.map((e) => e.$3).reduce((int a, int b) => a > b ? a : b);
+      final int st = es
+          .map((e) => e.$2)
+          .reduce((int a, int b) => a < b ? a : b);
+      final int en = es
+          .map((e) => e.$3)
+          .reduce((int a, int b) => a > b ? a : b);
       p.site = _chooseSite(c, st, en, false) ?? p.site;
     }
   }
@@ -287,10 +332,13 @@ CommentAugmentation augmentWithProvenanceComments(
   for (final _Plan p in plans) {
     (groups[key(p)] ??= <_Plan>[]).add(p);
   }
-  final List<Map<String, dynamic>> out = List<Map<String, dynamic>>.of(findings);
+  final List<Map<String, dynamic>> out = List<Map<String, dynamic>>.of(
+    findings,
+  );
   int commented = 0;
   for (final List<_Plan> g in groups.values) {
-    final List<_Plan> sorted = List<_Plan>.of(g)..sort((_Plan a, _Plan b) => a.tag.compareTo(b.tag));
+    final List<_Plan> sorted = List<_Plan>.of(g)
+      ..sort((_Plan a, _Plan b) => a.tag.compareTo(b.tag));
     final Set<String> seen = <String>{};
     final List<String> lines = <String>[
       for (final _Plan p in sorted)
@@ -303,22 +351,27 @@ CommentAugmentation augmentWithProvenanceComments(
         : lines.map((String l) => '${first.site.indent}$l\n').join();
     final (int line, int col) lc = _lineCol(c, first.site.offset);
     for (final _Plan p in g) {
-      final Map<String, dynamic> f = Map<String, dynamic>.of(out[p.findingIndex]);
-      final Map<String, dynamic> fix = Map<String, dynamic>.of(f['fix'] as Map<String, dynamic>);
-      final List<dynamic> edits = List<dynamic>.of(fix['edits'] as List<dynamic>)
-        ..add(<String, dynamic>{
-          'file': p.file,
-          'range': <String, dynamic>{
-            'startLine': lc.$1,
-            'startCol': lc.$2,
-            'endLine': lc.$1,
-            'endCol': lc.$2,
-          },
-          'newText': text,
-          'oldText': '',
-          kProvenanceEditKey: 'comment',
-          'tag': p.tag,
-        });
+      final Map<String, dynamic> f = Map<String, dynamic>.of(
+        out[p.findingIndex],
+      );
+      final Map<String, dynamic> fix = Map<String, dynamic>.of(
+        f['fix'] as Map<String, dynamic>,
+      );
+      final List<dynamic> edits =
+          List<dynamic>.of(fix['edits'] as List<dynamic>)
+            ..add(<String, dynamic>{
+              'file': p.file,
+              'range': <String, dynamic>{
+                'startLine': lc.$1,
+                'startCol': lc.$2,
+                'endLine': lc.$1,
+                'endCol': lc.$2,
+              },
+              'newText': text,
+              'oldText': '',
+              kProvenanceEditKey: 'comment',
+              'tag': p.tag,
+            });
       fix['edits'] = edits;
       f['fix'] = fix;
       out[p.findingIndex] = f;
@@ -333,7 +386,12 @@ CommentAugmentation augmentWithProvenanceComments(
   return (l + 1, off - c.starts[l] + 1);
 }
 
-List<String> _commentLines(String rule, String tag, List<String> befores, CommentMode mode) {
+List<String> _commentLines(
+  String rule,
+  String tag,
+  List<String> befores,
+  CommentMode mode,
+) {
   if (mode == CommentMode.full) {
     final List<String> out = <String>['// saropa_scan: $rule [$tag]'];
     int n = 0;
@@ -349,7 +407,9 @@ List<String> _commentLines(String rule, String tag, List<String> befores, Commen
     return out;
   }
   final String was = _cap(_norm(befores.join(' | ')), 60);
-  return <String>['// saropa_scan: $rule${was.isEmpty ? '' : ' (was: $was)'} [$tag]'];
+  return <String>[
+    '// saropa_scan: $rule${was.isEmpty ? '' : ' (was: $was)'} [$tag]',
+  ];
 }
 
 String _cap(String s, int n) => s.length <= n ? s : '${s.substring(0, n - 1)}…';
@@ -395,7 +455,10 @@ bool _alreadyCommented(_Ctx c, _Site s, String tag) {
 /// Real comment tokens of [text] that are provenance comments: (offset, end).
 List<(int, int)> provenanceCommentSpans(String text) {
   if (!text.contains('saropa_scan')) return const <(int, int)>[];
-  final CompilationUnit u = parseString(content: text, throwIfDiagnostics: false).unit;
+  final CompilationUnit u = parseString(
+    content: text,
+    throwIfDiagnostics: false,
+  ).unit;
   final List<(int, int)> out = <(int, int)>[];
   Token? t = u.beginToken;
   while (t != null) {
@@ -471,7 +534,10 @@ StripReport stripCommentsInTree(String root, {bool dryRun = false}) {
   final List<String> changed = <String>[];
   int removed = 0;
   final Directory d = Directory(root);
-  for (final FileSystemEntity e in d.listSync(recursive: true, followLinks: false)) {
+  for (final FileSystemEntity e in d.listSync(
+    recursive: true,
+    followLinks: false,
+  )) {
     if (e is! File || !e.path.endsWith('.dart')) continue;
     final String rel = e.path.substring(d.path.length);
     if (RegExp(r'[\\/](\.[^\\/]+|build)[\\/]').hasMatch(rel)) continue;

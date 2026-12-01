@@ -147,7 +147,9 @@ class CloneRunner {
     if (g == null) {
       await detectClusters(
         root: root,
-        options: o.copyWith(similarity: from < o.similarity ? from : o.similarity),
+        options: o.copyWith(
+          similarity: from < o.similarity ? from : o.similarity,
+        ),
         exclude: exclude,
         files: files,
         graphPath: graphPath,
@@ -159,9 +161,17 @@ class CloneRunner {
     }
     if (g == null) return const <SweepRow>[];
     final graph = g;
-    return sweepGraph(graph, o, from: from, to: to, step: step,
-        reduce: (cl) => subsumeClusters(
-            [for (final c in cl) if (c.interest >= o.minInterest) c], o));
+    return sweepGraph(
+      graph,
+      o,
+      from: from,
+      to: to,
+      step: step,
+      reduce: (cl) => subsumeClusters([
+        for (final c in cl)
+          if (c.interest >= o.minInterest) c,
+      ], o),
+    );
   }
 
   /// Explains why two code locations are (not) similar. [a] and [b] are
@@ -214,15 +224,18 @@ class CloneRunner {
     int maxFileBytes = defaultCloneMaxFileBytes,
   }) async {
     // A resolved option set (preset + overrides) supersedes the legacy knobs.
-    final o = options ??
+    final o =
+        options ??
         CloneOptions.legacy(
-            minStatements: minStatements,
-            minOccurrences: minOccurrences,
-            similarity: similarity);
+          minStatements: minStatements,
+          minOccurrences: minOccurrences,
+          similarity: similarity,
+        );
     minStatements = o.minStatements;
-    final patterns = [...defaultCloneExcludes, ...exclude]
-        .map(globToRegExp)
-        .toList(growable: false);
+    final patterns = [
+      ...defaultCloneExcludes,
+      ...exclude,
+    ].map(globToRegExp).toList(growable: false);
     final rootDir = Directory(root);
     final rootPath = rootDir.absolute.path;
     final rels = <String>[];
@@ -273,8 +286,12 @@ class CloneRunner {
       final batchSize = (rels.length / (nJobs * 4)).ceil().clamp(8, 128);
       final chunks = <List<String>>[];
       for (var i = 0; i < rels.length; i += batchSize) {
-        chunks.add(rels.sublist(
-            i, i + batchSize > rels.length ? rels.length : i + batchSize));
+        chunks.add(
+          rels.sublist(
+            i,
+            i + batchSize > rels.length ? rels.length : i + batchSize,
+          ),
+        );
       }
       final results = List<List<FileUnit>?>.filled(chunks.length, null);
       var next = 0;
@@ -282,7 +299,11 @@ class CloneRunner {
         while (next < chunks.length && !(isCancelled?.call() ?? false)) {
           final idx = next++;
           final chunk = chunks[idx];
-          results[idx] = await _extractInIsolate(rootPath, chunk, minStatements);
+          results[idx] = await _extractInIsolate(
+            rootPath,
+            chunk,
+            minStatements,
+          );
           doneFiles += chunk.length;
           onProgress?.call('extract', doneFiles, rels.length, chunk.last);
         }
@@ -313,7 +334,9 @@ class CloneRunner {
       similarity: o.similarity,
       options: o,
       graphFloor: graphFloor,
-      registry: registryPath == null ? null : ClusterRegistry.load(registryPath),
+      registry: registryPath == null
+          ? null
+          : ClusterRegistry.load(registryPath),
     );
     onProgress?.call('clones', 0, 1, null);
     SimilarityGraph? cached;
@@ -328,7 +351,8 @@ class CloneRunner {
       }
     }
     var clusters = detector.detect(units, graph: cached);
-    if (graphFile != null && cached == null) detector.lastGraph?.save(graphFile);
+    if (graphFile != null && cached == null)
+      detector.lastGraph?.save(graphFile);
     if (registryPath != null) detector.lastRegistry?.save(registryPath);
     lastGraph = detector.lastGraph;
     lastAll = detector.lastAll;
@@ -372,12 +396,14 @@ List<CloneCluster> applyComplexityWeight(
       final r = b.range;
       sum += index
           .complexityOf(
-              b.file,
-              Range(
-                  startLine: r.startLine,
-                  startCol: r.startCol,
-                  endLine: r.endLine,
-                  endCol: r.endCol))
+            b.file,
+            Range(
+              startLine: r.startLine,
+              startCol: r.startCol,
+              endLine: r.endLine,
+              endCol: r.endCol,
+            ),
+          )
           .weight;
     }
     weighted.add((c, c.score * (sum / c.blocks.length)));
@@ -403,19 +429,26 @@ FileUnit? _extractOne(String rootPath, String rel, int minStatements) {
     final src = File('$rootPath/$rel').readAsStringSync();
     // Hostile, extremely deep sources would overflow the recursive passes: skip them.
     if (nestingProblem(src) != null) return null;
-    return extractFile(rel, src,
-        minStatements: minStatements, emitWindows: false);
+    return extractFile(
+      rel,
+      src,
+      minStatements: minStatements,
+      emitWindows: false,
+    );
   } on Object {
     return null;
   }
 }
 
-Future<List<FileUnit>> _extractInIsolate(String rootPath, List<String> chunk, int minStatements) =>
-    Isolate.run(() {
-      final out = <FileUnit>[];
-      for (final r in chunk) {
-        final u = _extractOne(rootPath, r, minStatements);
-        if (u != null) out.add(u);
-      }
-      return out;
-    });
+Future<List<FileUnit>> _extractInIsolate(
+  String rootPath,
+  List<String> chunk,
+  int minStatements,
+) => Isolate.run(() {
+  final out = <FileUnit>[];
+  for (final r in chunk) {
+    final u = _extractOne(rootPath, r, minStatements);
+    if (u != null) out.add(u);
+  }
+  return out;
+});

@@ -5,16 +5,22 @@ import 'package:test/test.dart';
 
 void main() {
   test('parseStagedDart filters and handles NUL separation', () {
-    expect(parseStagedDart('lib/a.dart\u0000README.md\u0000lib/b c.dart\u0000'), <String>['lib/a.dart', 'lib/b c.dart']);
+    expect(
+      parseStagedDart('lib/a.dart\u0000README.md\u0000lib/b c.dart\u0000'),
+      <String>['lib/a.dart', 'lib/b c.dart'],
+    );
     expect(parseStagedDart(''), isEmpty);
   });
 
   test('stagedDartFiles uses injected git runner with cached diff', () async {
     List<String>? seen;
-    final List<String> r = await stagedDartFiles('/x', runGit: (List<String> a, String cwd) async {
-      seen = a;
-      return 'a.dart\u0000b.txt\u0000';
-    });
+    final List<String> r = await stagedDartFiles(
+      '/x',
+      runGit: (List<String> a, String cwd) async {
+        seen = a;
+        return 'a.dart\u0000b.txt\u0000';
+      },
+    );
     expect(r, <String>['a.dart']);
     expect(seen, contains('--cached'));
   });

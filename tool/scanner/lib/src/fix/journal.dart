@@ -38,9 +38,13 @@ int _tmpCounter = 0;
 /// repository content (config files, catalogs): those must go through [safeProjectPath].
 String userOutputPath(String root, String path) {
   final String rootAbs = p.normalize(p.absolute(root));
-  final String abs = p.normalize(p.isAbsolute(path) ? path : p.join(rootAbs, path));
-  if (p.equals(rootAbs, abs) || p.isWithin(rootAbs, abs)) return safeProjectPath(root, abs);
-  if (!p.isAbsolute(path)) throw UnsafePathException('relative path escapes the project root', path);
+  final String abs = p.normalize(
+    p.isAbsolute(path) ? path : p.join(rootAbs, path),
+  );
+  if (p.equals(rootAbs, abs) || p.isWithin(rootAbs, abs))
+    return safeProjectPath(root, abs);
+  if (!p.isAbsolute(path))
+    throw UnsafePathException('relative path escapes the project root', path);
   return abs;
 }
 
@@ -49,7 +53,9 @@ String _tmpSuffix() =>
 
 String safeProjectPath(String root, String path, {bool allowSymlink = false}) {
   final String rootAbs = p.normalize(p.absolute(root));
-  final String abs = p.normalize(p.isAbsolute(path) ? path : p.join(rootAbs, path));
+  final String abs = p.normalize(
+    p.isAbsolute(path) ? path : p.join(rootAbs, path),
+  );
   if (!p.isWithin(rootAbs, abs)) {
     throw UnsafePathException('path outside project root', path);
   }
@@ -63,24 +69,32 @@ String safeProjectPath(String root, String path, {bool allowSymlink = false}) {
   final List<String> segs = p.split(p.relative(abs, from: rootAbs));
   for (int i = 0; i < segs.length; i++) {
     cur = p.join(cur, segs[i]);
-    final FileSystemEntityType t = FileSystemEntity.typeSync(cur, followLinks: false);
+    final FileSystemEntityType t = FileSystemEntity.typeSync(
+      cur,
+      followLinks: false,
+    );
     if (t == FileSystemEntityType.notFound) {
       cur = p.joinAll(<String>[cur, ...segs.sublist(i + 1)]);
       break;
     }
     if (t == FileSystemEntityType.link) {
-      if (!allowSymlink) throw UnsafePathException('refusing to follow symlink', cur);
+      if (!allowSymlink)
+        throw UnsafePathException('refusing to follow symlink', cur);
       String real;
       try {
-        real = (FileSystemEntity.isDirectorySync(cur) ? Directory(cur) : File(cur)).resolveSymbolicLinksSync();
+        real =
+            (FileSystemEntity.isDirectorySync(cur) ? Directory(cur) : File(cur))
+                .resolveSymbolicLinksSync();
       } on FileSystemException {
         throw UnsafePathException('dangling symlink', cur);
       }
-      if (!p.isWithin(realRoot, real)) throw UnsafePathException('symlink leaves project root', cur);
+      if (!p.isWithin(realRoot, real))
+        throw UnsafePathException('symlink leaves project root', cur);
       cur = real;
     }
   }
-  if (!p.isWithin(realRoot, cur) && cur != realRoot) throw UnsafePathException('path outside project root', path);
+  if (!p.isWithin(realRoot, cur) && cur != realRoot)
+    throw UnsafePathException('path outside project root', path);
   return cur;
 }
 
@@ -89,12 +103,18 @@ String safeProjectPath(String root, String path, {bool allowSymlink = false}) {
 /// Never follows a symlink at the destination (or, with [root], anywhere
 /// below it): such targets are refused unless [allowSymlink]. With [root] the
 /// real path must stay inside the project root.
-void atomicWrite(String path, List<int> bytes, {String? root, bool allowSymlink = false}) {
+void atomicWrite(
+  String path,
+  List<int> bytes, {
+  String? root,
+  bool allowSymlink = false,
+}) {
   String target = path;
   if (root != null) {
     target = safeProjectPath(root, path, allowSymlink: allowSymlink);
   } else if (FileSystemEntity.isLinkSync(path)) {
-    if (!allowSymlink) throw UnsafePathException('refusing to write through symlink', path);
+    if (!allowSymlink)
+      throw UnsafePathException('refusing to write through symlink', path);
     target = File(path).resolveSymbolicLinksSync();
   }
   final File tmp = File('$target.${_tmpSuffix()}.saropa_tmp');
@@ -102,14 +122,18 @@ void atomicWrite(String path, List<int> bytes, {String? root, bool allowSymlink 
     // A pre-seeded temp symlink must not redirect the write: remove whatever
     // is there (deleting a link removes the link, not its target) and create
     // the file exclusively.
-    if (FileSystemEntity.typeSync(tmp.path, followLinks: false) != FileSystemEntityType.notFound) {
-      Link(tmp.path).existsSync() ? Link(tmp.path).deleteSync() : tmp.deleteSync();
+    if (FileSystemEntity.typeSync(tmp.path, followLinks: false) !=
+        FileSystemEntityType.notFound) {
+      Link(tmp.path).existsSync()
+          ? Link(tmp.path).deleteSync()
+          : tmp.deleteSync();
     }
     tmp.createSync(exclusive: true);
     tmp.writeAsBytesSync(bytes, flush: true);
     tmp.renameSync(target);
   } on Object {
-    if (FileSystemEntity.typeSync(tmp.path, followLinks: false) != FileSystemEntityType.notFound) {
+    if (FileSystemEntity.typeSync(tmp.path, followLinks: false) !=
+        FileSystemEntityType.notFound) {
       try {
         tmp.deleteSync();
       } on Object {
@@ -133,7 +157,8 @@ String writeJournal(
 ) {
   final DateTime now = DateTime.now().toUtc();
   String two(int n) => n.toString().padLeft(2, '0');
-  final String base = '${now.year}${two(now.month)}${two(now.day)}'
+  final String base =
+      '${now.year}${two(now.month)}${two(now.day)}'
       'T${two(now.hour)}${two(now.minute)}${two(now.second)}'
       '${now.millisecond.toString().padLeft(3, '0')}';
   String id = base;
@@ -180,17 +205,19 @@ void restoreJournal(String root, {String? runId, bool force = false}) {
   if (!ur.existsSync()) throw StateError('No undo journal in ${ur.path}');
   Directory? dir;
   if (runId != null) {
-    if (!_safeId.hasMatch(runId)) throw StateError('Invalid undo run id "$runId"');
+    if (!_safeId.hasMatch(runId))
+      throw StateError('Invalid undo run id "$runId"');
     dir = Directory(p.join(ur.path, runId));
     if (!dir.existsSync()) throw StateError('Unknown undo run "$runId"');
   } else {
-    final List<String> ids = ur
-        .listSync(followLinks: false)
-        .whereType<Directory>()
-        .map((Directory d) => p.basename(d.path))
-        .where(_safeId.hasMatch)
-        .toList()
-      ..sort();
+    final List<String> ids =
+        ur
+            .listSync(followLinks: false)
+            .whereType<Directory>()
+            .map((Directory d) => p.basename(d.path))
+            .where(_safeId.hasMatch)
+            .toList()
+          ..sort();
     for (final String id in ids.reversed) {
       final Map<String, dynamic> m = _manifest(Directory(p.join(ur.path, id)));
       if (m['undone'] != true) {
@@ -200,7 +227,8 @@ void restoreJournal(String root, {String? runId, bool force = false}) {
     }
     if (dir == null) throw StateError('Nothing to undo');
   }
-  if (FileSystemEntity.isLinkSync(dir.path)) throw StateError('Undo run directory is a symlink');
+  if (FileSystemEntity.isLinkSync(dir.path))
+    throw StateError('Undo run directory is a symlink');
   final Map<String, dynamic> m = _manifest(dir);
   if (m['undone'] == true) {
     throw StateError('Run "${m['runId']}" was already undone');
@@ -208,16 +236,23 @@ void restoreJournal(String root, {String? runId, bool force = false}) {
   // The manifest is untrusted input: validate every entry before touching
   // anything, so a hostile manifest restores nothing.
   final Object? rawFiles = m['files'];
-  if (rawFiles is! List<dynamic> || rawFiles.length > 100000) throw StateError('Invalid undo manifest: files');
+  if (rawFiles is! List<dynamic> || rawFiles.length > 100000)
+    throw StateError('Invalid undo manifest: files');
   final String realDir = dir.resolveSymbolicLinksSync();
-  final List<({String target, String rel, File backup, Map<String, dynamic> f})> plan =
-      <({String target, String rel, File backup, Map<String, dynamic> f})>[];
+  final List<({String target, String rel, File backup, Map<String, dynamic> f})>
+  plan = <({String target, String rel, File backup, Map<String, dynamic> f})>[];
   for (final Object? raw in rawFiles) {
-    if (raw is! Map<String, dynamic>) throw StateError('Invalid undo manifest: entry');
+    if (raw is! Map<String, dynamic>)
+      throw StateError('Invalid undo manifest: entry');
     final Object? rel = raw['path'];
     final Object? bak = raw['backup'];
-    if (rel is! String || bak is! String || !_isSafeRel(rel) || !_isSafeRel(bak)) {
-      throw StateError('Invalid undo manifest: unsafe path "$rel" / backup "$bak"');
+    if (rel is! String ||
+        bak is! String ||
+        !_isSafeRel(rel) ||
+        !_isSafeRel(bak)) {
+      throw StateError(
+        'Invalid undo manifest: unsafe path "$rel" / backup "$bak"',
+      );
     }
     final String target;
     final String backupPath;
@@ -229,7 +264,8 @@ void restoreJournal(String root, {String? runId, bool force = false}) {
     }
     final File backup = File(backupPath);
     if (!backup.existsSync()) throw StateError('Missing backup for $rel');
-    if (raw['beforeHash'] is String && fnv64(backup.readAsBytesSync()) != raw['beforeHash']) {
+    if (raw['beforeHash'] is String &&
+        fnv64(backup.readAsBytesSync()) != raw['beforeHash']) {
       throw StateError('Backup for $rel does not match its recorded hash');
     }
     plan.add((target: target, rel: rel, backup: backup, f: raw));
@@ -238,13 +274,16 @@ void restoreJournal(String root, {String? runId, bool force = false}) {
     final List<String> changed = <String>[];
     for (final e in plan) {
       final File cur = File(e.target);
-      if (!cur.existsSync() || fnv64(cur.readAsBytesSync()) != e.f['afterHash']) {
+      if (!cur.existsSync() ||
+          fnv64(cur.readAsBytesSync()) != e.f['afterHash']) {
         changed.add(e.rel);
       }
     }
     if (changed.isNotEmpty) {
-      throw StateError('Files modified since the fix run (use force): '
-          '${changed.join(', ')}');
+      throw StateError(
+        'Files modified since the fix run (use force): '
+        '${changed.join(', ')}',
+      );
     }
   }
   for (final e in plan) {
@@ -262,7 +301,10 @@ final RegExp _safeId = RegExp(r'^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$');
 bool _isSafeRel(String s) {
   if (s.isEmpty || s.length > 1024 || s.contains('\u0000')) return false;
   final String n = s.replaceAll(r'\', '/');
-  if (n.startsWith('/') || RegExp(r'^[A-Za-z]:').hasMatch(n) || n.startsWith('~')) return false;
+  if (n.startsWith('/') ||
+      RegExp(r'^[A-Za-z]:').hasMatch(n) ||
+      n.startsWith('~'))
+    return false;
   return !n.split('/').contains('..');
 }
 
@@ -270,8 +312,10 @@ const int _maxManifestBytes = 16 * 1024 * 1024;
 
 Map<String, dynamic> _manifest(Directory dir) {
   final File f = File(p.join(dir.path, 'manifest.json'));
-  if (FileSystemEntity.isLinkSync(f.path)) throw StateError('manifest.json is a symlink');
-  if (f.lengthSync() > _maxManifestBytes) throw StateError('manifest.json too large');
+  if (FileSystemEntity.isLinkSync(f.path))
+    throw StateError('manifest.json is a symlink');
+  if (f.lengthSync() > _maxManifestBytes)
+    throw StateError('manifest.json too large');
   final Object? j = jsonDecode(f.readAsStringSync());
   if (j is! Map<String, dynamic>) throw StateError('Invalid undo manifest');
   return j;

@@ -26,8 +26,10 @@ void put(String rel, String text) {
   f.writeAsStringSync(text);
 }
 
-Future<(int, String, String)> cli(List<String> args,
-    {CancelToken? cancel}) async {
+Future<(int, String, String)> cli(
+  List<String> args, {
+  CancelToken? cancel,
+}) async {
   final o = StringBuffer();
   final e = StringBuffer();
   final code = await runCli(args, out: o, err: e, cancel: cancel);
@@ -46,7 +48,10 @@ List<Map<String, dynamic>> events(String stderrText) {
   for (final e in all) {
     expect(known, contains(e['event']), reason: 'unknown progress event: $e');
   }
-  return [for (final e in all) if (e['event'] != 'lock' && e['event'] != 'throttle') e];
+  return [
+    for (final e in all)
+      if (e['event'] != 'lock' && e['event'] != 'throttle') e,
+  ];
 }
 
 Future<ScanResult> scan({
@@ -56,19 +61,18 @@ Future<ScanResult> scan({
   ScanConfig config = const ScanConfig(),
   ProgressReporter? progress,
   CancelToken? cancel,
-}) =>
-    runScanAsync(
-      ScanOptions(
-        root: proj.path,
-        config: config,
-        jobs: jobs,
-        useCache: cache,
-        useGitignore: gitignore,
-        progress: progress,
-        cancel: cancel,
-      ),
-      catalog,
-    );
+}) => runScanAsync(
+  ScanOptions(
+    root: proj.path,
+    config: config,
+    jobs: jobs,
+    useCache: cache,
+    useGitignore: gitignore,
+    progress: progress,
+    cancel: cancel,
+  ),
+  catalog,
+);
 
 String sig(ScanResult r) =>
     jsonEncode([for (final f in r.findings) f.toJson()]);
@@ -89,31 +93,34 @@ void main() {
       put('lib/gen/b.dart', _hit);
       put('lib/ignored/c.dart', _hit);
       put('lib/keep.g.dart', _hit);
-      put('.gitignore',
-          '# comment\nignored/\n*.tmp.dart\n!lib/ignored/c.dart\n');
+      put(
+        '.gitignore',
+        '# comment\nignored/\n*.tmp.dart\n!lib/ignored/c.dart\n',
+      );
       put('lib/x.tmp.dart', _hit);
       put('lib/ignored/d.dart', _hit);
     });
 
-    List<String> files(
-            {bool gitignore = true, List<String> extra = const []}) =>
-        discoverFiles(
-          ScanOptions(
-            root: proj.path,
-            useGitignore: gitignore,
-            config: ScanConfig(exclude: [...defaultExcludes, ...extra]),
-          ),
-          <String>[],
-        );
+    List<String> files({
+      bool gitignore = true,
+      List<String> extra = const [],
+    }) => discoverFiles(
+      ScanOptions(
+        root: proj.path,
+        useGitignore: gitignore,
+        config: ScanConfig(exclude: [...defaultExcludes, ...extra]),
+      ),
+      <String>[],
+    );
 
-    test(
-        'gitignore is honoured by default (dir rule wins over re-include inside it)',
-        () {
+    test('gitignore is honoured by default (dir rule wins over re-include inside it)', () {
       expect(files(), ['lib/a.dart', 'lib/gen/b.dart']);
     });
     test('--no-gitignore scans them', () {
-      expect(files(gitignore: false),
-          containsAll(['lib/x.tmp.dart', 'lib/ignored/d.dart']));
+      expect(
+        files(gitignore: false),
+        containsAll(['lib/x.tmp.dart', 'lib/ignored/d.dart']),
+      );
     });
     test('extra exclude globs', () {
       expect(files(extra: ['lib/gen/**']), ['lib/a.dart']);
@@ -135,17 +142,21 @@ void main() {
         '--exclude-from',
         list.path,
         '--exclude',
-        'lib/a.dart'
+        'lib/a.dart',
       ]);
       final doc = jsonDecode(r.$2) as Map<String, dynamic>;
       expect(
-          (doc['findings'] as List)
-              .where((f) => (f as Map)['file'] == 'lib/gen/b.dart'),
-          isEmpty);
+        (doc['findings'] as List).where(
+          (f) => (f as Map)['file'] == 'lib/gen/b.dart',
+        ),
+        isEmpty,
+      );
       expect(
-          (doc['findings'] as List)
-              .where((f) => (f as Map)['file'] == 'lib/a.dart'),
-          isEmpty);
+        (doc['findings'] as List).where(
+          (f) => (f as Map)['file'] == 'lib/a.dart',
+        ),
+        isEmpty,
+      );
     });
   });
 
@@ -187,23 +198,31 @@ severities:
       t = cfg().readAsStringSync();
       expect(t, isNot(contains('build_tmp')));
       expect(t, contains('# codegen'));
-      expect((await cli(['exclude', 'remove', 'nope', '--root', proj.path])).$1,
-          1);
+      expect(
+        (await cli(['exclude', 'remove', 'nope', '--root', proj.path])).$1,
+        1,
+      );
     });
 
     test('flow list, empty key and missing file', () async {
       cfg().writeAsStringSync('exclude: [a/**, "b/**"]  # why\nfailOn: none\n');
       await cli(['exclude', 'add', 'c/**', '--root', proj.path]);
-      expect(cfg().readAsStringSync(),
-          startsWith('exclude: [a/**, "b/**", "c/**"]  # why\nfailOn: none'));
+      expect(
+        cfg().readAsStringSync(),
+        startsWith('exclude: [a/**, "b/**", "c/**"]  # why\nfailOn: none'),
+      );
       await cli(['exclude', 'remove', 'a/**', '--root', proj.path]);
-      expect(cfg().readAsStringSync(),
-          startsWith('exclude: ["b/**", "c/**"]  # why'));
+      expect(
+        cfg().readAsStringSync(),
+        startsWith('exclude: ["b/**", "c/**"]  # why'),
+      );
 
       cfg().writeAsStringSync('include:\n  - lib\n');
       await cli(['exclude', 'add', 'x/**', '--root', proj.path]);
-      expect(cfg().readAsStringSync(),
-          'include:\n  - lib\nexclude:\n  - "x/**"\n');
+      expect(
+        cfg().readAsStringSync(),
+        'include:\n  - lib\nexclude:\n  - "x/**"\n',
+      );
       await cli(['exclude', 'remove', 'x/**', '--root', proj.path]);
       expect(cfg().readAsStringSync(), contains('exclude: []'));
 
@@ -231,10 +250,11 @@ severities:
       final matcher = CatalogMatcher(catalog);
       var checked = 0;
       var skipped = 0;
-      for (final f in lib
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart'))) {
+      for (final f
+          in lib
+              .listSync(recursive: true)
+              .whereType<File>()
+              .where((f) => f.path.endsWith('.dart'))) {
         final src = f.readAsStringSync();
         final may = matcher.mayMatch(src);
         if (!may) {
@@ -247,9 +267,7 @@ severities:
       print('prefilter soundness: checked=$checked skippable=$skipped');
     });
 
-    test(
-        'skips parsing for non-matching files and results equal the unfiltered path',
-        () async {
+    test('skips parsing for non-matching files and results equal the unfiltered path', () async {
       put('lib/hit.dart', _hit);
       for (var i = 0; i < 10; i++) {
         put('lib/miss$i.dart', _miss);
@@ -273,8 +291,10 @@ severities:
     test('warm run is served from cache with identical output', () async {
       final cold = await scan(jobs: 1);
       expect(cold.cachedFiles, 0);
-      expect(Directory(p.join(proj.path, '.saropa_scan', 'cache')).existsSync(),
-          isTrue);
+      expect(
+        Directory(p.join(proj.path, '.saropa_scan', 'cache')).existsSync(),
+        isTrue,
+      );
       final warm = await scan(jobs: 1);
       expect(warm.cachedFiles, 12);
       expect(sig(warm), sig(cold));
@@ -291,55 +311,72 @@ severities:
     test('catalog change invalidates everything', () async {
       await scan(jobs: 1);
       final reduced = catalog.take(catalog.length ~/ 2).toList();
-      final r =
-          await runScanAsync(ScanOptions(root: proj.path, jobs: 1), reduced);
+      final r = await runScanAsync(
+        ScanOptions(root: proj.path, jobs: 1),
+        reduced,
+      );
       expect(r.cachedFiles, 0);
     });
 
-    test('config change (severity / ignore / minConfidence) invalidates',
-        () async {
-      await scan(jobs: 1);
-      expect(
+    test(
+      'config change (severity / ignore / minConfidence) invalidates',
+      () async {
+        await scan(jobs: 1);
+        expect(
           (await scan(
-                  jobs: 1,
-                  config:
-                      const ScanConfig(severities: {'string.orEmpty': 'off'})))
-              .cachedFiles,
-          0);
-      expect(
-          (await scan(jobs: 1, config: const ScanConfig(ignoreRules: {'x'})))
-              .cachedFiles,
-          0);
-      expect(
-          (await scan(jobs: 1, config: const ScanConfig(minConfidence: 0.9)))
-              .cachedFiles,
-          0);
-      // Only one cache file is kept.
-      final files =
-          Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync();
-      expect(files.length, 1);
-    });
+            jobs: 1,
+            config: const ScanConfig(severities: {'string.orEmpty': 'off'}),
+          )).cachedFiles,
+          0,
+        );
+        expect(
+          (await scan(
+            jobs: 1,
+            config: const ScanConfig(ignoreRules: {'x'}),
+          )).cachedFiles,
+          0,
+        );
+        expect(
+          (await scan(
+            jobs: 1,
+            config: const ScanConfig(minConfidence: 0.9),
+          )).cachedFiles,
+          0,
+        );
+        // Only one cache file is kept.
+        final files = Directory(p.join(proj.path, '.saropa_scan', 'cache'))
+            .listSync();
+        expect(files.length, 1);
+      },
+    );
 
     test(
-        'lowPriority mode changes do not need cache invalidation but still apply',
-        () async {
-      put('test/t.dart', _hit);
-      final a = await scan(
-          jobs: 1, config: const ScanConfig(lowPriorityMode: 'normal'));
-      final b =
-          await scan(jobs: 1, config: const ScanConfig(lowPriorityMode: 'low'));
-      expect(b.cachedFiles, greaterThan(0));
-      final ta = a.findings.firstWhere((f) => f.file == 'test/t.dart');
-      final tb = b.findings.firstWhere((f) => f.file == 'test/t.dart');
-      expect(tb.severity, 'info');
-      expect(tb.confidence, lessThan(ta.confidence));
-    });
+      'lowPriority mode changes do not need cache invalidation but still apply',
+      () async {
+        put('test/t.dart', _hit);
+        final a = await scan(
+          jobs: 1,
+          config: const ScanConfig(lowPriorityMode: 'normal'),
+        );
+        final b = await scan(
+          jobs: 1,
+          config: const ScanConfig(lowPriorityMode: 'low'),
+        );
+        expect(b.cachedFiles, greaterThan(0));
+        final ta = a.findings.firstWhere((f) => f.file == 'test/t.dart');
+        final tb = b.findings.firstWhere((f) => f.file == 'test/t.dart');
+        expect(tb.severity, 'info');
+        expect(tb.confidence, lessThan(ta.confidence));
+      },
+    );
 
     test('--no-cache neither reads nor writes', () async {
       final r = await cli(['scan', proj.path, '--no-log', '--no-cache']);
       expect(r.$1, 1);
       expect(
-          Directory(p.join(proj.path, '.saropa_scan')).existsSync(), isFalse);
+        Directory(p.join(proj.path, '.saropa_scan')).existsSync(),
+        isFalse,
+      );
     });
 
     test('corrupt cache is ignored', () async {
@@ -388,10 +425,12 @@ severities:
         '--jobs',
         '3',
         '--format',
-        'json'
+        'json',
       ]);
       expect(
-          () => jsonDecode(r.$2), returnsNormally); // stdout stays the report
+        () => jsonDecode(r.$2),
+        returnsNormally,
+      ); // stdout stays the report
       final ev = events(r.$3);
       expect(ev.first['event'], 'start');
       expect(ev.first['phases'], ['discover', 'scan']);
@@ -400,8 +439,9 @@ severities:
       var lastDone = -1;
       var lastElapsed = -1;
       var sawComplete = false;
-      for (final e in ev
-          .where((e) => e['event'] == 'progress' && e['phase'] == 'scan')) {
+      for (final e in ev.where(
+        (e) => e['event'] == 'progress' && e['phase'] == 'scan',
+      )) {
         expect(e['total'], 300);
         expect(e['done'] as int, greaterThanOrEqualTo(lastDone));
         expect(e['elapsedMs'] as int, greaterThanOrEqualTo(lastElapsed));
@@ -413,15 +453,16 @@ severities:
       }
       expect(sawComplete, isTrue);
       // Warm run reports cached files.
-      final w = events((await cli([
-        'scan',
-        proj.path,
-        '--progress',
-        'jsonl',
-        '--format',
-        'json'
-      ]))
-          .$3);
+      final w = events(
+        (await cli([
+          'scan',
+          proj.path,
+          '--progress',
+          'jsonl',
+          '--format',
+          'json',
+        ])).$3,
+      );
       expect((w.last['summary'] as Map)['cached'], 300);
     });
 
@@ -434,12 +475,13 @@ severities:
       }
       pr.advance('scan', 100000, 100000);
       pr.done({});
-      final n =
-          events(sb.toString()).where((e) => e['event'] == 'progress').length;
+      final n = events(sb.toString())
+          .where((e) => e['event'] == 'progress')
+          .length;
       expect(
-          n,
-          lessThan(
-              30)); // loop takes well under a second; start + end + a few ticks
+        n,
+        lessThan(30),
+      ); // loop takes well under a second; start + end + a few ticks
     });
 
     test('errors are reported as an error event', () {
@@ -454,15 +496,16 @@ severities:
       for (var i = 0; i < 70; i++) {
         put('lib/f$i.dart', _hit);
       }
-      final d = events((await cli(
-              ['dupes', proj.path, '--progress', 'jsonl', '--jobs', '2']))
-          .$3);
+      final d = events(
+        (await cli(['dupes', proj.path, '--progress', 'jsonl', '--jobs', '2']))
+            .$3,
+      );
       expect(d.first['event'], 'start');
       expect(d.last['event'], 'done');
       expect(d.where((e) => e['phase'] == 'extract'), isNotEmpty);
       final f = events(
-          (await cli(['fix', proj.path, '--dry-run', '--progress', 'jsonl']))
-              .$3);
+        (await cli(['fix', proj.path, '--dry-run', '--progress', 'jsonl'])).$3,
+      );
       expect(f.first['phases'], contains('apply'));
       expect(f.last['event'], 'done');
     });
@@ -473,14 +516,26 @@ severities:
       expect(err, isNot(contains('"event"')));
       expect(err, isNot(contains('\x1b')));
       expect(err, isNot(contains('\r')));
-      expect(err.split('\n').where((l) => l.trimLeft().startsWith('{')), isEmpty);
+      expect(
+        err.split('\n').where((l) => l.trimLeft().startsWith('{')),
+        isEmpty,
+      );
     });
 
     test('text footer is on stderr without the flag, and absent under --progress jsonl', () async {
       put('lib/a.dart', _hit);
       final plain = (await cli(['scan', proj.path, '--no-log'])).$3;
-      expect(plain, contains('1 opportunity to use saropa_dart_utils in 1 file'));
-      final j = (await cli(['scan', proj.path, '--no-log', '--progress', 'jsonl'])).$3;
+      expect(
+        plain,
+        contains('1 opportunity to use saropa_dart_utils in 1 file'),
+      );
+      final j = (await cli([
+        'scan',
+        proj.path,
+        '--no-log',
+        '--progress',
+        'jsonl',
+      ])).$3;
       expect(events(j).last['event'], 'done');
     });
   });
@@ -497,91 +552,107 @@ severities:
         if (++seen == 3) token.cancel('SIGTERM');
       });
       final code = runCli(
-          ['scan', proj.path, '--progress', 'jsonl', '--jobs', '1'],
-          err: sb, out: StringBuffer(), cancel: token);
+        ['scan', proj.path, '--progress', 'jsonl', '--jobs', '1'],
+        err: sb,
+        out: StringBuffer(),
+        cancel: token,
+      );
       expect(await code, 143);
       final ev = events(sb.toString());
       expect(ev.last['event'], 'done');
       expect((ev.last['summary'] as Map)['cancelled'], isTrue);
-      expect(Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync(),
-          isNotEmpty);
+      expect(
+        Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync(),
+        isNotEmpty,
+      );
       pr.dispose();
     });
 
-    test('cancelled-before-start scan does no work and still returns',
-        () async {
-      put('lib/a.dart', _hit);
-      final t = CancelToken()..cancel('SIGINT');
-      final r = await scan(cancel: t, jobs: 1);
-      expect(r.cancelled, isTrue);
-      expect(r.findings, isEmpty);
-    });
+    test(
+      'cancelled-before-start scan does no work and still returns',
+      () async {
+        put('lib/a.dart', _hit);
+        final t = CancelToken()..cancel('SIGINT');
+        final r = await scan(cancel: t, jobs: 1);
+        expect(r.cancelled, isTrue);
+        expect(r.findings, isEmpty);
+      },
+    );
 
-    test('real SIGTERM stops promptly, flushes cache, emits final event',
-        () async {
-      for (var i = 0; i < 3000; i++) {
-        put('lib/d${i % 30}/f$i.dart', _hit);
-      }
-      final proc = await Process.start(
-        Platform.resolvedExecutable,
-        [
+    test(
+      'real SIGTERM stops promptly, flushes cache, emits final event',
+      () async {
+        for (var i = 0; i < 3000; i++) {
+          put('lib/d${i % 30}/f$i.dart', _hit);
+        }
+        final proc = await Process.start(Platform.resolvedExecutable, [
           'run',
           'bin/saropa_scan.dart',
-          'scan', proj.path, '--progress', 'jsonl', '--jobs', '2',
+          'scan',
+          proj.path,
+          '--progress',
+          'jsonl',
+          '--jobs',
+          '2',
           '--format',
           'json',
           '--output',
-          p.join(proj.path, 'out.json')
-        ],
-        workingDirectory: Directory.current.path,
-      );
-      final lines = <String>[];
-      final firstProgress = Completer<void>();
-      proc.stderr
-          .transform(utf8.decoder)
-          .transform(const LineSplitter())
-          .listen((l) {
-        lines.add(l);
-        if (l.contains('"phase":"scan"') &&
-            !firstProgress.isCompleted &&
-            l.contains('"done":') &&
-            !l.contains('"done":0,')) {
-          firstProgress.complete();
-        }
-      });
-      proc.stdout.drain<void>();
-      await firstProgress.future.timeout(const Duration(seconds: 90));
-      final sw = Stopwatch()..start();
-      proc.kill(ProcessSignal.sigterm);
-      final code = await proc.exitCode.timeout(const Duration(seconds: 15));
-      expect(sw.elapsed, lessThan(const Duration(seconds: 10)));
-      expect(code, 143);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
-      final last = jsonDecode(lines.last) as Map<String, dynamic>;
-      expect(last['event'], 'done');
-      expect((last['summary'] as Map)['cancelled'], isTrue);
-      expect(Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync(),
-          isNotEmpty);
-    }, timeout: const Timeout(Duration(minutes: 3)));
+          p.join(proj.path, 'out.json'),
+        ], workingDirectory: Directory.current.path);
+        final lines = <String>[];
+        final firstProgress = Completer<void>();
+        proc.stderr
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .listen((l) {
+              lines.add(l);
+              if (l.contains('"phase":"scan"') &&
+                  !firstProgress.isCompleted &&
+                  l.contains('"done":') &&
+                  !l.contains('"done":0,')) {
+                firstProgress.complete();
+              }
+            });
+        proc.stdout.drain<void>();
+        await firstProgress.future.timeout(const Duration(seconds: 90));
+        final sw = Stopwatch()..start();
+        proc.kill(ProcessSignal.sigterm);
+        final code = await proc.exitCode.timeout(const Duration(seconds: 15));
+        expect(sw.elapsed, lessThan(const Duration(seconds: 10)));
+        expect(code, 143);
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        final last = jsonDecode(lines.last) as Map<String, dynamic>;
+        expect(last['event'], 'done');
+        expect((last['summary'] as Map)['cancelled'], isTrue);
+        expect(
+          Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync(),
+          isNotEmpty,
+        );
+      },
+      timeout: const Timeout(Duration(minutes: 3)),
+    );
   });
 
   test('lowPriority skip/low/normal still behave (via async engine)', () async {
     put('lib/a.dart', _hit);
     put('test/a.dart', _hit);
     expect(
-        (await scan(config: const ScanConfig(lowPriorityMode: 'skip')))
-            .filesScanned,
-        1);
+      (await scan(config: const ScanConfig(lowPriorityMode: 'skip')))
+          .filesScanned,
+      1,
+    );
     expect(
-        (await scan(config: const ScanConfig(lowPriorityMode: 'normal')))
-            .filesScanned,
-        2);
+      (await scan(config: const ScanConfig(lowPriorityMode: 'normal')))
+          .filesScanned,
+      2,
+    );
     final low = await scan(config: const ScanConfig(lowPriorityMode: 'low'));
     expect(
-        low.findings
-            .where((f) => f.file.startsWith('test/'))
-            .every((f) => f.severity == 'info'),
-        isTrue);
+      low.findings
+          .where((f) => f.file.startsWith('test/'))
+          .every((f) => f.severity == 'info'),
+      isTrue,
+    );
   });
 
   test('benchmark: generated 5k-file tree, cold vs warm cache', () async {
@@ -596,30 +667,37 @@ severities:
       final body = kind == 0
           ? fixtures[0]
           : kind == 1
-              ? fixtures[1]
-              : kind == 2
-                  ? fixtures[2]
-                  : 'int add$i(int a, int b) => a + b + $i;\nclass C$i { final int x = $i; int get y => x * 2; }\n';
+          ? fixtures[1]
+          : kind == 2
+          ? fixtures[2]
+          : 'int add$i(int a, int b) => a + b + $i;\nclass C$i { final int x = $i; int get y => x * 2; }\n';
       put('lib/pkg${i % 50}/file$i.dart', '$body\nint marker$i() => $i;\n');
     }
     final times = <String, int>{};
     Future<ScanResult> timed(
-        String label, Future<ScanResult> Function() f) async {
+      String label,
+      Future<ScanResult> Function() f,
+    ) async {
       final sw = Stopwatch()..start();
       final r = await f();
       times[label] = sw.elapsedMilliseconds;
       return r;
     }
 
-    final seq =
-        await timed('cold jobs=1 no-cache', () => scan(jobs: 1, cache: false));
-    final cold =
-        await timed('cold jobs=${defaultJobs()}', () => scan(cache: true));
+    final seq = await timed(
+      'cold jobs=1 no-cache',
+      () => scan(jobs: 1, cache: false),
+    );
+    final cold = await timed(
+      'cold jobs=${defaultJobs()}',
+      () => scan(cache: true),
+    );
     final warm = await timed('warm cache', () => scan(cache: true));
     // ignore: avoid_print
     print(
-        'BENCH files=$n findings=${cold.findings.length} prefiltered=${cold.prefilteredFiles} '
-        'jobs=${defaultJobs()} cores=${Platform.numberOfProcessors} ${times.entries.map((e) => '${e.key}=${e.value}ms').join(' ')}');
+      'BENCH files=$n findings=${cold.findings.length} prefiltered=${cold.prefilteredFiles} '
+      'jobs=${defaultJobs()} cores=${Platform.numberOfProcessors} ${times.entries.map((e) => '${e.key}=${e.value}ms').join(' ')}',
+    );
     expect(cold.filesScanned, n);
     expect(warm.cachedFiles, n);
     expect(sig(warm), sig(cold));
@@ -631,13 +709,13 @@ severities:
 /// Helper kept for symmetry: counts progress writes through a hook (see cancellation test).
 class _Hooked {
   _Hooked(StringBuffer sb, void Function() onLine)
-      : _t = Timer.periodic(const Duration(milliseconds: 1), (_) {
-          final n = '\n'.allMatches(sb.toString()).length;
-          while (_seen < n) {
-            _seen++;
-            onLine();
-          }
-        });
+    : _t = Timer.periodic(const Duration(milliseconds: 1), (_) {
+        final n = '\n'.allMatches(sb.toString()).length;
+        while (_seen < n) {
+          _seen++;
+          onLine();
+        }
+      });
   static int _seen = 0;
   final Timer _t;
   void dispose() {

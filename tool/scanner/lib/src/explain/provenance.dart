@@ -15,7 +15,9 @@ class Sourced<T> {
 }
 
 /// Merges layers (lowest precedence first); each key remembers who won.
-Map<String, Sourced<Object?>> mergeWithProvenance(List<(String source, Map<String, Object?> values)> layers) {
+Map<String, Sourced<Object?>> mergeWithProvenance(
+  List<(String source, Map<String, Object?> values)> layers,
+) {
   final out = <String, Sourced<Object?>>{};
   for (final (src, vals) in layers) {
     vals.forEach((k, v) => out[k] = Sourced(v, src));
@@ -25,7 +27,11 @@ Map<String, Sourced<Object?>> mergeWithProvenance(List<(String source, Map<Strin
 
 /// First exclude glob (in order) that matches [path]; null = not excluded.
 /// [matches] is injected so the caller supplies config.dart's glob engine.
-String? excludingGlob(String path, List<String> globs, bool Function(String glob, String path) matches) {
+String? excludingGlob(
+  String path,
+  List<String> globs,
+  bool Function(String glob, String path) matches,
+) {
   for (final g in globs) {
     if (matches(g, path)) return g;
   }
@@ -34,5 +40,8 @@ String? excludingGlob(String path, List<String> globs, bool Function(String glob
 
 /// One JSONL line of run.log. Stable keys: t (ms since start), ev, and
 /// event-specific fields. Hot-path events are aggregated, never per token.
-String runLogLine(int tMs, String ev, [Map<String, Object?> fields = const {}]) =>
-    jsonEncode({'t': tMs, 'ev': ev, ...fields});
+String runLogLine(
+  int tMs,
+  String ev, [
+  Map<String, Object?> fields = const {},
+]) => jsonEncode({'t': tMs, 'ev': ev, ...fields});

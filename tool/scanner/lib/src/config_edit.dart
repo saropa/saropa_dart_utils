@@ -83,7 +83,13 @@ List<String> _splitFlow(String inner) {
 
 /// Location of the `exclude:` block in [lines].
 class _Block {
-  _Block(this.keyLine, this.flow, this.lastItem, this.itemIndent, this.itemLines);
+  _Block(
+    this.keyLine,
+    this.flow,
+    this.lastItem,
+    this.itemIndent,
+    this.itemLines,
+  );
   final int keyLine;
 
   /// True when the value is an inline list on the key line.
@@ -138,15 +144,19 @@ bool addExclude(File file, String glob) {
       ..add('exclude:')
       ..add('  - ${_quote(glob)}');
   } else if (b.flow) {
-    final m = RegExp(r'^(exclude\s*:\s*)\[(.*)\](\s*(?:#.*)?)$').firstMatch(lines[b.keyLine]);
+    final m = RegExp(r'^(exclude\s*:\s*)\[(.*)\](\s*(?:#.*)?)$')
+        .firstMatch(lines[b.keyLine]);
     if (m == null) {
-      throw const FormatException('Unsupported multi-line flow list for exclude:; use a block list.');
+      throw const FormatException(
+        'Unsupported multi-line flow list for exclude:; use a block list.',
+      );
     }
     final items = _splitFlow(m.group(2)!)..add(_quote(glob));
     lines[b.keyLine] = '${m.group(1)}[${items.join(', ')}]${m.group(3)}';
   } else {
     final rest = _keyLine.firstMatch(lines[b.keyLine])!.group(1)!.trim();
-    if (rest.isNotEmpty && !rest.startsWith('#')) throw const FormatException('exclude: is not a list.');
+    if (rest.isNotEmpty && !rest.startsWith('#'))
+      throw const FormatException('exclude: is not a list.');
     lines.insert(b.lastItem + 1, '${b.itemIndent}- ${_quote(glob)}');
   }
   file.parent.createSync(recursive: true);
@@ -166,14 +176,18 @@ bool removeExclude(File file, String glob) {
   if (b == null) return false;
   var removed = false;
   if (b.flow) {
-    final m = RegExp(r'^(exclude\s*:\s*)\[(.*)\](\s*(?:#.*)?)$').firstMatch(lines[b.keyLine]);
+    final m = RegExp(r'^(exclude\s*:\s*)\[(.*)\](\s*(?:#.*)?)$')
+        .firstMatch(lines[b.keyLine]);
     if (m == null) return false;
     final items = _splitFlow(m.group(2)!);
     final kept = items.where((e) => _scalar(e) != glob).toList();
     removed = kept.length != items.length;
-    if (removed) lines[b.keyLine] = '${m.group(1)}[${kept.join(', ')}]${m.group(3)}';
+    if (removed)
+      lines[b.keyLine] = '${m.group(1)}[${kept.join(', ')}]${m.group(3)}';
   } else {
-    final drop = b.itemLines.where((i) => _itemValue(lines[i]) == glob).toList();
+    final drop = b.itemLines
+        .where((i) => _itemValue(lines[i]) == glob)
+        .toList();
     removed = drop.isNotEmpty;
     for (final i in drop.reversed) {
       lines.removeAt(i);
@@ -189,4 +203,5 @@ bool removeExclude(File file, String glob) {
 }
 
 /// Path of the config file for [root] (or explicit [path]).
-File configFileFor(String root, {String? path}) => File(path ?? p.join(root, configFileName));
+File configFileFor(String root, {String? path}) =>
+    File(path ?? p.join(root, configFileName));

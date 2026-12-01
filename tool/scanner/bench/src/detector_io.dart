@@ -33,7 +33,8 @@ class Finding {
       member = paren < 0 ? mid : mid.substring(0, paren);
     }
     final fix = (raw['fix'] as Map?)?.cast<String, dynamic>();
-    safety = ((fix?['safety'] ?? raw['safety'] ?? raw['tier']) as String?)?.toLowerCase();
+    safety = ((fix?['safety'] ?? raw['safety'] ?? raw['tier']) as String?)
+        ?.toLowerCase();
     for (final e in (fix?['edits'] as List? ?? const [])) {
       final t = (e as Map)['newText'];
       if (t is String) newTexts.add(t);
@@ -51,7 +52,8 @@ class Finding {
     final sim = raw['similarity'] ?? raw['score'] ?? raw['confidence'];
     similarity = sim is num ? sim.toDouble() : null;
     final d = raw['diverges'] ?? raw['divergences'] ?? raw['divergence'];
-    diverges = d == true || (d is List && d.isNotEmpty) || (d is Map && d.isNotEmpty);
+    diverges =
+        d == true || (d is List && d.isNotEmpty) || (d is Map && d.isNotEmpty);
     message = raw['message'] as String? ?? '';
     snippet = raw['snippet'] as String? ?? '';
   }
@@ -72,7 +74,13 @@ class Finding {
 }
 
 class RunResult {
-  RunResult(this.findings, this.seconds, this.exitCode, this.error, this.command);
+  RunResult(
+    this.findings,
+    this.seconds,
+    this.exitCode,
+    this.error,
+    this.command,
+  );
   final List<Finding> findings;
   final double seconds;
   final int exitCode;
@@ -111,7 +119,11 @@ List<String> splitCommand(String s) {
 
 /// Runs [cmd] (placeholder `{root}` replaced, else the root is appended) and
 /// parses its JSON. [workDir] is the working directory of the process.
-Future<RunResult> runDetector(List<String> cmd, String root, {String? workDir}) async {
+Future<RunResult> runDetector(
+  List<String> cmd,
+  String root, {
+  String? workDir,
+}) async {
   final args = <String>[];
   var placed = false;
   for (final c in cmd) {
@@ -126,25 +138,50 @@ Future<RunResult> runDetector(List<String> cmd, String root, {String? workDir}) 
   final sw = Stopwatch()..start();
   ProcessResult r;
   try {
-    r = await Process.run(args.first, args.sublist(1),
-        workingDirectory: workDir, stdoutEncoding: utf8, stderrEncoding: utf8);
+    r = await Process.run(
+      args.first,
+      args.sublist(1),
+      workingDirectory: workDir,
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    );
   } on ProcessException catch (e) {
-    return RunResult(const [], 0, 127, 'cannot start ${args.first}: ${e.message}', args);
+    return RunResult(
+      const [],
+      0,
+      127,
+      'cannot start ${args.first}: ${e.message}',
+      args,
+    );
   }
   final secs = sw.elapsedMilliseconds / 1000;
   final out = r.stdout as String;
   final i = out.indexOf(RegExp(r'[\[{]'));
   if (i < 0) {
     final err = (r.stderr as String).trim().split('\n').take(3).join(' | ');
-    return RunResult(const [], secs, r.exitCode, 'no JSON on stdout (exit ${r.exitCode}): $err', args);
+    return RunResult(
+      const [],
+      secs,
+      r.exitCode,
+      'no JSON on stdout (exit ${r.exitCode}): $err',
+      args,
+    );
   }
   Object? j;
   try {
     j = jsonDecode(out.substring(i));
   } on FormatException catch (e) {
-    return RunResult(const [], secs, r.exitCode, 'bad JSON: ${e.message}', args);
+    return RunResult(
+      const [],
+      secs,
+      r.exitCode,
+      'bad JSON: ${e.message}',
+      args,
+    );
   }
-  final list = j is List ? j : (j is Map ? (j['findings'] as List? ?? const []) : const []);
+  final list = j is List
+      ? j
+      : (j is Map ? (j['findings'] as List? ?? const []) : const []);
   final findings = <Finding>[];
   for (final f in list) {
     if (f is Map) {

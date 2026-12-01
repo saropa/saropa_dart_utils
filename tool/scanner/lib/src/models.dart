@@ -15,11 +15,11 @@ class Range {
   });
 
   factory Range.fromJson(Map<String, dynamic> json) => Range(
-        startLine: json['startLine'] as int,
-        startCol: json['startCol'] as int,
-        endLine: json['endLine'] as int,
-        endCol: json['endCol'] as int,
-      );
+    startLine: json['startLine'] as int,
+    startCol: json['startCol'] as int,
+    endLine: json['endLine'] as int,
+    endCol: json['endCol'] as int,
+  );
 
   final int startLine;
   final int startCol;
@@ -27,11 +27,11 @@ class Range {
   final int endCol;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'startLine': startLine,
-        'startCol': startCol,
-        'endLine': endLine,
-        'endCol': endCol,
-      };
+    'startLine': startLine,
+    'startCol': startCol,
+    'endLine': endLine,
+    'endCol': endCol,
+  };
 
   /// True when this range shares any position with [other].
   bool overlaps(Range other) {
@@ -66,20 +66,20 @@ class Edit {
   const Edit({required this.file, required this.range, required this.newText});
 
   factory Edit.fromJson(Map<String, dynamic> json) => Edit(
-        file: json['file'] as String,
-        range: Range.fromJson(json['range'] as Map<String, dynamic>),
-        newText: json['newText'] as String,
-      );
+    file: json['file'] as String,
+    range: Range.fromJson(json['range'] as Map<String, dynamic>),
+    newText: json['newText'] as String,
+  );
 
   final String file;
   final Range range;
   final String newText;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'file': file,
-        'range': range.toJson(),
-        'newText': newText,
-      };
+    'file': file,
+    'range': range.toJson(),
+    'newText': newText,
+  };
 }
 
 /// A proposed fix: edits plus imports to add.
@@ -92,18 +92,18 @@ class Fix {
   });
 
   factory Fix.fromJson(Map<String, dynamic> json) => Fix(
-        extra: <String, dynamic>{
-          for (final e in json.entries)
-            if (!_fixKeys.contains(e.key)) e.key: e.value,
-        },
-        safety: json['safety'] as String,
-        edits: ((json['edits'] as List<dynamic>?) ?? <dynamic>[])
-            .map((e) => Edit.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        addImports: ((json['addImports'] as List<dynamic>?) ?? <dynamic>[])
-            .map((e) => e as String)
-            .toList(),
-      );
+    extra: <String, dynamic>{
+      for (final e in json.entries)
+        if (!_fixKeys.contains(e.key)) e.key: e.value,
+    },
+    safety: json['safety'] as String,
+    edits: ((json['edits'] as List<dynamic>?) ?? <dynamic>[])
+        .map((e) => Edit.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    addImports: ((json['addImports'] as List<dynamic>?) ?? <dynamic>[])
+        .map((e) => e as String)
+        .toList(),
+  );
 
   /// `safe`, `review` or `unsafe`.
   final String safety;
@@ -116,11 +116,11 @@ class Fix {
   static const Set<String> _fixKeys = <String>{'safety', 'edits', 'addImports'};
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'safety': safety,
-        'edits': edits.map((e) => e.toJson()).toList(),
-        'addImports': addImports,
-        ...extra,
-      };
+    'safety': safety,
+    'edits': edits.map((e) => e.toJson()).toList(),
+    'addImports': addImports,
+    ...extra,
+  };
 }
 
 /// Reference to another location (e.g. the other copies of a duplicate).
@@ -128,15 +128,17 @@ class Related {
   const Related({required this.file, required this.range});
 
   factory Related.fromJson(Map<String, dynamic> json) => Related(
-        file: json['file'] as String,
-        range: Range.fromJson(json['range'] as Map<String, dynamic>),
-      );
+    file: json['file'] as String,
+    range: Range.fromJson(json['range'] as Map<String, dynamic>),
+  );
 
   final String file;
   final Range range;
 
-  Map<String, dynamic> toJson() =>
-      <String, dynamic>{'file': file, 'range': range.toJson()};
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'file': file,
+    'range': range.toJson(),
+  };
 }
 
 /// The single interchange record produced by every analysis.
@@ -157,26 +159,26 @@ class Finding {
   });
 
   factory Finding.fromJson(Map<String, dynamic> json) => Finding(
-        extra: <String, dynamic>{
-          for (final e in json.entries)
-            if (!_findingKeys.contains(e.key)) e.key: e.value,
-        },
-        kind: json['kind'] as String,
-        ruleId: json['ruleId'] as String,
-        file: json['file'] as String,
-        range: Range.fromJson(json['range'] as Map<String, dynamic>),
-        severity: json['severity'] as String,
-        message: json['message'] as String,
-        snippet: (json['snippet'] as String?) ?? '',
-        hash: (json['hash'] as String?) ?? '',
-        fix: json['fix'] == null
-            ? null
-            : Fix.fromJson(json['fix'] as Map<String, dynamic>),
-        related: ((json['related'] as List<dynamic>?) ?? <dynamic>[])
-            .map((e) => Related.fromJson(e as Map<String, dynamic>))
-            .toList(),
-        confidence: ((json['confidence'] as num?) ?? 0).toDouble(),
-      );
+    extra: <String, dynamic>{
+      for (final e in json.entries)
+        if (!_findingKeys.contains(e.key)) e.key: e.value,
+    },
+    kind: json['kind'] as String,
+    ruleId: json['ruleId'] as String,
+    file: json['file'] as String,
+    range: Range.fromJson(json['range'] as Map<String, dynamic>),
+    severity: json['severity'] as String,
+    message: json['message'] as String,
+    snippet: (json['snippet'] as String?) ?? '',
+    hash: (json['hash'] as String?) ?? '',
+    fix: json['fix'] == null
+        ? null
+        : Fix.fromJson(json['fix'] as Map<String, dynamic>),
+    related: ((json['related'] as List<dynamic>?) ?? <dynamic>[])
+        .map((e) => Related.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    confidence: ((json['confidence'] as num?) ?? 0).toDouble(),
+  );
 
   /// `replaceable`, `duplicate`, `near-duplicate` or `wow:<name>`.
   final String kind;
@@ -200,39 +202,55 @@ class Finding {
   final Map<String, dynamic> extra;
 
   static const Set<String> _findingKeys = <String>{
-    'kind', 'ruleId', 'file', 'range', 'severity', 'message', 'snippet', 'hash', 'fix', 'related', 'confidence',
+    'kind',
+    'ruleId',
+    'file',
+    'range',
+    'severity',
+    'message',
+    'snippet',
+    'hash',
+    'fix',
+    'related',
+    'confidence',
   };
 
-  Finding copyWith({double? confidence, Fix? fix, bool clearFix = false, String? severity, String? message, Map<String, dynamic>? extra}) =>
-      Finding(
-        kind: kind,
-        ruleId: ruleId,
-        file: file,
-        range: range,
-        severity: severity ?? this.severity,
-        message: message ?? this.message,
-        snippet: snippet,
-        hash: hash,
-        fix: clearFix ? null : (fix ?? this.fix),
-        related: related,
-        confidence: confidence ?? this.confidence,
-        extra: extra ?? this.extra,
-      );
+  Finding copyWith({
+    double? confidence,
+    Fix? fix,
+    bool clearFix = false,
+    String? severity,
+    String? message,
+    Map<String, dynamic>? extra,
+  }) => Finding(
+    kind: kind,
+    ruleId: ruleId,
+    file: file,
+    range: range,
+    severity: severity ?? this.severity,
+    message: message ?? this.message,
+    snippet: snippet,
+    hash: hash,
+    fix: clearFix ? null : (fix ?? this.fix),
+    related: related,
+    confidence: confidence ?? this.confidence,
+    extra: extra ?? this.extra,
+  );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        ...extra,
-        'kind': kind,
-        'ruleId': ruleId,
-        'file': file,
-        'range': range.toJson(),
-        'severity': severity,
-        'message': message,
-        'snippet': snippet,
-        'hash': hash,
-        'fix': fix?.toJson(),
-        'related': related.map((e) => e.toJson()).toList(),
-        'confidence': confidence,
-      };
+    ...extra,
+    'kind': kind,
+    'ruleId': ruleId,
+    'file': file,
+    'range': range.toJson(),
+    'severity': severity,
+    'message': message,
+    'snippet': snippet,
+    'hash': hash,
+    'fix': fix?.toJson(),
+    'related': related.map((e) => e.toJson()).toList(),
+    'confidence': confidence,
+  };
 
   /// Stable identity used by baselines: independent of line numbers.
   String get fingerprint => '$ruleId|$file|${hash.isEmpty ? snippet : hash}';
@@ -264,4 +282,3 @@ List<String> occurrenceFingerprints(List<Finding> findings) {
   }
   return out;
 }
-

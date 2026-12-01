@@ -9,7 +9,16 @@ import '../block_normalizer.dart';
 import '../clone_models.dart';
 
 const Set<String> _control = <String>{
-  'if', 'for', 'while', 'switch', 'catch', 'case', '&&', '||', '?', 'do',
+  'if',
+  'for',
+  'while',
+  'switch',
+  'catch',
+  'case',
+  '&&',
+  '||',
+  '?',
+  'do',
 };
 
 /// Interest in 0..1 for tokens `[start, end)`.
@@ -39,7 +48,8 @@ double interestOf(List<NormToken> toks, int start, int end) {
   }
   final normH = (h / 4.5).clamp(0.0, 1.0);
   final dId = (ids.length / n * 3).clamp(0.0, 1.0);
-  final base = 0.35 * normH +
+  final base =
+      0.35 * normH +
       0.25 * math.min(cf / 6, 1) +
       0.25 * math.min(callees.length / 8, 1) +
       0.15 * dId;

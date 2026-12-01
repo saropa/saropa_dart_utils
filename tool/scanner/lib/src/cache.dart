@@ -19,6 +19,7 @@ import 'report/report.dart' show toolVersion;
 import 'state_dir.dart';
 
 const int cacheFormatVersion = 1;
+
 /// Same constant as `--version` (single source: `toolVersion` in report.dart,
 /// checked against pubspec.yaml by test/bugsweep/version_test.dart).
 const String scannerVersion = toolVersion;
@@ -63,8 +64,19 @@ class ScanCache {
   ScanCache._(this.dir, this.key, this._entries, this._secret);
 
   /// Opens (or creates in memory) the cache for [root]. [key] combines catalog + config + version.
-  factory ScanCache.open(String root, {required String catalogKey, required String configKey}) {
-    final key = sha1.convert(utf8.encode('$scannerVersion|$cacheFormatVersion|$catalogKey|$configKey')).toString().substring(0, 16);
+  factory ScanCache.open(
+    String root, {
+    required String catalogKey,
+    required String configKey,
+  }) {
+    final key = sha1
+        .convert(
+          utf8.encode(
+            '$scannerVersion|$cacheFormatVersion|$catalogKey|$configKey',
+          ),
+        )
+        .toString()
+        .substring(0, 16);
     final dir = p.join(root, stateDirName, 'cache');
     final entries = <String, CacheEntry>{};
     final secret = userSecret();
@@ -77,13 +89,25 @@ class ScanCache {
             final files = j['files'];
             if (files is Map) {
               files.forEach((k, v) {
-                if (v is! Map || v['h'] is! String || v['f'] is! List || v['b'] is! String) return;
+                if (v is! Map ||
+                    v['h'] is! String ||
+                    v['f'] is! List ||
+                    v['b'] is! String)
+                  return;
                 final body = jsonEncode(v['f']);
                 if (sha256Hex(body) != v['b']) return;
-                if (!verifySeal(v['s'] as String?, <String>[key, '$k', v['h'] as String, v['b'] as String], secret: secret)) return;
+                if (!verifySeal(v['s'] as String?, <String>[
+                  key,
+                  '$k',
+                  v['h'] as String,
+                  v['b'] as String,
+                ], secret: secret))
+                  return;
                 entries['$k'] = CacheEntry(
                   v['h'] as String,
-                  (v['f'] as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
+                  (v['f'] as List<dynamic>)
+                      .map((e) => (e as Map).cast<String, dynamic>())
+                      .toList(),
                 );
               });
             }
@@ -143,10 +167,22 @@ class ScanCache {
             's': sealBody(<String>[key, r, e.hash, b], secret: secret),
           };
         }
-        writeStateText(root, rel, jsonEncode(<String, dynamic>{'v': cacheFormatVersion, 'key': key, 'files': files}));
+        writeStateText(
+          root,
+          rel,
+          jsonEncode(<String, dynamic>{
+            'v': cacheFormatVersion,
+            'key': key,
+            'files': files,
+          }),
+        );
       }
       final mine = _fileName(key);
-      pruneStateFiles(root, 'cache', (n) => n.startsWith('scan-v') && n != mine);
+      pruneStateFiles(
+        root,
+        'cache',
+        (n) => n.startsWith('scan-v') && n != mine,
+      );
       _dirty = false;
     } on Object {
       // Cache is best-effort.

@@ -88,12 +88,12 @@ class HoleBinding {
   final List<AstNode> nodes;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'occurrence': occurrence,
-        'offset': offset,
-        'end': end,
-        'text': text,
-        'present': present,
-      };
+    'occurrence': occurrence,
+    'offset': offset,
+    'end': end,
+    'text': text,
+    'present': present,
+  };
 }
 
 /// A variable declared inside the unified region; per-occurrence names.
@@ -158,17 +158,17 @@ class Hole {
   int get presentCount => bindings.where((b) => b.present).length;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'id': id,
-        'kind': kind.name,
-        'group': group,
-        'path': path,
-        'parent': parentType,
-        'slot': slot,
-        if (name != null) 'name': name,
-        if (boundary != GapBoundary.none) 'boundary': boundary.name,
-        if (conditional) 'conditional': true,
-        'bindings': [for (final b in bindings) b.toJson()],
-      };
+    'id': id,
+    'kind': kind.name,
+    'group': group,
+    'path': path,
+    'parent': parentType,
+    'slot': slot,
+    if (name != null) 'name': name,
+    if (boundary != GapBoundary.none) 'boundary': boundary.name,
+    if (conditional) 'conditional': true,
+    'bindings': [for (final b in bindings) b.toJson()],
+  };
 }
 
 /// Template segment (pivot token stream with holes).
@@ -251,12 +251,19 @@ class AuResult {
     final src = sourceOf(pivot);
     final base = pivot.offset;
     var text = src.substring(base, pivot.end);
-    final hs = [...holes]..sort((a, b) => b.bindings[pivotIndex].offset
-        .compareTo(a.bindings[pivotIndex].offset));
+    final hs = [...holes]
+      ..sort(
+        (a, b) => b.bindings[pivotIndex].offset.compareTo(
+          a.bindings[pivotIndex].offset,
+        ),
+      );
     for (final h in hs) {
       final b = h.bindings[pivotIndex];
       text = text.replaceRange(
-          b.offset - base, b.end - base, replacements[h.id] ?? '«h${h.id}»');
+        b.offset - base,
+        b.end - base,
+        replacements[h.id] ?? '«h${h.id}»',
+      );
     }
     return text;
   }
@@ -265,10 +272,10 @@ class AuResult {
   String get templateSource => fill();
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'occurrences': n,
-        if (sampledFrom != n) 'sampledFrom': sampledFrom,
-        'pivot': pivotIndex,
-        'template': templateSource,
-        'holes': [for (final h in holes) h.toJson()],
-      };
+    'occurrences': n,
+    if (sampledFrom != n) 'sampledFrom': sampledFrom,
+    'pivot': pivotIndex,
+    'template': templateSource,
+    'holes': [for (final h in holes) h.toJson()],
+  };
 }

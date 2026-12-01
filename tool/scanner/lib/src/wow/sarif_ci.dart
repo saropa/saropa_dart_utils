@@ -11,9 +11,11 @@ String _level(Finding f) => f['severity'] == 'warning' ? 'warning' : 'note';
 
 /// Converts findings to a SARIF 2.1.0 log (Map, ready for jsonEncode).
 Map<String, dynamic> toSarif(List<Finding> findings, {String? toolVersion}) {
-  final Map<String, Map<String, dynamic>> rules = <String, Map<String, dynamic>>{};
+  final Map<String, Map<String, dynamic>> rules =
+      <String, Map<String, dynamic>>{};
   for (final Finding f in findings) {
-    final String id = (f['ruleId'] as String?) ?? (f['kind'] as String? ?? 'unknown');
+    final String id =
+        (f['ruleId'] as String?) ?? (f['kind'] as String? ?? 'unknown');
     rules.putIfAbsent(
       id,
       () => <String, dynamic>{
@@ -65,8 +67,10 @@ Map<String, dynamic> _result(Finding f) {
   };
 }
 
-String _escData(String s) => s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
-String _escProp(String s) => _escData(s).replaceAll(':', '%3A').replaceAll(',', '%2C');
+String _escData(String s) =>
+    s.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
+String _escProp(String s) =>
+    _escData(s).replaceAll(':', '%3A').replaceAll(',', '%2C');
 
 /// GitHub Actions workflow-command annotation lines (`::warning file=...`).
 List<String> githubAnnotations(List<Finding> findings) => <String>[
@@ -78,8 +82,13 @@ List<String> githubAnnotations(List<Finding> findings) => <String>[
 
 /// Line-number independent identity so baselines survive unrelated edits.
 String baselineKey(Finding f) {
-  final String basis = (f['hash'] as String?) ?? ((f['snippet'] as String?) ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
-  return sha256.convert(utf8.encode('v1|${f['ruleId']}|${findingFile(f)}|$basis')).toString().substring(0, 32);
+  final String basis =
+      (f['hash'] as String?) ??
+      ((f['snippet'] as String?) ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+  return sha256
+      .convert(utf8.encode('v1|${f['ruleId']}|${findingFile(f)}|$basis'))
+      .toString()
+      .substring(0, 32);
 }
 
 /// Baseline JSON: multiset of keys (key -> accepted count).
@@ -103,9 +112,16 @@ class GateResult {
 
 /// Gate: only findings beyond the baseline (per key count) are "new".
 /// [failOn] is 'info' or 'warning': minimum severity that fails the build.
-GateResult gate(List<Finding> findings, Map<String, dynamic>? baseline, {String failOn = 'warning'}) {
+GateResult gate(
+  List<Finding> findings,
+  Map<String, dynamic>? baseline, {
+  String failOn = 'warning',
+}) {
   final Map<String, int> budget = <String, int>{
-    for (final MapEntry<String, dynamic> e in ((baseline?['accepted'] as Map?) ?? const <String, dynamic>{}).cast<String, dynamic>().entries)
+    for (final MapEntry<String, dynamic> e
+        in ((baseline?['accepted'] as Map?) ?? const <String, dynamic>{})
+            .cast<String, dynamic>()
+            .entries)
       e.key: e.value as int,
   };
   final List<Finding> fresh = <Finding>[];
@@ -120,12 +136,18 @@ GateResult gate(List<Finding> findings, Map<String, dynamic>? baseline, {String 
       fresh.add(f);
     }
   }
-  final bool fails = fresh.any((Finding f) => failOn == 'info' || f['severity'] == 'warning');
+  final bool fails = fresh.any(
+    (Finding f) => failOn == 'info' || f['severity'] == 'warning',
+  );
   return GateResult(fresh, suppressed, fails ? 1 : 0);
 }
 
 /// Ready-to-use GitHub Actions workflow (SARIF upload + PR annotations + gate).
-String githubWorkflowYaml({String baselineFile = '.saropa_scan/baseline.json', String dartVersion = 'stable'}) => '''
+String githubWorkflowYaml({
+  String baselineFile = '.saropa_scan/baseline.json',
+  String dartVersion = 'stable',
+}) =>
+    '''
 name: saropa_scan
 on:
   pull_request:
@@ -155,4 +177,5 @@ jobs:
 ''';
 
 /// Convenience: SARIF as pretty JSON text.
-String sarifText(List<Finding> findings) => const JsonEncoder.withIndent('  ').convert(toSarif(findings));
+String sarifText(List<Finding> findings) =>
+    const JsonEncoder.withIndent('  ').convert(toSarif(findings));

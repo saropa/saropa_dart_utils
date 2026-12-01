@@ -17,14 +17,13 @@ import 'source.dart';
 class AuParseCache {
   final Map<String, CompilationUnit?> _units = <String, CompilationUnit?>{};
 
-  CompilationUnit? unitOf(FileUnit f) =>
-      _units.putIfAbsent(f.path, () {
-        try {
-          return parseAu(f.source, path: f.path);
-        } catch (_) {
-          return null;
-        }
-      });
+  CompilationUnit? unitOf(FileUnit f) => _units.putIfAbsent(f.path, () {
+    try {
+      return parseAu(f.source, path: f.path);
+    } catch (_) {
+      return null;
+    }
+  });
 }
 
 /// One occurrence prepared for unification.
@@ -133,7 +132,9 @@ FunctionProposal? proposeForCluster(
       context: ProposalContext(
         libraries: libs,
         enclosingTypes: types,
-        afterText: cluster.blocks.first.kind == BlockKind.function ? null : after,
+        afterText: cluster.blocks.first.kind == BlockKind.function
+            ? null
+            : after,
         baseOffsets: [for (final o in occ) o.baseOffset],
         similarity: math.min(1.0, cluster.similarity),
       ),
@@ -145,20 +146,21 @@ FunctionProposal? proposeForCluster(
 
 /// Converts a proposal to the legacy [UtilSuggestion] shape.
 UtilSuggestion proposalToSuggestion(FunctionProposal p) => UtilSuggestion(
-      name: p.name,
-      signature: p.signature,
-      body: p.body,
-      parameters: [
-        for (final s in p.params)
-          CloneParameter(
-            name: s.name,
-            type: s.type,
-            values: [for (final a in s.args) a ?? (s.defaultValue ?? '')],
-          )
-      ],
-      extensionForm: p.extensionForm,
-      note: [
-        if (p.isRefused) 'Not extractable: ${p.refusals.map((r) => r.code.name).join(', ')}.',
-        ...p.notes,
-      ].join(' '),
-    );
+  name: p.name,
+  signature: p.signature,
+  body: p.body,
+  parameters: [
+    for (final s in p.params)
+      CloneParameter(
+        name: s.name,
+        type: s.type,
+        values: [for (final a in s.args) a ?? (s.defaultValue ?? '')],
+      ),
+  ],
+  extensionForm: p.extensionForm,
+  note: [
+    if (p.isRefused)
+      'Not extractable: ${p.refusals.map((r) => r.code.name).join(', ')}.',
+    ...p.notes,
+  ].join(' '),
+);

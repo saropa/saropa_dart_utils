@@ -22,7 +22,11 @@ const int kManifestSchema = 1;
 
 /// Versions that identify the tool state of a run.
 class ToolContext {
-  const ToolContext({required this.toolVersion, required this.catalogHash, this.catalogVersion = 1});
+  const ToolContext({
+    required this.toolVersion,
+    required this.catalogHash,
+    this.catalogVersion = 1,
+  });
   final String toolVersion;
 
   /// `sha256:...` over the catalog files (see [catalogDigest]).
@@ -33,8 +37,15 @@ class ToolContext {
 /// Hash over every `*.json` file of a catalog directory (sorted by name).
 String catalogDigest(Directory dir) {
   final List<File> files = dir.existsSync()
-      ? (dir.listSync().whereType<File>().where((File f) => f.path.endsWith('.json')).toList()
-        ..sort((File a, File b) => p.basename(a.path).compareTo(p.basename(b.path))))
+      ? (dir
+            .listSync()
+            .whereType<File>()
+            .where((File f) => f.path.endsWith('.json'))
+            .toList()
+          ..sort(
+            (File a, File b) =>
+                p.basename(a.path).compareTo(p.basename(b.path)),
+          ))
       : <File>[];
   final StringBuffer b = StringBuffer();
   for (final File f in files) {
@@ -50,7 +61,8 @@ String catalogDigest(Directory dir) {
 /// Order-independent `sha256:...` digest of the catalog entries actually
 /// loaded (works for the embedded catalog, where no directory exists).
 String catalogDigestOfEntries(Iterable<CatalogEntry> entries) {
-  final List<String> lines = entries.map((CatalogEntry e) => jsonEncode(e.toJson())).toList()..sort();
+  final List<String> lines =
+      entries.map((CatalogEntry e) => jsonEncode(e.toJson())).toList()..sort();
   return 'sha256:${sha256OfString(lines.join('\n'))}';
 }
 
@@ -83,7 +95,8 @@ List<Map<String, dynamic>> appliedFindings(
     if (f == null) continue;
     if (rules != null && !rules.contains(f.ruleId)) continue;
     if (safetyRank(f.safety) > safetyRank(maxSafety)) continue;
-    if (skippedKeys.contains('${f.ruleId}\u0000${f.file}\u0000${f.range}')) continue;
+    if (skippedKeys.contains('${f.ruleId}\u0000${f.file}\u0000${f.range}'))
+      continue;
     out.add(findings[i]);
   }
   return out;
@@ -129,7 +142,10 @@ Map<String, dynamic> buildManifest({
       final String file = '${re['file'] ?? f.file}'.replaceAll(r'\', '/');
       final String? text = beforeText[file];
       if (text == null) continue;
-      final FixEdit e = FixEdit.fromJson(<String, dynamic>{...re.cast<String, dynamic>(), 'file': file});
+      final FixEdit e = FixEdit.fromJson(<String, dynamic>{
+        ...re.cast<String, dynamic>(),
+        'file': file,
+      });
       final List<int> st = lineStarts(text);
       final int? s = toOffset(text, st, e.range.startLine, e.range.startCol);
       final int? en = toOffset(text, st, e.range.endLine, e.range.endCol);
@@ -145,23 +161,28 @@ Map<String, dynamic> buildManifest({
         },
         'assurance': assurance,
         'beforeHash': 'sha256:${sha256OfString(text.substring(s, en))}',
-        'afterHash': 'sha256:${sha256OfString(normalizeEol(e.newText, eols[file]!))}',
+        'afterHash':
+            'sha256:${sha256OfString(normalizeEol(e.newText, eols[file]!))}',
       });
     }
   }
   edits.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
     final int c = '${a['file']}'.compareTo('${b['file']}');
     if (c != 0) return c;
-    final Map<String, int> ra = a['range'] as Map<String, int>, rb = b['range'] as Map<String, int>;
+    final Map<String, int> ra = a['range'] as Map<String, int>,
+        rb = b['range'] as Map<String, int>;
     final int l = ra['startLine']!.compareTo(rb['startLine']!);
     return l != 0 ? l : ra['startCol']!.compareTo(rb['startCol']!);
   });
-  final List<String> paths = after.keys.map((String k) => k.replaceAll(r'\', '/')).toList()..sort();
+  final List<String> paths =
+      after.keys.map((String k) => k.replaceAll(r'\', '/')).toList()..sort();
   final List<Map<String, dynamic>> files = <Map<String, dynamic>>[
     for (final String path in paths)
       <String, dynamic>{
         'path': path,
-        'beforeHash': before[path] == null ? null : 'sha256:${sha256Hex(before[path]!)}',
+        'beforeHash': before[path] == null
+            ? null
+            : 'sha256:${sha256Hex(before[path]!)}',
         'afterHash': 'sha256:${sha256Hex(after[path]!)}',
         if (afterBlobs[path] != null) 'afterBlob': afterBlobs[path],
       },
@@ -172,8 +193,14 @@ Map<String, dynamic> buildManifest({
     'session': sessionId,
     if (stepKey != null) 'step': stepKey,
     'createdAt': (now ?? DateTime.now()).toUtc().toIso8601String(),
-    'tool': <String, dynamic>{'name': 'saropa_scan', 'version': context.toolVersion},
-    'catalog': <String, dynamic>{'hash': context.catalogHash, 'version': context.catalogVersion},
+    'tool': <String, dynamic>{
+      'name': 'saropa_scan',
+      'version': context.toolVersion,
+    },
+    'catalog': <String, dynamic>{
+      'hash': context.catalogHash,
+      'version': context.catalogVersion,
+    },
     'rules': (rules.toList()..sort()),
     'assurance': (assurances.toList()..sort()),
     'files': files,
@@ -183,7 +210,8 @@ Map<String, dynamic> buildManifest({
 
 /// Computes the digest and returns the manifest with a `digest` field.
 Map<String, dynamic> sealManifest(Map<String, dynamic> m) {
-  final Map<String, dynamic> body = Map<String, dynamic>.of(m)..remove('digest');
+  final Map<String, dynamic> body = Map<String, dynamic>.of(m)
+    ..remove('digest');
   return <String, dynamic>{...body, 'digest': digestOf(body)};
 }
 
@@ -201,23 +229,33 @@ String writeManifest(String root, Map<String, dynamic> sealed) {
   // (UnsafePathException) before creating directories or writing.
   safeProjectPath(root, rel);
   Directory(p.dirname(p.join(root, rel))).createSync(recursive: true);
-  atomicWrite(rel, utf8.encode('${const JsonEncoder.withIndent('  ').convert(sealed)}\n'), root: root);
+  atomicWrite(
+    rel,
+    utf8.encode('${const JsonEncoder.withIndent('  ').convert(sealed)}\n'),
+    root: root,
+  );
   return rel;
 }
 
 /// Reads the before/after bytes of a FixRunner run from its undo journal
 /// (`.saropa_scan/undo/<fixRunId>`) and the current files.
 ({Map<String, List<int>> before, Map<String, List<int>> after}) readRunBytes(
-    String root, String fixRunId) {
-  final Directory dir = Directory(p.join(root, '.saropa_scan', 'undo', fixRunId));
-  final Map<String, dynamic> m =
-      jsonDecode(File(p.join(dir.path, 'manifest.json')).readAsStringSync()) as Map<String, dynamic>;
+  String root,
+  String fixRunId,
+) {
+  final Directory dir = Directory(
+    p.join(root, '.saropa_scan', 'undo', fixRunId),
+  );
+  final Map<String, dynamic> m = jsonDecode(
+    File(p.join(dir.path, 'manifest.json')).readAsStringSync(),
+  ) as Map<String, dynamic>;
   final Map<String, List<int>> before = <String, List<int>>{};
   final Map<String, List<int>> after = <String, List<int>>{};
   for (final Object? e in m['files'] as List<dynamic>) {
     final Map<String, dynamic> f = e as Map<String, dynamic>;
     final String path = f['path'] as String;
-    before[path] = File(p.join(dir.path, f['backup'] as String)).readAsBytesSync();
+    before[path] = File(p.join(dir.path, f['backup'] as String))
+        .readAsBytesSync();
     after[path] = File(p.join(root, path)).readAsBytesSync();
   }
   return (before: before, after: after);

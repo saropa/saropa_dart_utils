@@ -20,21 +20,38 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
   final WrappedSnippet o = wrapSnippet(req.original);
   final WrappedSnippet r = wrapSnippet(req.replacement);
   if (o.hasErrors || r.hasErrors || !o.isExpression || !r.isExpression) {
-    return const DifferentialOutcome(cases: 0, mismatches: 0, note: 'only expression-to-expression replacements are probed');
+    return const DifferentialOutcome(
+      cases: 0,
+      mismatches: 0,
+      note: 'only expression-to-expression replacements are probed',
+    );
   }
   final Set<String> locals = declaredNames(o.unit);
-  final Set<String> free = <String>{...identifiersIn(o.expression!), ...identifiersIn(r.expression!)}
-    ..removeAll(locals)
-    ..removeWhere((String n) => n.isEmpty || n[0] == n[0].toUpperCase() || const <String>{'null', 'true', 'false'}.contains(n));
+  final Set<String> free =
+      <String>{...identifiersIn(o.expression!), ...identifiersIn(r.expression!)}
+        ..removeAll(locals)
+        ..removeWhere(
+          (String n) =>
+              n.isEmpty ||
+              n[0] == n[0].toUpperCase() ||
+              const <String>{'null', 'true', 'false'}.contains(n),
+        );
   final List<String> names = free.toList()..sort();
   final List<List<String>> pools = <List<String>>[];
   for (final String n in names) {
     final String? t = req.freeVarTypes[n];
     final List<String>? s = t == null ? null : samplesFor(t);
-    if (t == null || s == null) return DifferentialOutcome(cases: 0, mismatches: 0, note: 'no type/samples for free variable `$n`');
+    if (t == null || s == null)
+      return DifferentialOutcome(
+        cases: 0,
+        mismatches: 0,
+        note: 'no type/samples for free variable `$n`',
+      );
     pools.add(s);
   }
-  final String params = <String>[for (final String n in names) '${req.freeVarTypes[n]} $n'].join(', ');
+  final String params = <String>[
+    for (final String n in names) '${req.freeVarTypes[n]} $n',
+  ].join(', ');
   // Build call lists directly.
   final List<List<String>> combos = <List<String>>[<String>[]];
   for (final List<String> pool in pools) {
@@ -54,7 +71,8 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
   final String imports = <String>[
     "import 'dart:convert';",
     "import 'dart:math';",
-    if (req.importUri != null) "import '${requireAllowedImport(req.importUri!)}';",
+    if (req.importUri != null)
+      "import '${requireAllowedImport(req.importUri!)}';",
   ].join('\n');
   final StringBuffer src = StringBuffer()
     ..writeln(imports)
@@ -65,14 +83,21 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
     ..writeln('  var n = 0, bad = 0; String? first;');
   for (final List<String> c in combos) {
     final String args = c.join(', ');
-    src.writeln("  { n++; final a = _show(() => _orig($args)); final b = _show(() => _repl($args)); if (a != b) { bad++; first ??= 'args=(${commentSafe(args).replaceAll("'", r"\'").replaceAll(r'$', r'\$')}) orig=\$a repl=\$b'; } }");
+    src.writeln(
+      "  { n++; final a = _show(() => _orig($args)); final b = _show(() => _repl($args)); if (a != b) { bad++; first ??= 'args=(${commentSafe(args).replaceAll("'", r"\'").replaceAll(r'$', r'\$')}) orig=\$a repl=\$b'; } }",
+    );
   }
-  src.writeln("  print('@@L4@@$nonce' + jsonEncode({'cases': n, 'bad': bad, 'first': first}));");
+  src.writeln(
+    "  print('@@L4@@$nonce' + jsonEncode({'cases': n, 'bad': bad, 'first': first}));",
+  );
   src.writeln('}');
   final Directory work = freshTempDir('assure_l4_');
   try {
-    final File f = File(p.join(work.path, 'probe.dart'))..writeAsStringSync(src.toString());
-    final String pkgs = p.absolute(p.join(req.projectRoot ?? '.', '.dart_tool', 'package_config.json'));
+    final File f = File(p.join(work.path, 'probe.dart'))
+      ..writeAsStringSync(src.toString());
+    final String pkgs = p.absolute(
+      p.join(req.projectRoot ?? '.', '.dart_tool', 'package_config.json'),
+    );
     final SandboxResult res = await runSandboxed(
       Platform.resolvedExecutable,
       <String>['run', if (File(pkgs).existsSync()) '--packages=$pkgs', f.path],
@@ -80,14 +105,30 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
       timeout: req.layerTimeout,
       extraEnv: _pubEnv(),
     );
-    if (res.killed) return DifferentialOutcome(cases: 0, mismatches: 0, note: 'probe ${res.timedOut ? 'timed out' : 'exceeded output'}');
+    if (res.killed)
+      return DifferentialOutcome(
+        cases: 0,
+        mismatches: 0,
+        note: 'probe ${res.timedOut ? 'timed out' : 'exceeded output'}',
+      );
     for (final String line in const LineSplitter().convert(res.stdout)) {
       if (line.startsWith('@@L4@@$nonce')) {
-        final Map<String, dynamic> j = jsonDecode(line.substring('@@L4@@'.length + nonce.length)) as Map<String, dynamic>;
-        return DifferentialOutcome(cases: j['cases'] as int, mismatches: j['bad'] as int, counterexample: j['first'] as String?);
+        final Map<String, dynamic> j = jsonDecode(
+          line.substring('@@L4@@'.length + nonce.length),
+        ) as Map<String, dynamic>;
+        return DifferentialOutcome(
+          cases: j['cases'] as int,
+          mismatches: j['bad'] as int,
+          counterexample: j['first'] as String?,
+        );
       }
     }
-    return DifferentialOutcome(cases: 0, mismatches: 0, note: 'probe did not compile or run: ${res.stderr.split('\n').take(3).join(' ')}');
+    return DifferentialOutcome(
+      cases: 0,
+      mismatches: 0,
+      note:
+          'probe did not compile or run: ${res.stderr.split('\n').take(3).join(' ')}',
+    );
   } finally {
     try {
       work.deleteSync(recursive: true);

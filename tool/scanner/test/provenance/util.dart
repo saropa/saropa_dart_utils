@@ -52,15 +52,21 @@ Map<String, dynamic> finding(
   };
 }
 
-const ToolContext kTool = ToolContext(toolVersion: '0.1.0', catalogHash: 'sha256:cafe');
+const ToolContext kTool = ToolContext(
+  toolVersion: '0.1.0',
+  catalogHash: 'sha256:cafe',
+);
 
 /// Runs git in [dir]; throws on failure. Returns stdout.
 String git(String dir, List<String> args, {String? stdin}) {
-  final ProcessResult r = Process.runSync('git', args,
-      workingDirectory: dir,
-      stdoutEncoding: utf8,
-      stderrEncoding: utf8,
-      environment: <String, String>{'GIT_TERMINAL_PROMPT': '0'});
+  final ProcessResult r = Process.runSync(
+    'git',
+    args,
+    workingDirectory: dir,
+    stdoutEncoding: utf8,
+    stderrEncoding: utf8,
+    environment: <String, String>{'GIT_TERMINAL_PROMPT': '0'},
+  );
   if (r.exitCode != 0) {
     throw StateError('git ${args.join(' ')} failed: ${r.stderr}${r.stdout}');
   }
@@ -68,7 +74,11 @@ String git(String dir, List<String> args, {String? stdin}) {
 }
 
 /// A fresh repo with one commit containing [files].
-Directory makeRepo(Map<String, String> files, {bool commit = true, String name = 'repo'}) {
+Directory makeRepo(
+  Map<String, String> files, {
+  bool commit = true,
+  String name = 'repo',
+}) {
   final Directory d = Directory.systemTemp.createTempSync('prov_$name');
   git(d.path, <String>['init', '-q', '-b', 'main']);
   git(d.path, <String>['config', 'user.name', 'T']);
@@ -99,21 +109,44 @@ String g(String? y) {
 ''';
 
 /// Findings for every occurrence of [needle] in lib/**.dart under [root].
-List<Map<String, dynamic>> scanDir(Directory root, String rule, String needle, String newText,
-    {String safety = 'safe', String dir = 'lib'}) {
+List<Map<String, dynamic>> scanDir(
+  Directory root,
+  String rule,
+  String needle,
+  String newText, {
+  String safety = 'safe',
+  String dir = 'lib',
+}) {
   final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
   final Directory d = Directory('${root.path}/$dir');
   if (!d.existsSync()) return out;
-  final List<File> files = d.listSync(recursive: true).whereType<File>().where((File f) => f.path.endsWith('.dart')).toList()
-    ..sort((File a, File b) => a.path.compareTo(b.path));
+  final List<File> files =
+      d
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((File f) => f.path.endsWith('.dart'))
+          .toList()
+        ..sort((File a, File b) => a.path.compareTo(b.path));
   for (final File f in files) {
     final String text = f.readAsStringSync();
-    final String rel = f.path.substring(root.path.length + 1).replaceAll(r'\', '/');
+    final String rel = f.path
+        .substring(root.path.length + 1)
+        .replaceAll(r'\', '/');
     int from = 0;
     while (true) {
       final int i = text.indexOf(needle, from);
       if (i < 0) break;
-      out.add(finding(rel, text, needle, newText, rule: rule, safety: safety, from: from));
+      out.add(
+        finding(
+          rel,
+          text,
+          needle,
+          newText,
+          rule: rule,
+          safety: safety,
+          from: from,
+        ),
+      );
       from = i + needle.length;
     }
   }
@@ -128,19 +161,18 @@ ProvenanceConfig gitCfg({
   CommentMode comment = CommentMode.brief,
   bool notes = true,
   List<String> coAuthors = const <String>[],
-}) =>
-    ProvenanceConfig(
-      comment: comment,
-      git: GitOptions(
-        enabled: true,
-        branch: branch,
-        commitPer: per,
-        allowDirty: allowDirty,
-        sign: sign,
-        notes: notes,
-        coAuthors: coAuthors,
-      ),
-    );
+}) => ProvenanceConfig(
+  comment: comment,
+  git: GitOptions(
+    enabled: true,
+    branch: branch,
+    commitPer: per,
+    allowDirty: allowDirty,
+    sign: sign,
+    notes: notes,
+    coAuthors: coAuthors,
+  ),
+);
 
 void write(Directory d, String rel, String content) => File('${d.path}/$rel')
   ..createSync(recursive: true)

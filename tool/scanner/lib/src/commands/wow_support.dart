@@ -12,7 +12,8 @@ import '../catalog/catalog.dart';
 import '../clones/clone_runner.dart';
 import '../config.dart';
 import '../discovery.dart';
-import '../fix/journal.dart' show UnsafePathException, atomicWrite, safeProjectPath, userOutputPath;
+import '../fix/journal.dart'
+    show UnsafePathException, atomicWrite, safeProjectPath, userOutputPath;
 import '../models.dart' as m;
 import '../report/report.dart' show toJsonDocument;
 import '../runner_api.dart';
@@ -24,12 +25,17 @@ const JsonEncoder prettyJson = JsonEncoder.withIndent('  ');
 
 /// Adds `--root` to [parser].
 void addRootOption(ArgParser parser) {
-  parser.addOption('root', help: 'Project root (default: nearest saropa_scan.yaml / pubspec.yaml)');
+  parser.addOption(
+    'root',
+    help: 'Project root (default: nearest saropa_scan.yaml / pubspec.yaml)',
+  );
 }
 
 /// Project root for this invocation: `--root` when given, else the context's.
 String rootOf(ArgResults args, RunContext c) {
-  final String? r = args.options.contains('root') ? args['root'] as String? : null;
+  final String? r = args.options.contains('root')
+      ? args['root'] as String?
+      : null;
   if (r == null) return c.root;
   return _findRoot(r);
 }
@@ -39,7 +45,9 @@ String _findRoot(String start) {
   if (FileSystemEntity.isFileSync(dir)) dir = p.dirname(dir);
   final String origin = dir;
   while (true) {
-    if (File(p.join(dir, configFileName)).existsSync() || File(p.join(dir, 'pubspec.yaml')).existsSync()) return dir;
+    if (File(p.join(dir, configFileName)).existsSync() ||
+        File(p.join(dir, 'pubspec.yaml')).existsSync())
+      return dir;
     final String parent = p.dirname(dir);
     if (parent == dir) return origin;
     dir = parent;
@@ -47,7 +55,8 @@ String _findRoot(String start) {
 }
 
 /// Scan config for [root] (reuses the context's when it is the same project).
-ScanConfig configFor(String root, RunContext c) => p.equals(root, c.root) ? c.config : ScanConfig.load(root);
+ScanConfig configFor(String root, RunContext c) =>
+    p.equals(root, c.root) ? c.config : ScanConfig.load(root);
 
 /// Optional positional scan path (`args.rest[offset]`) resolved against cwd;
 /// null when absent. A path that does not exist yields a [FormatException].
@@ -62,10 +71,13 @@ String? targetPath(ArgResults args, {int offset = 0}) {
 
 /// Reads `--files-from` (one path per line, `-` = stdin) into absolute paths.
 List<String> readFilesFrom(String spec, String root) {
-  final String text = spec == '-' ? _readStdin() : File(spec).readAsStringSync();
+  final String text = spec == '-'
+      ? _readStdin()
+      : File(spec).readAsStringSync();
   return <String>[
     for (final String l in const LineSplitter().convert(text))
-      if (l.trim().isNotEmpty) p.normalize(p.isAbsolute(l.trim()) ? l.trim() : p.join(root, l.trim())),
+      if (l.trim().isNotEmpty)
+        p.normalize(p.isAbsolute(l.trim()) ? l.trim() : p.join(root, l.trim())),
   ];
 }
 
@@ -113,23 +125,46 @@ Future<WowScan> scanProject(
     c.catalog,
   );
   if (r.cancelled) {
-    c.progress.done(<String, dynamic>{'cancelled': true, 'signal': r.cancelReason, 'files': r.filesScanned});
-    return WowScan(<Map<String, dynamic>>[], r.filesScanned, r.errors, cancelCode: r.cancelReason == 'SIGINT' ? 130 : 143);
+    c.progress.done(<String, dynamic>{
+      'cancelled': true,
+      'signal': r.cancelReason,
+      'files': r.filesScanned,
+    });
+    return WowScan(
+      <Map<String, dynamic>>[],
+      r.filesScanned,
+      r.errors,
+      cancelCode: r.cancelReason == 'SIGINT' ? 130 : 143,
+    );
   }
   for (final String e in r.errors) {
     c.err.writeln('warning: $e');
   }
-  c.progress.done(<String, dynamic>{'files': r.filesScanned, 'findings': r.findings.length});
-  return WowScan(<Map<String, dynamic>>[for (final m.Finding f in r.findings) f.toJson()], r.filesScanned, r.errors);
+  c.progress.done(<String, dynamic>{
+    'files': r.filesScanned,
+    'findings': r.findings.length,
+  });
+  return WowScan(
+    <Map<String, dynamic>>[for (final m.Finding f in r.findings) f.toJson()],
+    r.filesScanned,
+    r.errors,
+  );
 }
 
 /// Duplicate / near-duplicate findings (what `dupes` reports) as maps.
-Future<List<Map<String, dynamic>>> findDuplicates(RunContext c, {required String root}) async {
+Future<List<Map<String, dynamic>>> findDuplicates(
+  RunContext c, {
+  required String root,
+}) async {
   final ScanConfig cfg = configFor(root, c);
   final List<String> files = walkDartFiles(
     root: root,
     starts: <String>[root],
-    excludes: GlobSet(<String>[...defaultCloneExcludes, ...cfg.exclude, if (cfg.lowPriorityMode != 'normal') ...cfg.lowPriority]),
+    excludes: GlobSet(<String>[
+      ...defaultCloneExcludes,
+      ...cfg.exclude,
+      if (cfg.lowPriorityMode != 'normal') ...cfg.lowPriority,
+    ]),
     useGitignore: c.useGitignore,
   );
   return CloneRunner(jobs: c.jobs).run(
@@ -141,18 +176,32 @@ Future<List<Map<String, dynamic>>> findDuplicates(RunContext c, {required String
 
 /// Project Dart files (paths relative to [root], `/` separated), honouring the
 /// config's include/exclude exactly like `scan` does.
-List<String> projectDartFiles(String root, ScanConfig cfg, {bool useGitignore = true}) {
+List<String> projectDartFiles(
+  String root,
+  ScanConfig cfg, {
+  bool useGitignore = true,
+}) {
   final List<String> starts = <String>[];
   if (cfg.include.isNotEmpty) {
     for (final String inc in cfg.include) {
-      if (Directory(p.join(root, inc)).existsSync() || File(p.join(root, inc)).existsSync()) starts.add(inc);
+      if (Directory(p.join(root, inc)).existsSync() ||
+          File(p.join(root, inc)).existsSync())
+        starts.add(inc);
     }
   } else {
     starts.add(root);
   }
-  final List<String> found = walkDartFiles(root: root, starts: starts, excludes: GlobSet(cfg.exclude), useGitignore: useGitignore);
+  final List<String> found = walkDartFiles(
+    root: root,
+    starts: starts,
+    excludes: GlobSet(cfg.exclude),
+    useGitignore: useGitignore,
+  );
   return <String>[
-    for (final String f in found) p.isAbsolute(f) ? p.relative(f, from: root).replaceAll(r'\', '/') : f.replaceAll(r'\', '/'),
+    for (final String f in found)
+      p.isAbsolute(f)
+          ? p.relative(f, from: root).replaceAll(r'\', '/')
+          : f.replaceAll(r'\', '/'),
   ]..sort();
 }
 
@@ -185,7 +234,10 @@ List<Map<String, dynamic>> parseFindingsText(String text) {
     final Object? j = jsonDecode(t);
     final Object? list = j is Map ? j['findings'] : j;
     if (list is! List) throw const FormatException('expected a findings array');
-    return <Map<String, dynamic>>[for (final Object? e in list) if (e is Map<String, dynamic>) e];
+    return <Map<String, dynamic>>[
+      for (final Object? e in list)
+        if (e is Map<String, dynamic>) e,
+    ];
   }
   return <Map<String, dynamic>>[
     for (final String l in const LineSplitter().convert(t))
@@ -205,8 +257,16 @@ List<Map<String, dynamic>>? lastRunFindings(String root) {
 }
 
 /// Contract JSON document for [findings] (what `fix --from-findings` consumes).
-Map<String, dynamic> findingsDocument(List<Map<String, dynamic>> findings, {required String root, int filesScanned = 0}) {
-  final Map<String, dynamic> doc = toJsonDocument(<m.Finding>[], root: root, filesScanned: filesScanned);
+Map<String, dynamic> findingsDocument(
+  List<Map<String, dynamic>> findings, {
+  required String root,
+  int filesScanned = 0,
+}) {
+  final Map<String, dynamic> doc = toJsonDocument(
+    <m.Finding>[],
+    root: root,
+    filesScanned: filesScanned,
+  );
   final Map<String, int> byRule = <String, int>{};
   int fixable = 0;
   for (final Map<String, dynamic> f in findings) {
@@ -228,7 +288,9 @@ Map<String, dynamic> findingsDocument(List<Map<String, dynamic>> findings, {requ
 /// already-adopted util call sites.
 Set<String> catalogMemberNames(List<CatalogEntry> catalog) => <String>{
   for (final CatalogEntry e in catalog)
-    if (e.util.isNotEmpty && RegExp(r'^[A-Za-z_]\w*$').hasMatch(e.util.split('.').last)) e.util.split('.').last,
+    if (e.util.isNotEmpty &&
+        RegExp(r'^[A-Za-z_]\w*$').hasMatch(e.util.split('.').last))
+      e.util.split('.').last,
 };
 
 /// Writes [text] to [path] atomically, creating parent directories. [path]

@@ -18,12 +18,12 @@ class UnifyTemplate {
   });
 
   factory UnifyTemplate.of(UtilMember m) => UnifyTemplate(
-        tokens: m.tokens,
-        lits: m.lits,
-        holeOfToken: m.holeOfToken,
-        holeCount: m.holeNames.length,
-        typeParams: m.typeParams.toSet(),
-      );
+    tokens: m.tokens,
+    lits: m.lits,
+    holeOfToken: m.holeOfToken,
+    holeCount: m.holeNames.length,
+    typeParams: m.typeParams.toSet(),
+  );
 
   final List<String> tokens;
   final Map<int, String> lits;
@@ -68,7 +68,12 @@ class UnifyTarget {
 
 /// A literal that differs between template and target.
 class LitDiff {
-  const LitDiff(this.templateIndex, this.targetIndex, this.templateValue, this.targetValue);
+  const LitDiff(
+    this.templateIndex,
+    this.targetIndex,
+    this.templateValue,
+    this.targetValue,
+  );
   final int templateIndex;
   final int targetIndex;
   final String templateValue;
@@ -92,7 +97,11 @@ abstract interface class Unifier {
   /// Unifies the whole [template] with the whole window of [target].
   /// [exactLiterals] false lets literals of the same kind differ (recorded in
   /// [UnifyResult.litDiffs]). Returns null when no consistent binding exists.
-  UnifyResult? unify(UnifyTemplate template, UnifyTarget target, {bool exactLiterals = true});
+  UnifyResult? unify(
+    UnifyTemplate template,
+    UnifyTarget target, {
+    bool exactLiterals = true,
+  });
 }
 
 const Set<String> _open = <String>{'(', '[', '{'};
@@ -105,7 +114,11 @@ class SimpleUnifier implements Unifier {
   final int maxNodes;
 
   @override
-  UnifyResult? unify(UnifyTemplate template, UnifyTarget target, {bool exactLiterals = true}) {
+  UnifyResult? unify(
+    UnifyTemplate template,
+    UnifyTarget target, {
+    bool exactLiterals = true,
+  }) {
     final s = _State(template, target, exactLiterals, maxNodes);
     if (s.go(0, target.start)) {
       return UnifyResult(Map.of(s.holes), Map.of(s.l2p), List.of(s.diffs));
@@ -132,7 +145,10 @@ class _State {
   bool _isIdentLike(String s) {
     if (s.isEmpty) return false;
     final c = s.codeUnitAt(0);
-    return c == 0x24 && localTokenRe.hasMatch(s) || (c >= 0x61 && c <= 0x7a) || c == 0x5f || (c >= 0x41 && c <= 0x5a);
+    return c == 0x24 && localTokenRe.hasMatch(s) ||
+        (c >= 0x61 && c <= 0x7a) ||
+        c == 0x5f ||
+        (c >= 0x41 && c <= 0x5a);
   }
 
   void _undo(int mark, int diffMark) {
@@ -159,7 +175,10 @@ class _State {
     if (uv == pv) return true;
     // Interpolated strings: accept equal shapes (variable identity is checked
     // by the round-trip proof, which never lets such a match become `safe` alone).
-    if (uv.startsWith('i:') && pv.startsWith('i:') && interpShape(uv) == interpShape(pv)) return true;
+    if (uv.startsWith('i:') &&
+        pv.startsWith('i:') &&
+        interpShape(uv) == interpShape(pv))
+      return true;
     if (exact) return false;
     diffs.add(LitDiff(ui, pi, uv, pv));
     return true;
@@ -190,7 +209,8 @@ class _State {
         if (pi >= pEnd) return false;
         // First occurrence: try each syntactically valid expression extent.
         final nextU = ui + 1 < uEnd ? t.tokens[ui + 1] : null;
-        final nextConcrete = nextU != null &&
+        final nextConcrete =
+            nextU != null &&
             t.holeOfToken[ui + 1] < 0 &&
             !localTokenRe.hasMatch(nextU) &&
             !isLiteralText(nextU) &&
@@ -255,7 +275,8 @@ class _State {
           if (prev != pt) return false;
         } else {
           if (p2l.containsKey(pt)) return false;
-          final localLike = localTokenRe.hasMatch(pt) || unrenamedNames.contains(pt);
+          final localLike =
+              localTokenRe.hasMatch(pt) || unrenamedNames.contains(pt);
           if (!localLike) return false;
           if (!g.isDeclInWindow(pi)) return false;
           l2p[ut] = pt;

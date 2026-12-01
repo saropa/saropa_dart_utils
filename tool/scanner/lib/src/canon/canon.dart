@@ -58,7 +58,16 @@ class CanonOptions {
 
 /// Canonical form of one member.
 class CanonResult {
-  CanonResult(this.toks, this.spans, this.tree, this.fired, this.dMask, this.capHits, this.fireCounts, this.locals);
+  CanonResult(
+    this.toks,
+    this.spans,
+    this.tree,
+    this.fired,
+    this.dMask,
+    this.capHits,
+    this.fireCounts,
+    this.locals,
+  );
 
   final List<PTok> toks;
 
@@ -82,12 +91,13 @@ class CanonResult {
 
   /// Names of fired rules.
   List<String> get firedNames => <String>[
-        for (final r in canonRules)
-          if (fired & r.bit != 0) r.name,
-      ];
+    for (final r in canonRules)
+      if (fired & r.bit != 0) r.name,
+  ];
 }
 
-final Expando<Map<String, Set<String>>> _extCache = Expando<Map<String, Set<String>>>('ext');
+final Expando<Map<String, Set<String>>> _extCache =
+    Expando<Map<String, Set<String>>>('ext');
 
 Map<String, Set<String>> _fileExtensions(AstNode member) {
   final root = member.root;
@@ -105,9 +115,21 @@ Map<String, Set<String>> _fileExtensions(AstNode member) {
 /// Converts [member] to the IR (no rewriting).
 (N, TypeEnv, MemberInfo) buildTree(AstNode member, CanonOptions o) {
   final info = collectInfo(member);
-  final tree = Converter(info, includeMetadata: o.includeMetadata, keepReturnType: o.keepReturnType).convMember(member);
-  final ext = <String, Set<String>>{..._fileExtensions(member), ...o.extensions};
-  final env = TypeEnv(mode: o.typeMode, declTypes: info.declTypes, extensions: ext, resolver: o.resolver);
+  final tree = Converter(
+    info,
+    includeMetadata: o.includeMetadata,
+    keepReturnType: o.keepReturnType,
+  ).convMember(member);
+  final ext = <String, Set<String>>{
+    ..._fileExtensions(member),
+    ...o.extensions,
+  };
+  final env = TypeEnv(
+    mode: o.typeMode,
+    declTypes: info.declTypes,
+    extensions: ext,
+    resolver: o.resolver,
+  );
   return (tree, env, info);
 }
 
@@ -118,12 +140,24 @@ N rewriteTree(N tree, TypeEnv env, CanonOptions o, {CanonEngine? engine}) =>
 /// Canonicalises one member. At [CanonLevel.cl0] the tree is still built and
 /// printed but no rule fires; callers needing byte-identical CL0 output use
 /// the legacy token paths instead (the adapters do).
-CanonResult canonicalizeMember(AstNode member, {CanonOptions options = const CanonOptions()}) {
+CanonResult canonicalizeMember(
+  AstNode member, {
+  CanonOptions options = const CanonOptions(),
+}) {
   final (tree, env, info) = buildTree(member, options);
   final engine = CanonEngine(level: options.level, rules: options.rules);
   final out = engine.run(tree, env);
   final printed = printTree(out);
-  return CanonResult(printed.toks, printed.spans, out, out.fired, out.dMask, engine.capHits, engine.fireCounts, info.locals);
+  return CanonResult(
+    printed.toks,
+    printed.spans,
+    out,
+    out.fired,
+    out.dMask,
+    engine.capHits,
+    engine.fireCounts,
+    info.locals,
+  );
 }
 
 /// Hash-stable text of a canonical member (token lexemes joined by space).

@@ -23,8 +23,18 @@ import 'package:args/args.dart';
 import '../src/mutators.dart';
 
 class Candidate {
-  Candidate(this.file, this.source, this.name, this.isMethod, this.start,
-      this.end, this.nameOff, this.nameEnd, this.stmtRanges, this.openBrace);
+  Candidate(
+    this.file,
+    this.source,
+    this.name,
+    this.isMethod,
+    this.start,
+    this.end,
+    this.nameOff,
+    this.nameEnd,
+    this.stmtRanges,
+    this.openBrace,
+  );
   final String file; // corpus-relative
   final String source;
   final String name;
@@ -41,8 +51,13 @@ class _Finder extends RecursiveAstVisitor<void> {
   final String file, source;
   final List<Candidate> out;
 
-  void _consider(AstNode n, Token nameTok, FunctionBody body, bool isMethod,
-      int start) {
+  void _consider(
+    AstNode n,
+    Token nameTok,
+    FunctionBody body,
+    bool isMethod,
+    int start,
+  ) {
     if (body is! BlockFunctionBody || body.isGenerator) return;
     final st = body.block.statements;
     if (st.length < 10) return;
@@ -51,7 +66,8 @@ class _Finder extends RecursiveAstVisitor<void> {
     if (nameTok.lexeme == 'operator' || nameTok.lexeme.startsWith('operator')) {
       return;
     }
-    out.add(Candidate(
+    out.add(
+      Candidate(
         file,
         source,
         nameTok.lexeme,
@@ -61,14 +77,21 @@ class _Finder extends RecursiveAstVisitor<void> {
         nameTok.offset,
         nameTok.end,
         [for (final s in st) (s.offset, s.end)],
-        body.block.leftBracket.offset));
+        body.block.leftBracket.offset,
+      ),
+    );
   }
 
   @override
   void visitFunctionDeclaration(FunctionDeclaration n) {
     if (n.parent is CompilationUnit && !n.isGetter && !n.isSetter) {
-      _consider(n, n.name, n.functionExpression.body, false,
-          n.firstTokenAfterCommentAndMetadata.offset);
+      _consider(
+        n,
+        n.name,
+        n.functionExpression.body,
+        false,
+        n.firstTokenAfterCommentAndMetadata.offset,
+      );
     }
     super.visitFunctionDeclaration(n);
   }
@@ -76,15 +99,22 @@ class _Finder extends RecursiveAstVisitor<void> {
   @override
   void visitMethodDeclaration(MethodDeclaration n) {
     if (!n.isOperator && !n.isGetter && !n.isSetter) {
-      _consider(n, n.name, n.body, true,
-          n.firstTokenAfterCommentAndMetadata.offset);
+      _consider(
+        n,
+        n.name,
+        n.body,
+        true,
+        n.firstTokenAfterCommentAndMetadata.offset,
+      );
     }
     super.visitMethodDeclaration(n);
   }
 }
 
-String _rel(String root, String path) =>
-    path.substring(root.length).replaceAll(r'\', '/').replaceFirst(RegExp('^/'), '');
+String _rel(String root, String path) => path
+    .substring(root.length)
+    .replaceAll(r'\', '/')
+    .replaceFirst(RegExp('^/'), '');
 
 int _lines(String s) => '\n'.allMatches(s).length;
 
@@ -94,13 +124,18 @@ Future<void> main(List<String> argv) async {
     ..addOption('seed', defaultsTo: '1')
     ..addOption('per-op', defaultsTo: '12', help: 'injections per operator')
     ..addOption('decoys', defaultsTo: '30')
-    ..addOption('block-fraction', defaultsTo: '0.5',
-        help: 'share of injections that copy a statement run, not a function')
-    ..addOption('roots',
-        defaultsTo:
-            'saropa_lints=/home/user/saropa/saropa_lints/lib,'
-            'drift=/home/user/saropa/saropa_drift_advisor/lib,'
-            'utils=/home/user/saropa_dart_utils/lib');
+    ..addOption(
+      'block-fraction',
+      defaultsTo: '0.5',
+      help: 'share of injections that copy a statement run, not a function',
+    )
+    ..addOption(
+      'roots',
+      defaultsTo:
+          'saropa_lints=/home/user/saropa/saropa_lints/lib,'
+          'drift=/home/user/saropa/saropa_drift_advisor/lib,'
+          'utils=/home/user/saropa_dart_utils/lib',
+    );
   final a = p.parse(argv);
   final out = Directory(a['out'] as String);
   final seed = int.parse(a['seed'] as String);
@@ -114,15 +149,18 @@ Future<void> main(List<String> argv) async {
   for (final spec in (a['roots'] as String).split(',')) {
     final kv = spec.split('=');
     final root = Directory(kv[1]).absolute.path;
-    final list = Directory(root)
-        .listSync(recursive: true, followLinks: false)
-        .whereType<File>()
-        .where((f) =>
-            f.path.endsWith('.dart') &&
-            !f.path.endsWith('.g.dart') &&
-            !f.path.endsWith('.freezed.dart'))
-        .toList()
-      ..sort((x, y) => x.path.compareTo(y.path));
+    final list =
+        Directory(root)
+            .listSync(recursive: true, followLinks: false)
+            .whereType<File>()
+            .where(
+              (f) =>
+                  f.path.endsWith('.dart') &&
+                  !f.path.endsWith('.g.dart') &&
+                  !f.path.endsWith('.freezed.dart'),
+            )
+            .toList()
+          ..sort((x, y) => x.path.compareTo(y.path));
     for (final f in list) {
       files['${kv[0]}/${_rel(root, f.path)}'] = f.readAsStringSync();
     }
@@ -132,9 +170,10 @@ Future<void> main(List<String> argv) async {
   final cands = <Candidate>[];
   for (final f in paths) {
     final r = parseString(
-        content: files[f]!,
-        throwIfDiagnostics: false,
-        featureSet: FeatureSet.latestLanguageVersion());
+      content: files[f]!,
+      throwIfDiagnostics: false,
+      featureSet: FeatureSet.latestLanguageVersion(),
+    );
     if (r.errors.isNotEmpty) continue;
     r.unit.accept(_Finder(f, files[f]!, cands));
   }
@@ -158,8 +197,13 @@ Future<void> main(List<String> argv) async {
     }
   }
 
-  void place(Map<String, dynamic> meta, String wrapOpen, Unit u,
-      String wrapClose, String target) {
+  void place(
+    Map<String, dynamic> meta,
+    String wrapOpen,
+    Unit u,
+    String wrapClose,
+    String target,
+  ) {
     final b = appended.putIfAbsent(target, () => StringBuffer());
     var base = files[target]!;
     if (!base.endsWith('\n')) {
@@ -205,7 +249,8 @@ Future<void> main(List<String> argv) async {
       } else {
         final hdr = src.substring(c.start, c.openBrace + 1);
         final newName = '${c.name}Inj$id';
-        final h = hdr.substring(0, c.nameOff - c.start) +
+        final h =
+            hdr.substring(0, c.nameOff - c.start) +
             newName +
             hdr.substring(c.nameEnd - c.start);
         final bodyStart = c.openBrace + 1;
@@ -227,16 +272,22 @@ Future<void> main(List<String> argv) async {
       final target = targetFor(c.file);
       final wrapOpen = (!block && c.isMethod) ? 'class _Inj$id {\n' : '';
       final wrapClose = (!block && c.isMethod) ? '\n}' : '';
-      place({
-        'id': id,
-        'operator': op.name,
-        'expected': op.expected,
-        'granularity': block ? 'block' : 'function',
-        'sourceFile': c.file,
-        'sourceStart': srcStart,
-        'sourceEnd': srcEnd,
-        'decoy': false,
-      }, wrapOpen, m, wrapClose, target);
+      place(
+        {
+          'id': id,
+          'operator': op.name,
+          'expected': op.expected,
+          'granularity': block ? 'block' : 'function',
+          'sourceFile': c.file,
+          'sourceStart': srcStart,
+          'sourceEnd': srcEnd,
+          'decoy': false,
+        },
+        wrapOpen,
+        m,
+        wrapClose,
+        target,
+      );
       made++;
     }
     stderr.writeln('${op.name}: $made/$perOp (tried $tries)');
@@ -256,16 +307,22 @@ Future<void> main(List<String> argv) async {
     final u = Unit('void _${id}Decoy() {', stmts.join('\n'), '}');
     if (!parsesClean(u.text)) continue;
     final target = paths[rng.nextInt(paths.length)];
-    place({
-      'id': id,
-      'operator': 'decoy_mixed_statements',
-      'expected': 'NONE',
-      'granularity': 'block',
-      'sourceFile': '',
-      'sourceStart': 0,
-      'sourceEnd': 0,
-      'decoy': true,
-    }, '', u, '', target);
+    place(
+      {
+        'id': id,
+        'operator': 'decoy_mixed_statements',
+        'expected': 'NONE',
+        'granularity': 'block',
+        'sourceFile': '',
+        'sourceStart': 0,
+        'sourceEnd': 0,
+        'decoy': true,
+      },
+      '',
+      u,
+      '',
+      target,
+    );
   }
 
   // ----- write
@@ -278,10 +335,11 @@ Future<void> main(List<String> argv) async {
       ..writeAsStringSync('${e.value}${appended[e.key] ?? ''}');
   }
   File('${out.path}/truth.json').writeAsStringSync(
-      const JsonEncoder.withIndent(' ').convert(<String, dynamic>{
-    'seed': seed,
-    'perOp': perOp,
-    'entries': truth,
-  }));
+    const JsonEncoder.withIndent(' ').convert(<String, dynamic>{
+      'seed': seed,
+      'perOp': perOp,
+      'entries': truth,
+    }),
+  );
   stderr.writeln('wrote ${truth.length} entries to ${out.path}');
 }

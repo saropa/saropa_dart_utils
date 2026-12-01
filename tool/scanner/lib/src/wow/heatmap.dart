@@ -12,7 +12,11 @@ class _Node {
   bool get isFile => kids.isEmpty;
 }
 
-String _esc(String s) => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+String _esc(String s) => s
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
 
 /// Builds the folder tree. [fileLoc] maps file -> total LOC; replaceable LOC
 /// is the union of lines covered by `replaceable` findings (capped at total).
@@ -29,7 +33,10 @@ _Node _build(Map<String, int> fileLoc, List<Finding> findings) {
   fileLoc.forEach((String file, int loc) {
     _Node n = root;
     final List<String> parts = file.replaceAll(r'\', '/').split('/');
-    final int rep = (lines[file.replaceAll(r'\', '/')]?.length ?? 0).clamp(0, loc);
+    final int rep = (lines[file.replaceAll(r'\', '/')]?.length ?? 0).clamp(
+      0,
+      loc,
+    );
     root
       ..loc += loc
       ..replaceable += rep;
@@ -50,17 +57,30 @@ String _color(double ratio) {
   return 'hsl($hue,65%,${ratio == 0 ? 38 : 45}%)';
 }
 
-void _render(_Node n, StringBuffer b, double x, double y, double w, double h, bool horizontal, int depth) {
+void _render(
+  _Node n,
+  StringBuffer b,
+  double x,
+  double y,
+  double w,
+  double h,
+  bool horizontal,
+  int depth,
+) {
   final double ratio = n.loc == 0 ? 0 : n.replaceable / n.loc;
-  final String title = '${n.name}: ${n.loc} LOC, ${n.replaceable} replaceable (${(ratio * 100).toStringAsFixed(1)}%)';
-  b.write('<div class="n${n.isFile ? ' f' : ''}" style="left:${x.toStringAsFixed(3)}%;top:${y.toStringAsFixed(3)}%;'
-      'width:${w.toStringAsFixed(3)}%;height:${h.toStringAsFixed(3)}%;background:${n.isFile ? _color(ratio) : 'transparent'}" '
-      'title="${_esc(title)}">');
+  final String title =
+      '${n.name}: ${n.loc} LOC, ${n.replaceable} replaceable (${(ratio * 100).toStringAsFixed(1)}%)';
+  b.write(
+    '<div class="n${n.isFile ? ' f' : ''}" style="left:${x.toStringAsFixed(3)}%;top:${y.toStringAsFixed(3)}%;'
+    'width:${w.toStringAsFixed(3)}%;height:${h.toStringAsFixed(3)}%;background:${n.isFile ? _color(ratio) : 'transparent'}" '
+    'title="${_esc(title)}">',
+  );
   if (n.isFile) {
     if (w > 6 && h > 4) b.write('<span>${_esc(n.name)}</span>');
   } else {
     b.write('<b>${_esc(n.name)}</b>');
-    final List<_Node> kids = n.kids.values.toList()..sort((_Node a, _Node c) => c.loc.compareTo(a.loc));
+    final List<_Node> kids = n.kids.values.toList()
+      ..sort((_Node a, _Node c) => c.loc.compareTo(a.loc));
     // Slice-and-dice layout inside a 3% header gutter, alternating direction.
     final double top = depth == 0 ? 0 : 4;
     double off = 0;
@@ -70,7 +90,16 @@ void _render(_Node n, StringBuffer b, double x, double y, double w, double h, bo
       if (horizontal) {
         _render(k, b, off, top, frac * 100, 100 - top, !horizontal, depth + 1);
       } else {
-        _render(k, b, 0, top + off * (100 - top) / 100, 100, frac * (100 - top), !horizontal, depth + 1);
+        _render(
+          k,
+          b,
+          0,
+          top + off * (100 - top) / 100,
+          100,
+          frac * (100 - top),
+          !horizontal,
+          depth + 1,
+        );
       }
       off += frac * 100;
     }
@@ -79,7 +108,11 @@ void _render(_Node n, StringBuffer b, double x, double y, double w, double h, bo
 }
 
 /// Self-contained HTML heatmap.
-String renderHeatmapHtml(Map<String, int> fileLoc, List<Finding> findings, {String title = 'saropa_scan heatmap'}) {
+String renderHeatmapHtml(
+  Map<String, int> fileLoc,
+  List<Finding> findings, {
+  String title = 'saropa_scan heatmap',
+}) {
   final _Node root = _build(fileLoc, findings);
   final StringBuffer body = StringBuffer();
   _render(root, body, 0, 0, 100, 100, true, 0);

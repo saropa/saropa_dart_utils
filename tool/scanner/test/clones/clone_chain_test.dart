@@ -31,35 +31,42 @@ Directory _corpus(int variants, {int stmts = 80, bool doc = false}) {
 
 void main() {
   group('near-miss clustering does not chain', () {
-    test('every member pair of a near-miss cluster meets the threshold',
-        tags: ['slow'], () async {
-      final d = _corpus(60);
-      addTearDown(() => d.deleteSync(recursive: true));
-      const sim = 0.9;
-      final (clusters, _) = await CloneRunner(jobs: 1)
-          .detectClusters(root: d.path, minStatements: 6, similarity: sim);
-      final near = clusters.where((c) => c.nearMiss).toList();
-      expect(near, isNotEmpty);
-      for (final c in near) {
-        // leader / medoid clustering: bounded size, and every member is
-        // directly (not transitively) similar enough to the medoid.
-        expect(c.occurrences, lessThanOrEqualTo(60));
-        expect(c.memberSimilarity, hasLength(c.occurrences));
-        for (var i = 0; i < c.occurrences; i++) {
-          if (i == c.medoidIndex) continue;
-          expect(c.memberSimilarity[i], greaterThanOrEqualTo(sim),
-              reason: '${c.blocks[i].file} vs medoid in ${c.id}');
+    test(
+      'every member pair of a near-miss cluster meets the threshold',
+      tags: ['slow'],
+      () async {
+        final d = _corpus(60);
+        addTearDown(() => d.deleteSync(recursive: true));
+        const sim = 0.9;
+        final (clusters, _) = await CloneRunner(jobs: 1)
+            .detectClusters(root: d.path, minStatements: 6, similarity: sim);
+        final near = clusters.where((c) => c.nearMiss).toList();
+        expect(near, isNotEmpty);
+        for (final c in near) {
+          // leader / medoid clustering: bounded size, and every member is
+          // directly (not transitively) similar enough to the medoid.
+          expect(c.occurrences, lessThanOrEqualTo(60));
+          expect(c.memberSimilarity, hasLength(c.occurrences));
+          for (var i = 0; i < c.occurrences; i++) {
+            if (i == c.medoidIndex) continue;
+            expect(
+              c.memberSimilarity[i],
+              greaterThanOrEqualTo(sim),
+              reason: '${c.blocks[i].file} vs medoid in ${c.id}',
+            );
+          }
         }
-      }
-    });
+      },
+    );
 
     test('cluster size is capped (diameter bound)', () async {
       final d = Directory.systemTemp.createTempSync('cap');
       addTearDown(() => d.deleteSync(recursive: true));
       // 90 identical-ish near copies (differ by one literal-free tweak).
       for (var i = 0; i < 90; i++) {
-        File('${d.path}/g$i.dart').writeAsStringSync(_chainFn('g$i', 0, 30)
-            .replaceFirst('xs.op29(', 'xs.tweak${i % 2}('));
+        File('${d.path}/g$i.dart').writeAsStringSync(
+          _chainFn('g$i', 0, 30).replaceFirst('xs.op29(', 'xs.tweak${i % 2}('),
+        );
       }
       final (clusters, _) = await CloneRunner(jobs: 1)
           .detectClusters(root: d.path, minStatements: 6, similarity: 0.8);
@@ -102,12 +109,13 @@ void run$i(dynamic builder, dynamic target, dynamic replacement) {
       expect(big, isEmpty);
     });
 
-    test('field-assigning constructors and trivial accessors are ignored',
-        () async {
-      final d = Directory.systemTemp.createTempSync('ctor');
-      addTearDown(() => d.deleteSync(recursive: true));
-      for (var i = 0; i < 4; i++) {
-        File('${d.path}/c$i.dart').writeAsStringSync('''
+    test(
+      'field-assigning constructors and trivial accessors are ignored',
+      () async {
+        final d = Directory.systemTemp.createTempSync('ctor');
+        addTearDown(() => d.deleteSync(recursive: true));
+        for (var i = 0; i < 4; i++) {
+          File('${d.path}/c$i.dart').writeAsStringSync('''
 class C$i {
   C$i(int a, int b, int c, int d, int e, int f) {
     this.a = a; this.b = b; this.c = c; this.d = d; this.e = e; this.f = f;
@@ -115,10 +123,12 @@ class C$i {
   int a = 0, b = 0, c = 0, d = 0, e = 0, f = 0;
 }
 ''');
-      }
-      final f = await CloneRunner(jobs: 1).run(root: d.path, minStatements: 4);
-      expect(f, isEmpty);
-    });
+        }
+        final f = await CloneRunner(jobs: 1)
+            .run(root: d.path, minStatements: 4);
+        expect(f, isEmpty);
+      },
+    );
 
     test('low-entropy repeated statements are not candidates', () async {
       final d = Directory.systemTemp.createTempSync('entropy');

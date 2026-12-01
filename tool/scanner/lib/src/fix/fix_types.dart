@@ -16,11 +16,11 @@ class FixRange {
   const FixRange(this.startLine, this.startCol, this.endLine, this.endCol);
 
   factory FixRange.fromJson(Map<String, dynamic> j) => FixRange(
-        j['startLine'] as int,
-        j['startCol'] as int,
-        j['endLine'] as int,
-        j['endCol'] as int,
-      );
+    j['startLine'] as int,
+    j['startCol'] as int,
+    j['endLine'] as int,
+    j['endCol'] as int,
+  );
 
   final int startLine;
   final int startCol;
@@ -37,11 +37,11 @@ class FixEdit {
   const FixEdit(this.file, this.range, this.newText, {this.oldText});
 
   factory FixEdit.fromJson(Map<String, dynamic> j) => FixEdit(
-        j['file'] as String,
-        FixRange.fromJson(j['range'] as Map<String, dynamic>),
-        j['newText'] as String,
-        oldText: j['oldText'] as String?,
-      );
+    j['file'] as String,
+    FixRange.fromJson(j['range'] as Map<String, dynamic>),
+    j['newText'] as String,
+    oldText: j['oldText'] as String?,
+  );
 
   final String file;
   final FixRange range;
@@ -126,11 +126,11 @@ class SkippedFix {
   final String reason;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'ruleId': ruleId,
-        'file': file,
-        'range': range,
-        'reason': reason,
-      };
+    'ruleId': ruleId,
+    'file': file,
+    'range': range,
+    'reason': reason,
+  };
 }
 
 /// Outcome of [FixRunner.run].
@@ -166,11 +166,11 @@ class FixResult {
   final List<String> warnings;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-        'runId': runId,
-        'dryRun': dryRun,
-        'applied': appliedCount,
-        'changedFiles': changedFiles,
-        'skipped': skipped.map((SkippedFix s) => s.toJson()).toList(),
-        'warnings': warnings,
-      };
+    'runId': runId,
+    'dryRun': dryRun,
+    'applied': appliedCount,
+    'changedFiles': changedFiles,
+    'skipped': skipped.map((SkippedFix s) => s.toJson()).toList(),
+    'warnings': warnings,
+  };
 }

@@ -23,7 +23,9 @@ class SearchHit {
 }
 
 final RegExp _fileHead = RegExp(r'^### `([^`]+)`');
-final RegExp _row = RegExp(r'^\| `([^`]+)`(?: on `[^`]*`)? \| (\w[\w ]*) \| (.*) \|$');
+final RegExp _row = RegExp(
+  r'^\| `([^`]+)`(?: on `[^`]*`)? \| (\w[\w ]*) \| (.*) \|$',
+);
 
 /// Parses CAPABILITIES.md text into docs (skips class/constructor noise rows
 /// without description and `toString`).
@@ -46,7 +48,32 @@ List<CatalogDoc> parseCapabilities(String md) {
 }
 
 const Set<String> _stop = <String>{
-  'a', 'an', 'the', 'of', 'to', 'in', 'is', 'it', 'if', 'or', 'and', 'for', 'on', 'with', 'by', 'as', 'at', 'this', 'that', 'be', 'from', 'are', 'returns', 'return', 'string', 'value',
+  'a',
+  'an',
+  'the',
+  'of',
+  'to',
+  'in',
+  'is',
+  'it',
+  'if',
+  'or',
+  'and',
+  'for',
+  'on',
+  'with',
+  'by',
+  'as',
+  'at',
+  'this',
+  'that',
+  'be',
+  'from',
+  'are',
+  'returns',
+  'return',
+  'string',
+  'value',
 };
 
 const Map<String, String> _synonyms = <String, String>{
@@ -73,7 +100,8 @@ const Map<String, String> _expansions = <String, String>{'trim': 'whitespace'};
 
 String _stem(String w) {
   String r = w;
-  if (w.length > 4 && w.endsWith('ies')) return '${w.substring(0, w.length - 3)}y';
+  if (w.length > 4 && w.endsWith('ies'))
+    return '${w.substring(0, w.length - 3)}y';
   for (final String suf in <String>['ing', 'ed', 'es', 's']) {
     if (w.length > suf.length + 3 && w.endsWith(suf)) {
       r = w.substring(0, w.length - suf.length);
@@ -86,7 +114,10 @@ String _stem(String w) {
 
 /// Splits text into lowercase, camelCase-aware, stemmed, stop-filtered tokens.
 List<String> tokenize(String text) {
-  final String spaced = text.replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (Match m) => '${m[1]} ${m[2]}');
+  final String spaced = text.replaceAllMapped(
+    RegExp(r'([a-z0-9])([A-Z])'),
+    (Match m) => '${m[1]} ${m[2]}',
+  );
   final List<String> out = <String>[];
   for (final String raw in spaced.toLowerCase().split(RegExp(r'[^a-z0-9]+'))) {
     if (raw.isEmpty || _stop.contains(raw)) continue;
@@ -101,7 +132,10 @@ List<String> tokenize(String text) {
 
 /// Lowercase words of [text] (camelCase split, stop words kept) joined by ' '.
 String _words(String text) => text
-    .replaceAllMapped(RegExp(r'([a-z0-9])([A-Z])'), (Match m) => '${m[1]} ${m[2]}')
+    .replaceAllMapped(
+      RegExp(r'([a-z0-9])([A-Z])'),
+      (Match m) => '${m[1]} ${m[2]}',
+    )
     .toLowerCase()
     .split(RegExp(r'[^a-z0-9]+'))
     .where((String w) => w.isNotEmpty)
@@ -146,7 +180,8 @@ class IntentIndex {
   final List<double> _norm = <double>[];
   final Map<String, int> _df = <String, int>{};
 
-  double _idf(String t) => math.log((docs.length + 1) / ((_df[t] ?? 0) + 1)) + 1;
+  double _idf(String t) =>
+      math.log((docs.length + 1) / ((_df[t] ?? 0) + 1)) + 1;
 
   /// Top [k] hits for [query].
   List<SearchHit> search(String query, {int k = 5}) {
@@ -163,7 +198,16 @@ class IntentIndex {
     qn = math.sqrt(qn);
     // Words that only make sense for text: prefer the String variant of a name
     // shared with list/map helpers (nullIfEmpty on String vs List vs Map).
-    final bool stringHint = q.keys.any(const <String>{'trim', 'whitespace', 'text', 'char', 'letter', 'case'}.contains);
+    final bool stringHint = q.keys.any(
+      const <String>{
+        'trim',
+        'whitespace',
+        'text',
+        'char',
+        'letter',
+        'case',
+      }.contains,
+    );
     final String queryPhrase = ' ${_words(query)} ';
     final List<SearchHit> hits = <SearchHit>[];
     for (int i = 0; i < docs.length; i++) {
@@ -198,7 +242,8 @@ class IntentIndex {
         // Exact phrase: the symbol's words (stop words kept) appear verbatim
         // in the query, e.g. "... null if empty" for nullIfEmpty.
         final String phrase = _symbolPhrase[i];
-        if (phrase.contains(' ') && queryPhrase.contains(' $phrase ')) score += 1.0;
+        if (phrase.contains(' ') && queryPhrase.contains(' $phrase '))
+          score += 1.0;
         if (stringHint && docs[i].path.startsWith('string/')) score += 0.15;
         hits.add(SearchHit(docs[i], score));
       }
