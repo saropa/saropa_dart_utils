@@ -3,8 +3,8 @@ import { SCANNER_API_VERSION } from '../api/api-types';
 import { createScannerApi } from '../api/scanner-api';
 import { DEFAULTS } from '../core/settings';
 import { FindingStore } from '../core/store';
-import { CancelToken, Finding, ScannerClient } from '../core/types';
-import { buildGroups, isGroupMode } from '../diagnostics/tree';
+import { Finding, ScannerClient } from '../core/types';
+import { buildGroups, isGroupMode } from '../diagnostics/group-by';
 import { ScanService } from '../scan/scan-service';
 
 const R = { startLine: 2, startCol: 3, endLine: 2, endCol: 9 };
@@ -16,7 +16,7 @@ const sample = [
 ];
 
 function service(store: FindingStore, outcome: 'ok' | 'fail'): ScanService {
-  const res = async (_o: unknown, _t: CancelToken) => {
+  const res = async (): Promise<{ findings: Finding[]; exitCode: number; stderr: string }> => {
     if (outcome === 'fail') { throw new Error('boom'); }
     return { findings: sample, exitCode: 1, stderr: '' };
   };
