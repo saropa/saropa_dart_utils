@@ -23,6 +23,7 @@ import 'pipeline.dart' show exitCodeFor;
 import 'progress.dart' show ProgressMode;
 import 'report/report.dart';
 import 'runner_api.dart';
+import 'state_dir.dart';
 
 
 /// Builds the clone option set: defaults (or `--preset`) < `dupes:` config
@@ -125,7 +126,7 @@ Future<RepeatedCodeRun> runRepeatedCode({
     errors: errs,
   );
   final runner = CloneRunner(jobs: c.jobs);
-  final state = writeState ? p.join(target, '.saropa_scan') : null;
+  final state = writeState && ensureStateDir(target) != null ? p.join(target, '.saropa_scan') : null;
   final (clusters, units) = await runner.detectClusters(
     root: target,
     files: files,
@@ -233,7 +234,7 @@ class CoreDupesCommand implements SubcommandRunner {
     final options = buildCloneOptions(args, c.config);
     final noLog = args['no-log'] == true;
     final sw = Stopwatch()..start();
-    final state = noLog ? null : p.join(target, '.saropa_scan');
+    final state = noLog || ensureStateDir(target) == null ? null : p.join(target, '.saropa_scan');
 
     final sweepSpec = args['sweep'] as String?;
     if (sweepSpec != null) return _sweep(sweepSpec, target, options, state, c);

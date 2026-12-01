@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'common.dart';
+import '../state_dir.dart';
 
 /// Counts usages of any of [memberNames] in [source] (`.name` or `name(`),
 /// ignoring comment-only lines. Only counted when the file imports the lib.
@@ -99,17 +100,19 @@ AdoptionReport computeAdoption(List<Finding> findings, Map<String, int> adoptedB
 /// [now] is injectable for tests. Returns the file written.
 File appendAdoptionHistory(String projectDir, AdoptionReport report, {DateTime? now}) {
   final DateTime t = (now ?? DateTime.now()).toUtc();
-  final Directory dir = Directory('$projectDir/.saropa_scan/history')..createSync(recursive: true);
   final String stamp = t.toIso8601String().replaceAll(RegExp(r'[:.]'), '-');
-  final File f = File('${dir.path}/adoption_$stamp.json');
-  f.writeAsStringSync(
+  final String rel = 'history/adoption_$stamp.json';
+  final bool ok = writeStateText(
+    projectDir,
+    rel,
     const JsonEncoder.withIndent('  ').convert(<String, dynamic>{
       'timestamp': t.toIso8601String(),
       'overall': report.overall.toJson(),
       'perPackage': report.toJson()['perPackage'],
     }),
   );
-  return f;
+  if (!ok) throw FileSystemException('refusing to write .saropa_scan state (symlink or outside project)', projectDir);
+  return File('$projectDir/.saropa_scan/$rel');
 }
 
 /// One point of the trend.

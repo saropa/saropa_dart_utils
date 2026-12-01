@@ -16,6 +16,7 @@ import '../models.dart' as m;
 import '../report/report.dart' show toJsonDocument;
 import '../runner_api.dart';
 import '../scan.dart';
+import '../state_dir.dart';
 
 /// Pretty JSON encoder used for every `--json` output.
 const JsonEncoder prettyJson = JsonEncoder.withIndent('  ');
@@ -193,10 +194,10 @@ List<Map<String, dynamic>> parseFindingsText(String text) {
 
 /// Findings of the last `scan` run recorded under `<root>/.saropa_scan/`, or null.
 List<Map<String, dynamic>>? lastRunFindings(String root) {
-  final File f = File(p.join(root, '.saropa_scan', 'last_run.json'));
-  if (!f.existsSync()) return null;
+  final String? text = readStateText(root, 'last_run.json');
+  if (text == null) return null;
   try {
-    return parseFindingsText(f.readAsStringSync());
+    return parseFindingsText(text);
   } on Object {
     return null;
   }
