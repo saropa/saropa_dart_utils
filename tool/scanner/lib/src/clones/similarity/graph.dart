@@ -273,7 +273,8 @@ List<CloneCluster> clustersFromGraph(SimilarityGraph g, CloneOptions o,
         ..removeWhere((i) => _overlap(g.nodes[i].block, g.nodes[leader].block))
         ..add(leader);
     }
-    if (ids.length < o.minOccurrences) continue;
+    final lb = g.nodes[leader].block;
+    if (ids.length < o.requiredOccurrences(lb.statementCount, lb.tokenCount)) continue;
     for (final i in ids) {
       assigned[i] = true;
     }

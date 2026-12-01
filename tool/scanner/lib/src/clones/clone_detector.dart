@@ -207,7 +207,7 @@ class CloneDetector {
       final rep = members.first;
       // Buckets that already form a cluster are complete; smaller ones may
       // still join a near-miss family member by member.
-      if (members.length < o.minOccurrences) {
+      if (members.length < o.minOccurrencesSmall) {
         for (final m in members) {
           if (m.kind != BlockKind.expression) reps.add(m);
         }

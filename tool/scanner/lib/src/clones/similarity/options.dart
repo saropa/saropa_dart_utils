@@ -12,7 +12,10 @@ class CloneOptions {
     this.similarity = 0.85,
     this.minTokens = 0,
     this.minStatements = 6,
-    this.minOccurrences = 3,
+    this.minOccurrencesLarge = 2,
+    this.minOccurrencesSmall = 3,
+    this.largeBlockStatements = 8,
+    this.largeBlockTokens = 60,
     this.maxGap = 40,
     this.maxStmtGap = 3,
     this.level = 2,
@@ -39,7 +42,32 @@ class CloneOptions {
   /// Fuzzy (non-exact) matches below this many tokens are ignored.
   final int minTokens;
   final int minStatements;
-  final int minOccurrences;
+
+  /// Occurrences needed to report a SUBSTANTIAL block (>= [largeBlockStatements]
+  /// meaningful statements or >= [largeBlockTokens] tokens): two copies of a
+  /// big block are already worth extracting.
+  final int minOccurrencesLarge;
+
+  /// Occurrences needed to report a SMALL block (small repeats are idioms
+  /// unless they recur).
+  final int minOccurrencesSmall;
+  final int largeBlockStatements;
+  final int largeBlockTokens;
+
+  /// Back-compat alias: the stricter (small-block) requirement.
+  int get minOccurrences => minOccurrencesSmall;
+
+  /// Smallest occurrence count any block can need (candidate pre-filters).
+  int get minOccurrencesFloor =>
+      minOccurrencesLarge < minOccurrencesSmall ? minOccurrencesLarge : minOccurrencesSmall;
+
+  /// True when a block of [statements] statements / [tokens] tokens is substantial.
+  bool isLargeBlock(int statements, int tokens) =>
+      statements >= largeBlockStatements || tokens >= largeBlockTokens;
+
+  /// Occurrences required for a block of this size.
+  int requiredOccurrences(int statements, int tokens) =>
+      isLargeBlock(statements, tokens) ? minOccurrencesLarge : minOccurrencesSmall;
 
   /// Longest contiguous inserted/deleted token run an edge may contain.
   final int maxGap;
@@ -87,9 +115,14 @@ class CloneOptions {
   }) =>
       CloneOptions(
         minStatements: minStatements,
-        minOccurrences: minOccurrences,
+        minOccurrencesLarge: minOccurrences,
+        minOccurrencesSmall: minOccurrences,
         similarity: similarity,
       );
+
+  /// The product defaults (no preset): 2 occurrences for substantial blocks
+  /// (>= 8 statements or >= 60 tokens), 3 for small ones.
+  factory CloneOptions.defaults() => const CloneOptions();
 
   /// One of [presetNames]; throws [ArgumentError] otherwise.
   factory CloneOptions.preset(String name) {
@@ -100,7 +133,8 @@ class CloneOptions {
           similarity: 0.95,
           minTokens: 60,
           minStatements: 6,
-          minOccurrences: 3,
+          minOccurrencesLarge: 3,
+          minOccurrencesSmall: 3,
           maxGap: 2,
           maxStmtGap: 1,
           level: 1,
@@ -116,7 +150,8 @@ class CloneOptions {
           similarity: 0.85,
           minTokens: 40,
           minStatements: 5,
-          minOccurrences: 3,
+          minOccurrencesLarge: 2,
+          minOccurrencesSmall: 3,
           maxGap: 8,
           maxStmtGap: 2,
           level: 2,
@@ -130,7 +165,8 @@ class CloneOptions {
           similarity: 0.75,
           minTokens: 30,
           minStatements: 4,
-          minOccurrences: 2,
+          minOccurrencesLarge: 2,
+          minOccurrencesSmall: 2,
           maxGap: 20,
           maxStmtGap: 3,
           level: 3,
@@ -147,7 +183,8 @@ class CloneOptions {
           similarity: 0.60,
           minTokens: 20,
           minStatements: 3,
-          minOccurrences: 2,
+          minOccurrencesLarge: 2,
+          minOccurrencesSmall: 2,
           maxGap: 40,
           maxStmtGap: 4,
           level: 3,
@@ -180,6 +217,10 @@ class CloneOptions {
     int? minTokens,
     int? minStatements,
     int? minOccurrences,
+    int? minOccurrencesLarge,
+    int? minOccurrencesSmall,
+    int? largeBlockStatements,
+    int? largeBlockTokens,
     int? maxGap,
     int? maxStmtGap,
     int? level,
@@ -201,7 +242,11 @@ class CloneOptions {
         similarity: similarity ?? this.similarity,
         minTokens: minTokens ?? this.minTokens,
         minStatements: minStatements ?? this.minStatements,
-        minOccurrences: minOccurrences ?? this.minOccurrences,
+        // `minOccurrences` sets both tiers (an explicit uniform requirement).
+        minOccurrencesLarge: minOccurrencesLarge ?? minOccurrences ?? this.minOccurrencesLarge,
+        minOccurrencesSmall: minOccurrencesSmall ?? minOccurrences ?? this.minOccurrencesSmall,
+        largeBlockStatements: largeBlockStatements ?? this.largeBlockStatements,
+        largeBlockTokens: largeBlockTokens ?? this.largeBlockTokens,
         maxGap: maxGap ?? this.maxGap,
         maxStmtGap: maxStmtGap ?? this.maxStmtGap,
         level: level ?? this.level,
@@ -235,7 +280,9 @@ class CloneOptions {
     if (similarity != base.similarity) n++;
     if (minTokens != base.minTokens) n++;
     if (minStatements != base.minStatements) n++;
-    if (minOccurrences != base.minOccurrences) n++;
+    if (minOccurrencesLarge != base.minOccurrencesLarge) n++;
+    if (minOccurrencesSmall != base.minOccurrencesSmall) n++;
+    if (largeBlockStatements != base.largeBlockStatements || largeBlockTokens != base.largeBlockTokens) n++;
     if (maxGap != base.maxGap) n++;
     if (level != base.level) n++;
     if (ignoreLiterals != base.ignoreLiterals) n++;

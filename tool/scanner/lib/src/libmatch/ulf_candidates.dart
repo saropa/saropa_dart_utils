@@ -10,7 +10,6 @@ library;
 
 import '../ulf/node_table.dart';
 import '../ulf/ulf_corpus.dart';
-import '../ulf/ulf_hasher.dart';
 import 'util_model.dart';
 
 /// Bump when the ULF hasher changes in a way that alters hash values.
@@ -41,17 +40,17 @@ const Set<String> _noiseKinds = <String>{
 };
 
 class UlfLibHashes {
-  UlfLibHashes._(this.byLevel, this.refCount);
+  UlfLibHashes._(this._byLevel, this.refCount);
 
   /// Index = level (0 unused); key = low 64 bits of the hash.
-  final List<Map<int, List<_Ref>>> byLevel;
+  final List<Map<int, List<_Ref>>> _byLevel;
   final int refCount;
 
   /// Hashes every matchable member of [members] (each in its own synthetic
   /// top-level function so one parse problem cannot affect another member).
   static UlfLibHashes build(List<UtilMember> members, {int minTokens = 6}) {
     final corpus = UlfCorpus();
-    final byLevel = <Map<int, List<_Ref>>>[for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{}];
+    final lv = <Map<int, List<_Ref>>>[for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{}];
     var count = 0;
     for (var i = 0; i < members.length; i++) {
       final m = members[i];
@@ -79,12 +78,12 @@ class UlfLibHashes {
         if (_noiseKinds.contains(corpus.hasher.kindName(t.kind[n]))) continue;
         if (!_stateless(corpus, n, allowed)) continue;
         for (var l = 1; l < kLevels; l++) {
-          (byLevel[l][t.lo(n, l)] ??= <_Ref>[]).add(_Ref(i, t.hi(n, l), e.value));
+          (lv[l][t.lo(n, l)] ??= <_Ref>[]).add(_Ref(i, t.hi(n, l), e.value));
           count++;
         }
       }
     }
-    return UlfLibHashes._(byLevel, count);
+    return UlfLibHashes._(lv, count);
   }
 
   static bool _stateless(UlfCorpus c, int node, Set<String> allowed) {
@@ -103,7 +102,7 @@ class UlfLibHashes {
   Map<String, dynamic> toJson() {
     final refs = <List<Object>>[];
     for (var l = 1; l < kLevels; l++) {
-      byLevel[l].forEach((lo, list) {
+      _byLevel[l].forEach((lo, list) {
         for (final r in list) {
           refs.add(<Object>[r.member, l, lo.toRadixString(16), r.hi.toRadixString(16), r.kind]);
         }
@@ -116,7 +115,7 @@ class UlfLibHashes {
   static UlfLibHashes? fromJson(Map<String, dynamic>? j, int memberCount) {
     if (j == null || j['v'] != ulfHashVersion) return null;
     try {
-      final byLevel = <Map<int, List<_Ref>>>[for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{}];
+      final lv = <Map<int, List<_Ref>>>[for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{}];
       var count = 0;
       for (final e in (j['refs'] as List<dynamic>)) {
         final r = e as List<dynamic>;
@@ -126,10 +125,10 @@ class UlfLibHashes {
         if (l < 1 || l >= kLevels) return null;
         final lo = int.parse(r[2] as String, radix: 16);
         final hi = int.parse(r[3] as String, radix: 16);
-        (byLevel[l][lo] ??= <_Ref>[]).add(_Ref(mi, hi, r[4] as int));
+        (lv[l][lo] ??= <_Ref>[]).add(_Ref(mi, hi, r[4] as int));
         count++;
       }
-      return UlfLibHashes._(byLevel, count);
+      return UlfLibHashes._(lv, count);
     } on Object {
       return null;
     }
@@ -148,7 +147,7 @@ class UlfLibHashes {
     for (var n = 0; n < t.length; n++) {
       if (t.tokens[n] < minTokens) continue;
       for (var l = 1; l <= maxLevel && l < kLevels; l++) {
-        final list = byLevel[l][t.lo(n, l)];
+        final list = _byLevel[l][t.lo(n, l)];
         if (list == null) continue;
         final hi = t.hi(n, l);
         for (final r in list) {

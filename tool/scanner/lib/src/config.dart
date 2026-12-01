@@ -45,6 +45,10 @@ class ScanConfig {
     this.lowPriority = defaultLowPriority,
     this.lowPriorityMode = 'low',
     this.lowPriorityFactor = 0.5,
+    this.libMatch = true,
+    this.strictVerification = true,
+    this.repeatedCode = false,
+    this.dupes = const <String, Object>{},
   });
 
   /// Empty include means every `.dart` file under the scan path.
@@ -68,7 +72,27 @@ class ScanConfig {
   final String lowPriorityMode;
   final double lowPriorityFactor;
 
-  ScanConfig copyWith({String? lowPriorityMode, List<String>? exclude}) => ScanConfig(
+  /// `libMatch: false` turns the library-match stage of `scan` off (default on).
+  final bool libMatch;
+
+  /// A catalog rule is only `safe` when verification proved it (default true).
+  final bool strictVerification;
+
+  /// `scan.repeatedCode: true` adds repeated-code clusters to `scan`.
+  final bool repeatedCode;
+
+  /// `dupes:` section: preset, similarity, minTokens, minOccurrences,
+  /// minOccurrencesLarge, minOccurrencesSmall, largeBlockStatements,
+  /// largeBlockTokens, ... (validated by `dupes` / `scan --repeated`).
+  final Map<String, Object> dupes;
+
+  ScanConfig copyWith({
+    String? lowPriorityMode,
+    List<String>? exclude,
+    bool? libMatch,
+    bool? strictVerification,
+    bool? repeatedCode,
+  }) => ScanConfig(
         include: include,
         exclude: exclude ?? this.exclude,
         severities: severities,
@@ -79,6 +103,10 @@ class ScanConfig {
         lowPriority: lowPriority,
         lowPriorityMode: lowPriorityMode ?? this.lowPriorityMode,
         lowPriorityFactor: lowPriorityFactor,
+        libMatch: libMatch ?? this.libMatch,
+        strictVerification: strictVerification ?? this.strictVerification,
+        repeatedCode: repeatedCode ?? this.repeatedCode,
+        dupes: dupes,
       );
 
   static ScanConfig load(String root, {String? path}) {
@@ -102,7 +130,32 @@ class ScanConfig {
     if (rawSev is YamlMap) {
       rawSev.forEach((k, v) => sev['$k'] = '$v');
     }
+    bool boolKey(String key, bool dflt) {
+      final v = doc[key];
+      if (v == null) return dflt;
+      if (v is! bool) throw FormatException('$key in ${f.path} must be true or false, got "$v"');
+      return v;
+    }
+
+    final dupes = <String, Object>{};
+    final rawDupes = doc['dupes'];
+    if (rawDupes is YamlMap) {
+      rawDupes.forEach((k, v) {
+        if (v is num || v is bool || v is String) dupes['$k'] = v as Object;
+      });
+    }
+    var repeated = false;
+    final rawScan = doc['scan'];
+    if (rawScan is YamlMap && rawScan['repeatedCode'] != null) {
+      final v = rawScan['repeatedCode'];
+      if (v is! bool) throw FormatException('scan.repeatedCode in ${f.path} must be true or false, got "$v"');
+      repeated = v;
+    }
     return ScanConfig(
+      libMatch: boolKey('libMatch', true),
+      strictVerification: boolKey('strictVerification', true),
+      repeatedCode: repeated,
+      dupes: dupes,
       include: strs(doc['include']),
       exclude: <String>[...defaultExcludes, ...strs(doc['exclude'])],
       severities: sev,
@@ -140,6 +193,19 @@ failOn: info
 # skip = don't scan | low = info severity, confidence scaled, fixes need review | normal
 lowPriorityMode: low
 lowPriorityFactor: 0.5
+# Library matching (finds copies of saropa_dart_utils members); default true
+libMatch: true
+# A catalog rule stays `safe` only when verification proved it; false keeps unverified rules safe
+strictVerification: true
+scan:
+  # true adds repeated-code clusters (the `dupes` analysis) to every scan
+  repeatedCode: false
+# Repeated-code defaults: 2 occurrences suffice for substantial blocks, 3 for small ones
+dupes:
+  minOccurrencesLarge: 2
+  minOccurrencesSmall: 3
+  largeBlockStatements: 8
+  largeBlockTokens: 60
 # Extra catalog directories (JSON files in the same format as assets/catalog)
 catalog: []
 ''';

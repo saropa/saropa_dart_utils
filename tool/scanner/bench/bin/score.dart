@@ -34,14 +34,17 @@ bool _ov(CloneBlock b, int s, int e) => b.range.startLine <= e && b.range.endLin
 Future<(List<CloneCluster>, double)> _run(String root, ArgResults a) async {
   final sw = Stopwatch()..start();
   final preset = a['preset'] as String?;
-  final r = await CloneRunner(jobs: int.tryParse(a['jobs'] as String)).detectClusters(
-    root: root,
-    minStatements: int.parse(a['min-statements'] as String),
-    minOccurrences: int.parse(a['min-occurrences'] as String),
-    similarity: double.parse(a['similarity'] as String),
-    // A preset replaces the three legacy knobs (see CloneOptions.preset).
-    options: preset == null ? null : CloneOptions.preset(preset),
+  // Product defaults (2 occurrences for substantial blocks, 3 for small ones);
+  // a preset replaces them; explicit flags override either.
+  var o = preset == null ? CloneOptions.defaults() : CloneOptions.preset(preset);
+  o = o.copyWith(
+    minStatements: preset == null ? int.parse(a['min-statements'] as String) : null,
+    similarity: preset == null ? double.parse(a['similarity'] as String) : null,
+    minOccurrences: int.tryParse('${a['min-occurrences'] ?? ''}'),
+    minOccurrencesLarge: int.tryParse('${a['min-occurrences-large'] ?? ''}'),
+    minOccurrencesSmall: int.tryParse('${a['min-occurrences-small'] ?? ''}'),
   );
+  final r = await CloneRunner(jobs: int.tryParse(a['jobs'] as String)).detectClusters(root: root, options: o);
   return (r.$1, sw.elapsed.inMilliseconds / 1000);
 }
 
@@ -51,7 +54,9 @@ Future<void> main(List<String> argv) async {
   final p = ArgParser()
     ..addOption('dir', mandatory: true)
     ..addOption('min-statements', defaultsTo: '6')
-    ..addOption('min-occurrences', defaultsTo: '2')
+    ..addOption('min-occurrences', help: 'uniform requirement for both tiers (default: 2 large / 3 small)')
+    ..addOption('min-occurrences-large', help: 'occurrences for substantial blocks (default 2)')
+    ..addOption('min-occurrences-small', help: 'occurrences for small blocks (default 3)')
     ..addOption('similarity', defaultsTo: '0.85')
     ..addOption('jobs', defaultsTo: '4')
     ..addOption('preset',
@@ -150,7 +155,7 @@ Future<void> main(List<String> argv) async {
   }
 
   print('corpus: ${clusters.length} clusters, detect time ${secs.toStringAsFixed(1)}s, '
-      'minStatements=${a['min-statements']} minOccurrences=${a['min-occurrences']} similarity=${a['similarity']}');
+      'minStatements=${a['min-statements']} minOccurrences=${a['min-occurrences'] ?? '2 large / 3 small'} similarity=${a['similarity']}');
   table('By operator', (o) => '${o.entry['expected']} ${o.entry['operator']}', []);
   table('By expected clone type', (o) => o.entry['expected'] as String, ['T1', 'T2', 'T3', 'T4']);
   table('By granularity', (o) => o.entry['granularity'] as String, ['function', 'block']);

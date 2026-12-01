@@ -32,3 +32,18 @@ export function formatDoctor(r: DoctorReport): string {
   }
   return out.join('\n');
 }
+
+/** What the `versions` check of `doctor --json` reports: the catalog's target util version and what the scanner found locked. */
+export interface DoctorVersions { catalogTarget?: string; locked?: string; scanner?: string }
+
+/** Tolerant: undefined fields when the check is absent (older CLI) or the text is not a doctor report. */
+export function parseDoctorVersions(text: string): DoctorVersions {
+  let o: unknown;
+  try { o = JSON.parse(text.trim()); } catch { return {}; }
+  const checks = o && typeof o === 'object' ? (o as { checks?: unknown }).checks : undefined;
+  if (!Array.isArray(checks)) { return {}; }
+  const hit = checks.find((c): c is Record<string, unknown> => !!c && typeof c === 'object' && (c as { id?: unknown }).id === 'versions');
+  const data = hit?.data && typeof hit.data === 'object' ? (hit.data as Record<string, unknown>) : {};
+  const s = (v: unknown): string | undefined => (typeof v === 'string' && v !== '' ? v : undefined);
+  return { catalogTarget: s(data.catalogTarget), locked: s(data.locked), scanner: s(data.scanner) };
+}

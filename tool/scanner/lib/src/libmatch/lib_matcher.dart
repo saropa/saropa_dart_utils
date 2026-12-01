@@ -146,6 +146,7 @@ class LibMatchStats {
   int files = 0;
   int filesWithCandidates = 0;
   int unifyCalls = 0;
+  int ulfRegions = 0;
   int flutterSuppressed = 0;
   final Map<String, int> rejected = <String, int>{};
 }
@@ -198,48 +199,12 @@ class LibMatcher {
     final pu = ProjectUnit.build(rel, source, maxRunStatements: options.maxRunStatements);
     if (pu == null) return FileMatchResult(const <LibFinding>[], const <LibReject>[]);
     final k = options.gramK;
-    final grams = gramHashes(pu.l3, k);
-    final inv = index.inverted(options);
-    final positions = <int, List<int>>{};
-    for (var i = 0; i < grams.length; i++) {
-      final list = inv[grams[i]];
-      if (list == null) continue;
-      for (final m in list) {
-        (positions[m] ??= <int>[]).add(i);
-      }
-    }
     final cands = <_Cand>[];
     final rejects = <LibReject>[];
-    for (final e in positions.entries) {
-      final mi = e.key;
-      final m = index.members[mi];
-      if (m.deprecated && !options.allowDeprecated) continue;
-      final skipFlutter = m.flutter && !options.allowFlutter;
-      final anchors = index.anchors(options, mi);
-      if (anchors < 2) continue;
-      final tlen = m.tokens.length;
-      final info = index.informative(mi);
-      if (!(info >= 2 || tlen >= 16)) continue;
-      final need = (anchors * options.anchorHitRatio).ceil().clamp(2, anchors);
-      final pos = e.value..sort();
-      final tl = m.tokens.length;
-      final maxGap = (tl * 1.5).round() + 30;
-      var from = 0;
-      for (var i = 1; i <= pos.length; i++) {
-        if (i == pos.length || pos[i] - pos[i - 1] > maxGap) {
-          final cluster = pos.sublist(from, i);
-          from = i;
-          final distinct = <int>{for (final p in cluster) grams[p]};
-          if (distinct.length < need) continue;
-          if (skipFlutter) {
-            stats.flutterSuppressed++;
-            continue;
-          }
-          final c = _bestWindow(pu, mi, cluster, k);
-          if (c != null) cands.add(c);
-        }
-      }
-    }
+    final seen = <String>{};
+    final mode = options.candidates;
+    if (mode != CandidateMode.ulf) _kgramCandidates(pu, k, cands, seen);
+    if (mode != CandidateMode.kgram) _ulfCandidates(pu, rel, source, cands, seen);
     if (cands.isEmpty) return FileMatchResult(const <LibFinding>[], rejects);
     stats.filesWithCandidates++;
 
@@ -267,6 +232,98 @@ class LibMatcher {
     return FileMatchResult(out, rejects);
   }
 
+
+  /// Original retrieval: anchor k-gram voting -> candidate regions -> windows.
+  void _kgramCandidates(ProjectUnit pu, int k, List<_Cand> cands, Set<String> seen) {
+    final grams = gramHashes(pu.l3, k);
+    final inv = index.inverted(options);
+    final positions = <int, List<int>>{};
+    for (var i = 0; i < grams.length; i++) {
+      final list = inv[grams[i]];
+      if (list == null) continue;
+      for (final m in list) {
+        (positions[m] ??= <int>[]).add(i);
+      }
+    }
+    for (final e in positions.entries) {
+      final mi = e.key;
+      final m = index.members[mi];
+      if (m.deprecated && !options.allowDeprecated) continue;
+      final skipFlutter = m.flutter && !options.allowFlutter;
+      final anchors = index.anchors(options, mi);
+      if (anchors < 2) continue;
+      final tlen = m.tokens.length;
+      final info = index.informative(mi);
+      if (!(info >= 2 || tlen >= 16)) continue;
+      final need = (anchors * options.anchorHitRatio).ceil().clamp(2, anchors);
+      final pos = e.value..sort();
+      final tl = m.tokens.length;
+      final maxGap = (tl * 1.5).round() + 30;
+      var from = 0;
+      for (var i = 1; i <= pos.length; i++) {
+        if (i == pos.length || pos[i] - pos[i - 1] > maxGap) {
+          final cluster = pos.sublist(from, i);
+          from = i;
+          final distinct = <int>{for (final p in cluster) grams[p]};
+          if (distinct.length < need) continue;
+          if (skipFlutter) {
+            stats.flutterSuppressed++;
+            continue;
+          }
+          final c = _bestWindow(pu, mi, cluster, k, seen);
+          if (c != null) cands.add(c);
+        }
+      }
+    }
+  }
+
+  /// ULF retrieval: structural hash hits -> windows lying inside the hit node.
+  void _ulfCandidates(ProjectUnit pu, String rel, String source, List<_Cand> cands, Set<String> seen) {
+    final regions = index.ulf.regionsFor(rel, source, maxLevel: options.ulfLevels);
+    stats.ulfRegions += regions.length;
+    // best candidate per member and region
+    for (final r in regions) {
+      final mi = r.member;
+      final m = index.members[mi];
+      if (!m.matchable || (m.deprecated && !options.allowDeprecated)) continue;
+      final tlen = m.tokens.length;
+      if (tlen < options.minBodyTokens) continue;
+      if (!(index.informative(mi) >= 2 || tlen >= 16)) continue;
+      if (m.flutter && !options.allowFlutter) {
+        stats.flutterSuppressed++;
+        continue;
+      }
+      final wins = m.bodyIsExpr ? pu.exprWins : pu.runWins;
+      final span = r.endOffset - r.startOffset;
+      // first window whose source start is >= region start (wins are token-sorted, offsets monotone)
+      var lo = 0;
+      var hi = wins.length;
+      while (lo < hi) {
+        final mid = (lo + hi) >> 1;
+        if (wins[mid].so < r.startOffset) {
+          lo = mid + 1;
+        } else {
+          hi = mid;
+        }
+      }
+      _Cand? best;
+      var tried = 0;
+      for (var i = lo; i < wins.length && wins[i].so < r.endOffset; i++) {
+        final w = wins[i];
+        if (w.eo > r.endOffset || (w.eo - w.so) < span * 0.6) continue;
+        if (++tried > 120) break;
+        final c = _evalWindow(pu, mi, w, seen, ulf: true);
+        if (c != null && (best == null || _better(c, best))) best = c;
+      }
+      if (best != null) cands.add(best);
+    }
+  }
+
+  static bool _better(_Cand c, _Cand best) =>
+      c.tier.index > best.tier.index ||
+      (c.tier == best.tier && c.similarity > best.similarity) ||
+      (c.tier == best.tier && c.similarity == best.similarity && (c.win.e - c.win.s) < (best.win.e - best.win.s));
+
   static int _lowerBound(List<int> a, int x) {
     var lo = 0;
     var hi = a.length;
@@ -281,12 +338,11 @@ class LibMatcher {
     return lo;
   }
 
-  _Cand? _bestWindow(ProjectUnit pu, int mi, List<int> cluster, int k) {
+  _Cand? _bestWindow(ProjectUnit pu, int mi, List<int> cluster, int k, Set<String> seen) {
     final regionS = cluster.first;
     final m = index.members[mi];
     final tl = m.tokens.length;
     final wins = m.bodyIsExpr ? pu.exprWins : pu.runWins;
-    final tmpl = index.templateOf(mi);
     var i = ProjectUnit.firstAtOrAfter(wins, regionS - 80);
     _Cand? best;
     var tried = 0;
@@ -299,47 +355,52 @@ class LibMatcher {
       final len = w.e - w.s;
       if (len < tl * 0.5 || len > tl * 4 + 40) continue;
       if (++tried > 300) break;
-      final target = UnifyTarget(
-        text: pu.text,
-        lit: pu.lit,
-        start: w.s,
-        end: w.e,
-        isExprSpan: pu.isExprSpan,
-        isDeclInWindow: (j) => pu.isDeclIn(j, w.s, w.e),
-      );
-      stats.unifyCalls++;
-      _Cand? c;
-      if (len >= tl * 0.9) {
-        final ur = unifier.unify(tmpl, target, exactLiterals: true);
-        if (ur != null) {
-          c = _Cand(mi, w, MatchTier.exact, 1.0, ur: ur);
-        } else if (options.includeLiteralChanged &&
-            tl >= options.minLiteralTokens &&
-            index.informative(mi) >= 3) {
-          final ur2 = unifier.unify(tmpl, target, exactLiterals: false);
-          if (ur2 != null && ur2.litDiffs.isNotEmpty && ur2.litDiffs.length <= (tl ~/ 12 < 1 ? 1 : tl ~/ 12)) {
-            final sim = 1.0 - 0.02 * ur2.litDiffs.length;
-            c = _Cand(mi, w, MatchTier.literal, sim < 0.9 ? 0.9 : sim, ur: ur2);
-          }
-        }
-      }
-      if (c == null &&
-          options.includeDiverges &&
-          tl >= options.minNearTokens &&
-          index.informative(mi) >= 3 &&
-          len <= tl * 2.5 &&
-          len >= tl * 0.5) {
-        c = _near(pu, mi, w, tl);
-      }
-      if (c == null) continue;
-      if (best == null ||
-          c.tier.index > best.tier.index ||
-          (c.tier == best.tier && c.similarity > best.similarity) ||
-          (c.tier == best.tier && c.similarity == best.similarity && (w.e - w.s) < (best.win.e - best.win.s))) {
-        best = c;
-      }
+      final c = _evalWindow(pu, mi, w, seen);
+      if (c != null && (best == null || _better(c, best))) best = c;
     }
     return best;
+  }
+
+  /// Unify / literal-unify / near-align util [mi] against window [w]. [seen]
+  /// de-duplicates (member, window) pairs reached from several providers.
+  _Cand? _evalWindow(ProjectUnit pu, int mi, Win w, Set<String> seen, {bool ulf = false}) {
+    final m = index.members[mi];
+    final tl = m.tokens.length;
+    final len = w.e - w.s;
+    if (ulf && (len < tl * 0.5 || len > tl * 4 + 40)) return null;
+    if (!seen.add('$mi:${w.s}:${w.e}')) return null;
+    final tmpl = index.templateOf(mi);
+    final target = UnifyTarget(
+      text: pu.text,
+      lit: pu.lit,
+      start: w.s,
+      end: w.e,
+      isExprSpan: pu.isExprSpan,
+      isDeclInWindow: (j) => pu.isDeclIn(j, w.s, w.e),
+    );
+    stats.unifyCalls++;
+    _Cand? c;
+    if (len >= tl * 0.9) {
+      final ur = unifier.unify(tmpl, target, exactLiterals: true);
+      if (ur != null) {
+        c = _Cand(mi, w, MatchTier.exact, 1.0, ur: ur);
+      } else if (options.includeLiteralChanged && tl >= options.minLiteralTokens && index.informative(mi) >= 3) {
+        final ur2 = unifier.unify(tmpl, target, exactLiterals: false);
+        if (ur2 != null && ur2.litDiffs.isNotEmpty && ur2.litDiffs.length <= (tl ~/ 12 < 1 ? 1 : tl ~/ 12)) {
+          final sim = 1.0 - 0.02 * ur2.litDiffs.length;
+          c = _Cand(mi, w, MatchTier.literal, sim < 0.9 ? 0.9 : sim, ur: ur2);
+        }
+      }
+    }
+    if (c == null &&
+        options.includeDiverges &&
+        tl >= options.minNearTokens &&
+        index.informative(mi) >= 3 &&
+        len <= tl * 2.5 &&
+        len >= tl * 0.5) {
+      c = _near(pu, mi, w, tl);
+    }
+    return c;
   }
 
   _Cand? _near(ProjectUnit pu, int mi, Win w, int tl) {

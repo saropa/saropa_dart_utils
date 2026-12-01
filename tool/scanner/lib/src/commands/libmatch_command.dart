@@ -45,6 +45,11 @@ class LibMatchCommand implements SubcommandRunner {
           allowed: <String>['auto', 'yes', 'no'],
           defaultsTo: 'auto',
           help: 'Suggest Flutter-dependent utils (auto = only when the project depends on Flutter)')
+      ..addOption('candidates',
+          allowed: <String>['kgram', 'ulf', 'both'],
+          defaultsTo: 'kgram',
+          help: 'Candidate provider: kgram (anchor k-gram voting), ulf (structural hash), both (union)')
+      ..addOption('ulf-levels', defaultsTo: '2', help: 'Highest ULF level used for candidates (1 alpha, 2 +literals, 3 shape)')
       ..addOption('lib', help: 'saropa_dart_utils lib/ directory to index (default: prebuilt index or installed package)')
       ..addOption('index', help: 'Prebuilt util index file (libindex.json)')
       ..addFlag('build-index', negatable: false, help: 'Write the prebuilt util index (see --out) and exit')
@@ -77,6 +82,10 @@ class LibMatchCommand implements SubcommandRunner {
           includeDiverges: args['diverges'] == true,
           includeLiteralChanged: args['literals'] == true,
         );
+    opts = opts.copyWith(
+      candidates: CandidateMode.values.byName(args['candidates'] as String),
+      ulfLevels: (int.tryParse('${args['ulf-levels']}') ?? 2).clamp(1, 3),
+    );
     final flutterFlag = args['flutter'] as String;
     if (flutterFlag == 'yes') opts = opts.copyWith(allowFlutter: true);
     if (flutterFlag == 'no') opts = opts.copyWith(allowFlutter: false);
