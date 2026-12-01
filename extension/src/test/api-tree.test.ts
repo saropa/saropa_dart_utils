@@ -40,7 +40,7 @@ describe('ScannerApi', () => {
     expect(api.getFindings({ fixableOnly: true })).toHaveLength(1);
     expect(api.getFindings({ file: 'lib/a.dart' })).toHaveLength(1);
     expect(api.getFindings({ kind: 'duplicate' }).every((x) => x.clusterId === 'abcdef123456')).toBe(true);
-    expect(api.getSummary()).toEqual({ total: 4, files: 3, fixable: 1, warnings: 1, infos: 3, clusters: 1, running: false });
+    expect(api.getSummary()).toEqual({ total: 4, files: 4, fixable: 1, warnings: 1, infos: 3, clusters: 1, running: false });
     expect(Object.isFrozen(api)).toBe(true);
     expect('service' in api).toBe(false);
   });

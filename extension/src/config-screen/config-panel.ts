@@ -1,4 +1,4 @@
-/** Config screen panel wiring (vscode side). */
+/** Config screen panel wiring (vscode side). FROZEN: not registered as a command or menu; kept for a later revival. */
 import * as vscode from 'vscode';
 import { getSettings, saveSettings } from '../core/vscode-settings';
 import { ExcludeService } from '../exclude/exclude-service';

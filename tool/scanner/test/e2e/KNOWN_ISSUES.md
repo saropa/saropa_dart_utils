@@ -17,7 +17,7 @@ String? peek(Stack stack) => stack.isNotEmpty ? stack.last : null;
 Test: `scan golden > custom class with its own isNotEmpty/last ...` (skipped).
 Until fixed, e2e copies of the demo omit that file (`copyDemo`).
 
-## 2. `map.orEmpty` only matches `x ?? {};` and its fix deletes the `;`
+## 2. (FIXED, test unskipped) `map.orEmpty` only matches `x ?? {};` and its fix deletes the `;`
 
 Repro:
 

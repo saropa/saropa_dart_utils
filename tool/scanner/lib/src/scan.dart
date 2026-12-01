@@ -13,6 +13,7 @@ import 'catalog/catalog.dart';
 import 'config.dart';
 import 'discovery.dart';
 import 'progress.dart';
+import 'provenance/comments.dart';
 import 'match/matcher.dart';
 import 'models.dart';
 
@@ -118,7 +119,9 @@ List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cache
     if (bytes.length > CatalogMatcher.maxSourceChars) {
       return <Object?>[rel, null, _stError, '$rel: skipped: too large (${bytes.length} bytes, limit ${CatalogMatcher.maxSourceChars})'];
     }
-    final src = utf8.decode(bytes);
+    // Provenance comments `(was: ...)` are blanked (same length/offsets) so a
+    // rescan never re-matches the original code quoted inside them.
+    final src = maskProvenanceComments(utf8.decode(bytes));
     if (!m.mayMatchTokens(src, ignoreRules: env.ignoreRules, severities: env.severities)) {
       return <Object?>[rel, h, _stSkipped, const <Map<String, dynamic>>[]];
     }

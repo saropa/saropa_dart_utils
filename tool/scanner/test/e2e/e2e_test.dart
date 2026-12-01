@@ -428,7 +428,7 @@ void main() {
       expect((await cli(<String>['fix', d.path, '--undo'])).code, 2);
     });
 
-    test('bare `return cfg ?? {};` fix keeps the file parseable', skip: 'KNOWN_ISSUES #2: map.orEmpty edit swallows the trailing semicolon', () async {
+    test('bare `return cfg ?? {};` fix keeps the file parseable', () async {
       final d = Directory(p.join(tmp.path, 'mini'))..createSync(recursive: true);
       File(p.join(d.path, 'pubspec.yaml')).writeAsStringSync('name: mini\n');
       Directory(p.join(d.path, 'lib')).createSync();

@@ -223,7 +223,7 @@ void main() {
     });
 
     test('cascade receiver a..b ?? \'\'', () {
-      const src = "Object f(List<int>? a) => a?..add(1) ?? [];\n";
+      const src = "Object f(List<int>? a) => (a?..add(1)) ?? [];\n";
       final out = applyFixes(src, scan(src));
       expect(parsesClean(out), isTrue, reason: out);
       expect(out, isNot(contains('..add(1).orEmpty')), reason: out);

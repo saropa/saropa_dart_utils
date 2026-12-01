@@ -1599,6 +1599,7 @@
     },
     {
       "id": "uuid.isUUID",
+      "guards": {"matchInStrings": true},
       "util": "UuidUtils.isUUID",
       "pattern": "\\[(?:0-9a-fA-F|0-9A-Fa-f|a-fA-F0-9|0-9a-f|a-f0-9)\\]\\{8\\}-\\[(?:0-9a-fA-F|0-9A-Fa-f|a-fA-F0-9|0-9a-f|a-f0-9)\\]\\{4\\}",
       "receiverType": "",
@@ -1611,6 +1612,7 @@
     },
     {
       "id": "validation.isValidEmail",
+      "guards": {"matchInStrings": true},
       "util": "isValidEmail",
       "pattern": "\\]\\+@[\\[(\\\\]",
       "receiverType": "",
@@ -1623,6 +1625,7 @@
     },
     {
       "id": "validation.isValidIpv4",
+      "guards": {"matchInStrings": true},
       "util": "isValidIpv4",
       "pattern": "\\\\d\\{1,3\\}\\\\\\.\\\\d\\{1,3\\}\\\\\\.\\\\d\\{1,3\\}|\\(\\\\d\\{1,3\\}\\\\\\.\\)\\{3\\}",
       "receiverType": "",
@@ -1635,6 +1638,7 @@
     },
     {
       "id": "color.parseHexColor",
+      "guards": {"matchInStrings": true},
       "util": "parseHexColor",
       "pattern": "#\\??\\(?(?:\\?:)?\\[(?:0-9a-fA-F|0-9A-Fa-f|a-fA-F0-9)\\]\\{[368]\\}",
       "receiverType": "",
@@ -1647,6 +1651,7 @@
     },
     {
       "id": "int.ordinal",
+      "guards": {"matchInStrings": true},
       "util": "IntStringExtensions.ordinal",
       "pattern": "'st'\\s*:[^;]{0,120}'nd'[^;]{0,120}'rd'",
       "receiverType": "",

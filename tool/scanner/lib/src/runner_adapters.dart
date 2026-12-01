@@ -227,6 +227,9 @@ class DupesCommand implements SubcommandRunner {
       ..addOption('min-statements', defaultsTo: '6')
       ..addOption('min-occurrences', defaultsTo: '3')
       ..addOption('similarity', defaultsTo: '0.85')
+      ..addFlag('no-complexity-weight',
+          negatable: false,
+          help: 'Rank clusters by size only (default also weights by code complexity)')
       ..addOption('low-priority',
           allowed: <String>['skip', 'low', 'normal'],
           help: 'How to treat tests/examples (default from config: skipped)')
@@ -272,6 +275,7 @@ class DupesCommand implements SubcommandRunner {
         minStatements: int.parse(args['min-statements'] as String),
         minOccurrences: int.parse(args['min-occurrences'] as String),
         similarity: double.parse(args['similarity'] as String),
+        complexityWeight: args['no-complexity-weight'] != true,
       );
     } on Object catch (e) {
       c.progress.error('$e');
