@@ -11,6 +11,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
+import '../catalog/util_version.dart';
 import '../normalize/normalize.dart';
 import 'util_model.dart';
 
@@ -25,6 +26,8 @@ class LibIndexData {
     this.version = libIndexVersion,
     this.package = 'saropa_dart_utils',
     this.generated = '',
+    this.utilVersion,
+    this.ulf,
   });
 
   factory LibIndexData.fromJson(Map<String, dynamic> j) => LibIndexData(
@@ -32,6 +35,8 @@ class LibIndexData {
         libHash: (j['libHash'] as String?) ?? '',
         package: (j['package'] as String?) ?? 'saropa_dart_utils',
         generated: (j['generated'] as String?) ?? '',
+        utilVersion: j['utilVersion'] as String?,
+        ulf: j['ulf'] as Map<String, dynamic>?,
         members: [
           for (final m in (j['members'] as List<dynamic>? ?? const <dynamic>[]))
             UtilMember.fromJson(m as Map<String, dynamic>),
@@ -42,14 +47,22 @@ class LibIndexData {
   final String libHash;
   final String package;
   final String generated;
+
+  /// `version:` of the saropa_dart_utils pubspec this index was built from.
+  String? utilVersion;
   final List<UtilMember> members;
+
+  /// Optional ULF candidate hashes (`UlfLibHashes.toJson`); absent in older artefacts.
+  Map<String, dynamic>? ulf;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'version': version,
         'libHash': libHash,
         'package': package,
         'generated': generated,
+        if (utilVersion != null) 'utilVersion': utilVersion,
         'members': members.map((m) => m.toJson()).toList(),
+        if (ulf != null) 'ulf': ulf,
       };
 }
 
@@ -197,11 +210,21 @@ class LibIndexBuilder {
       }
     }
     members.sort((a, b) => a.id.compareTo(b.id));
+    // Version awareness: the util version this index describes and, where
+    // derivable, the version each member first shipped in.
+    final pkgRoot = utilPackageRootOfLib(libDir);
+    if (pkgRoot != null) {
+      final since = SinceResolver(pkgRoot);
+      for (final m in members) {
+        m.since = since.sinceFor(container: m.container, name: m.name, file: m.file);
+      }
+    }
     return LibIndexData(
       libHash: hashLibDir(libDir),
       members: members,
       package: packageName,
       generated: DateTime.now().toUtc().toIso8601String(),
+      utilVersion: pkgRoot == null ? null : readPubspecVersion(pkgRoot),
     );
   }
 

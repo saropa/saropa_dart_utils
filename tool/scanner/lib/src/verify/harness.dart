@@ -84,6 +84,7 @@ String generateEntrySource({
     if (prefix != null && !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,30}$').hasMatch(prefix)) throw ArgumentError.value(raw, 'extraImports');
     if (seen.add(raw)) b.writeln("import '${requireAllowedImport(uri, packages: packages)}'${prefix == null ? '' : ' as $prefix'};");
   }
+  if (s.preamble != null) b.writeln(s.preamble);
   final bool usesNow = s.original.contains('.now()') || s.replacement.contains('.now()');
   final String sig = s.params.map((HoleSpec h) => '${h.type} ${h.variable}').join(', ');
   final String args = s.params.map((HoleSpec h) => _copyOf(h, s.statement)).join(', ');

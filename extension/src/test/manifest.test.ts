@@ -13,19 +13,19 @@ describe('manifest', () => {
     expect(`${pkg.publisher}.${pkg.name}`).toBe(EXTENSION_ID);
     expect(pkg.name).toMatch(/^saropa-[a-z-]+$/);
   });
-  it('keeps one consistent saropaScanner. prefix for commands and settings', () => {
-    for (const c of commands) { expect(c.startsWith('saropaScanner.')).toBe(true); }
-    for (const k of Object.keys(pkg.contributes.configuration.properties)) { expect(k.startsWith('saropaScanner.')).toBe(true); }
+  it('keeps one consistent saropaUtils. prefix for commands and settings', () => {
+    for (const c of commands) { expect(c.startsWith('saropaUtils.')).toBe(true); }
+    for (const k of Object.keys(pkg.contributes.configuration.properties)) { expect(k.startsWith('saropaUtils.')).toBe(true); }
   });
   it('has no dedicated container and exactly one view, in the Explorer', () => {
     expect(pkg.contributes.viewsContainers).toBeUndefined();
     expect(Object.keys(pkg.contributes.views)).toEqual(['explorer']);
-    expect(pkg.contributes.views.explorer.map((v: { id: string }) => v.id)).toEqual(['saropaScanner.findings']);
+    expect(pkg.contributes.views.explorer.map((v: { id: string }) => v.id)).toEqual(['saropaUtils.findings']);
   });
   it('has no Execution screen and a frozen Config screen (only Open Settings remains)', () => {
-    expect(commands).not.toContain('saropaScanner.openExecution');
-    expect(commands).not.toContain('saropaScanner.openConfig');
-    expect(commands).toEqual(expect.arrayContaining(['saropaScanner.openSettings', 'saropaScanner.excludeList', 'saropaScanner.excludeAdd', 'saropaScanner.openReport']));
+    expect(commands).not.toContain('saropaUtils.openExecution');
+    expect(commands).not.toContain('saropaUtils.openConfig');
+    expect(commands).toEqual(expect.arrayContaining(['saropaUtils.openSettings', 'saropaUtils.excludeList', 'saropaUtils.excludeAdd', 'saropaUtils.openReport']));
   });
   it('every menu entry and deep link refers to a contributed command', () => {
     const menus = Object.values(pkg.contributes.menus).flat() as { command: string }[];

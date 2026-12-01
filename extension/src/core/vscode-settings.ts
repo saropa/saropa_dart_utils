@@ -1,11 +1,19 @@
 /** vscode-backed settings access (the only place touching WorkspaceConfiguration for scanner settings). */
 import * as vscode from 'vscode';
-import { DEFAULT_EXCLUDE, KEYS, ScannerSettings, SETTINGS_PREFIX, readSettings } from './settings';
+import { readWithLegacy } from './legacy-settings';
+import { DEFAULT_EXCLUDE, KEYS, LEGACY_SETTINGS_PREFIX, ScannerSettings, SETTINGS_PREFIX, readSettings } from './settings';
 
 const section = (): vscode.WorkspaceConfiguration => vscode.workspace.getConfiguration(SETTINGS_PREFIX);
 
-export const getSettings = (): ScannerSettings => readSettings((k, d) => section().get(k, d));
-export const getExcludes = (): string[] => section().get<string[]>('exclude', DEFAULT_EXCLUDE);
+const legacy = (): vscode.WorkspaceConfiguration => vscode.workspace.getConfiguration(LEGACY_SETTINGS_PREFIX);
+
+/** Read `saropaUtils.<key>`; when the user never set it, fall back to a value under the old `saropaScanner.<key>`. */
+export function getSetting<T>(key: string, d: T): T {
+  return readWithLegacy<T>(section().inspect<T>(key), legacy().inspect<T>(key), section().get<T>(key, d));
+}
+
+export const getSettings = (): ScannerSettings => readSettings((k, d) => getSetting(k, d));
+export const getExcludes = (): string[] => getSetting<string[]>('exclude', DEFAULT_EXCLUDE);
 export const workspaceRoot = (): string => vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? '';
 
 export async function saveSettings(s: ScannerSettings): Promise<void> {

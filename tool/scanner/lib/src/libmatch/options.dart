@@ -4,6 +4,13 @@ library;
 /// Named bundles of thresholds (see plans/scanner/dupes/03_fuzzy_tuning.md).
 enum LibMatchPreset { strict, balanced, loose }
 
+/// Where libmatch takes its candidate regions from (binding, effect checks,
+/// round-trip proof and emission are identical for every mode).
+///   kgram  anchor k-gram voting (the original retrieval)
+///   ulf    ULF structural hash lookup (alpha/literal-abstracted, see plans/scanner/unified/07_ulf_benchmark.md)
+///   both   union of the two
+enum CandidateMode { kgram, ulf, both }
+
 class LibMatchOptions {
   const LibMatchOptions({
     this.similarity = 0.85,
@@ -23,6 +30,8 @@ class LibMatchOptions {
     this.allowFlutter = false,
     this.allowDeprecated = false,
     this.proveSafe = true,
+    this.candidates = CandidateMode.kgram,
+    this.ulfLevels = 2,
   });
 
   factory LibMatchOptions.preset(LibMatchPreset p) => switch (p) {
@@ -82,10 +91,18 @@ class LibMatchOptions {
   /// Run the inline round-trip check (needed for the `safe` tier).
   final bool proveSafe;
 
+  /// Candidate provider (see [CandidateMode]).
+  final CandidateMode candidates;
+
+  /// Highest ULF level used for candidates (1 alpha, 2 +literals, 3 shape).
+  final int ulfLevels;
+
   LibMatchOptions copyWith({
     double? similarity,
     bool? includeUnproven,
     bool? allowFlutter,
+    CandidateMode? candidates,
+    int? ulfLevels,
     bool? includeDiverges,
     bool? includeLiteralChanged,
   }) =>
@@ -107,11 +124,13 @@ class LibMatchOptions {
         allowFlutter: allowFlutter ?? this.allowFlutter,
         allowDeprecated: allowDeprecated,
         proveSafe: proveSafe,
+        candidates: candidates ?? this.candidates,
+        ulfLevels: ulfLevels ?? this.ulfLevels,
       );
 
   /// Part of the per-file cache key.
   String get cacheKey =>
       '$similarity|$sizeC|$minBodyTokens|$minLiteralTokens|$minNearTokens|$minMatchedTokens|$maxDiffRuns|$gramK|$anchorHitRatio|'
       '$maxPosting|$maxRunStatements|$includeUnproven|$includeDiverges|$includeLiteralChanged|$allowFlutter|'
-      '$allowDeprecated|$proveSafe';
+      '$allowDeprecated|$proveSafe|${candidates.name}|$ulfLevels';
 }

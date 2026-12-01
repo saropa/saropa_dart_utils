@@ -26,7 +26,7 @@ function groupTable(id, list) {
 }
 function clusters(list) {
   const box = $('clusters'); clear(box);
-  if (!list.length) { box.append(el('div', { class: 'muted', text: 'No duplicate clusters. Run "Saropa Scanner: Find Duplicates".' })); }
+  if (!list.length) { box.append(el('div', { class: 'muted', text: 'No duplicate clusters. Run "Saropa Utils: Find repeated code".' })); }
   for (const c of list) {
     const occ = c.occurrences.map((o) => el('div', {}, [link(o.file + ':' + o.line, o.file, o.line)]));
     box.append(el('details', {}, [
@@ -75,7 +75,7 @@ send('ready');
 
 export function buildReportHtml(nonce: string, cspSource: string): string {
   const body = `
-<h1>Saropa Scanner: Report</h1>
+<h1>Saropa Utils: Report</h1>
 <div class="row">
   <label for="sev">Severity</label><select id="sev"><option value="all">all</option><option value="warning">warning</option><option value="info">info</option></select>
   <label><input id="low" type="checkbox" checked> include low-priority (tests/examples)</label>
@@ -91,5 +91,5 @@ export function buildReportHtml(nonce: string, cspSource: string): string {
 <h2>Adoption trend</h2><svg id="trend" viewBox="0 0 620 120" role="img" aria-label="Findings over time"></svg><div id="trendNote" class="muted"></div>
 <h2>Findings</h2><div id="trunc" class="muted"></div>
 <table class="tbl"><thead><tr><th>Severity</th><th>Rule</th><th>Location</th><th>Message</th></tr></thead><tbody id="rows"></tbody></table>`;
-  return buildShell({ title: 'Saropa Scanner Report', nonce, cspSource, css: CSS, body, script: SCRIPT });
+  return buildShell({ title: 'Saropa Utils Report', nonce, cspSource, css: CSS, body, script: SCRIPT });
 }

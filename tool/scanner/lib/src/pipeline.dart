@@ -245,16 +245,4 @@ Future<List<Finding>> resolveFindings(
 String _key(Finding f) =>
     '${f.ruleId}|${f.range.startLine}:${f.range.startCol}-${f.range.endLine}:${f.range.endCol}';
 
-Finding _copy(Finding f, {double? confidence, Fix? fix}) => Finding(
-      kind: f.kind,
-      ruleId: f.ruleId,
-      file: f.file,
-      range: f.range,
-      severity: f.severity,
-      message: f.message,
-      snippet: f.snippet,
-      hash: f.hash,
-      fix: fix ?? f.fix,
-      related: f.related,
-      confidence: confidence ?? f.confidence,
-    );
+Finding _copy(Finding f, {double? confidence, Fix? fix}) => f.copyWith(confidence: confidence, fix: fix);

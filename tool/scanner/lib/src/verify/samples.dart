@@ -34,7 +34,11 @@ class Synthesis {
     required this.statement,
     required this.resultVariable,
     this.target,
+    this.preamble,
   });
+
+  /// Generated declarations (e.g. a stand-in enum) emitted before the functions.
+  final String? preamble;
 
   /// The util member the replacement calls (when found via the signature index).
   final SigMember? target;
@@ -82,7 +86,7 @@ const List<String> _dates = <String>[
   'DateTime.utc(2024, 3, 10, 12)', 'DateTime(2024, 1, 1)', 'DateTime(2024, 3, 9, 12)',
   'DateTime(2024, 11, 2, 1, 30)', 'DateTime(2000, 2, 28, 23, 59, 59, 999)', 'DateTime(2024, 6, 15, 8, 5, 3)',
   'DateTime(2024, 6, 15)', 'DateTime(2024, 6, 16)', 'DateTime(2024, 6, 22)', 'DateTime(2024, 6, 23)',
-  'DateTime(1900, 1, 1)', 'DateTime(2100, 12, 31)',
+  'DateTime(1900, 1, 1)', 'DateTime(2100, 12, 31)', 'DateTime.utc(1970)', 'DateTime(1970)', 'DateTime.utc(1970, 1, 1, 0, 0, 1)', 'DateTime.utc(1970, 1, 2)',
 ];
 
 // ---------------------------------------------------------------------------
@@ -488,14 +492,24 @@ _Hints _deriveHints(CatalogEntry e, String repl, SigIndex sigs, Set<String> bind
   if (r.startsWith('!')) r = r.substring(1).trim();
   String? recvKey;
   String? owner;
+  bool implicitEnumRecv = false;
   String name;
   String argSrc = '';
-  final RegExpMatch? ra = RegExp(r'^\$([1-9A-F])\.([A-Za-z_]\w*)').firstMatch(r);
+  // `$1.values.member(...)`: `$1` is an enum TYPE hole; the receiver is its values.
+  final RegExpMatch? ev = RegExp(r'^\$([1-9A-F])\.values\.').firstMatch(r);
+  if (ev != null) r = r.substring(ev.end);
+  final RegExpMatch? ra = ev != null ? null : RegExp(r'^\$([1-9A-F])\.([A-Za-z_]\w*)').firstMatch(r);
   int after;
   if (ra != null) {
     recvKey = ra.group(1);
     name = ra.group(2)!;
     after = ra.end;
+  } else if (ev != null) {
+    final RegExpMatch? rb = RegExp(r'^([A-Za-z_]\w*)').firstMatch(r);
+    if (rb == null) return h;
+    name = rb.group(1)!;
+    after = rb.end;
+    implicitEnumRecv = true;
   } else {
     final RegExpMatch? rb = RegExp(r'^(?:([A-Za-z_]\w*)\.)?([A-Za-z_]\w*)\s*(?:<[^()]*?>)?(?=\()').firstMatch(r);
     if (rb == null) return h;
@@ -511,7 +525,7 @@ _Hints _deriveHints(CatalogEntry e, String repl, SigIndex sigs, Set<String> bind
   if (cands.isEmpty) return h;
   SigMember? m;
   final String rt = e.receiverType.replaceAll(RegExp(r'[<?].*'), '');
-  if (recvKey != null) {
+  if (recvKey != null || implicitEnumRecv) {
     final List<SigMember> inst = cands.where((SigMember c) => !c.isStatic && c.onType != null).toList();
     if (inst.isEmpty) return h;
     m = inst.firstWhere((SigMember c) => rt.isNotEmpty && c.onType!.startsWith(rt), orElse: () => inst.first);
@@ -640,11 +654,17 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
     for (final RegExpMatch m in RegExp(r'(?<=[\w)\]])\.\$([1-9A-F])\b(?!\()').allMatches(pattern)) m.group(1)!,
   };
 
+  // Enum TYPE holes (`$1.values...`) are replaced by a generated stand-in enum.
+  final Set<String> enumKeys = <String>{
+    for (final String k in keys)
+      if (RegExp('\\\$$k\\.values\\b').hasMatch(pattern) || RegExp('\\\$$k\\.values\\b').hasMatch(repl)) k,
+  };
   String? recvType = hints.recvKey != null ? hints.types[hints.recvKey!] : null;
   final RegExpMatch? rm = RegExp(r'^\s*!?\s*\$([1-9A-F])\.').firstMatch(repl);
   String? recvKey = rm?.group(1);
-  recvType ??= concreteType(e.receiverType);
-  if (recvKey == null && hints.types.isEmpty && recvType != null) recvKey = '1';
+  if (recvKey != null && enumKeys.contains(recvKey)) recvKey = null;
+  recvType ??= enumKeys.isNotEmpty ? null : concreteType(e.receiverType);
+  if (recvKey == null && hints.types.isEmpty && recvType != null && enumKeys.isEmpty) recvKey = '1';
   if (recvKey == null) {
     // Static / top-level replacement: every hole must be typed by the signature.
     if (hints.types.isEmpty) {
@@ -708,7 +728,7 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
   final List<HoleSpec> params = <HoleSpec>[];
   final bool usesNow = RegExp(r'\.now\(\)').hasMatch(pattern) || RegExp(r'\.now\(\)').hasMatch(repl);
   for (final String k in ordered) {
-    if (binders.contains(k) || nameHoles.contains(k)) continue;
+    if (binders.contains(k) || nameHoles.contains(k) || enumKeys.contains(k)) continue;
     String type;
     if (funcHoles.containsKey(k)) {
       final String? ht = hints.types[k];
@@ -725,7 +745,9 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
     } else {
       type = types[k] ?? hints.types[k] ?? inferType(k);
     }
-    final List<String>? lits = samplesFor(type, receiver: k == recvKey);
+    final List<String>? lits = enumKeys.isNotEmpty && _eT(type) == 'String'
+        ? <String>[...(type.endsWith('?') ? <String>['null'] : <String>[]), "'alpha'", "'ALPHA'", "'Gamma'", "'gamma'", "'delta'", "'beta'", "''", "'zzz'"]
+        : samplesFor(type, receiver: k == recvKey);
     if (lits == null) return SynthesisResult.unsupported('no sampler for type "$type" (hole \$$k)');
     List<String> use = List<String>.of(lits);
     if (usesNow && _eT(type) == 'DateTime') {
@@ -753,6 +775,7 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
         final String k = m.group(1)!;
         if (binders.contains(k)) return 'b$k';
         if (nameHoles.contains(k)) return 'length';
+        if (enumKeys.contains(k)) return '_VerifyEnum';
         if (funcHoles.containsKey(k)) return 'h$k(${funcHoles[k]!.map((String b) => 'b$b').join(', ')})';
         return 'h$k';
       });
@@ -767,5 +790,6 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
     statement: statement,
     resultVariable: statement ? 'h$recvKey' : null,
     target: hints.member,
+    preamble: enumKeys.isEmpty ? null : 'enum _VerifyEnum { alpha, beta, Gamma, delta }',
   ));
 }

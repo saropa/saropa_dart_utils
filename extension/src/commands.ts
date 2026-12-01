@@ -1,4 +1,4 @@
-/** Command registration (all ids use the `saropaScanner.` prefix). */
+/** Command registration (all ids use the `saropaUtils.` prefix). */
 import * as vscode from 'vscode';
 import { Token } from './core/cancel-token';
 import { findingToDiagnostic, safetyAllowed } from './core/mapping';
@@ -24,7 +24,7 @@ export interface CommandDeps {
   tree: FindingsTree;
 }
 
-export const GROUP_KEY = 'saropaScanner.groupBy';
+export const GROUP_KEY = 'saropaUtils.groupBy';
 const GROUP_LABELS: Record<GroupMode, string> = { rule: 'Rule', folder: 'Folder', kind: 'Kind', cluster: 'Duplicate cluster' };
 
 /** A finding argument: the tree passes a Finding, other extensions pass `{ id }` (or the bare id string). */
@@ -43,7 +43,7 @@ function pickFile(arg: unknown): string | undefined {
 
 export function registerCommands(d: CommandDeps): void {
   const reg = (id: string, fn: (...a: never[]) => unknown): void => {
-    d.ctx.subscriptions.push(vscode.commands.registerCommand(`saropaScanner.${id}`, fn as (...a: unknown[]) => unknown));
+    d.ctx.subscriptions.push(vscode.commands.registerCommand(`saropaUtils.${id}`, fn as (...a: unknown[]) => unknown));
   };
   reg('scanWorkspace', () => d.service.run('scan'));
   reg('runDupes', () => d.service.run('dupes'));
@@ -56,7 +56,7 @@ export function registerCommands(d: CommandDeps): void {
   reg('groupBy', async () => {
     const picked = await vscode.window.showQuickPick(
       GROUP_MODES.map((m) => ({ label: GROUP_LABELS[m], description: m === d.tree.groupMode ? 'current' : undefined, mode: m })),
-      { title: 'Saropa Scanner: group findings by' });
+      { title: 'Saropa Utils: group findings by' });
     if (!picked) { return; }
     d.tree.setMode(picked.mode);
     void d.ctx.workspaceState.update(GROUP_KEY, picked.mode);
@@ -66,7 +66,7 @@ export function registerCommands(d: CommandDeps): void {
   reg('excludeList', () => excludeEditCommand(d.excludes));
   reg('fixFinding', async (arg?: unknown) => {
     const f = pickFinding(d.store, arg);
-    if (!f?.fix) { void vscode.window.showInformationMessage('Saropa Scanner: that finding has no available fix.'); return; }
+    if (!f?.fix) { void vscode.window.showInformationMessage('Saropa Utils: that finding has no available fix.'); return; }
     if (await vscode.workspace.applyEdit(await buildWorkspaceEdit(d.root(), [f]))) {
       await vscode.workspace.saveAll(false);
       void d.service.run('scan', f.file);
@@ -75,14 +75,14 @@ export function registerCommands(d: CommandDeps): void {
   reg('fixAllSafe', async () => {
     const max = getSettings().safetyLevel;
     const fixable = d.store.all().filter((f) => f.fix && safetyAllowed(f.fix.safety, max));
-    if (!fixable.length) { void vscode.window.showInformationMessage('Saropa Scanner: no safe fixes available.'); return; }
+    if (!fixable.length) { void vscode.window.showInformationMessage('Saropa Utils: no safe fixes available.'); return; }
     if (await vscode.workspace.applyEdit(await buildWorkspaceEdit(d.root(), fixable))) {
       await vscode.workspace.saveAll(false);
       void d.service.run('scan');
     }
   });
   reg('openHtmlReport', async () => {
-    if (!vscode.workspace.isTrusted) { void vscode.window.showWarningMessage('Saropa Scanner: trust this workspace to open its HTML report.', 'Manage Workspace Trust').then((c) => { if (c) { void vscode.commands.executeCommand('workbench.trust.manage'); } }); return; }
+    if (!vscode.workspace.isTrusted) { void vscode.window.showWarningMessage('Saropa Utils: trust this workspace to open its HTML report.', 'Manage Workspace Trust').then((c) => { if (c) { void vscode.commands.executeCommand('workbench.trust.manage'); } }); return; }
     const p = reportPath(d.root());
     if (p) { await vscode.env.openExternal(vscode.Uri.file(p)); return; }
     void vscode.window.showInformationMessage('No HTML report found in .saropa_scan/. Run the CLI with --format html.');
@@ -96,16 +96,16 @@ export function registerCommands(d: CommandDeps): void {
   });
   reg('doctor', async () => {
     const root = d.root();
-    if (!root) { void vscode.window.showWarningMessage('Saropa Scanner: open a workspace folder first.'); return; }
+    if (!root) { void vscode.window.showWarningMessage('Saropa Utils: open a workspace folder first.'); return; }
     try {
       const raw = await d.client.doctor(root, new Token());
       const report = parseDoctor(raw);
       d.output.appendLine(report ? formatDoctor(report) : raw);
       d.output.show(true);
-      if (report && !report.ok) { void vscode.window.showWarningMessage(`Saropa Scanner doctor: ${report.blockers} blocker(s). See the output channel.`); }
+      if (report && !report.ok) { void vscode.window.showWarningMessage(`Saropa Utils doctor: ${report.blockers} blocker(s). See the output channel.`); }
     } catch (e) {
       if (e instanceof ScanCancelledError) { return; }
-      void vscode.window.showErrorMessage(`Saropa Scanner doctor failed: ${e instanceof Error ? e.message : String(e)}`);
+      void vscode.window.showErrorMessage(`Saropa Utils doctor failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   });
   reg('explainFinding', async (arg?: unknown) => {
@@ -115,20 +115,20 @@ export function registerCommands(d: CommandDeps): void {
     // From the tree/lightbulb: the finding's own position; from the command palette: the cursor line of the active file.
     const target = f ? `${f.file}:${f.range.startLine}`
       : ed && root ? `${vscode.workspace.asRelativePath(ed.document.uri, false)}:${ed.selection.active.line + 1}` : undefined;
-    if (!root || !target) { void vscode.window.showInformationMessage('Saropa Scanner: select a finding or place the cursor in a Dart file.'); return; }
+    if (!root || !target) { void vscode.window.showInformationMessage('Saropa Utils: select a finding or place the cursor in a Dart file.'); return; }
     try {
       d.output.appendLine(`explain ${target}\n${await d.client.explain(root, target, new Token())}`);
       d.output.show(true);
     } catch (e) {
       if (e instanceof ScanCancelledError) { return; }
-      void vscode.window.showErrorMessage(`Saropa Scanner explain failed: ${e instanceof Error ? e.message : String(e)}`);
+      void vscode.window.showErrorMessage(`Saropa Utils explain failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   });
   reg('revealFinding', async (arg?: unknown) => {
     const f = pickFinding(d.store, arg);
-    if (!f) { void vscode.window.showWarningMessage('Saropa Scanner: finding not found (run a scan first).'); return; }
+    if (!f) { void vscode.window.showWarningMessage('Saropa Utils: finding not found (run a scan first).'); return; }
     const real = resolveInsideWorkspace(d.root(), f.file);
-    if (!real) { void vscode.window.showWarningMessage('Saropa Scanner: refused to open a path outside the workspace.'); return; }
+    if (!real) { void vscode.window.showWarningMessage('Saropa Utils: refused to open a path outside the workspace.'); return; }
     const ed = await vscode.window.showTextDocument(vscode.Uri.file(real));
     const rg = toVsRange(findingToDiagnostic(f).range);
     ed.selection = new vscode.Selection(rg.start, rg.end); ed.revealRange(rg);

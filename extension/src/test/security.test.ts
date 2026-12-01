@@ -21,13 +21,13 @@ describe('package.json security manifest', () => {
   const pkg = JSON.parse(readFileSync(path.join(__dirname, '../../package.json'), 'utf8'));
   const props = pkg.contributes.configuration.properties;
   it('executable-running settings are machine scoped', () => {
-    expect(props['saropaScanner.command'].scope).toBe('machine');
-    expect(props['saropaScanner.scannerPath'].scope).toBe('machine');
+    expect(props['saropaUtils.command'].scope).toBe('machine');
+    expect(props['saropaUtils.scannerPath'].scope).toBe('machine');
   });
   it('declares limited untrusted and no virtual workspace support', () => {
     expect(pkg.capabilities.untrustedWorkspaces.supported).toBe('limited');
     expect(pkg.capabilities.untrustedWorkspaces.restrictedConfigurations).toEqual(
-      expect.arrayContaining(['saropaScanner.command', 'saropaScanner.scannerPath']));
+      expect.arrayContaining(['saropaUtils.command', 'saropaUtils.scannerPath']));
     expect(pkg.capabilities.virtualWorkspaces.supported).toBe(false);
   });
 });

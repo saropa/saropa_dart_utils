@@ -1,6 +1,6 @@
 /**
  * Public, versioned API returned by `activate()` (consume with
- * `vscode.extensions.getExtension<ScannerApi>('saropa.saropa-dart-scanner')?.exports`).
+ * `vscode.extensions.getExtension<ScannerApi>('saropa.saropa-utils')?.exports`).
  * Plain data only: no service, store or vscode objects other than the Event. Additive changes keep
  * `apiVersion`; any breaking change bumps it. Check `apiVersion` before use.
  */
@@ -12,7 +12,7 @@ export type ScannerSafety = 'safe' | 'review' | 'unsafe';
 
 /** One finding. Lines and columns are 1-based. */
 export interface ScannerFinding {
-  /** Stable per-occurrence id; accepted by the `saropaScanner.revealFinding` / `.fixFinding` commands as `{ id }`. */
+  /** Stable per-occurrence id; accepted by the `saropaUtils.revealFinding` / `.fixFinding` commands as `{ id }`. */
   readonly id: string;
   readonly kind: string;
   readonly ruleId: string;

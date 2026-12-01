@@ -16,7 +16,7 @@ Sources: `saropa-log-capture` (LC, root), `saropa_drift_advisor/extension` (DA),
 - `engines.vscode`: LC ^1.105, DA ^1.134, SL ^1.74 (DISAGREE). Use the lowest that has the APIs you need; keep `@types/vscode` equal to it. LC also pins `node >=22`.
 
 ## 2. package.json contributes
-- Command ids `<shortPrefix>.<verb>`: `saropaCapture.*`, `driftViewer.*`, `saropaLints.*`. **Scanner: `saropaScanner.*`** (camelCase, one prefix for commands, views, settings, context keys, view container ids).
+- Command ids `<shortPrefix>.<verb>`: `saropaCapture.*`, `driftViewer.*`, `saropaLints.*`. **Scanner: `saropaUtils.*`** (camelCase, one prefix for commands, views, settings, context keys, view container ids).
 - Category: DA sets `"category": "Saropa Drift"` on all 164 commands; SL mostly none (uses a `category` NLS key on 13); LC none (120 commands). DISAGREE. **Recommended: set `category` to the display name so palette entries group as "Saropa Scanner: ...".**
 - Titles are always `%command.<name>.title%` keys. Palette hiding via `menus.commandPalette` `when` clauses; menus used: `view/title`, `view/item/context`, `explorer/context`, `editor/context`.
 - View containers: LC contributes to the bottom **panel** (`viewsContainers.panel`, id `saropaCapture`, webview view `saropaCapture.logViewer`); DA and SL use **activitybar** (`driftViewer`, `saropaLints`) with SVG icon (`media/icon-activitybar.svg`, SL `sidebar-icon.svg`). View ids `<container>.<name>`; `"type": "webview"` for webview views, codicon `$(...)` icons, `when` on context keys. `viewsWelcome` used by DA and SL for empty states.
@@ -39,7 +39,7 @@ Sources: `saropa-log-capture` (LC, root), `saropa_drift_advisor/extension` (DA),
 
 ## 5. Large workspaces, excludes, watching
 - Use `vscode.workspace.findFiles(new RelativePattern(folder, '**/*.dart'), EXCLUDE_GLOB, MAX)` with a hard cap (SL `driftAdvisor/mapper.ts`: 8000) and a cached result invalidated by a watcher, with a guard against races (cache written only if not invalidated mid-await). Multi-root: loop `workspaceFolders`.
-- Exclude settings: SL `saropaLints.todosAndHacks.excludeGlobs` (user globs) plus built-in defaults (`build/`, `.dart_tool/`, generated `*.g.dart`). **Recommended: `saropaScanner.exclude` (string[]) merged with built-ins, and a max-file-size setting like `saropaLints.watcherExclude.maxFileKb`.**
+- Exclude settings: SL `saropaLints.todosAndHacks.excludeGlobs` (user globs) plus built-in defaults (`build/`, `.dart_tool/`, generated `*.g.dart`). **Recommended: `saropaUtils.exclude` (string[]) merged with built-ins, and a max-file-size setting like `saropaLints.watcherExclude.maxFileKb`.**
 - Watchers: `createFileSystemWatcher('**/*.dart')` created once, pushed to `context.subscriptions`, debounced (DA `definition/drift-source-locator-cache.ts`, DA `compliance/compliance-config.ts`). SL audits `files.watcherExclude` (`systemHealth/watcherExcludeAudit.ts`, `watcherExcludeHelpers.ts`) and offers a one-click fix; SL `scanOnSave/` + `scanResources/` (`scanResourceGuard.ts`, `lowPriority.ts`, `machineResources.ts`) throttle by memory/CPU. Copy the guard idea: skip scans under memory pressure.
 - Keep heavy work off the activation path (DA has a separate `extension-activation-heavy-sweep.ts` phase; not verified in detail).
 

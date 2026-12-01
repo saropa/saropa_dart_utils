@@ -98,4 +98,4 @@ files per isolate. Cheap pre-filter: skip a file without parsing unless it conta
 Honour `.gitignore` by default (`--no-gitignore`). SIGTERM must stop promptly and flush the cache.
 **Excludes** — config `exclude:` globs (already exist) + repeatable `--exclude <glob>` + `--exclude-from <file>`;
 `saropa_scan exclude list|add <glob>|remove <glob>` edits saropa_scan.yaml (comment-preserving). Extension passes its
-`saropaScanner.exclude` setting through `--exclude` and its UI uses the `exclude` subcommand.
+`saropaUtils.exclude` setting through `--exclude` and its UI uses the `exclude` subcommand.

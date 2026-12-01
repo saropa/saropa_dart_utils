@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import '../catalog/catalog.dart' show builtinCatalogTexts, defaultCatalogDir;
 import 'options.dart';
 import 'tokens.dart';
+import 'ulf_candidates.dart';
 import 'unifier.dart';
 import 'util_index_builder.dart';
 import 'util_model.dart';
@@ -30,6 +31,21 @@ class UtilIndex {
   final String origin;
 
   List<UtilMember> get members => data.members;
+
+  UlfLibHashes? _ulf;
+
+  /// ULF hashes of the util bodies: read from the artefact when present and
+  /// current, else computed (and kept in [data] so a rewrite persists them).
+  UlfLibHashes get ulf => _ulf ??= (UlfLibHashes.fromJson(data.ulf, members.length) ?? _buildUlf());
+
+  UlfLibHashes _buildUlf() {
+    final h = UlfLibHashes.build(members);
+    data.ulf = h.toJson();
+    return h;
+  }
+
+  /// True when the artefact already carries usable ULF hashes.
+  bool get hasStoredUlf => UlfLibHashes.fromJson(data.ulf, members.length) != null;
 
   final Map<String, Retrieval> _byParams = <String, Retrieval>{};
 
@@ -148,6 +164,7 @@ LibIndexData? _readIndexFile(String path) {
 /// `catalog --refresh` and `saropa_scan libmatch --build-index`).
 LibIndexData writeLibIndexFile(String libDir, String outPath, {void Function(int, int, String)? onProgress}) {
   final data = LibIndexBuilder(onProgress: onProgress).build(libDir);
+  data.ulf = UlfLibHashes.build(data.members).toJson();
   final f = File(outPath)..parent.createSync(recursive: true);
   f.writeAsStringSync(jsonEncode(data.toJson()));
   return data;
@@ -233,6 +250,7 @@ Future<LibIndexLoad> loadLibIndex({
     }
   }
   final data = LibIndexBuilder(onProgress: onProgress).build(lib);
+  data.ulf = UlfLibHashes.build(data.members).toJson();
   if (useCache && cacheFile != null) {
     try {
       cacheDir!.createSync(recursive: true);

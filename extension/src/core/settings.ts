@@ -2,7 +2,9 @@
 import { FixComment, FixCommitPer, LowPriorityMode } from './types';
 import { validateGlob } from '../exclude/exclude-glob';
 
-export const SETTINGS_PREFIX = 'saropaScanner';
+export const SETTINGS_PREFIX = 'saropaUtils';
+/** Pre-0.2 prefix (the extension was "Saropa Dart Scanner"); read as a fallback so existing settings keep working. */
+export const LEGACY_SETTINGS_PREFIX = 'saropaScanner';
 
 export const DEFAULT_EXCLUDE = ['**/build/**', '**/.dart_tool/**', '**/*.g.dart'];
 export const DEFAULT_LOW_PRIORITY_GLOBS = ['**/test/**', '**/integration_test/**', '**/*_test.dart', '**/example/**', '**/benchmark/**', '**/tool/**'];
@@ -32,7 +34,7 @@ export const DEFAULTS: ScannerSettings = {
   dupesComplexityWeight: true, fixComment: 'brief', fixGit: false, fixCommitPer: 'run',
 };
 
-/** Config keys (relative to the `saropaScanner` section) for each settings field. */
+/** Config keys (relative to the `saropaUtils` section) for each settings field. */
 export const KEYS: Record<keyof ScannerSettings, string> = {
   minConfidence: 'minConfidence', safetyLevel: 'safetyLevel', lowPriorityMode: 'lowPriority.mode',
   lowPriorityGlobs: 'lowPriority.globs', jobs: 'jobs', scanOnSave: 'scanOnSave',

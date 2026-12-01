@@ -12,7 +12,7 @@ ul.list{padding:0;margin:var(--s2) 0;max-width:760px}
 
 export function buildConfigHtml(nonce: string, cspSource: string): string {
   const body = `
-<h1>Saropa Scanner: Settings</h1><div id="notice" role="status" class="muted"></div>
+<h1>Saropa Utils: Settings</h1><div id="notice" role="status" class="muted"></div>
 <h2>Scanner</h2>
 <div class="grid">
   <label for="minConfidence">Minimum confidence (0-1)</label><input id="minConfidence" type="number" min="0" max="1" step="0.05">
@@ -29,5 +29,5 @@ export function buildConfigHtml(nonce: string, cspSource: string): string {
 <button id="add">Add</button><span id="preview" class="muted" role="status"></span></div>
 <div class="muted" id="fileInfo"></div>
 <ul class="list" id="excludes"></ul>`;
-  return buildShell({ title: 'Saropa Scanner Settings', nonce, cspSource, css: CSS, body, script: configScript() });
+  return buildShell({ title: 'Saropa Utils Settings', nonce, cspSource, css: CSS, body, script: configScript() });
 }

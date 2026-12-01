@@ -68,6 +68,7 @@ class UtilMember {
     this.holeOfToken = const <int>[],
     this.exportedFromBarrel = false,
     this.typeParams = const <String>[],
+    this.since,
   });
 
   factory UtilMember.fromJson(Map<String, dynamic> j) {
@@ -103,6 +104,7 @@ class UtilMember {
       holeOfToken: hl.length == tk.length ? hl : List<int>.filled(tk.length, -1),
       exportedFromBarrel: (j['barrel'] as bool?) ?? false,
       typeParams: <String>[for (final t in (j['tp'] as List<dynamic>? ?? const <dynamic>[])) t as String],
+      since: j['since'] as String?,
     );
   }
 
@@ -135,6 +137,9 @@ class UtilMember {
   final bool flutter;
   final bool deprecated;
   final bool exportedFromBarrel;
+
+  /// Util package version that first shipped this member (null = unknown).
+  String? since;
 
   /// Type parameter names (extension + member) that match any project type.
   final List<String> typeParams;
@@ -192,6 +197,7 @@ class UtilMember {
         if (doc.isNotEmpty) 'doc': doc,
         if (flutter) 'flutter': true,
         if (deprecated) 'dep': true,
+        if (since != null) 'since': since,
         if (exportedFromBarrel) 'barrel': true,
         if (typeParams.isNotEmpty) 'tp': typeParams,
         if (!matchable) 'match': false,

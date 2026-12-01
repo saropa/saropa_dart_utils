@@ -18,7 +18,7 @@ export function exportReport(format: ExportFormat, m: ReportModel): string {
     return [head, ...m.rows.map((r) => [r.ruleId, r.file, r.line, r.col, r.severity, r.kind, r.low, r.message].map(csvCell).join(','))].join('\n') + '\n';
   }
   const s = m.summary;
-  const lines = ['# Saropa Scanner report', '',
+  const lines = ['# Saropa Utils report', '',
     `- Findings: ${s.total} in ${s.files} file(s); ${s.fixable} fixable; ${s.lowPriority} low-priority; ${s.clusters} duplicate cluster(s)`, '',
     '## By rule', ...m.byRule.map((g) => `- ${g.key}: ${g.count}`), '',
     '## By folder', ...m.byFolder.map((g) => `- ${g.key}: ${g.count}`), '',

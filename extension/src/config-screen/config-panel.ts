@@ -7,12 +7,12 @@ import { ScreenDef, ScreenPanel } from '../webview/screen-panel';
 import { buildConfigHtml } from './config-html';
 import { ConfigOut, handleConfigMessage } from './config-messages';
 
-export const CONFIG_VIEW_TYPE = 'saropaScanner.config';
+export const CONFIG_VIEW_TYPE = 'saropaUtils.config';
 
 export function openConfigPanel(ctx: vscode.ExtensionContext, excludes: ExcludeService, files: WorkspaceFiles): void {
   const def: ScreenDef = {
     viewType: CONFIG_VIEW_TYPE,
-    title: 'Saropa Scanner: Settings',
+    title: 'Saropa Utils: Settings',
     html: buildConfigHtml,
     onMessage: (m, post) => handleConfigMessage(m, {
       settings: getSettings, saveSettings, excludes, files: () => files.list(),

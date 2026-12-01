@@ -12,7 +12,7 @@ import { ReportController, ReportOut } from './report-messages';
 import { buildReportHtml } from './report-html';
 import { buildReport } from './report-model';
 
-export const REPORT_VIEW_TYPE = 'saropaScanner.report';
+export const REPORT_VIEW_TYPE = 'saropaUtils.report';
 
 export function openReportPanel(ctx: vscode.ExtensionContext, store: FindingStore, onChange: (cb: () => void) => () => void): void {
   const model = async (filter: Parameters<typeof buildReport>[1]): Promise<ReturnType<typeof buildReport>> =>
@@ -21,7 +21,7 @@ export function openReportPanel(ctx: vscode.ExtensionContext, store: FindingStor
     model,
     open: async (file, line, col) => {
       const real = resolveInsideWorkspace(workspaceRoot(), file);
-      if (!real) { void vscode.window.showWarningMessage('Saropa Scanner: refused to open a path outside the workspace.'); return; }
+      if (!real) { void vscode.window.showWarningMessage('Saropa Utils: refused to open a path outside the workspace.'); return; }
       const ed = await vscode.window.showTextDocument(vscode.Uri.file(real));
       const pos = new vscode.Position(line - 1, col - 1);
       ed.selection = new vscode.Selection(pos, pos);
@@ -39,7 +39,7 @@ export function openReportPanel(ctx: vscode.ExtensionContext, store: FindingStor
   let unsub: (() => void) | undefined;
   const def: ScreenDef = {
     viewType: REPORT_VIEW_TYPE,
-    title: 'Saropa Scanner: Report',
+    title: 'Saropa Utils: Report',
     html: buildReportHtml,
     onMessage: async (m, post) => {
       const p = post as (o: ReportOut) => void;

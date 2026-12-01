@@ -49,7 +49,7 @@ describe('history + export', () => {
     const m = buildReport([f({ message: '=HYPERLINK("x"),y' })], DEFAULT_FILTER, [], []);
     const csv = exportReport('csv', m);
     expect(csv.split('\n')[1]).toContain(`"'=HYPERLINK(""x""),y"`);
-    expect(exportReport('md', m)).toContain('# Saropa Scanner report');
+    expect(exportReport('md', m)).toContain('# Saropa Utils report');
     expect(JSON.parse(exportReport('json', m)).summary.total).toBe(1);
   });
 });

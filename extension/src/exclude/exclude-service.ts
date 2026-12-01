@@ -1,4 +1,4 @@
-/** Add/remove exclude globs: validates, updates the `saropaScanner.exclude` setting, mirrors into saropa_scan.yaml via the CLI. */
+/** Add/remove exclude globs: validates, updates the `saropaUtils.exclude` setting, mirrors into saropa_scan.yaml via the CLI. */
 import { Token } from '../core/cancel-token';
 import { ScannerClient } from '../core/types';
 import { validateGlob } from './exclude-glob';

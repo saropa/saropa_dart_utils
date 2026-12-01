@@ -5,7 +5,7 @@ import { disposeActivation, runActivation } from './extension-activation';
 import { ScannerClient } from './core/types';
 
 export function activate(ctx: vscode.ExtensionContext, clientOverride?: ScannerClient): ScannerApi {
-  const output = vscode.window.createOutputChannel('Saropa Scanner');
+  const output = vscode.window.createOutputChannel('Saropa Utils');
   ctx.subscriptions.push(output);
   return runActivation(ctx, output, clientOverride);
 }

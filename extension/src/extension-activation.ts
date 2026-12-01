@@ -7,8 +7,7 @@ import { VIEW_ID } from './core/ids';
 import { CliScannerClient } from './core/scanner-client';
 import { FindingStore } from './core/store';
 import { ScannerClient } from './core/types';
-import { SETTINGS_PREFIX } from './core/settings';
-import { getExcludes, getSettings, saveExcludes, workspaceRoot } from './core/vscode-settings';
+import { getExcludes, getSetting, getSettings, saveExcludes, workspaceRoot } from './core/vscode-settings';
 import { debounce } from './core/cli';
 import { UNTRUSTED_MESSAGE } from './core/trust';
 import { appendRunLog, writeLastRun } from './core/run-log';
@@ -33,9 +32,8 @@ function promptTrust(): void {
 }
 
 export function runActivation(ctx: vscode.ExtensionContext, output: vscode.OutputChannel, clientOverride?: ScannerClient): ScannerApi {
-  const cfg = (): vscode.WorkspaceConfiguration => vscode.workspace.getConfiguration(SETTINGS_PREFIX);
   const client: ScannerClient = clientOverride ?? new CliScannerClient(() => ({
-    command: cfg().get<string>('command', 'dart run saropa_scan:saropa_scan'), scannerPath: cfg().get<string>('scannerPath', ''),
+    command: getSetting<string>('command', 'dart run saropa_scan:saropa_scan'), scannerPath: getSetting<string>('scannerPath', ''),
     isTrusted: () => vscode.workspace.isTrusted,
   }));
   const store = new FindingStore();
@@ -51,7 +49,7 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
 
   const publish = (): void => {
     const withheld = publishDiagnostics(diags, store, workspaceRoot(), getSettings().maxFindings);
-    if (withheld > 0) { log(`${withheld} finding(s) not shown in Problems (saropaScanner.maxFindings); see the Report screen.`); }
+    if (withheld > 0) { log(`${withheld} finding(s) not shown in Problems (saropaUtils.maxFindings); see the Report screen.`); }
     tree.refresh();
     reporter.idle();
     listeners.forEach((l) => l());
@@ -61,7 +59,7 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
   service.onDidChange((s) => {
     if (s.running) { lastAction = s.action; return; }
     if (s.error === UNTRUSTED_MESSAGE) { promptTrust(); return; }
-    if (s.error) { void vscode.window.showErrorMessage(`Saropa Scanner failed: ${s.error}`, 'Show Log').then((c) => { if (c) { output.show(); } }); return; }
+    if (s.error) { void vscode.window.showErrorMessage(`Saropa Utils failed: ${s.error}`, 'Show Log').then((c) => { if (c) { output.show(); } }); return; }
     if (s.cancelled) { return; }
     if (lastAction === 'fix') { lastAction = undefined; void service.run('scan'); return; }
     if (lastAction && lastAction !== 'fix') { writeLastRun(workspaceRoot(), store.all()); }
@@ -76,20 +74,20 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
   }, getSettings().scanOnSaveDebounceMs);
 
   void vscode.workspace.findFiles('**/pubspec.yaml', '**/node_modules/**', 1)
-    .then((r) => vscode.commands.executeCommand('setContext', 'saropaScanner.isDartProject', r.length > 0));
+    .then((r) => vscode.commands.executeCommand('setContext', 'saropaUtils.isDartProject', r.length > 0));
 
   registerCommands({ ctx, service, store, excludes, client, output, tree, root: workspaceRoot,
     onChange: (cb) => { listeners.add(cb); return () => listeners.delete(cb); }, publish });
 
   // Trust can be granted mid-session: tell the user scanning is now available (nothing runs automatically).
   if (!vscode.workspace.isTrusted) { log('Workspace is not trusted: scanning is disabled until trust is granted.'); }
-  void vscode.commands.executeCommand('setContext', 'saropaScanner.trusted', vscode.workspace.isTrusted);
+  void vscode.commands.executeCommand('setContext', 'saropaUtils.trusted', vscode.workspace.isTrusted);
 
   ctx.subscriptions.push(
     vscode.workspace.onDidGrantWorkspaceTrust(() => {
-      void vscode.commands.executeCommand('setContext', 'saropaScanner.trusted', true);
+      void vscode.commands.executeCommand('setContext', 'saropaUtils.trusted', true);
       log('Workspace trust granted: scanning is enabled.');
-      void vscode.window.showInformationMessage('Saropa Scanner: workspace trusted, scanning is now enabled.');
+      void vscode.window.showInformationMessage('Saropa Utils: workspace trusted, scanning is now enabled.');
     }),
     diags, reporter, apiChanged,
     vscode.window.registerTreeDataProvider(VIEW_ID, tree),

@@ -88,9 +88,14 @@ class Fix {
     required this.safety,
     required this.edits,
     this.addImports = const <String>[],
+    this.extra = const <String, dynamic>{},
   });
 
   factory Fix.fromJson(Map<String, dynamic> json) => Fix(
+        extra: <String, dynamic>{
+          for (final e in json.entries)
+            if (!_fixKeys.contains(e.key)) e.key: e.value,
+        },
         safety: json['safety'] as String,
         edits: ((json['edits'] as List<dynamic>?) ?? <dynamic>[])
             .map((e) => Edit.fromJson(e as Map<String, dynamic>))
@@ -105,10 +110,16 @@ class Fix {
   final List<Edit> edits;
   final List<String> addImports;
 
+  /// Additive keys beyond the contract (`importSymbols`, `requiresUpgrade`, ...).
+  final Map<String, dynamic> extra;
+
+  static const Set<String> _fixKeys = <String>{'safety', 'edits', 'addImports'};
+
   Map<String, dynamic> toJson() => <String, dynamic>{
         'safety': safety,
         'edits': edits.map((e) => e.toJson()).toList(),
         'addImports': addImports,
+        ...extra,
       };
 }
 
@@ -142,9 +153,14 @@ class Finding {
     this.fix,
     this.related = const <Related>[],
     this.confidence = 0.0,
+    this.extra = const <String, dynamic>{},
   });
 
   factory Finding.fromJson(Map<String, dynamic> json) => Finding(
+        extra: <String, dynamic>{
+          for (final e in json.entries)
+            if (!_findingKeys.contains(e.key)) e.key: e.value,
+        },
         kind: json['kind'] as String,
         ruleId: json['ruleId'] as String,
         file: json['file'] as String,
@@ -179,7 +195,32 @@ class Finding {
   final List<Related> related;
   final double confidence;
 
+  /// Additive keys beyond the contract (`libmatch`, `needsUpgrade`,
+  /// `corroboratedBy`, `cluster`, ...); kept verbatim through round trips.
+  final Map<String, dynamic> extra;
+
+  static const Set<String> _findingKeys = <String>{
+    'kind', 'ruleId', 'file', 'range', 'severity', 'message', 'snippet', 'hash', 'fix', 'related', 'confidence',
+  };
+
+  Finding copyWith({double? confidence, Fix? fix, bool clearFix = false, String? severity, String? message, Map<String, dynamic>? extra}) =>
+      Finding(
+        kind: kind,
+        ruleId: ruleId,
+        file: file,
+        range: range,
+        severity: severity ?? this.severity,
+        message: message ?? this.message,
+        snippet: snippet,
+        hash: hash,
+        fix: clearFix ? null : (fix ?? this.fix),
+        related: related,
+        confidence: confidence ?? this.confidence,
+        extra: extra ?? this.extra,
+      );
+
   Map<String, dynamic> toJson() => <String, dynamic>{
+        ...extra,
         'kind': kind,
         'ruleId': ruleId,
         'file': file,

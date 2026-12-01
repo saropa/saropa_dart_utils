@@ -12,21 +12,21 @@ export function formatCommandLine(exe: string, args: string[]): string {
   return [exe, ...args].map(q).join(' ');
 }
 
-/** Parse + validate `saropaScanner.command`; the result is exe + args array, to be spawned with shell:false. */
+/** Parse + validate `saropaUtils.command`; the result is exe + args array, to be spawned with shell:false. */
 export function validateCommand(command: string, platform: string = process.platform): { ok: boolean; exe: string; args: string[]; error?: string } {
   const fail = (error: string): { ok: false; exe: string; args: string[]; error: string } => ({ ok: false, exe: '', args: [], error });
-  if (typeof command !== 'string' || command.trim() === '') { return fail('saropaScanner.command is empty'); }
-  if (command.length > 1000) { return fail('saropaScanner.command is too long'); }
-  if (/[\0\r\n]/.test(command)) { return fail('saropaScanner.command must be a single line without control characters'); }
+  if (typeof command !== 'string' || command.trim() === '') { return fail('saropaUtils.command is empty'); }
+  if (command.length > 1000) { return fail('saropaUtils.command is too long'); }
+  if (/[\0\r\n]/.test(command)) { return fail('saropaUtils.command must be a single line without control characters'); }
   const [exe, ...args] = splitCommand(command);
-  if (!exe) { return fail('saropaScanner.command is empty'); }
+  if (!exe) { return fail('saropaUtils.command is empty'); }
   const win = platform === 'win32';
-  if (META.test(exe)) { return fail(`saropaScanner.command: executable contains shell metacharacters: ${exe}`); }
+  if (META.test(exe)) { return fail(`saropaUtils.command: executable contains shell metacharacters: ${exe}`); }
   for (const a of args) {
-    if (META.test(a)) { return fail(`saropaScanner.command: argument contains shell metacharacters: ${a}`); }
+    if (META.test(a)) { return fail(`saropaUtils.command: argument contains shell metacharacters: ${a}`); }
   }
   if (win && /\.(cmd|bat)$/i.test(exe)) {
-    return fail('saropaScanner.command: .cmd/.bat launchers are not supported (they need a shell); point it at an .exe such as dart.exe');
+    return fail('saropaUtils.command: .cmd/.bat launchers are not supported (they need a shell); point it at an .exe such as dart.exe');
   }
   return { ok: true, exe, args };
 }
@@ -41,6 +41,6 @@ export function planSpawn(command: string, cliArgs: string[], platform: string =
 
 /** scannerPath is used only as a cwd: reject empty-ish control characters. */
 export function validateScannerPath(p: string): string | undefined {
-  if (typeof p !== 'string' || /[\0\r\n]/.test(p) || p.length > 1024) { return 'saropaScanner.scannerPath is invalid'; }
+  if (typeof p !== 'string' || /[\0\r\n]/.test(p) || p.length > 1024) { return 'saropaUtils.scannerPath is invalid'; }
   return undefined;
 }

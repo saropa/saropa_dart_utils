@@ -29,7 +29,7 @@ export class FindingsTree implements vscode.TreeDataProvider<Node> {
     const it = new vscode.TreeItem(`${f.file}:${f.range.startLine}`, vscode.TreeItemCollapsibleState.None);
     it.description = this.mode === 'rule' ? f.message : `${f.ruleId}: ${f.message}`;
     it.tooltip = f.snippet ? `${f.message}\n\n${f.snippet}` : f.message;
-    it.command = { command: 'saropaScanner.revealFinding', title: 'Reveal', arguments: [f] };
+    it.command = { command: 'saropaUtils.revealFinding', title: 'Reveal', arguments: [f] };
     return it;
   }
 }

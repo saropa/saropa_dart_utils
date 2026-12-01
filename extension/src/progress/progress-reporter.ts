@@ -7,7 +7,7 @@ import { ScanService } from '../scan/scan-service';
 import { throttle } from '../scan/safeguards';
 import { ProgressState, describeProgress, percent, progressIncrement } from './progress-state';
 
-const TITLES = { scan: 'Saropa Scanner: scanning', fix: 'Saropa Scanner: fixing', dupes: 'Saropa Scanner: finding duplicates' };
+const TITLES = { scan: 'Saropa Utils: scanning', fix: 'Saropa Utils: fixing', dupes: 'Saropa Utils: finding duplicates' };
 
 export class ProgressReporter implements vscode.Disposable {
   private readonly status: vscode.StatusBarItem;
@@ -19,7 +19,7 @@ export class ProgressReporter implements vscode.Disposable {
 
   constructor(private readonly service: ScanService, private readonly findingCount: () => number) {
     this.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
-    this.status.command = 'saropaScanner.openReport';
+    this.status.command = 'saropaUtils.openReport';
     this.sub = service.onDidChange((s) => this.onState(s));
     this.idle();
   }

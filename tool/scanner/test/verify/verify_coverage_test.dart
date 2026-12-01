@@ -71,6 +71,14 @@ extension I<T> on Iterable<T> {
   bool none(Pred<T> test) => !any(test);
   bool constant() => true;
 }
+extension EN<T extends Enum> on Iterable<T> {
+  T? byNameTry(String name) {
+    for (final T v in this) {
+      if (v.name == name) return v;
+    }
+    return null;
+  }
+}
 extension M<K, V> on Map<K, V> {
   List<K> keysList() => keys.toList();
 }
@@ -109,6 +117,7 @@ extension F on String {
         entry('s.rp', r'$1.startsWith($2) ? $1.substring($2.length) : $1', r'$1.removePrefix($2)', 'String'),
         entry('i.none', r'$1.where($A).isEmpty', r'$1.none($A)', 'Iterable'),
         entry('i.nonebad', r'$1.where($A).isNotEmpty', r'$1.none($A)', 'Iterable'),
+        entry('e.by', r'$1.values.where((e) => e.name == $2).firstOrNull', r'$1.values.byNameTry($2)', ''),
         entry('m.keys', r'$1.keys.toList()', r'$1.keysList()', 'Map'),
         entry('x.nd', r'DateTime.now().microsecondsSinceEpoch + $1', r'$1.hashCode', 'int'),
         entry('i.vacuous', r'true', r'$1.constant()', 'Iterable'),
@@ -124,6 +133,7 @@ extension F on String {
       expect(st['i.nonebad'], 'diverged');
       expect(st['m.keys'], 'verified', reason: why);
       expect(st['i.vacuous'], 'unverifiable'); // no holes / constant
+      expect(st['e.by'], 'verified', reason: why);
       expect(st['x.nd'], 'unverifiable', reason: why);
       expect(st['f.dep'], 'verified-extracted');
       expect(st['f.part'], 'verified-extracted');
