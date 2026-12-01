@@ -224,9 +224,8 @@ Map<String, dynamic> _evaluate(String name, RunResult run, List<Entry> entries, 
   for (final r in results.where((r) => r.best != null)) {
     final tier = r.best!.safety ?? 'none';
     final correct = !r.entry.isDecoy &&
-        r.entry.expect == 'match' &&
         r.memberOk &&
-        (r.callOk || r.best!.newTexts.isEmpty);
+        (r.entry.expect == 'diverge' || r.callOk || r.best!.newTexts.isEmpty);
     tiers.putIfAbsent(tier, () => []).add(correct);
   }
   final tierJson = <String, dynamic>{};
