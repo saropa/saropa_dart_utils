@@ -1,6 +1,6 @@
 # saropa_scan user guide
 
-`saropa_scan` finds code that re-implements `saropa_dart_utils`, can rewrite it (with undo), and reports repeated code worth extracting. The README has the overview, the command table and the safety model; this guide covers day-to-day use. Exact options are always available with `saropa_scan <command> --help`.
+`saropa_scan` finds where your code could use `saropa_dart_utils` (primary purpose), can rewrite it (with undo), and finds repeated code worth extracting (also useful without the package). The README has the overview, the command table and the safety model; this guide covers day-to-day use. Exact options are always available with `saropa_scan <command> --help`.
 
 ## Install
 
@@ -12,20 +12,21 @@ dart pub get
 dart run bin/saropa_scan.dart --help
 ```
 
-Or compile a single executable: `dart compile exe bin/saropa_scan.dart -o saropa_scan`. The executable embeds the rule catalog, so it works from any folder. To use a different catalog set `SAROPA_SCAN_CATALOG=<dir>` or pass `--catalog-dir <dir>` (lookup order: flag, environment variable, `assets/catalog` next to the package, embedded copy). If you changed `assets/catalog`, re-embed before compiling (`catalog --embed`). `scan --resolve` needs `dart` on `PATH` (or `DART_SDK`). Release binaries and global activation are planned (`plans/scanner/ROLLOUT.md`).
+Or compile a single executable: `dart compile exe bin/saropa_scan.dart -o saropa_scan`. The executable embeds the rule catalog, so it works from any folder. To use a different catalog set `SAROPA_SCAN_CATALOG=<dir>` or pass `--catalog-dir <dir>` (lookup order: flag, environment variable, `assets/catalog` next to the package, embedded copy). If you changed `assets/catalog`, re-embed before compiling (`catalog --embed`). Receiver-type checks look for an SDK via `DART_SDK`, `dart` or `flutter` on `PATH`, `FLUTTER_ROOT`, or a `dart-sdk/` next to the executable; with none they use a syntactic fallback and say so. Release binaries and global activation are planned (`plans/scanner/ROLLOUT.md`).
 
 ## Quick start
 
 ```
 saropa_scan init                           # writes saropa_scan.yaml
-saropa_scan scan path/to/project
+saropa_scan scan path/to/project            # util opportunities (catalog rules + library match)
+saropa_scan scan path/to/project --repeated # plus repeated code worth extracting
 saropa_scan fix path/to/project --dry-run  # prints the diff
 saropa_scan fix path/to/project            # applies the safe tier
 ```
 
 The project root is the nearest ancestor of the target that contains `saropa_scan.yaml` or `pubspec.yaml`. Add `.saropa_scan/` to `.gitignore`.
 
-Exit codes for every command: `0` clean, `1` findings at or above `--fail-on`, `2` error (bad option, path not found, empty catalog), `130` / `143` interrupted.
+Exit codes for every command: `0` clean, `1` findings at or above `--fail-on`, `2` error (bad option, path not found, empty catalog), `75` another scan holds the project lock or machine slot, `130` / `143` interrupted.
 
 ## scan [path]
 
@@ -35,7 +36,12 @@ Exit codes for every command: `0` clean, `1` findings at or above `--fail-on`, `
 | `-o, --output` | Write the report to a file |
 | `--min-confidence N` | Only report findings at or above N (0-1); replaces the default 0.5 display threshold |
 | `--all` | Also show findings below 0.5, which are hidden by default (the summary says how many) |
-| `--resolve` | Check receiver types with the Dart analyzer (needs `dart pub get` in the target; slower, fewer false positives) |
+| `--resolve` | Check the receiver type of every typed rule with the Dart analyzer (best after `dart pub get`; slower, fewer false positives) |
+| `--no-resolve` | Skip the default check of type-ambiguous rules (those stay hidden or at low confidence, `safe` fixes become `review`) |
+| `--no-lib-match` | Skip the library-match stage (config `libMatch: false`) |
+| `--repeated` | Also report repeated-code clusters (config `scan.repeatedCode`); tune with the `dupes` options or `dupes:` config |
+| `--lenient-verification` | Keep `safe` rules that verification could not prove (default strict: they become `review`) |
+| `--max-file-bytes N` | Skip larger files (default 4 MiB) |
 | `--files <path>` (repeatable), `--files-from <file>` | Scan only these files (`-` reads stdin); used by the pre-commit hook |
 | `--changed-since <ref>` | Only files changed since a git ref |
 | `--baseline <file>`, `--write-baseline <file>` | Ignore recorded findings / record the current ones |
@@ -45,18 +51,18 @@ Exit codes for every command: `0` clean, `1` findings at or above `--fail-on`, `
 | `--catalog-dir <dir>` | Use this catalog instead of the built-in rules |
 | `--no-log` | Do not write the `.saropa_scan/` project log |
 
-Shared by `scan`, `fix` and `dupes`: `--progress jsonl|bar|none|auto`, `-j/--jobs`, `--no-cache`, `--no-gitignore`, `--exclude <glob>`, `--exclude-from <file>`.
+Shared by `scan`, `fix`, `dupes` and `libmatch`: `--progress jsonl|bar|none|auto`, `-j/--jobs auto|N`, `--no-cache`, `--no-gitignore`, `--exclude <glob>`, `--exclude-from <file>`, `--max-file-bytes`, `--lenient-verification` and the resource flags (see Resource governor below).
 
-Output: text lines `file:line:col: severity: message (ruleId) [fix:tier]`, then a summary line (findings, files, hidden low-confidence, fixable, time, catalog hash). `--format json` writes `{version, tool, toolVersion, root, summary, findings}`; `jsonl` one finding per line; `sarif` for code-scanning upload.
+Output: text lines `file:line:col: severity: message (ruleId) [fix:tier]`, then a summary line (opportunities, files, hidden low-confidence, fixable, time, catalog hash) and footer lines: library-match counts, the project's `saropa_dart_utils` version status, safe rules downgraded as unverified, hidden type-ambiguous findings, governor notes ("throttled because ...", "results may be incomplete"). With `--repeated` the repeated-code clusters follow in their own section. `--format json` writes `{version, tool, toolVersion, root, summary, findings, saropaDartUtils, strictVerification, safeRulesDowngradedUnverified, hiddenTypeAmbiguous}`, where `summary` includes `utilsOpportunities`, `byUtil`, `needsUpgrade` and `repeatedCodeClusters`; `jsonl` one finding per line; `sarif` for code-scanning upload.
 
 ### Progress events
 
-`--progress jsonl` prints events to stderr while stdout stays the report: `start`, `progress`, `done`, `error`. Each `progress` event carries `phase`, `done`, `total`, `file`, `elapsedMs`, `etaMs` and `cached`; they are throttled to 10 per second and `done`/`elapsedMs` never decrease. Phases: scan = `discover, scan`; dupes = `discover, extract, clones`; fix = `discover, scan, apply`. On SIGINT/SIGTERM the cache is flushed and `done` is sent with `"cancelled": true` before exit code 130/143. This is what the VS Code extension consumes.
+`--progress jsonl` prints events to stderr while stdout stays the report: `start`, `progress`, `done`, `error`. Resource events `lock` (`waiting`, `acquired`, `attached`, `busy`, ...) and `throttle` (`reason`, `jobs`, `sleepMs`) are also emitted; consumers should ignore unknown events. Each `progress` event carries `phase`, `done`, `total`, `file`, `elapsedMs`, `etaMs` and `cached`; they are throttled to 10 per second and `done`/`elapsedMs` never decrease. Phases: scan = `discover, scan`; dupes = `discover, extract, clones`; fix = `discover, scan, apply`. On SIGINT/SIGTERM the cache is flushed and `done` is sent with `"cancelled": true` before exit code 130/143. This is what the VS Code extension consumes.
 
 ### Speed: cache, jobs, gitignore, excludes
 
-- Cache: `.saropa_scan/cache/scan-v1-<key>.json` stores per-file findings keyed by path and SHA-1 of the content. `<key>` hashes the tool version, the catalog and the findings-relevant config (`severities`, `ignore`, `minConfidence`), so changing any of them starts a fresh cache and removes the stale one. `lowPriority*` settings are applied after the cache and never invalidate it. A pre-filter skips parsing files that cannot match any active rule. `dupes` is not cached.
-- `--jobs N` batches files over N isolates; output order is the same for every N.
+- Cache: `.saropa_scan/cache/scan-v1-<key>.json` stores per-file findings keyed by path and SHA-1 of the content, sealed with an HMAC keyed by a per-user secret kept outside the repository (a cache file from elsewhere is ignored). `<key>` hashes the tool version, the catalog and the findings-relevant config (`severities`, `ignore`, `minConfidence`), so changing any of them starts a fresh cache and removes the stale one. `lowPriority*` settings are applied after the cache and never invalidate it. A pre-filter skips parsing files that cannot match any active rule. `dupes` is not cached.
+- `--jobs auto` (default) adapts the worker count to machine load; `--jobs N` uses N isolates as given. Output order is the same either way.
 - `.gitignore` files (root, nested, `.git/info/exclude`) are honoured; ignored directories are never walked. `--no-gitignore` turns that off.
 - `--exclude` / `--exclude-from` add globs for one run; `saropa_scan exclude add <glob>` persists one in `saropa_scan.yaml`, `exclude list [--all] [--json]` shows them, `exclude remove <glob>` removes one. Only the `exclude:` list is edited; comments and other lines are kept.
 

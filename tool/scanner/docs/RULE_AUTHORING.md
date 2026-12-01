@@ -1,6 +1,6 @@
 # Writing a catalog rule
 
-Rules are JSON entries in `assets/catalog/*.json`. Hand-written rules live in the `seeds*.json` files (`seeds.json`, `seeds_string.json`, `seeds_datetime.json`, `seeds_collections.json`, `seeds_misc.json`). `generated.json` holds reference entries derived from the library; never edit it by hand, regenerate it with `saropa_scan catalog --refresh`. `verification.json` is produced by `catalog --verify` (see below). Projects can add their own rules through `catalog:` in `saropa_scan.yaml`; a project entry with the same id and pattern replaces the built-in one.
+Rules are JSON entries in `assets/catalog/*.json`. Hand-written rules live in the `seeds*.json` files (`seeds.json`, `seeds_string.json`, `seeds_datetime.json`, `seeds_collections.json`, `seeds_misc.json`, `seeds_dogfood.json`). `generated.json` holds reference entries derived from the library; never edit it by hand, regenerate it with `saropa_scan catalog --refresh`. `verification.json` is produced by `catalog --verify` (see below). Projects can add their own rules through `catalog:` in `saropa_scan.yaml`; a project entry with the same id and pattern replaces the built-in one.
 
 File shape: `{"version": 1, "entries": [ ... ]}` (a bare list also loads). Several entries may share an `id`, one per code shape. Files are loaded in name order; a later entry with the same id and pattern replaces an earlier one.
 
@@ -15,7 +15,8 @@ File shape: `{"version": 1, "entries": [ ... ]}` (a bare list also loads). Sever
 | `pattern` | see below; empty for `reference` |
 | `replacement` | replacement text with the same holes; omit for report-only rules |
 | `receiverType` | expected static type of `$1`, e.g. `String` (used by `--resolve` and by verification) |
-| `confidence` | 0-1 likelihood the match is a true duplicate |
+| `confidence` | 0-1 likelihood the match is a true duplicate (for `needsResolve` rules: while the type is unproven) |
+| `needsResolve`, `resolvedConfidence` | see "Type-ambiguous rules" below |
 | `safety` | `safe`, `review`, `unsafe` |
 | `message`, `notes` | user-facing text; caveats |
 | `guards` | optional extra conditions on the match, see below |
@@ -62,19 +63,19 @@ Example: `{"id": "string.orEmpty", "pattern": "$1 ?? ''", ..., "guards": {"noNul
 
 When in doubt choose the lower tier and state the difference in `notes`. Confidence below about 0.6 should be report-only (omit `replacement`); findings under 0.5 are hidden from default reports.
 
-Declaring a rule `safe` is a claim that must be proven. The loader applies the verification policy to every `safe` entry using `verification.json`: it stays `safe` only when the report says `verified` (or `verified-extracted`, checked against the extracted member source); `diverged`, `error`, `unverifiable` and "not in the report" all become `review` with a note ("safe not proven: ..."). This is the default (strict) policy; the code also supports a lenient mode that keeps unverifiable rules `safe`, but it is not yet reachable from the config file or the command line (see `plans/scanner/STATUS.md`). A rule is never upgraded by verification. Typical reasons a `safe` rule cannot be proven: a regex matcher, no sampler for the receiver type, or a util library that needs Flutter and cannot run on the plain Dart VM. Declare those `review` honestly.
+Declaring a rule `safe` is a claim that must be proven. The loader applies the verification policy to every `safe` entry using `verification.json`: it stays `safe` only when the report says `verified` (or `verified-extracted`, checked against the extracted member source); `diverged`, `error`, `unverifiable` and "not in the report" all become `review` with a note ("safe not proven: ..."). This is the default (strict) policy; `--lenient-verification` (config `strictVerification: false`) keeps unverifiable rules `safe`. A rule is never upgraded by verification. Typical reasons a `safe` rule cannot be proven: a regex matcher, no sampler for the receiver type, or a util library that needs Flutter and cannot run on the plain Dart VM. Declare those `review` honestly.
 
 ## Verification
 
 `saropa_scan catalog --verify --allow-exec` (from the library checkout, or with `--repo-root`) synthesises typed inputs for each hole (edge cases such as empty, whitespace, null, negative, unicode), runs the original expression and the replacement side by side in a generated Dart program, and records `verified`, `diverged` (with example inputs), `error` or `unverifiable` per pattern in `verification.json`; `assets/catalog/VERIFICATION.md` is the readable table. This executes generated code in a scrubbed child process with a timeout, but with no network or filesystem isolation, so run it only on a checkout you trust. For one rule or an ad-hoc pair use `verify-equivalence --allow-exec --rule <id>` or `--original <expr> --replacement <expr> --type String --param s`.
 
-After changing `verification.json` or any rule, re-embed the catalog (`saropa_scan catalog --embed`, or `dart run tool/gen_embed.dart`) so compiled executables see the same rules; a test (`test/cli_core/catalog_embed_test.dart`) compares the embedded copy with `assets/catalog`.
+After changing `verification.json`, `libindex.json` or any rule, re-embed the catalog (`saropa_scan catalog --embed`, or `dart run tool/gen_embed.dart`) so compiled executables see the same rules; a test (`test/cli_core/catalog_embed_test.dart`) compares the embedded copy with `assets/catalog`.
 
 ## Fixtures and tests
 
 1. Add a fixture to the area's rule test: `test/catalog/string_rules_test.dart`, `datetime_rules_test.dart`, `collections_rules_test.dart` or `misc_rules_test.dart`. Each rule pattern needs exactly one case: `_Case(id, pattern, pos, expected, neg)` where `pos` must produce a finding whose fix text is exactly `expected`, and `neg` is a near-miss that must not trigger that entry. The tests also check metadata (matcher, tier, confidence range, non-empty message, import path) and that the util and import exist in `lib/`.
 2. For precision problems add a case to `test/catalog/precision_regression_test.dart`; for matcher behaviour use `test/catalog_match_test.dart`.
-3. Run `dart test` in `tool/scanner` (the whole suite takes a few minutes).
+3. Run `dart test test/catalog` in `tool/scanner` (the default `dart test` is the fast suite; `dart test -P all -j 1` runs everything, see `test/README.md`). `test/catalog/dogfood_rules_test.dart` holds real-snippet false-positive regressions that must stay under confidence 0.5.
 4. Dry run against a real project: `saropa_scan fix <project> --dry-run --rule <id>`; read every hunk, then analyze and test the result.
 5. Use `saropa_scan why-not <id> <file>:<line>` to see where a pattern stops matching and `explain <id>` to print the rule as loaded (including a downgraded tier and its notes).
 6. After library changes run `saropa_scan catalog --refresh` and review the generated diff.
@@ -91,7 +92,7 @@ Some patterns fit several receiver types (`x.isNotEmpty ? x : null` is valid for
 * `receiverType` names the type the util is defined on. The receiver is the `$1` hole (or the first operand).
 * `confidence` is what the finding gets while the type is unproven. Keep it below the display tier (0.5): unproven findings are hidden by default (`--all` shows them) and the footer says "N type-ambiguous findings hidden".
 * `resolvedConfidence` is the confidence once the receiver type is CONFIRMED (default: confidence + 0.05).
-* After a scan, every `needsResolve` finding is checked automatically (`--no-resolve` turns it off):
+* After a scan, every `needsResolve` finding is checked automatically (`--no-resolve` turns it off; `--resolve` checks every typed rule):
   confirmed raises the confidence to `resolvedConfidence`; provably another type drops the finding; unresolved keeps the low confidence and demotes a `safe` fix to `review`.
 * When two rules overlap on the same span and the winner (higher confidence) fails the type check, the rules it beat are retried, so a String rule that wins over a List rule does not lose the List finding. Give both rules a `receiverType`.
 * Resolution needs no `dart pub get`: without a package config the core types (String, List, Map, Set, num, DateTime, Iterable) resolve through an in-memory config and package types come back unknown. Without any Dart SDK (an AOT executable on a machine with no `dart`/Flutter on PATH, no `DART_SDK`) a syntactic fallback proves the type from literals, `.toString()`/`.toList()`, `as T` casts and explicitly declared types of locals, parameters and fields; everything else stays unresolved. See `plans/scanner/research/19_resolve_without_sdk.md`.

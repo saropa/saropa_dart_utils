@@ -5,13 +5,38 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+Purpose, restated: find where code could use `saropa_dart_utils` (primary), and find repeated code worth extracting (useful without the package too).
+
 ### Added
 
-- `scan` runs a library-match stage by default (opt out with `--no-lib-match` or `libMatch: false`): code that copies a `saropa_dart_utils` member is reported next to the catalog findings, deduplicated, and agreeing findings corroborate each other. The prebuilt `assets/catalog/libindex.json` (written by `catalog --refresh`, embedded by `gen_embed`) is used, else an index is built from the installed package; the footer says which. Reports lead with "N opportunities to use saropa_dart_utils in M files"; JSON summary gains `utilsOpportunities`, `byUtil`, `needsUpgrade`, `repeatedCodeClusters`.
-- `scan --repeated` (alias `--dupes`, config `scan.repeatedCode`) adds repeated-code clusters as a second report section; `dupes` stays a full command. Cluster findings say "saropa_dart_utils already has X" when a library member matches.
-- `dupes` defaults: a block needs 2 occurrences when substantial (>= 8 statements or >= 60 tokens), 3 when small (`CloneOptions.minOccurrencesLarge/Small`, `largeBlockStatements/Tokens`, config `dupes:`). New flags `--preset`, `--similarity`, `--min-tokens`, `--max-gap`, `--ignore-literals`, `--sweep`, `--explain-pair`, `--show-nested`, `--engine` (only `classic` for now); findings carry `stableId` and nested blocks in `related`.
-- Version awareness: the scanner reads the project's `saropa_dart_utils` version (pubspec.lock: hosted, git, path, workspace, melos), stores `utilVersion` in `catalog_meta.json` / `libindex.json`, records per-member `since`, and marks findings that need a newer util with `needsUpgrade: '>=x'` (`fix.requiresUpgrade`). `doctor --json` exposes `projectUtilVersion`, `catalogUtilVersion`, `libindexUtilVersion`, `compatible`.
+- Library match in `scan`, on by default (`--no-lib-match`, config `libMatch: false`): code that copies a util member is reported with the catalog findings, de-duplicated; agreeing findings corroborate each other. The prebuilt `assets/catalog/libindex.json` (1102 members, embedded in the executable) is used, else an index is built from the installed package. Reports lead with "N opportunities to use saropa_dart_utils in M files"; JSON summary gains `utilsOpportunities`, `utilsOpportunityFiles`, `byUtil`, `needsUpgrade`, `repeatedCodeClusters`.
+- `libmatch` command (`--preset strict|balanced|loose`, `--include-unproven`, `--[no-]diverges`, `--[no-]literals`, `--candidates kgram|ulf|both`, `--explain`, `--build-index`, `--derive-catalog`, `--flutter`).
+- `scan --repeated` (alias `--dupes`, config `scan.repeatedCode`) adds repeated-code clusters as a second report section; `dupes` stays a full command.
+- `dupes` defaults and flags: a block needs 2 occurrences when substantial (>= 8 statements or >= 60 tokens), 3 when small (config `dupes:`, `--min-occurrences-large/-small`, `--large-block-statements/-tokens`). New flags `--preset`, `--similarity`, `--min-tokens`, `--max-gap`, `--ignore-literals`, `--ignore-identifiers`, `--ignore-types`, `--call-order-insensitive`, `--cross-file-only`, `--include-tests`, `--no-boilerplate-filter`, `--sweep`, `--explain-pair`, `--show-nested`, `--engine` (only `classic`). Findings carry `stableId`; nested blocks are in `related`.
+- `dupes` noise filters: generated code (file name and header comment), test/example/fixture/translation paths, data tables and declaration-only shapes, tiny expression clusters, boilerplate-sized mega clusters, single-file idioms. Measured precision on a hand-labelled sample moved from about 10 percent to about 52 percent (strict reading).
+- Automatic receiver-type check for type-ambiguous rules (`needsResolve` in the catalog, optional `resolvedConfidence`): confirmed raises confidence, a provable mismatch drops the finding, unresolved keeps the low confidence and demotes `safe` fixes to `review`. `--no-resolve` opts out; `--resolve` checks every typed rule. SDK discovery (`DART_SDK`, `dart` on PATH incl. Flutter's shim, `FLUTTER_ROOT`, `flutter` on PATH, SDK beside the executable) and a syntactic fallback when none is found.
 - Strict verification is configurable: `strictVerification` (default true) and `--lenient-verification`; the footer counts safe rules downgraded as unverified.
+- Version awareness: the project's `saropa_dart_utils` version is read from `pubspec.lock` (hosted, git, path, workspace, melos); the catalog and library index record the util version they target (2.0.0) and a per-member `since`; findings that need a newer util carry `needsUpgrade: '>=x'` (`fix.requiresUpgrade`). `doctor` gains `versions` and `libindex` checks and `--json` fields `projectUtilVersion`, `catalogUtilVersion`, `libindexUtilVersion`, `compatible`.
+- Resource governor: single-flight project lock (`--lock wait|fail|attach|off`, `--lock-timeout`), one scan per machine by default (`--max-concurrent-scans`), low process priority (`--priority`, `--no-priority-change`), `--jobs auto` (adapts to load; default), `--max-cpu`, `--max-memory`, `--min-free-memory`, `--defer-if-busy`, polite mode next to an analysis server or saropa_lints, exit code 75, `lock` and `throttle` progress events, a `governance` check in `doctor`. Environment: `SAROPA_SCAN_LOCK`, `SAROPA_SCAN_MAX_CONCURRENT`, `SAROPA_SCAN_PRIORITY`, `SAROPA_SCAN_CACHE_DIR`.
+- `--max-file-bytes` (default 4 MiB; larger files are skipped and reported).
+- New commands: `libmatch`, `tests` (classify tests against proposed replacements, report only), `upstream` (opt-in, scrubbed test pack), `ulf` (prototype). The top-level `--help` now lists every command in groups.
+- 20 new catalog rules from the real-code runs (`seeds_dogfood.json`: `iterable.groupBy`, `iterable.groupByTransform`, `object.mapNonNull`, `string.capitalize` variants, `list.takeSafe`, `double.isCloseTo` with named tolerances); the catalog now has 543 matchable rules across 256 ids and 981 reference entries.
+- Test tags and presets: `dart test` runs the fast suite; `dart test -P all -j 1` runs everything (`slow`, `exec`, `git`, `network`, `memory` tags); `-P ci`. See `test/README.md`.
+- Docs: `docs/` guides, demo README and `plans/scanner/STATUS.md` rewritten against the compiled executable.
+
+### Changed
+
+- Catalog false-positive fixes found by dogfooding on 15 real codebases: String-versus-List rules (`list.orDefault`, `list.nullIfEmpty`, `list.isListNullOrEmpty`, `list.isNotListNullOrEmpty`, `string.nullIfEmpty`) moved below the display threshold until the type is resolved; `noNullAwareInReceiver` added to `orEmpty`-style and numeric-default rules; `num.clampNonNegative`, `maxOfMany/minOfMany`, `json.toIntJson`, `num.average`, `int.modulo` lowered; behaviour-changing equivalents carry notes. Hand-labelled precision at confidence 0.5 or more: 70 to 95 percent on 40-finding samples (plus or minus 7 points; labelled by the agent that made the fixes).
+- `libmatch` and `scan` default findings are `safe` only when an inlining round trip reproduces the original code.
+- Every read and write under `.saropa_scan/` goes through one gateway that refuses symlinks and escapes; cache entries carry an HMAC keyed by a per-user secret outside the repository.
+- The extension is named "Saropa Utils" (`saropa.saropa-utils`).
+
+### Fixed
+
+- `dupes` no longer crashes on error-recovered syntax trees (it failed with a `RangeError` on two of 15 real codebases).
+- `helpers` now finds the demo's redundant helpers (3 found).
+- Provenance trailers record a real catalog hash (previously the hash of empty input); `verify-provenance` reported `ok` on a 9-commit demo run (the earlier same-run drift report was not reproduced, but only that one scenario was re-run).
+- The strict-verification opt-out is reachable from the config file and the command line.
 
 ## [0.1.0] - 2026-12-01
 
@@ -43,11 +68,4 @@ First version. `saropa_scan` finds code in a Dart or Flutter project that re-imp
 
 ### Experimental and known limitations
 
-- The VS Code extension in `extension/` has never been run inside VS Code.
-- `--resolve` has only been exercised on small projects.
-- The opt-out for the strict verification policy (`strictVerification: false` / `--lenient-verification`) exists in code but is not yet available as a config key or flag.
-- Catalog changes must be re-embedded (`catalog --embed`) before compiling, or the executable uses older rules than `dart run`.
-- Provenance trailers currently record an empty-input hash as the catalog hash, and `verify-provenance` reports drift for a file that a later scan commit of the same run touched again.
-- `helpers` finds nothing on the demo project's planted helpers.
-- Duplicate detection finds whole-function copies far better than partial blocks.
-- The top-level `--help` lists only the six core commands; the others are listed in the README.
+Superseded by the current list in the README ("Known limitations") and in `plans/scanner/STATUS.md`. Items originally listed here that are now resolved: the strict-verification opt-out, the top-level help listing, `helpers` on the demo, the provenance catalog hash.
