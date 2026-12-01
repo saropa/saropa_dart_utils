@@ -22,6 +22,16 @@ marked `skip: 'SECURITY: ...'`; run them with `--run-skipped` to see them fail. 
 
 Tests for F1..F7 exist and are skipped with the reason string above (see section 2 for names).
 
+## 0b. Fix status (this round)
+
+| # | Status | Evidence |
+|---|---|---|
+| F1 | FIXED | `isAllowedFixImportUri` (catalog/catalog.dart): `package:saropa_dart_utils/` + `[A-Za-z0-9_./-]` only. Catalog load rejects such rules with a warning (also repo `catalog:` dirs); matcher.dart and fix_runner.dart re-check. 3 attack tests un-skipped, green. |
+| F2 | PARTIAL | New `nesting_guard.dart` `nestingProblem` (bracket depth > 1500 or operator-chain > 2000): used by scan.dart and ulf/ulf_corpus.dart ("skipped: too deeply nested"). 4 chain tests un-skipped for scan --no-lib-match / ulf index / dupes. STILL OPEN: libmatch (and the scan library-match stage) and `scan --repeated` still overflow: libmatch/runner.dart:181 and clones extract must call `nestingProblem` (files owned by another agent); 4 tests kept skipped. |
+| F3 | FIXED | `underRoot` now = `safeProjectPath` (refuses symlinks and paths leaving the root, absolute/`..` included); `writeText` uses `atomicWrite`; `writeBaseline(root:)`. 6 tests un-skipped, green. |
+| F5 | FIXED | `hasRiskyRegexShape` (overlapping alternation in repeated group, repeated group with unbounded inner quantifier incl. `{n}`, wildcard `{n,}` n>10, >3 unbounded wildcards) rejects at load; regex rules skipped for files with a line > 10k chars. All built-in regex rules still accepted. 3 tests un-skipped, green. |
+| F7 | FIXED | `hooksContainmentProblem` (hooks dir/file not symlinks, real path inside git dir / common dir / work tree, else prints manual steps); `ci init --workflow` must be .yml under .github/workflows inside root; `--tool-dir`, `--baseline`, `--dart-version`, `--exe`, `--fail-on` validated. 4 tests un-skipped, green. |
+
 ## 1. Full attack table
 
 PASS = defence holds in the current code. Defence file:line refer to `tool/scanner/lib/src/`.
