@@ -120,7 +120,7 @@ Drop-in solutions for common Flutter development tasks:
 // Null safety
 String? text;
 text.isNullOrEmpty;        // true
-"hello".notNullOrEmpty;    // true
+"hello".isNotNullOrEmpty;  // true
 
 // Case manipulation
 "hello world".titleCase();           // "Hello world"
@@ -131,7 +131,7 @@ text.isNullOrEmpty;        // true
 "Saropa".encloseInParentheses();     // (Saropa)
 
 // Truncation
-"Long text here".truncateWithEllipsis(10);  // "Long text…"
+"Long text here".truncateWithEllipsis(10);  // "Long text …"
 
 // Cleaning
 "www.saropa.com".removeStart("www.");  // "saropa.com"
@@ -178,7 +178,7 @@ DateTime(1990, 5, 15).calculateAgeFromNow();
 birthDate.isUnder13();
 
 // List generation
-DateTime.now().generateDayList(7);  // Next 7 days
+DateTime.now().generateDayList(7);  // 7 days, starting today
 ```
 
 <picture>
@@ -197,7 +197,7 @@ DateTime.now().generateDayList(7);  // Next 7 days
 [1, 2, 3].itemAt(10);  // null (no exception)
 
 // Null-safe operations
-items.addIfNotNull(maybeNull);
+items.addNotNull(maybeNull);
 
 // Deduplication
 [1, 2, 2, 3].toUnique();  // [1, 2, 3]
@@ -239,7 +239,7 @@ items.addIfNotNull(maybeNull);
 ### Map Extensions (15+ methods)
 
 ```dart
-{'name': 'John', 'age': 30}.formatMap();  // Pretty print
+final pretty = {'name': 'John', 'age': 30}.formatMap();  // Pretty print
 data.removeKeys(['a', 'c']);
 ```
 
@@ -252,8 +252,8 @@ data.removeKeys(['a', 'c']);
 
 ```dart
 "true".toBool();           // true
-[true, true, true].allTrue; // true
-[false, false].allFalse;    // true
+[true, true, false].countTrue;  // 2
+[false, false].anyTrue;         // false
 ```
 
 ### Enum Extensions (2+ methods)
@@ -263,19 +263,19 @@ enum Status { active, inactive }
 
 Status.values.byNameTry("active");   // Status.active
 Status.values.byNameTry("invalid");  // null (safe)
-Status.values.byNameTry("ACTIVE", caseSensitive: false);  // Status.active
+Status.values.byNameTry("ACTIVE", isCaseSensitive: false);  // Status.active
 ```
 
 ### Utility Classes (25+ methods)
 
 ```dart
 // Hex
-HexUtils.intToHex(255);   // "FF"
-HexUtils.hexToInt("FF");  // 255
+255.intToHex();   // 'ff'
+'FF'.hexToInt();  // 255
 
 // Random
-CommonRandom.randomInt(1, 10);
-CommonRandom.randomDouble(0.0, 1.0);
+CommonRandom(42).nextInt(10);  // 0 to 9, repeatable with a seed
+CommonRandom().nextDouble();   // 0.0 up to, not including, 1.0
 
 // URL
 Uri.parse("https://example.com?key=value").hasQueryParameter("key");  // true
@@ -322,23 +322,23 @@ These aren't contrived examples—they're patterns we use constantly:
 ```dart
 // User profile display
 String displayName = user.firstName.capitalizeWords();
-String initials = "${user.firstName.firstChar}${user.lastName.firstChar}";
+String initials = "${user.firstName.firstCharacter()}${user.lastName.firstCharacter()}";
 String age = birthDate.calculateAgeFromNow().toString();
 
 // Form validation
-bool isValidInput = email.notNullOrEmpty && phone.removeNonNumbers().length >= 10;
+bool isValidInput = email.isNotNullOrEmpty && phone.removeNonNumbers().length >= 10;
 
 // Date logic for subscriptions
 bool isTrialActive = signupDate.addDays(14).isAfterNow();
 bool isBirthdayThisMonth = birthDate.isSameMonth(DateTime.now());
 
 // Safe API response handling
-String? city = response['address']?.getChildString('city');
-List<String> tags = (response['tags'] as List?)?.cast<String>().toUnique() ?? [];
+String? city = (response['address'] as Map<String, dynamic>?)?.getChildString('city');
+List<String> tags = (response['tags'] as List?)?.whereType<String>().toUnique() ?? [];
 
 // UI text formatting
 String preview = longDescription.truncateWithEllipsis(100);
-String itemCount = "item".pluralize(cart.length);  // "1 item" or "5 items"
+String itemCount = "item".pluralize(cart.length);  // "item" or "items"
 ```
 
 ## Finding opportunities in your project
