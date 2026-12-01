@@ -172,4 +172,5 @@ CatalogEntry _copy(CatalogEntry e, {String? safety, String? notes}) => CatalogEn
       notes: notes ?? e.notes,
       matcher: e.matcher,
       message: e.message,
+      guards: e.guards,
     );

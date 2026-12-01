@@ -32,24 +32,54 @@ third-party packages the util libraries import (`--no-fetch-packages` to stay of
 Util libraries that import Flutter (`package:flutter`, `material_ui`, `dart:ui`) cannot run on
 the plain VM and are reported `unverifiable`.
 
-## 2. Load-time application
+## 2. Load-time application (POLICY: strict by default)
 
-Wherever the catalog is loaded for scanning/fixing (after `loadCatalog(dir)`):
+Owner decision: a `safe` rule is only kept `safe` when verification PROVED it (`verified` or
+`verified-extracted`). Unverified (`unverifiable`), `error` and missing-from-report `safe` rules are
+downgraded to `review` with the note `safe not proven: <reason>`; `diverged` is always `review`.
+Opting out is explicit: config `strictVerification: false` or CLI `--lenient-verification`
+(then merely `unverifiable` rules keep `safe`; error/absent/diverged still downgrade).
 
 ```dart
 final File f = File(p.join(dir.path, 'verification.json'));
 final Map<String, dynamic>? report = loadVerificationReport(f);
-final List<CatalogEntry> entries = report == null
-    ? loaded                                   // no report: keep declared safety (print a hint)
-    : applyVerification(loaded, report, strict: config.strictVerification);
+final AppliedVerification? applied = report == null ? null : applyVerificationDetailed(loaded, report, strict: config.strictVerification);
+final List<CatalogEntry> entries = applied?.entries ?? loaded;   // no report: declared safety kept (print a hint)
+// footer for `catalog --list` / doctor:
+//   applied.safeProven, applied.safeUnprovenDowngraded, applied.safeUnprovenKept, applied.summaryLine
+//   e.g. "198 safe rule(s) proven; 31 safe rule(s) downgraded to review (unverified)"
 ```
 
-Semantics: `safe` + diverged/error/absent-from-report -> `review` (notes say why);
-`safe` + verified -> stays `safe`, notes record the sample count; `safe` + unverifiable (flutter,
-regex, no template) -> stays `safe` unless `strict`; `review`/`unsafe` are never upgraded.
-`applyVerificationDetailed` also returns the downgraded/verified lists for a one-line summary.
-A stale report is safe by construction: new `safe` rules missing from it are downgraded until
-`catalog --verify` is re-run.
+`strict` DEFAULTS TO `true` in `applyVerification` / `applyVerificationDetailed`, so existing call sites
+(`cli.dart:258`, `cli.dart:580`) are already strict; they only need to pass the opt-out.
+
+### Exact wiring lines for cli.dart / config.dart
+
+* `config.dart`: add `final bool strictVerification;` (default `true`) parsed from YAML key
+  `strictVerification` (bool; non-bool is a config error). Include it in the config's JSON/`toString`.
+* `cli.dart` (`catalog`, `scan`, `fix`): add flag `--lenient-verification` (negatable: false, default off);
+  effective `strict = !results.flag('lenient-verification') && config.strictVerification`
+  (the CLI flag wins over the config only toward lenient).
+* Replace `applyVerificationDetailed(entries, report)` at both sites by
+  `applyVerificationDetailed(entries, report, strict: strict)` and print `r.summaryLine`
+  (or `'${r.safeUnprovenDowngraded} safe rules downgraded (unverified)'` when > 0) in the footer.
+* `verify_cli.dart` is unchanged (it reports; the policy is applied at load time).
+* Pure policy function (unit-tested): `safeDowngradeReason(status:, reason:, verifiable:, strict:)` in
+  `apply_verification.dart` returns null to keep `safe`, else the downgrade reason.
+
+Semantics: `safe` + verified / verified-extracted -> stays `safe` (notes record the sample count);
+`safe` + diverged/error/absent -> `review`; `safe` + unverifiable -> `review` unless lenient;
+`review`/`unsafe` are never upgraded. A stale report is safe by construction: new `safe` rules
+missing from it are downgraded until `catalog --verify` is re-run.
+
+## 2b. What `verified-extracted` means
+
+Util files that import Flutter (`material_ui`, `flutter`, `dart:ui`) cannot run on the plain VM. When the
+member under test is itself pure, `extract.dart` builds a copy of the util file in which only
+Flutter-bound imports are dropped (or redirected to their own pruned sibling copy) and members the
+compiler rejects are blanked out. The member under test (and the helpers it needs) keep their real source
+text; if the member itself does not compile without Flutter the rule stays `unverifiable`. Results are
+labelled `verified-extracted`, never `verified`. `part` files are inlined into the copy.
 
 ## 3. Existing `fix --verify-equivalence`
 

@@ -35,21 +35,6 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
     pools.add(s);
   }
   final String params = <String>[for (final String n in names) '${req.freeVarTypes[n]} $n'].join(', ');
-  final StringBuffer cases = StringBuffer();
-  var count = 0;
-  void gen(int i, List<String> cur) {
-    if (count >= _maxCases) return;
-    if (i == pools.length) {
-      cases.writeln('  _cmp(${cur.isEmpty ? '' : '() => '}${cur.isEmpty ? '' : 'null'}${cur.isEmpty ? '' : ''}');
-      count++;
-      return;
-    }
-    for (final String s in pools[i]) {
-      gen(i + 1, <String>[...cur, s]);
-    }
-  }
-
-  gen(0, <String>[]);
   // Build call lists directly.
   final List<List<String>> combos = <List<String>>[<String>[]];
   for (final List<String> pool in pools) {
