@@ -51,6 +51,7 @@ Changelog links and the package homepage now point to saropa.com. [log](https://
 <details><summary>Maintenance</summary>
 
 - The publish script writes saropa.com `[log]` links and, on a major bump, retargets the previous major's links to its `N.x/` page
+- Upgraded the `saropa_lints` dev dependency to 17.10.0 or later, reused an already-built month start in the nth-weekday range check, and added date-arithmetic comments
 
 </details>
 

@@ -27,6 +27,8 @@ Iterable<DateTime> dateRange(DateTime start, DateTime end, {int stepDays = 1}) s
   DateTime current = startDate;
   while (!current.isAfter(endDate)) {
     yield current;
+    // Step by calendar day, not by Duration, so each result stays at local midnight
+    // across DST changes. Day overflow is meant to roll into the next month or year.
     current = DateTime(current.year, current.month, current.day + stepDays);
   }
 }

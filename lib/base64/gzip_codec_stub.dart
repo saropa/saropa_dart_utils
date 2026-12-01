@@ -5,6 +5,7 @@ library;
 
 /// Gzip-encodes the given bytes. Returns `null` on unsupported platforms.
 /// Audited: 2026-06-12 11:26 EDT
+// The nullable signature must match gzip_codec_io.dart (conditional import); null tells callers gzip is unavailable.
 List<int>? gzipEncode(List<int> _) => null;
 
 /// Gzip-decodes the given bytes. Returns `null` on unsupported platforms.

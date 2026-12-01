@@ -304,6 +304,8 @@ abstract final class DateTimeUtils {
       DateConstants.minDaysInAnyMonth,
     ).addDays(DateConstants.daysToAddToGetNextMonth);
 
+    // Omitted day and time default to the 1st at local midnight; December has
+    // already advanced to January of the next year via addDays above.
     return DateTime(someDayNextMonth.year, someDayNextMonth.month);
   }
 
@@ -361,8 +363,7 @@ abstract final class DateTimeUtils {
     const List<int> daysInMonth = <int>[31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 
     // Analyzer false positive: the result is used in this condition.
-    // ignore: unused_result
-    // ignore: unused_result
+    // ignore: unused_result -- isLeapYear result is consumed by the if condition
     if (month == 2 && isLeapYear(year: year)) {
       return DateConstants.daysInFebLeapYear;
     }
@@ -416,8 +417,7 @@ abstract final class DateTimeUtils {
     // back to the always-safe 28 (the minimum February length).
     if (month == 2) {
       // Analyzer false positive: the result is used in this condition.
-      // ignore: unused_result
-      // ignore: unused_result
+      // ignore: unused_result -- isLeapYear result is consumed by the if condition
       if (year != null && isLeapYear(year: year)) {
         return DateConstants.daysInFebLeapYear;
       }

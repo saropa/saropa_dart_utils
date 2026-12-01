@@ -26,6 +26,8 @@ extension DateTimeMoreExtensions on DateTime {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   bool isWithinLastDays(int n, DateTime now) {
+    // Local midnight n calendar days back. Calendar arithmetic is used instead of
+    // subtracting a Duration so that DST transitions do not shift the cutoff.
     final DateTime cutoff = DateTime(now.year, now.month, now.day - n);
     return !isBefore(cutoff) && !isAfter(now);
   }
@@ -59,10 +61,13 @@ Duration durationBetween(DateTime a, DateTime b) => b.difference(a).abs();
 /// Audited: 2026-06-12 11:26 EDT
 List<DateTime> monthsBetween(DateTime start, DateTime end) {
   final List<DateTime> out = <DateTime>[];
+  // Both bounds are truncated to the first of the month (local time) so that the
+  // inputs' day and time components cannot affect the loop comparison.
   DateTime d = DateTime(start.year, start.month);
   final DateTime e = DateTime(end.year, end.month);
   while (!d.isAfter(e)) {
     out.add(d);
+    // Step one calendar month; month 13 rolls over to January of the next year.
     d = DateTime(d.year, d.month + 1);
   }
   return out;

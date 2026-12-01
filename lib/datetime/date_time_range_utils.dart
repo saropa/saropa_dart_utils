@@ -47,7 +47,9 @@ extension DateTimeRangeExtensions on DateTimeRange {
     // We no longer do an early-exit check on months because that fails
     // for ranges spanning year boundaries (e.g., Nov 2023 to Feb 2024).
     for (int year = start.year; year <= end.year; year++) {
+      // Local midnight on the 1st of the target month in this candidate year.
       final DateTime monthStart = DateTime(year, month);
+      // Last day of the month: one day before the 1st of the following month.
       final DateTime monthEnd = DateTime(year, month + 1).subtract(_oneDay);
 
       // Skip this year if the entire month is outside the range
@@ -55,11 +57,9 @@ extension DateTimeRangeExtensions on DateTimeRange {
         continue;
       }
 
-      // Use getNthWeekdayOfMonthInYear to get the date
-      final DateTime? nthOccurrence = DateTime(
-        year,
-        month,
-      ).getNthWeekdayOfMonthInYear(n, dayOfWeek);
+      // Use getNthWeekdayOfMonthInYear to get the date. monthStart already holds
+      // this year and month, so reuse it instead of constructing it again.
+      final DateTime? nthOccurrence = monthStart.getNthWeekdayOfMonthInYear(n, dayOfWeek);
 
       // Ensure the nth occurrence is within the target month
       if (nthOccurrence == null || nthOccurrence.month != month) {
