@@ -16,7 +16,19 @@ class CloneDetector {
     this.postingCap = 40,
     this.maxPosting = 1500,
     this.neighbourWindow = 4,
+    this.maxClusterSize = 60,
+    this.boilerplateOccurrences = 25,
+    this.boilerplateMaxTokens = 40,
   });
+
+  /// Hard cap on near-miss cluster membership (bounds cluster diameter).
+  final int maxClusterSize;
+
+  /// A cluster with at least this many occurrences whose average size is
+  /// below [boilerplateMaxTokens] tokens is an idiom / boilerplate (a quick-fix
+  /// tail, a guard expression), not an extractable clone, and is dropped.
+  final int boilerplateOccurrences;
+  final int boilerplateMaxTokens;
 
   final int minOccurrences;
   final double similarity;
@@ -73,7 +85,7 @@ class CloneDetector {
         files));
 
     // Subsumption, ranking.
-    final kept = _subsume(clusters);
+    final kept = _subsume(clusters.where((c) => !_isBoilerplate(c)).toList());
     for (final c in kept) {
       c.score = c.occurrences * c.avgTokens * c.distinctFiles;
     }
@@ -94,6 +106,10 @@ class CloneDetector {
     }
     return out;
   }
+
+  bool _isBoilerplate(CloneCluster c) =>
+      c.occurrences >= boilerplateOccurrences &&
+      c.avgTokens < boilerplateMaxTokens;
 
   List<CloneBlock> _dedupeOverlaps(List<CloneBlock> members) {
     final sorted = [...members]..sort((a, b) {
@@ -264,16 +280,24 @@ class CloneDetector {
     index.clear();
     lastCandidatePairs = counts.length;
 
-    final parent = List<int>.generate(n, (i) => i);
-    int find(int x) {
-      while (parent[x] != x) {
-        parent[x] = parent[parent[x]];
-        x = parent[x];
+    // Complete-linkage agglomeration. Edges are visited from most to least
+    // similar; two groups merge only when EVERY cross pair is verified (by
+    // the real fingerprint Jaccard) to meet the threshold, so similarity
+    // cannot chain transitively (A~B, B~C but A!~C). Group size is capped.
+    final fpSets = List<Set<int>?>.filled(n, null);
+    Set<int> setOf(int i) => fpSets[i] ??= fps[i]!.toSet();
+    double jaccard(int a, int b) {
+      final sa = setOf(a), sb = setOf(b);
+      final small = sa.length <= sb.length ? sa : sb;
+      final big = identical(small, sa) ? sb : sa;
+      var shared = 0;
+      for (final f in small) {
+        if (big.contains(f)) shared++;
       }
-      return x;
+      return shared / (sa.length + sb.length - shared);
     }
 
-    final edgeSim = <int, double>{};
+    final edges = <(int, int, double)>[];
     counts.forEach((key, shared) {
       final a = key ~/ n;
       final b = key % n;
@@ -283,28 +307,58 @@ class CloneDetector {
       }
       final la = fps[a]!.length, lb = fps[b]!.length;
       final sim = shared / (la + lb - shared);
-      if (sim >= similarity) {
-        parent[find(a)] = find(b);
-        edgeSim[key] = sim;
+      if (sim >= similarity) edges.add((a, b, sim));
+    });
+    edges.sort((x, y) {
+      final d = y.$3.compareTo(x.$3);
+      if (d != 0) return d;
+      final e = x.$1.compareTo(y.$1);
+      return e != 0 ? e : x.$2.compareTo(y.$2);
+    });
+
+    final parent = List<int>.generate(n, (i) => i);
+    int find(int x) {
+      while (parent[x] != x) {
+        parent[x] = parent[parent[x]];
+        x = parent[x];
       }
-    });
-    final groups = <int, List<int>>{};
-    for (var i = 0; i < n; i++) {
-      if (fps[i] == null) continue;
-      groups.putIfAbsent(find(i), () => []).add(i);
+      return x;
     }
+
+    final members = <int, List<int>>{};
     final minSimOf = <int, double>{};
-    edgeSim.forEach((key, sim) {
-      final r = find(key ~/ n);
-      final cur = minSimOf[r];
-      if (cur == null || sim < cur) minSimOf[r] = sim;
-    });
+    for (final e in edges) {
+      final ra = find(e.$1), rb = find(e.$2);
+      if (ra == rb) continue;
+      final ma = members[ra] ?? [ra];
+      final mb = members[rb] ?? [rb];
+      if (ma.length + mb.length > maxClusterSize) continue;
+      var minSim = e.$3;
+      var ok = true;
+      for (final x in ma) {
+        for (final y in mb) {
+          if ((x == e.$1 && y == e.$2) || (x == e.$2 && y == e.$1)) continue;
+          final j = jaccard(x, y);
+          if (j < similarity) {
+            ok = false;
+            break;
+          }
+          if (j < minSim) minSim = j;
+        }
+        if (!ok) break;
+      }
+      if (!ok) continue;
+      parent[ra] = rb;
+      members[rb] = [...ma, ...mb];
+      members.remove(ra);
+      final prev = [minSimOf.remove(ra), minSimOf[rb]].whereType<double>();
+      minSimOf[rb] = prev.fold<double>(minSim, (m, v) => v < m ? v : m);
+    }
     final out = <CloneCluster>[];
-    groups.forEach((root, ids) {
+    members.forEach((root, ids) {
       if (ids.length < minOccurrences) return;
       final m = _dedupeOverlaps([for (final i in ids) cands[i]]);
       if (m.length < minOccurrences) return;
-      // A bucket of structurally identical blocks is not "near" miss.
       out.add(CloneCluster(
           id: '',
           blocks: m,

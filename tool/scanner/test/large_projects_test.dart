@@ -370,7 +370,6 @@ severities:
       final r = await cli([
         'scan',
         proj.path,
-        '--no-log',
         '--progress',
         'jsonl',
         '--jobs',
@@ -404,7 +403,6 @@ severities:
       final w = events((await cli([
         'scan',
         proj.path,
-        '--no-log',
         '--progress',
         'jsonl',
         '--format',

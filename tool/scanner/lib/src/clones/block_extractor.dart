@@ -52,6 +52,58 @@ List<int> _lineStarts(String s) {
 }
 
 const int _minExprTokens = 10;
+
+/// Interest thresholds (meaningful = non-punctuation normalized tokens).
+const int _minMeaningfulExpr = 8;
+const int _minMeaningfulStmts = 12;
+const int _minDistinctIdents = 3;
+const double _minTokenDiversity = 0.3;
+
+final RegExp _punctOnly = RegExp(r'^[^A-Za-z0-9_$<]+$');
+
+/// True when tokens `[lo, hi)` carry enough structure to be a clone candidate:
+/// enough non-punctuation tokens, enough distinct identifiers, and enough
+/// token diversity (rejects `x; x; x;` style boilerplate).
+bool _isInteresting(List<NormToken> toks, int lo, int hi, bool expression) {
+  var meaningful = 0;
+  final idents = <String>{};
+  final kinds = <String>{};
+  for (var i = lo; i < hi; i++) {
+    final t = toks[i];
+    if (_punctOnly.hasMatch(t.struct)) continue;
+    meaningful++;
+    kinds.add(t.exact);
+    if (t.local != null) {
+      idents.add('local:${t.local}');
+    } else if (t.exact.startsWith('id:')) {
+      idents.add(t.exact);
+    }
+  }
+  if (meaningful < (expression ? _minMeaningfulExpr : _minMeaningfulStmts)) {
+    return false;
+  }
+  if (idents.length < _minDistinctIdents) return false;
+  return kinds.length / meaningful >= _minTokenDiversity;
+}
+
+/// True when the source span starts on something that cannot begin a
+/// statement/expression (closing bracket, separator, comment).
+bool _degenerateSpan(String source, int off, int end) {
+  if (off < 0 || end > source.length || end <= off) return true;
+  var i = off;
+  while (i < end && source.codeUnitAt(i) <= 32) {
+    i++;
+  }
+  if (i >= end) return true;
+  final c = source[i];
+  if ('})];,.'.contains(c)) return true;
+  if (c == '/' &&
+      i + 1 < end &&
+      (source[i + 1] == '/' || source[i + 1] == '*')) {
+    return true;
+  }
+  return false;
+}
 const int _maxExprTokens = 80;
 
 /// Parses [source] and returns its candidate blocks, or null on a hard failure.
@@ -78,6 +130,19 @@ FileUnit? extractFile(
   });
   res.unit.accept(finder);
   return unit;
+}
+
+/// Constructors that only assign fields and trivial getters/setters are
+/// boilerplate, not clones worth reporting.
+bool _trivialFunction(AstNode fn, Block block) {
+  final isAccessor = fn is MethodDeclaration && (fn.isGetter || fn.isSetter);
+  if (fn is ConstructorDeclaration || isAccessor) {
+    return block.statements.every((s) =>
+        (s is ExpressionStatement && s.expression is AssignmentExpression) ||
+        s is ReturnStatement ||
+        s is EmptyStatement);
+  }
+  return false;
 }
 
 class _FunctionFinder extends RecursiveAstVisitor<void> {
@@ -163,6 +228,11 @@ void _processFunction(
   void add(BlockKind kind, int off, int end, int lo, int hi, int stmts,
       {int blockId = -1, int windowStart = -1, bool isFunction = false}) {
     if (hi <= lo) return;
+    if (_degenerateSpan(unit.source, off, end)) return;
+    if (!_isInteresting(
+        unit.tokens, base + lo, base + hi, kind == BlockKind.expression)) {
+      return;
+    }
     final b = CloneBlock(
       file: unit.path,
       kind: kind,
@@ -187,8 +257,11 @@ void _processFunction(
 
   // Whole function.
   if (body is BlockFunctionBody &&
-      body.block.statements.length >= minStatements) {
-    add(BlockKind.function, fn.offset, fn.end, 0, toks.length,
+      body.block.statements.length >= minStatements &&
+      !_trivialFunction(fn, body.block)) {
+    // Start at the first real token: `fn.offset` would include the doc
+    // comment, which is not part of the clone.
+    add(BlockKind.function, toks.first.offset, fn.end, 0, toks.length,
         body.block.statements.length,
         isFunction: true);
   }
