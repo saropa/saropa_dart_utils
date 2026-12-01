@@ -213,8 +213,8 @@ class CompositionFinder {
         }
         final canon = canonicalForHash('void f(${inputs.join(', ')}) {\n$bodyText\n}');
         final h = matcher.hasher.hash(canon);
-        final hits = matcher.libMap[h.exact];
-        if (hits == null) continue;
+        final hits = matcher.libMap[h.exact]?.where((x) => x.$1.id != f.id).toList();
+        if (hits == null || hits.isEmpty) continue;
         // Prefer public, lowest-level, shortest id.
         final sorted = [...hits]..sort((a, b) {
             final c = a.$2.level.compareTo(b.$2.level);

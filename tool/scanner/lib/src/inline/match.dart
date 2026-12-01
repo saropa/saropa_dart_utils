@@ -78,6 +78,7 @@ class InlineMatcher {
       for (final ph in levelHashes(pEx, p, hasher: hasher)) {
         if (ph.tokens < minTokens) continue;
         for (final (lf, lh) in libMap[ph.exact] ?? const <(FnDef, LevelHash)>[]) {
+          if (lf.id == p.id) continue;
           final kind = ph.level == 0 && lh.level == 0
               ? InlineCase.direct
               : ph.level == 0

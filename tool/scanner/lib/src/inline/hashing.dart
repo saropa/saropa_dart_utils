@@ -4,7 +4,10 @@
 /// when its public API lands (see WIRING.md).
 library;
 
+import 'dart:convert';
+
 import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:crypto/crypto.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
@@ -16,6 +19,8 @@ import 'model.dart';
 /// Pluggable hash of a canonical wrapper text.
 abstract interface class InlineHasher {
   ({String exact, String struct, int tokens}) hash(String canonicalText);
+
+  /// `exact` is literal-sensitive; `struct` abstracts every literal.
 }
 
 /// Default: scanner normaliser + SHA-1 over canonical tokens.
@@ -24,7 +29,16 @@ class NormalizerHasher implements InlineHasher {
   @override
   ({String exact, String struct, int tokens}) hash(String canonicalText) {
     final u = normalizeSource(canonicalText);
-    return (exact: exactHash(u.tokens), struct: structHash(u.tokens), tokens: u.tokens.length);
+    // The scanner's exact hash abstracts most literals ('x' and 'y' collide);
+    // for inlining evidence use the raw literal text instead.
+    final sb = StringBuffer();
+    for (final t in u.tokens) {
+      final lit = t.abstractText == 'STR' || t.abstractText == 'INT' || t.abstractText == 'DBL';
+      sb
+        ..write(lit ? u.source.substring(t.offset, t.end) : t.text)
+        ..write(' ');
+    }
+    return (exact: sha1.convert(utf8.encode(sb.toString())).toString(), struct: structHash(u.tokens), tokens: u.tokens.length);
   }
 }
 
