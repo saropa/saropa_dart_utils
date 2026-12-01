@@ -176,10 +176,9 @@ bool _boundaryOk(NormalizedUnit u, CompiledPattern pat, int s, int e) {
       // `await a ?? ''` is `(await a) ?? ''`: only operand-like patterns survive.
       if (b == 'await' && level < 100) return false;
       final l = (b == ':' || b == '?') ? 0 : _ctxLevel(b);
-      if (l > 0 && level <= l) {
-        // Same associative operator on the left (`x || a || b`) is harmless.
-        if (!(level == l && (b == '||' || b == '&&') && pat.topOp == b)) return false;
-      }
+      // `A && B && C` is `(A && B) && C`: `B && C` is not a subtree, so a
+      // same-operator neighbour on the left is rejected too.
+      if (l > 0 && level <= l) return false;
     }
   }
   final last = pat.tokens.last.text;
