@@ -244,8 +244,9 @@ double _profileDistance(List<String> grams, List<String> profile) {
   // missing trigrams cost _kMaxRank. Dividing by the worst case keeps it in
   // [0, 1] so scores are comparable across inputs of different lengths.
   int total = 0;
-  for (int i = 0; i < grams.length; i++) {
-    final int profileRank = profile.indexOf(grams[i]);
+  // A gram's position is its input rank, compared against its profile rank.
+  for (final (int i, String gram) in grams.indexed) {
+    final int profileRank = profile.indexOf(gram);
     total += profileRank < 0 ? _kMaxRank : (i - profileRank).abs();
   }
   return total / (grams.length * _kMaxRank);

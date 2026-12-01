@@ -29,3 +29,10 @@ Until fixed, e2e copies of the demo omit that file (`copyDemo`).
   by default (`--comment brief`); a test asserts they never cause rescan findings.
 * `fix`'s "Applied N fix(es)" count and `dupes` exit code 1 when clusters exist
   are asserted as current behaviour.
+
+## 2. `list.nullIfEmpty` on `xs.isNotEmpty ? xs : null` (List receiver) is not reported
+
+The pattern also fits `string.nullIfEmpty`; the matcher keeps one finding per range (the String rule),
+and the default type check (`needsResolve` rules) correctly drops it because the receiver is a `List`.
+The List finding that would be right was already discarded by overlap resolution. Fix belongs in the matcher
+(keep overlapping candidates of ambiguous rules until the type check ran).

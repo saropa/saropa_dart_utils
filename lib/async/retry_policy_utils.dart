@@ -46,9 +46,7 @@ Future<T> retryWithPolicy<T>(
       attempt++;
       // Non-retryable error: surface it now rather than burning attempts and
       // delaying on something that will never succeed.
-      // ignore: saropa_lints/avoid_ignoring_return_values -- throwWithStackTrace returns Never; there is no value to capture
       if (retryIf != null && !retryIf(e)) Error.throwWithStackTrace(e, st);
-      // ignore: saropa_lints/avoid_ignoring_return_values -- throwWithStackTrace returns Never; there is no value to capture
       if (attempt >= maxAttempts) Error.throwWithStackTrace(e, st);
       onRetry?.call(e, attempt);
       await Future<void>.delayed(delay);
@@ -73,7 +71,6 @@ Future<T> retryWithJitter<T>(
     } on Object catch (e, st) {
       log('retryWithJitter attempt $attempt', error: e);
       attempt++;
-      // ignore: saropa_lints/avoid_ignoring_return_values -- throwWithStackTrace returns Never; there is no value to capture
       if (attempt >= maxAttempts) Error.throwWithStackTrace(e, st);
       // Clamp the shift so a large maxAttempts cannot overflow `1 << attempt`,
       // and guard a zero jitter: nextInt(0) throws RangeError, so a caller

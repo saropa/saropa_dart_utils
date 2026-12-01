@@ -12,14 +12,16 @@ import 'graph_utils.dart';
   // Flatten each adjacency list into a set of directed (from, to) edge pairs so
   // the diff reduces to plain set subtraction, regardless of neighbor ordering.
   final Set<(int, int)> b = <(int, int)>{};
-  for (int i = 0; i < before.length; i++) {
-    for (final int j in before[i]) {
+  // The list position is the edge's source vertex.
+  for (final (int i, List<int> targets) in before.indexed) {
+    for (final int j in targets) {
       b.add((i, j));
     }
   }
   final Set<(int, int)> a = <(int, int)>{};
-  for (int i = 0; i < after.length; i++) {
-    for (final int j in after[i]) {
+  // Same flattening for the new graph.
+  for (final (int i, List<int> targets) in after.indexed) {
+    for (final int j in targets) {
       a.add((i, j));
     }
   }

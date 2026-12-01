@@ -71,12 +71,11 @@ CsvParseResult parseCsv(
   int? expected = expectedColumns;
 
   final List<String> lines = input.split('\n');
-  for (int i = 0; i < lines.length; i++) {
+  // indexed pairs each raw line with its position, which error rows report.
+  for (final (int i, String raw) in lines.indexed) {
     // Strip a trailing CR so Windows CRLF input does not leave '\r' on the last
     // field of every row.
-    final String line = lines[i].endsWith('\r')
-        ? lines[i].substring(0, lines[i].length - 1)
-        : lines[i];
+    final String line = raw.endsWith('\r') ? raw.substring(0, raw.length - 1) : raw;
 
     // Skip blank lines silently — they are padding, not malformed data.
     if (line.isEmpty) {
@@ -118,6 +117,7 @@ List<String> parseCsvLine(String line, {String delimiter = ','}) {
   final StringBuffer current = StringBuffer();
   bool isInQuotes = false;
   final List<String> fields = <String>[];
+  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- line is a String (no asMap()) and the body advances i to skip doubled quotes
   for (int i = 0; i < line.length; i++) {
     final String c = line[i];
     if (c == '"') {

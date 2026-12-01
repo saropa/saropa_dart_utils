@@ -6,14 +6,10 @@ library;
 String? extractSectionByHeading(String markdown, RegExp headingPattern) {
   final List<String> lines = markdown.split('\n');
   // Find the matching heading; the section body starts on the line after it.
-  int start = -1;
-  for (int i = 0; i < lines.length; i++) {
-    if (headingPattern.hasMatch(lines[i])) {
-      start = i + 1;
-      break;
-    }
-  }
-  if (start < 0) return null;
+  final int heading = lines.indexWhere(headingPattern.hasMatch);
+  // No matching heading means there is no section to extract.
+  if (heading < 0) return null;
+  final int start = heading + 1;
   // Collect lines until the NEXT heading (any line starting with '#'), which
   // bounds the section. An all-whitespace body is treated as no section (null).
   final List<String> out = <String>[];

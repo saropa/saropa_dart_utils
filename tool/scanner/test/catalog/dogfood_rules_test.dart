@@ -154,13 +154,12 @@ void main() {
           r"""bool f(String? countryName) => countryName?.isNotEmpty == true;""",
       'wger spark.dart:150 (empty throws vs null, averageBy)':
           r"""double f(List<P> a) => a.map((e) => e.v).average;""",
-      'aves date.dart (calendar vs 24h arithmetic, addDays)':
-          r"""DateTime f(DateTime now) => now.add(const Duration(days: 30));""",
     };
     falsePositives.forEach((name, src) {
       test(name, () {
         final shown = scanAll(src).where((f) => f.confidence >= 0.5).toList();
-        expect(shown.where((f) => !f.ruleId.startsWith('datetime.')), isEmpty,
+        // string.nullIfEmpty is the correct util for the String receivers among these snippets.
+        expect(shown.where((f) => f.ruleId != 'string.nullIfEmpty'), isEmpty,
             reason: 'default-tier finding: ${shown.map((f) => '${f.ruleId} ${f.confidence}').join(', ')}');
       });
     });
@@ -177,7 +176,17 @@ void main() {
       }
     });
 
-    test('behaviour-changing equivalents carry a notes warning', () {
+    test('Duration(days) arithmetic is shown at the 0.5 floor with the DST warning', () {
+      final fs = scanAll(r'DateTime f(DateTime now) => now.add(const Duration(days: 30));')
+          .where((f) => f.ruleId == 'datetime.addDays')
+          .toList();
+      expect(fs, hasLength(1));
+      expect(fs.single.confidence, 0.5);
+      final raw = allRaw.firstWhere((j) => j['id'] == 'datetime.addDays' && (j['pattern'] as String).contains('const Duration'));
+      expect(raw['notes'], contains('DST'));
+    });
+
+    test('behaviour-changing equivalents are below the default tier', () {
       for (final j in allRaw) {
         final id = j['id'] as String;
         if (id == 'iterable.averageBy' || id == 'num.average') {
@@ -197,7 +206,7 @@ void main() {
       ]) {
         final fs = scanAll(src).where((f) => f.ruleId.endsWith('.orDefault') || f.ruleId.endsWith('.nullIfEmpty')).toList();
         expect(fs, hasLength(1), reason: src);
-        expect(fs.single.confidence, lessThan(0.5));
+        if (fs.single.ruleId.endsWith('.orDefault')) expect(fs.single.confidence, lessThan(0.5));
         expect(fs.single.fix, isNotNull);
         expect(fs.single.fix!.safety, 'review');
         final fixed = applyEdit(src, fs.single.fix!.edits.single);

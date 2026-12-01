@@ -1,4 +1,4 @@
-import 'dart:async'; // ignore: saropa_lints/require_ios_deployment_target_consistency
+import 'dart:async';
 
 /// Callback with no arguments.
 typedef VoidCallback = void Function();

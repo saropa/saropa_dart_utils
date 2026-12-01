@@ -39,7 +39,6 @@ abstract interface class Cache<K, V> {
 /// Audited: 2026-06-12 11:26 EDT
 // Expiration is the wrapped Cache's responsibility (pass a TtlCache to get it);
 // this adapter only coordinates loads and intentionally has no TTL of its own.
-// ignore: saropa_lints/require_cache_expiration -- delegated to the wrapped Cache
 class WriteThroughCache<K, V extends Object> {
   /// Wraps [cache], filling misses by awaiting [loader].
   /// Audited: 2026-06-12 11:26 EDT
@@ -72,7 +71,6 @@ class WriteThroughCache<K, V extends Object> {
       // Always clear the in-flight slot, success or failure, so a failed load
       // does not pin a permanently-rejected future and block later retries.
       // The returned in-flight future is intentionally discarded, not awaited.
-      // ignore: saropa_lints/avoid_unawaited_future -- clearing the slot, not awaiting it
       _inFlight.remove(key);
     }
   }

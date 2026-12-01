@@ -49,8 +49,8 @@ List<FuzzySearchUtils> fuzzySearch(
   }
   final List<String> qTokens = q.split(RegExp(r'\s+'));
   final List<FuzzySearchUtils> out = <FuzzySearchUtils>[];
-  for (int i = 0; i < candidates.length; i++) {
-    final String c = candidates[i];
+  // Each match records the candidate's original position, so keep both.
+  for (final (int i, String c) in candidates.indexed) {
     final String cLower = c.toLowerCase();
     final List<String> cTokens = cLower.split(RegExp(r'\s+'));
     double score = 0.0;

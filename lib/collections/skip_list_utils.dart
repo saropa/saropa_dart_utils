@@ -35,7 +35,9 @@ class _SkipNode<T> {
   /// `as T` cast at every read site for a value that is never actually null on
   /// the data nodes, trading one localized invariant here for unsafe casts
   /// throughout. The sentinel's value is structurally unreachable.
-  // ignore: saropa_lints/prefer_nullable_over_late -- see field doc: nullable would force unsafe casts everywhere
+  // The enclosing class is library-private and its data constructor assigns this
+  // field, so no outside code carries an assign-before-read obligation.
+  // ignore: saropa_lints/prefer_nullable_over_late, saropa_lints/avoid_public_late_final_without_initializer -- private node class assigns value in its data constructor; only the never-read head sentinel omits it, and nullable would force casts at every read
   late final T value;
 
   /// `forward[i]` is the next node at level `i`, or null at the tail.

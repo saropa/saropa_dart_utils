@@ -48,7 +48,7 @@ List<int> parseHexToBytes(String hex) {
   final String h = hex.replaceAll(RegExp(r'\s'), '');
   if (h.length % 2 != 0) return <int>[];
   final List<int> out = <int>[];
-  // ignore: saropa_lints/prefer_correct_for_loop_increment -- steps by 2 to consume each hex byte (two chars) per iteration
+  // Stride 2: one hex byte is two chars.
   for (int i = 0; i < h.length; i += 2) {
     final int? b = int.tryParse(h.substringSafe(i, i + 2), radix: 16);
     if (b == null) return <int>[];

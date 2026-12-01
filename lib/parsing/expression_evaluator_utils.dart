@@ -80,7 +80,6 @@ class _Evaluator {
     while (_matchOp('||')) {
       // Compute the right operand into a local FIRST so its tokens are always
       // consumed (a short-circuiting `||` would skip the parse otherwise).
-      // ignore: saropa_lints/prefer_reusing_assigned_local -- _and() consumes tokens (advances the parser cursor); each call returns a different value and must not be reused
       final bool right = _asBool(_and(), '||');
       left = _asBool(left, '||') || right;
     }
@@ -90,7 +89,6 @@ class _Evaluator {
   Object? _and() {
     Object? left = _equality();
     while (_matchOp('&&')) {
-      // ignore: saropa_lints/prefer_reusing_assigned_local -- _equality() consumes tokens; re-invocation is required, not a redundant recompute
       final bool right = _asBool(_equality(), '&&');
       left = _asBool(left, '&&') && right;
     }
@@ -142,7 +140,6 @@ class _Evaluator {
     // (no string concatenation) — _asNum enforces that on both sides.
     while (true) {
       if (_matchOp('+')) {
-        // ignore: saropa_lints/avoid_string_concatenation_loop -- _asNum() returns num; this is numeric addition, not string concatenation
         left = _asNum(left, '+') + _asNum(_multiplicative(), '+');
       } else if (_matchOp('-')) {
         left = _asNum(left, '-') - _asNum(_multiplicative(), '-');
@@ -271,5 +268,4 @@ class _Evaluator {
 /// — the lexer regex requires both quotes).
 /// Audited: 2026-06-12 11:26 EDT
 String _unquote(String literal) =>
-    // ignore: saropa_lints/avoid_string_substring -- the str token regex guarantees a leading and trailing quote (length >= 2)
     literal.substring(1, literal.length - 1);

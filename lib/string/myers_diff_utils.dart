@@ -54,6 +54,7 @@ abstract final class MyersDiffUtils {
     if (s.isEmpty) return <String>[];
     final List<String> out = <String>[];
     int start = 0;
+    // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- s is a String, which has no asMap()
     for (int i = 0; i < s.length; i++) {
       // End each line one past its newline so the delimiter stays attached.
       if (s[i] == '\n') {

@@ -37,7 +37,6 @@ class ParetoOptions<T> {
   /// during dominance checks, so it is rejected up front rather than mid-scan.
   /// Audited: 2026-06-12 11:26 EDT
   factory ParetoOptions({
-    // ignore: saropa_lints/prefer_correct_callback_field_name -- objective extractors, not event handlers; on-prefix does not apply
     required List<num Function(T item)> criteria,
     required List<ParetoDirection> directions,
   }) {
@@ -48,7 +47,6 @@ class ParetoOptions<T> {
   }
 
   /// One value extractor per objective, in objective order.
-  // ignore: saropa_lints/prefer_correct_callback_field_name -- objective extractors, not event handlers; on-prefix does not apply
   final List<num Function(T item)> criteria;
 
   /// One direction per objective, aligned with [criteria].
@@ -80,9 +78,10 @@ List<T> paretoFrontier<T>(List<T> items, ParetoOptions<T> options) {
   final List<T> frontier = <T>[];
   // Keep item i only if no other item dominates it; ties and duplicates survive
   // because _dominates requires a strict improvement on some objective.
-  for (int i = 0; i < items.length; i++) {
+  // The index locates the item's precomputed score row; the item is what is kept.
+  for (final (int i, T item) in items.indexed) {
     if (!_anyDominates(scores, i, options.directions)) {
-      frontier.add(items[i]);
+      frontier.add(item);
     }
   }
   return frontier;
@@ -91,8 +90,9 @@ List<T> paretoFrontier<T>(List<T> items, ParetoOptions<T> options) {
 /// True when any item other than [target] dominates the item at [target].
 /// Audited: 2026-06-12 11:26 EDT
 bool _anyDominates(List<List<num>> scores, int target, List<ParetoDirection> dirs) {
-  for (int j = 0; j < scores.length; j++) {
-    if (j != target && _dominates(scores[j], scores[target], dirs)) return true;
+  // The index is compared with [target] so an item is never tested against itself.
+  for (final (int j, List<num> other) in scores.indexed) {
+    if (j != target && _dominates(other, scores[target], dirs)) return true;
   }
   return false;
 }

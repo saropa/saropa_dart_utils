@@ -112,6 +112,32 @@ void main() {
         expect(() => parseRrule('FREQ=DAILY;UNTIL=2026-12-31'), throwsFormatException);
       });
 
+      // Regression: these used to be silently normalized by the DateTime
+      // constructor into a different date instead of being rejected.
+      test('should throw on an UNTIL month of 13', () {
+        expect(() => parseRrule('FREQ=DAILY;UNTIL=20261301'), throwsFormatException);
+      });
+
+      test('should throw on an UNTIL of February 30', () {
+        expect(() => parseRrule('FREQ=DAILY;UNTIL=20260230Z'), throwsFormatException);
+      });
+
+      test('should throw on an UNTIL of February 29 in a non-leap year', () {
+        expect(() => parseRrule('FREQ=DAILY;UNTIL=20250229'), throwsFormatException);
+      });
+
+      test('should throw on an UNTIL day of 00', () {
+        expect(() => parseRrule('FREQ=DAILY;UNTIL=20261200'), throwsFormatException);
+      });
+
+      test('should throw on an UNTIL hour of 24', () {
+        expect(() => parseRrule('FREQ=DAILY;UNTIL=20261231T240000Z'), throwsFormatException);
+      });
+
+      test('should throw on an UNTIL minute of 60', () {
+        expect(() => parseRrule('FREQ=DAILY;UNTIL=20261231T236000Z'), throwsFormatException);
+      });
+
       test('should throw on a part without =', () {
         expect(() => parseRrule('FREQ=DAILY;NONSENSE'), throwsFormatException);
       });

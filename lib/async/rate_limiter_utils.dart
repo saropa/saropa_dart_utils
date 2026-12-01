@@ -25,7 +25,6 @@ class TokenBucketRateLimiter {
   TokenBucketRateLimiter({
     required this.tokensPerSecond,
     required this.capacity,
-    // ignore: saropa_lints/prefer_correct_callback_field_name -- injected clock source, not an event callback; an "on" prefix would misname it
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now,
        // Validate while computing the initial token count: enforced in release

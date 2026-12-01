@@ -9,12 +9,8 @@ import 'package:meta/meta.dart';
 /// DateTime epoch = DateConstants.unixEpochDate;
 /// bool valid = month >= DateConstants.minMonth;
 /// ```
-// ignore: saropa_lints/avoid_god_class -- cohesive container of related constants
 abstract final class DateConstants {
   // Date/Time Range Constants
-
-  /// The year of the Unix epoch (January 1, 1970 00:00:00 UTC).
-  static const int _unixEpochYear = 1970;
 
   /// Minimum valid month number (January).
   static const int minMonth = 1;
@@ -83,8 +79,10 @@ abstract final class DateConstants {
   /// because they needed a uniform and convenient date for the start
   /// of time.
   ///
-  // NOTE: default month and day == 1
-  static final DateTime unixEpochDate = DateTime.utc(_unixEpochYear);
+  // Built from millisecond zero, which is the definition of the epoch. The value
+  // is the same UTC instant that a year-only UTC constructor yields, without a
+  // component constructor whose arguments could roll over.
+  static final DateTime unixEpochDate = DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
 
   // Week and ISO Week Constants
 

@@ -168,7 +168,6 @@ abstract final class DateTimeUtils {
   /// Returns the English singular or plural label for [count].
   ///
   /// English-only by design (no Intl dependency).
-  // ignore: saropa_lints/require_plural_handling -- caller passes a pre-pluralized label
   static String _pluralLabel({
     required int count,
     required String singular,
@@ -298,6 +297,7 @@ abstract final class DateTimeUtils {
     }
 
     // there are ALWAYS 28 days in any month
+    // ignore: saropa_lints/avoid_datetime_constructor -- month is range-checked 1..12 by the guard above and minDaysInAnyMonth (28) exists in every month
     final DateTime someDayNextMonth = DateTime(
       year,
       month,
@@ -306,6 +306,7 @@ abstract final class DateTimeUtils {
 
     // Omitted day and time default to the 1st at local midnight; December has
     // already advanced to January of the next year via addDays above.
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- year/month from a valid DateTime; the omitted day defaults to 1, which exists in every month
     return DateTime(someDayNextMonth.year, someDayNextMonth.month);
   }
 
@@ -459,7 +460,6 @@ abstract final class DateTimeUtils {
   /// Components that are `null` are not validated.
   @useResult
   // All 8 named params are needed to validate each DateTime component
-  // ignore: saropa_lints/avoid_long_parameter_list -- all params are required date components
   static bool isValidDateParts({
     int? year,
     int? month,

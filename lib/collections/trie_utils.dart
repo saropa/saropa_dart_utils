@@ -35,25 +35,28 @@ class TrieUtils {
   /// Audited: 2026-06-12 11:26 EDT
   void delete(String key) {
     if (key.isEmpty) return;
-    // ignore: saropa_lints/avoid_ignoring_return_values -- bool signals child-prune to caller; root is never pruned here
     _delete(_root, key, 0);
   }
 
-  bool _delete(_TrieNode node, String key, int depth) {
+  /// Unmarks [key] below [node] in place and prunes child nodes left with no
+  /// children and no end mark.
+  ///
+  /// Returns void (it used to return a "prune me" bool the root caller had to
+  /// ignore): each parent now checks its own child after the recursive call.
+  /// Every leaf of a trie built by [insert] is an end node, so a child that is
+  /// childless and unmarked can only be one this call just unmarked or emptied.
+  void _delete(_TrieNode node, String key, int depth) {
     if (depth == key.length) {
-      if (!node.isEnd) return false;
-      node.isEnd = false; // ignore: saropa_lints/avoid_parameter_mutation
-      return node.hasNoChildren;
+      node.isEnd = false;
+      return;
     }
     final String c = key[depth];
     final _TrieNode? child = node.getChild(c);
-    if (child == null) return false;
-    final bool shouldRemove = _delete(child, key, depth + 1);
-    if (shouldRemove) {
-      node.removeChild(c); // ignore: saropa_lints/avoid_parameter_mutation
-      return node.hasNoChildren && !node.isEnd;
-    }
-    return false;
+    // Key not present along this path: nothing to unmark or prune.
+    if (child == null) return;
+    _delete(child, key, depth + 1);
+    // Prune the child once it no longer carries a key or leads to one.
+    if (child.hasNoChildren && !child.isEnd) node.removeChild(c);
   }
 
   _TrieNode? _find(String s) {
@@ -73,15 +76,13 @@ class TrieUtils {
     return _collect(start, prefix);
   }
 
-  List<String> _collect(_TrieNode node, String path) {
-    final List<String> out = <String>[];
-    if (node.isEnd) out.add(path);
-    for (final MapEntry<String, _TrieNode> e in node.childEntries) {
-      // ignore: saropa_lints/prefer_spread_over_addall -- accumulates across loop iterations; spread would be O(n^2)
-      out.addAll(_collect(e.value, path + e.key));
-    }
-    return out;
-  }
+  // Collection literal replaces the addAll accumulator: this node's own key
+  // (when it ends one) followed by every key collected from its children.
+  List<String> _collect(_TrieNode node, String path) => <String>[
+    if (node.isEnd) path,
+    for (final MapEntry<String, _TrieNode> e in node.childEntries)
+      ..._collect(e.value, path + e.key),
+  ];
 
   static const String _kToStringPrefix = 'TrieUtils()';
 
@@ -94,9 +95,10 @@ class _TrieNode {
   bool _isEnd = false;
 
   bool get isEnd => _isEnd;
-  // ignore: saropa_lints/avoid_positional_boolean_parameters_with_fix -- setters have a single positional parameter
-  // ignore: saropa_lints/prefer_correct_setter_parameter_name -- positional setter param; 'value' not required
-  set isEnd(bool isEndValue) => _isEnd = isEndValue;
+
+  /// Marks or unmarks this node as the end of a key. The parameter is named
+  /// `value` per the setter naming convention (private class, no API change).
+  set isEnd(bool value) => _isEnd = value;
 
   _TrieNode? getChild(String c) => _children[c];
 

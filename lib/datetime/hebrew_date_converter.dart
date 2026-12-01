@@ -502,7 +502,9 @@ abstract final class HebrewDateConverter {
     final String str = result.toString();
     if (str.length > 1) {
       return '${str.substring(0, str.length - 1)}״${str.substring(str.length - 1)}';
-    } else if (str.isNotEmpty) {
+    }
+    // Single letter: trailing geresh. An empty string falls through unmarked.
+    if (str.isNotEmpty) {
       return '$str׳';
     }
 
@@ -529,9 +531,10 @@ abstract final class HebrewDateConverter {
       final String dayStr = formatDayHebrew(hebrew.day);
       final String yearStr = formatYearHebrew(hebrew.year);
       return '$dayStr $monthName $yearStr';
-    } else {
-      return '${hebrew.day} $monthName ${hebrew.year}';
     }
+
+    // Default form: transliterated month with decimal day and year.
+    return '${hebrew.day} $monthName ${hebrew.year}';
   }
 
   /// Formats the Hebrew date for Gregorian [date] as "day month", omitting the year.

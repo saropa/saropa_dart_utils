@@ -27,7 +27,6 @@ class SlidingWindowRateLimiter {
   SlidingWindowRateLimiter({
     required this.limit,
     required this.window,
-    // ignore: saropa_lints/prefer_correct_callback_field_name -- injected clock source, not an event callback
     DateTime Function()? now,
   }) : _now = _validatedNow(limit, window, now);
 

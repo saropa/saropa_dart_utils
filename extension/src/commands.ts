@@ -1,5 +1,6 @@
 /** Command registration (all ids use the `saropaUtils.` prefix). */
 import * as vscode from 'vscode';
+import { handleUntrusted } from './core/trust-prompt';
 import { Token } from './core/cancel-token';
 import { findingToDiagnostic, safetyAllowed } from './core/mapping';
 import { resolveInsideWorkspace } from './core/safe-path';
@@ -104,7 +105,7 @@ export function registerCommands(d: CommandDeps): void {
   });
   reg('refreshCatalog', async () => {
     try { d.output.appendLine(await d.client.refreshCatalog(d.root(), new Token())); void vscode.window.showInformationMessage('Saropa catalog refreshed.'); }
-    catch (e) { void vscode.window.showErrorMessage(`Catalog refresh failed: ${e instanceof Error ? e.message : String(e)}`); }
+    catch (e) { if (handleUntrusted(e)) { return; } void vscode.window.showErrorMessage(`Catalog refresh failed: ${e instanceof Error ? e.message : String(e)}`); }
   });
   reg('doctor', async () => {
     const root = d.root();
@@ -117,7 +118,7 @@ export function registerCommands(d: CommandDeps): void {
       d.output.show(true);
       if (report && !report.ok) { void vscode.window.showWarningMessage(`Saropa Utils doctor: ${report.blockers} blocker(s). See the output channel.`); }
     } catch (e) {
-      if (e instanceof ScanCancelledError) { return; }
+      if (e instanceof ScanCancelledError || handleUntrusted(e)) { return; }
       void vscode.window.showErrorMessage(`Saropa Utils doctor failed: ${e instanceof Error ? e.message : String(e)}`);
     }
   });

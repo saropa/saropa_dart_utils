@@ -12,12 +12,11 @@ Future<List<T>> mapBatched<A, T>(
   // backward) and hang forever; treat anything below 1 as a batch of 1.
   final int size = batchSize < 1 ? 1 : batchSize;
   final List<A> list = items.toList();
-  final List<T> out = <T>[];
-  for (int i = 0; i < list.length; i += size) {
-    final batch = list.skip(i).take(size).map(fn);
-    final List<T> results = await Future.wait(batch, eagerError: false);
-    // ignore: saropa_lints/prefer_spread_over_addall -- accumulates across loop iterations; rebuilding via spread each pass would be O(n^2)
-    out.addAll(results);
-  }
-  return out;
+  // A collection-for builds the result in one pass (O(n)) and replaces the
+  // addAll accumulator. Elements are evaluated in order, so each batch is still
+  // awaited before the next batch starts.
+  return <T>[
+    for (int i = 0; i < list.length; i += size)
+      ...await Future.wait(list.skip(i).take(size).map(fn), eagerError: false),
+  ];
 }

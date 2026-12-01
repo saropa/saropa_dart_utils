@@ -180,7 +180,6 @@ abstract final class JsonTypeUtils {
         (String w) {
           if (w.isEmpty) return w;
 
-          // ignore: saropa_lints/prefer_list_first -- String has no .first; subscript [0] is the only way to read the first character
           return '${w[0].toUpperCase()}${w.substringSafe(1).toLowerCase()}';
         },
       )

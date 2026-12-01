@@ -63,9 +63,10 @@ SimplifiedGraph simplifyDegree2Chains(Adjacency graph) {
   }
 
   // From every junction, emit one contracted edge per incident chain.
-  for (int n = 0; n < graph.length; n++) {
+  // `neighbors` holds one set per node, so its position is the node id.
+  for (final (int n, Set<int> adjacent) in neighbors.indexed) {
     if (removed.contains(n)) continue;
-    for (final int nb in neighbors[n]) {
+    for (final int nb in adjacent) {
       final int end = walk(n, nb);
       if (end != n) edges.add(n < end ? (n, end) : (end, n));
     }

@@ -10,6 +10,7 @@ import { ScannerClient } from './core/types';
 import { getExcludes, getSetting, getSettings, saveExcludes, workspaceRoot } from './core/vscode-settings';
 import { debounce } from './core/cli';
 import { UNTRUSTED_MESSAGE } from './core/trust';
+import { promptTrust } from './core/trust-prompt';
 import { appendRunLog, writeLastRun } from './core/run-log';
 import { ScanCodeActions } from './diagnostics/actions';
 import { publishDiagnostics } from './diagnostics/publish';
@@ -28,14 +29,6 @@ import { clusterKey, isCluster } from './core/mapping';
 import { ScannerApi } from './api/api-types';
 import { ScanService } from './scan/scan-service';
 import { ScreenPanel } from './webview/screen-panel';
-
-const MANAGE_TRUST = 'Manage Workspace Trust';
-
-/** Explain why scanning is off and offer the built-in trust editor. */
-function promptTrust(): void {
-  void vscode.window.showWarningMessage(UNTRUSTED_MESSAGE, MANAGE_TRUST)
-    .then((c) => { if (c === MANAGE_TRUST) { void vscode.commands.executeCommand('workbench.trust.manage'); } });
-}
 
 export function runActivation(ctx: vscode.ExtensionContext, output: vscode.OutputChannel, clientOverride?: ScannerClient): ScannerApi {
   const log = (l: string): void => { output.appendLine(l); appendRunLog(workspaceRoot(), l); };

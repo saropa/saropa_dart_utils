@@ -1,4 +1,3 @@
-// ignore_for_file: saropa_lints/prefer_setup_teardown -- per-test arrange kept explicit for readability; a shared setUp would hide each test's inputs
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saropa_dart_utils/collections/trie_utils.dart';
 
@@ -88,6 +87,33 @@ void main() {
         final TrieUtils trie = TrieUtils()..insert('cat');
         trie.delete('dog');
         expect(trie.search('cat'), isTrue);
+      });
+
+      // Covers the void _delete refactor: parents now prune a child that is
+      // left childless and unmarked, so the whole dead branch disappears.
+      test('should prune the emptied branch so its prefix no longer matches', () {
+        final TrieUtils trie = TrieUtils()..insert('card');
+        trie.delete('card');
+        expect(trie.startsWith('c'), isFalse);
+        expect(trie.keysWithPrefix(''), isEmpty);
+      });
+
+      // Deleting a prefix that was never inserted must not prune the longer
+      // word's path (its nodes still lead to an end mark).
+      test('should keep the path when deleting a prefix that was never inserted', () {
+        final TrieUtils trie = TrieUtils()..insert('card');
+        trie.delete('car');
+        expect(trie.search('card'), isTrue);
+        expect(trie.startsWith('car'), isTrue);
+      });
+
+      // Pruning stops at a shared branch point so sibling words survive.
+      test('should keep sibling words that share a prefix', () {
+        final TrieUtils trie = TrieUtils()
+          ..insert('cart')
+          ..insert('care');
+        trie.delete('cart');
+        expect(trie.keysWithPrefix('car'), <String>['care']);
       });
     });
 

@@ -27,8 +27,8 @@ export 'package:saropa_dart_utils/string/unicode_class_blocks.dart'
 /// - BMP-only: a rune above U+FFFF (most emoji, decoded from a surrogate pair)
 ///   matches no block and yields `null`.
 /// - Unassigned gaps between blocks (e.g. U+0750..U+077F) also yield `null`.
-/// - Never throws: any unexpected failure is swallowed and reported as `null`,
-///   because callers use this for best-effort script detection, not validation.
+/// - Never throws: the scan is rune arithmetic against const tables, and every
+///   no-match case (empty, gap, ignored block) is reported as `null`.
 ///
 /// Example:
 /// ```dart
@@ -44,56 +44,45 @@ UnicodeClassType? findUnicodeClassType(
   bool firstCharOnly = true,
   bool ignoreWhitespace = true,
 }) {
-  // Best-effort by contract: callers treat this as script detection, so a
-  // surprising rune must never crash the scan — fall back to null on any error.
-  try {
-    // Only trim when whitespace is being ignored. Dart's trim() strips Unicode
-    // space separators (NBSP U+00A0, en-space U+2002, ideographic space U+3000,
-    // ogham space U+1680, etc.), so trimming unconditionally would discard the
-    // very runes a caller asking ignoreWhitespace:false wants classified into
-    // their block. Local copy keeps the caller's original input intact.
-    final String scanned = ignoreWhitespace ? value.trim() : value;
+  // No try/catch: the scan is trim(), rune iteration and lookups in const
+  // tables, none of which can throw, so the old catch-all was dead code.
 
-    // Guard early: nothing to classify once the scanned form is empty.
-    if (scanned.isEmpty) {
-      return null;
-    }
+  // Only trim when whitespace is being ignored. Dart's trim() strips Unicode
+  // space separators (NBSP U+00A0, en-space U+2002, ideographic space U+3000,
+  // ogham space U+1680, etc.), so trimming unconditionally would discard the
+  // very runes a caller asking ignoreWhitespace:false wants classified into
+  // their block. Local copy keeps the caller's original input intact.
+  final String scanned = ignoreWhitespace ? value.trim() : value;
 
-    for (final int rune in scanned.runes) {
-      // Pure-Dart whitespace check replaces the original quiver.isWhitespace
-      // dependency. Skipping whitespace lets leading spaces or tabs pass so the
-      // first real script wins under firstCharOnly.
-      if (ignoreWhitespace && isUnicodeWhitespace(rune)) {
-        continue;
-      }
-
-      // Block lookup is extracted to keep this loop shallow; the helper returns
-      // the first matching (lowest) block or null when the rune sits in a gap.
-      final UnicodeClassType? matched = _blockForRune(rune, ignoreBasicLatin: ignoreBasicLatin);
-      if (matched != null) {
-        return matched;
-      }
-
-      // Default: the first non-whitespace rune decides, even when it matched no
-      // block (falls through to null) or was the ignored Latin block. Set
-      // firstCharOnly:false to keep scanning to the next rune instead.
-      if (firstCharOnly) {
-        break;
-      }
-    }
-
+  // Guard early: nothing to classify once the scanned form is empty.
+  if (scanned.isEmpty) {
     return null;
   }
-  // Intentionally silent: this helper's public contract is "best-effort script
-  // detection, never throws". The scan is pure arithmetic over runes against a
-  // const table, so a throw here would signal an unexpected platform fault on a
-  // pathological string; the documented fallback for every failure mode is the
-  // same null an empty/unmatched string returns. No security or data-integrity
-  // path runs through here, so there is nothing to log or rethrow.
-  // ignore: saropa_lints/avoid_swallowing_exceptions, saropa_lints/require_catch_logging -- documented no-throw contract; null is the universal fallback
-  on Object catch (_) {
-    return null;
+
+  for (final int rune in scanned.runes) {
+    // Pure-Dart whitespace check replaces the original quiver.isWhitespace
+    // dependency. Skipping whitespace lets leading spaces or tabs pass so the
+    // first real script wins under firstCharOnly.
+    if (ignoreWhitespace && isUnicodeWhitespace(rune)) {
+      continue;
+    }
+
+    // Block lookup is extracted to keep this loop shallow; the helper returns
+    // the first matching (lowest) block or null when the rune sits in a gap.
+    final UnicodeClassType? matched = _blockForRune(rune, ignoreBasicLatin: ignoreBasicLatin);
+    if (matched != null) {
+      return matched;
+    }
+
+    // Default: the first non-whitespace rune decides, even when it matched no
+    // block (falls through to null) or was the ignored Latin block. Set
+    // firstCharOnly:false to keep scanning to the next rune instead.
+    if (firstCharOnly) {
+      break;
+    }
   }
+
+  return null;
 }
 
 /// Returns the first named block containing [rune], or null when [rune] falls in

@@ -23,8 +23,9 @@ List<int> topKIndices<T>(List<T> values, int k, num Function(T) keyOf) {
   // Holding only k entries keeps memory O(k) rather than sorting all values.
   final List<(int, num)> heap = <(int, num)>[];
   const int rootIndex = 0;
-  for (int i = 0; i < values.length; i++) {
-    final num key = keyOf(values[i]);
+  // The result is a list of indices, so each value is paired with its position.
+  for (final (int i, T value) in values.indexed) {
+    final num key = keyOf(value);
     final (int, num)? heapMin = heap.firstOrNull;
     if (heap.length < k) {
       // Still filling: accept freely, and sort once it first reaches size k so

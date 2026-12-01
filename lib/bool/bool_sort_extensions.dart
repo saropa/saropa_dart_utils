@@ -36,7 +36,9 @@ extension BoolSortingHelper on bool {
   ///
   /// ref: https://stackoverflow.com/questions/61881850/sort-list-based-on-boolean
   @useResult
-  // ignore: avoid_positional_boolean_parameters -- a bool comparator must take a positional bool to match the Comparable.compareTo signature.
+  // A bool comparator takes a positional bool to match the Comparable.compareTo
+  // signature. No ignore is needed: the core lint is off in analysis_options.yaml
+  // and saropa_lints' avoid_positional_boolean_parameters_with_fix is not enabled.
   int compareTo(bool other) {
     // Equal values (both true or both false) compare as 0 — satisfies the
     // reflexivity law and prevents spurious reordering of same-valued runs.

@@ -88,7 +88,6 @@ String? _sectionName(String line) {
   if (!line.startsWith('[') || !line.endsWith(']')) {
     return null;
   }
-  // ignore: saropa_lints/avoid_string_substring -- both brackets confirmed present, so length ≥ 2 and [1, length-1) is in bounds (empty for `[]`)
   return line.substring(1, line.length - 1).trim();
 }
 
@@ -127,7 +126,6 @@ String _unquote(String value) {
   if (value[value.length - 1] != quote) {
     return value;
   }
-  // ignore: saropa_lints/avoid_string_substring -- length ≥ 2 checked above and first/last are the matched quotes, so [1, length-1) is in bounds
   final String inner = value.substring(1, value.length - 1);
   return quote == '"' ? _unescapeDouble(inner) : inner;
 }
@@ -138,6 +136,7 @@ String _unquote(String value) {
 /// Audited: 2026-06-12 11:26 EDT
 String _unescapeDouble(String s) {
   final StringBuffer buf = StringBuffer();
+  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- s is a String (no asMap()) and the body advances i past escapes
   for (int i = 0; i < s.length; i++) {
     final String c = s[i];
     if (c != r'\' || i + 1 >= s.length) {

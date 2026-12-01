@@ -18,8 +18,9 @@ extension IterableSplitExtensions<T extends Object> on Iterable<T> {
   @useResult
   (List<T>, List<T>) splitAtFirstWhere(ElementPredicate<T> predicate) {
     final List<T> list = toList();
-    for (int i = 0; i < list.length; i++) {
-      if (predicate(list[i])) {
+    // The match position is the split point, so test each element with its index.
+    for (final (int i, T element) in list.indexed) {
+      if (predicate(element)) {
         return (list.sublist(0, i), list.sublist(i));
       }
     }

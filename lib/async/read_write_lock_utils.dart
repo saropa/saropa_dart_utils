@@ -122,12 +122,12 @@ class ReadWriteLock {
       return;
     }
     // Reader-preference: drain queued readers first, else hand to a writer.
-    if (_readWaiters.isNotEmpty) {
+    // The writer's grant result is used in the condition instead of discarded:
+    // when no reader waits and no writer was granted, _grantAllReaders runs on
+    // an empty queue and does nothing, so behavior matches the old fallback.
+    if (_readWaiters.isNotEmpty || !_grantWriter()) {
       _grantAllReaders();
-      return;
     }
-    // ignore: saropa_lints/avoid_ignoring_return_values -- the grant-succeeded bool is irrelevant in this fallback; we simply hand off to a waiting writer if one exists
-    _grantWriter();
   }
 
   /// Grants the lock to the head writer if one waits; returns whether it did.

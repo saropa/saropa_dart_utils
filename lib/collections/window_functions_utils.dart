@@ -30,8 +30,9 @@ List<int> rank(List<num> values) {
   // small ordered result sets these window functions operate on.
   for (int i = 0; i < values.length; i++) {
     int r = 1;
-    for (int j = 0; j < values.length; j++) {
-      if (values[j] > values[i]) r++;
+    // Only the other values matter here, not their positions.
+    for (final num other in values) {
+      if (other > values[i]) r++;
     }
     out[i] = r;
   }

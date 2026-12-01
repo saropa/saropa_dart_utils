@@ -22,7 +22,6 @@ extension EnumIterableExtensions<T extends Enum> on Iterable<T> {
 
     for (final Enum item in this) {
       // Map.update is called for in-place mutation; no Future is involved
-      // ignore: saropa_lints/avoid_uncaught_future_errors -- Map.update is synchronous; there is no future to handle
       frequencyMap.update(item, (int value) => value + 1, ifAbsent: () => 1);
     }
 

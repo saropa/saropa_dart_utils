@@ -78,11 +78,10 @@ extension NumberNullableExtensions on num? {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   bool get isNotNullZeroOrNegative {
+    // A local copy of `this` lets the null check promote it to a non-null num.
     final value = this;
 
-    // Analyzer false positive: the result is used in this condition.
-    // ignore: unused_result
-    // ignore: unused_result
+    // ignore: unused_result -- false positive: result is consumed by the && expression
     return value != null && value.isNotZeroOrNegative;
   }
 
@@ -100,11 +99,10 @@ extension NumberNullableExtensions on num? {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   bool get isNullZeroOrNegative {
+    // A local copy of `this` lets the null check promote it to a non-null num.
     final value = this;
 
-    // Analyzer false positive: the result is used in this condition.
-    // ignore: unused_result
-    // ignore: unused_result
+    // ignore: unused_result -- false positive: result is consumed by the || expression
     return value == null || value.isZeroOrNegative;
   }
 

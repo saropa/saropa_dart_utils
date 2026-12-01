@@ -23,8 +23,8 @@ List<int> stratifiedSampleIndices(List<Object?> strata, int perGroup, [Random? r
   // Bucket the original indices by their stratum id, preserving which position
   // each belongs to (the function returns indices, not the strata values).
   final Map<Object?, List<int>> groups = <Object?, List<int>>{};
-  for (int i = 0; i < strata.length; i++) {
-    groups.putIfAbsent(strata[i], () => <int>[]).add(i);
+  for (final (int i, Object? stratum) in strata.indexed) {
+    groups.putIfAbsent(stratum, () => <int>[]).add(i);
   }
   final List<int> out = <int>[];
   // Within each stratum, shuffle then take from the front so the perGroup picks

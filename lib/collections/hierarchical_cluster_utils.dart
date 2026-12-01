@@ -104,9 +104,10 @@ List<int> cutClustersByCount(List<MergeStep> steps, int n, int k) {
   final int wanted = k < 1 ? 1 : (k > n ? n : k);
   final _UnionFind uf = _UnionFind(n);
   // Stop once k components remain; merge id is n+i (ids minted in step order).
-  for (int i = 0; i < steps.length; i++) {
+  // `indexed` is lazy, so the early break skips the remaining steps.
+  for (final (int i, MergeStep step) in steps.indexed) {
     if (uf.components <= wanted) break;
-    uf.unionMerge(steps[i].a, steps[i].b, n + i);
+    uf.unionMerge(step.a, step.b, n + i);
   }
   return uf.denseLabels();
 }
@@ -128,8 +129,9 @@ List<int> cutClustersByDistance(List<MergeStep> steps, int n, double threshold) 
   final _UnionFind uf = _UnionFind(n);
   // Per-step distance test keeps this correct even for average linkage, whose
   // merge distances are only near-monotonic.
-  for (int i = 0; i < steps.length; i++) {
-    if (steps[i].distance < threshold) uf.unionMerge(steps[i].a, steps[i].b, n + i);
+  // The step position is still needed: it determines the minted merge id n+i.
+  for (final (int i, MergeStep step) in steps.indexed) {
+    if (step.distance < threshold) uf.unionMerge(step.a, step.b, n + i);
   }
   return uf.denseLabels();
 }

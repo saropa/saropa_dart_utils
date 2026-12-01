@@ -203,10 +203,9 @@ extension StringMapExtensions on Map<String, dynamic> {
 
     removeWhere((String key, _) => removeKeysList.contains(key));
     if (recurseChildValues) {
-      // ignore: saropa_lints/avoid_uncaught_future_errors -- updateAll is synchronous; no future to handle
       updateAll(
         (String _, dynamic value) {
-          // ignore: unused_result, saropa_lints/avoid_ignoring_return_values -- recursive in-place mutation; bool result intentionally discarded
+          // ignore: unused_result -- recursive in-place mutation; bool result intentionally discarded
           if (value is Map<String, dynamic>) value.removeKeys(removeKeysList);
 
           return value;
@@ -301,7 +300,6 @@ abstract final class MapExtensions {
   /// Audited: 2026-06-12 11:26 EDT
   static void mapAddValue<K, V>({required Map<K, List<V>> map, required K key, required V value}) {
     if (value == null) return;
-    // ignore: saropa_lints/avoid_parameter_mutation -- function is designed to mutate the map parameter
     map.update(key, (List<V> list) => [...list, value], ifAbsent: () => <V>[value]);
   }
 
@@ -322,7 +320,6 @@ abstract final class MapExtensions {
     required V value,
   }) {
     if (value == null) return;
-    // ignore: saropa_lints/avoid_parameter_mutation -- function is designed to mutate the map parameter
     map.update(
       key,
       (List<V> list) => list.where((V v) => v != value).toList(),

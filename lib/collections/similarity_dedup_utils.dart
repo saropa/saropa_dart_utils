@@ -129,8 +129,9 @@ List<List<T>> _groupByRoot<T>(List<T> items, _IndexUnionFind uf) {
   final Map<int, List<T>> byRoot = <int, List<T>>{};
   // Iterating in index order means each root's list is built first-seen first,
   // and the map preserves insertion order of roots for stable cluster ordering.
-  for (int i = 0; i < items.length; i++) {
-    byRoot.putIfAbsent(uf.find(i), () => <T>[]).add(items[i]);
+  // The union-find is keyed by position, so each item is paired with its index.
+  for (final (int i, T item) in items.indexed) {
+    byRoot.putIfAbsent(uf.find(i), () => <T>[]).add(item);
   }
   return byRoot.values.toList();
 }

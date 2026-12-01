@@ -111,6 +111,7 @@ List<String> _splitLines(String s) {
   if (s.isEmpty) return <String>[];
   final List<String> out = <String>[];
   int start = 0;
+  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- s is a String, which has no asMap()
   for (int i = 0; i < s.length; i++) {
     // Cut just past each newline so the delimiter stays attached to its line.
     if (s[i] == '\n') {
@@ -129,6 +130,7 @@ List<String> _opToLines(String text) {
   if (text.isEmpty) return <String>[];
   final List<String> out = <String>[];
   int start = 0;
+  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- text is a String, which has no asMap()
   for (int i = 0; i < text.length; i++) {
     // Cut just past each newline so the delimiter stays attached to its line.
     if (text[i] == '\n') {

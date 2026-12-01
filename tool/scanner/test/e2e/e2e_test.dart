@@ -53,7 +53,7 @@ Map<String, String> snapshot(Directory d) => <String, String>{
 
 /// Catalog-only scan: what `fix` can apply (fix does not run the library match).
 Future<Map<String, dynamic>> scanJson(Directory d, [List<String> extra = const <String>[]]) =>
-    scanJsonLib(d, <String>['--no-lib-match', ...extra]);
+    scanJsonLib(d, <String>['--no-lib-match', '--no-resolve', ...extra]);
 
 /// Full scan: catalog rules plus the (default-on) library match.
 Future<Map<String, dynamic>> scanJsonLib(Directory d, [List<String> extra = const <String>[]]) async {
@@ -381,7 +381,7 @@ void main() {
       final post = await scanJson(d);
       expect((post['summary'] as Map)['fixable'], 0);
       expect(findingsOf(post), isEmpty);
-      expect((await cli(<String>['scan', d.path, '--no-log', '--no-lib-match'])).code, 0);
+      expect((await cli(<String>['scan', d.path, '--no-log', '--no-lib-match', '--no-resolve'])).code, 0);
 
       // Fixed files import the util they now use.
       final text = File(p.join(d.path, 'lib', 'formatting', 'text_format.dart')).readAsStringSync();
@@ -471,8 +471,13 @@ void main() {
       // planted cluster; assert it is exactly that and nothing else.
       final fs = all.where((f) => (f['message'] as String).startsWith('Duplicate function')).toList();
       final extra = all.where((f) => !(f['message'] as String).startsWith('Duplicate function'));
-      expect(extra.every((f) => (f['message'] as String).startsWith('Duplicate expression')), isTrue, reason: '${extra.map(key)}');
-      expect(extra.map((f) => f['file']).toSet(), <String>{'lib/dates/date_helpers.dart', 'lib/utils/local_helpers.dart'});
+      // Defaults: 2 occurrences suffice for substantial blocks, small ones need 3, so the
+      // two-copy expression cluster is not reported ...
+      expect(extra, isEmpty, reason: '${extra.map(key)}');
+      // ... but is found when the small-block requirement is lowered.
+      final eager = findingsOf(jsonDecode((await cli(<String>['dupes', d.path, '--format', 'json', '--min-occurrences-small', '2'])).out) as Map<String, dynamic>)
+          .where((f) => (f['message'] as String).startsWith('Duplicate expression'));
+      expect(eager.map((f) => f['file']).toSet(), <String>{'lib/dates/date_helpers.dart', 'lib/utils/local_helpers.dart'});
       expect(fs, hasLength(3));
       final files = <String>{'lib/reports/report_orders.dart', 'lib/reports/report_invoices.dart', 'lib/reports/report_refunds.dart'};
       expect(fs.map((f) => f['file']).toSet(), files);

@@ -33,7 +33,7 @@ class _Op {
     this.symbol,
     this.first,
     this.separator, {
-    this.named = false,
+    this.isNamed = false,
     this.ifEmpty = '',
     this.allowReserved = false,
   });
@@ -49,8 +49,9 @@ class _Op {
 
   /// Whether each value is rendered as `name=value` (`; ? &`).
   /// Audited: 2026-06-12 11:26 EDT
-  // ignore: saropa_lints/prefer_boolean_prefixes -- "named" is RFC 6570 operator terminology (named expansion); a prefix would obscure the spec mapping
-  final bool named;
+  // `is` prefix per the boolean naming convention; RFC 6570 calls these the
+  // "named" operators. Private class, so the rename is not an API change.
+  final bool isNamed;
 
   /// What follows the name when a named value is empty (`` for `;`, `=` for `?`/`&`).
   final String ifEmpty;
@@ -66,9 +67,9 @@ const Map<String, _Op> _operators = <String, _Op>{
   '#': _Op('#', '#', ',', allowReserved: true),
   '.': _Op('.', '.', '.'),
   '/': _Op('/', '/', '/'),
-  ';': _Op(';', ';', ';', named: true),
-  '?': _Op('?', '?', '&', named: true, ifEmpty: '='),
-  '&': _Op('&', '&', '&', named: true, ifEmpty: '='),
+  ';': _Op(';', ';', ';', isNamed: true),
+  '?': _Op('?', '?', '&', isNamed: true, ifEmpty: '='),
+  '&': _Op('&', '&', '&', isNamed: true, ifEmpty: '='),
 };
 
 /// Expands every `{...}` expression in [template] against [variables], leaving
@@ -95,7 +96,6 @@ String _expandExpression(String expression, Map<String, Object?> variables) {
   final _Op op = expression.isEmpty ? _defaultOp : (_operators[expression[0]] ?? _defaultOp);
   // Strip the operator char only when one was actually matched (its symbol is
   // non-empty); the default operator has no leading char to drop.
-  // ignore: saropa_lints/avoid_string_substring -- symbol is non-empty only when expression starts with the operator char
   final String body = op.symbol.isEmpty ? expression : expression.substring(1);
   final List<String> parts = <String>[];
   // Expand each comma-separated varspec independently; undefined variables
@@ -141,11 +141,10 @@ String _expandString(String name, String raw, _Op op, String? maxLength) {
   String value = raw;
   final int? limit = maxLength == null ? null : int.tryParse(maxLength);
   if (limit != null && limit < raw.length) {
-    // ignore: saropa_lints/avoid_string_substring -- limit is a parsed \d+ and guarded < raw.length, so [0, limit) is in bounds
     value = raw.substring(0, limit);
   }
   final String encoded = _pctEncode(value, allowReserved: op.allowReserved);
-  return op.named ? _named(name, encoded, op) : encoded;
+  return op.isNamed ? _named(name, encoded, op) : encoded;
 }
 
 /// Expands a list value, exploded (each item separated by the operator's
@@ -159,13 +158,13 @@ String? _expandList(String name, List<Object?> values, _Op op, {required bool ex
     (Object? v) => _pctEncode(v.toString(), allowReserved: op.allowReserved),
   );
   if (explode) {
-    final Iterable<String> items = op.named
+    final Iterable<String> items = op.isNamed
         ? encoded.map((String e) => _named(name, e, op))
         : encoded;
     return items.join(op.separator);
   }
   final String joined = encoded.join(',');
-  return op.named ? '$name=$joined' : joined;
+  return op.isNamed ? '$name=$joined' : joined;
 }
 
 /// Renders a named pair: `name=value`, or `name` + [_Op.ifEmpty] when empty.

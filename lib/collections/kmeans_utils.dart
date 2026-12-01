@@ -90,8 +90,9 @@ List<List<double>> _seedCentroids(List<(double, double)> points, int k) {
   while (seeds.length < k) {
     int bestIdx = -1;
     double bestDist = -1;
-    for (int i = 0; i < points.length; i++) {
-      final double nearest = _nearestSeedDist2(points[i], seeds);
+    // Find the point farthest from every seed, remembering where it sits.
+    for (final (int i, (double, double) point) in points.indexed) {
+      final double nearest = _nearestSeedDist2(point, seeds);
       if (nearest > bestDist) {
         bestDist = nearest;
         bestIdx = i;
