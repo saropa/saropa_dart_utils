@@ -11,6 +11,7 @@ import 'block_extractor.dart';
 import 'clone_detector.dart';
 import 'clone_models.dart';
 import 'finding_builder.dart';
+import 'noise/noise_stats.dart';
 import 'similarity/explain.dart' show PairExplanation, explainBlocks;
 import 'similarity/graph.dart';
 import 'similarity/options.dart';
@@ -60,6 +61,7 @@ class CloneRunStats {
   int blocks = 0;
   int candidatePairs = 0;
   int clusters = 0;
+  NoiseStats noise = NoiseStats();
   Duration extract = Duration.zero;
   Duration cluster = Duration.zero;
 }
@@ -319,6 +321,7 @@ class CloneRunner {
     stats
       ..cluster = sw.elapsed
       ..candidatePairs = detector.lastCandidatePairs
+      ..noise = detector.lastNoise
       ..clusters = clusters.length;
     return (clusters, units);
   }
