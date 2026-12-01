@@ -37,7 +37,7 @@ class ParetoOptions<T> {
   /// during dominance checks, so it is rejected up front rather than mid-scan.
   /// Audited: 2026-06-12 11:26 EDT
   factory ParetoOptions({
-    // ignore: prefer_correct_callback_field_name -- objective extractors, not event handlers; on-prefix does not apply
+    // ignore: saropa_lints/prefer_correct_callback_field_name -- objective extractors, not event handlers; on-prefix does not apply
     required List<num Function(T item)> criteria,
     required List<ParetoDirection> directions,
   }) {
@@ -48,7 +48,7 @@ class ParetoOptions<T> {
   }
 
   /// One value extractor per objective, in objective order.
-  // ignore: prefer_correct_callback_field_name -- objective extractors, not event handlers; on-prefix does not apply
+  // ignore: saropa_lints/prefer_correct_callback_field_name -- objective extractors, not event handlers; on-prefix does not apply
   final List<num Function(T item)> criteria;
 
   /// One direction per objective, aligned with [criteria].

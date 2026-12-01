@@ -1,7 +1,7 @@
 /// Heartbeat/keepalive for long-running tasks — roadmap #675.
 library;
 
-import 'dart:async' show Timer; // ignore: require_ios_deployment_target_consistency
+import 'dart:async' show Timer; // ignore: saropa_lints/require_ios_deployment_target_consistency
 
 /// Calls [onBeat] every [interval] until [stop] or [dispose] is called.
 class HeartbeatUtils {

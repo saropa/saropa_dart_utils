@@ -312,5 +312,5 @@ RegExp _likeToRegExp(String pattern) {
 /// by the str token regex).
 /// Audited: 2026-06-12 11:26 EDT
 String _unquote(String literal) =>
-    // ignore: avoid_string_substring -- the str token regex guarantees surrounding quotes (length >= 2)
+    // ignore: saropa_lints/avoid_string_substring -- the str token regex guarantees surrounding quotes (length >= 2)
     literal.substring(1, literal.length - 1);

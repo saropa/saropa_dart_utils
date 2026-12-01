@@ -271,5 +271,5 @@ class _Evaluator {
 /// — the lexer regex requires both quotes).
 /// Audited: 2026-06-12 11:26 EDT
 String _unquote(String literal) =>
-    // ignore: avoid_string_substring -- the str token regex guarantees a leading and trailing quote (length >= 2)
+    // ignore: saropa_lints/avoid_string_substring -- the str token regex guarantees a leading and trailing quote (length >= 2)
     literal.substring(1, literal.length - 1);

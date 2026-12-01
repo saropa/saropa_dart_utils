@@ -34,9 +34,9 @@ Map<String, String?> parseCacheControl(String header) {
       continue;
     }
     // eq is an in-range index from indexOf, so both substrings below are bounded.
-    // ignore: avoid_string_substring -- eq provably within length (indexOf + guard)
+    // ignore: saropa_lints/avoid_string_substring -- eq provably within length (indexOf + guard)
     final String key = token.substring(0, eq).trim().toLowerCase();
-    // ignore: avoid_string_substring -- eq + 1 <= length (eq is a valid index)
+    // ignore: saropa_lints/avoid_string_substring -- eq + 1 <= length (eq is a valid index)
     final String value = token.substring(eq + 1).trim();
     directives[key] = _unquote(value);
   }
@@ -77,7 +77,7 @@ int? parseMaxAge(String cacheControl) {
   if (token.startsWith('W/')) {
     weak = true;
     // 'W/' is provably the first two chars, so index 2 is within length.
-    // ignore: avoid_string_substring -- startsWith('W/') guarantees length >= 2
+    // ignore: saropa_lints/avoid_string_substring -- startsWith('W/') guarantees length >= 2
     token = token.substring(2);
   }
   // The remaining tag must be a quoted string of at least the two quotes.
@@ -85,7 +85,7 @@ int? parseMaxAge(String cacheControl) {
     return null;
   }
   // Strip the surrounding quotes; bounds [1, length - 1) are valid given length >= 2.
-  // ignore: avoid_string_substring -- length >= 2 with both quote bounds checked
+  // ignore: saropa_lints/avoid_string_substring -- length >= 2 with both quote bounds checked
   final String value = token.substring(1, token.length - 1);
   return (weak: weak, value: value);
 }
@@ -111,7 +111,7 @@ Duration? parseRetryAfterSeconds(String header) {
 String _unquote(String value) {
   if (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) {
     // Bounds [1, length - 1) are valid given length >= 2 and both quotes checked.
-    // ignore: avoid_string_substring -- length >= 2 with both quote bounds checked
+    // ignore: saropa_lints/avoid_string_substring -- length >= 2 with both quote bounds checked
     return value.substring(1, value.length - 1);
   }
   return value;

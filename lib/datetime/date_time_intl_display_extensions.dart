@@ -39,7 +39,7 @@ part 'date_time_intl_time_display_extensions.dart';
 // shown separately via getUtcOffset. Requiring a tz token in every clock
 // pattern here would corrupt the locale-correct skeleton output this module
 // exists to produce.
-// ignore_for_file: require_timezone_display -- wall-clock display; tz shown via getUtcOffset
+// ignore_for_file: saropa_lints/require_timezone_display -- wall-clock display; tz shown via getUtcOffset
 
 /// Locale-correct `DateTime` display: UTC offset and explicit-pattern
 /// formatting. [locale] throughout is an intl locale string (e.g. `'en_US'`,
@@ -57,7 +57,7 @@ extension DateTimeIntlDisplayExtensions on DateTime {
     try {
       return formatUtcOffset(timeZoneOffset, verbose: verbose);
       // Defensive: timeZoneOffset is host-provided; null on any failure.
-      // ignore: require_catch_logging -- display contract: never throw, callers fall back on null
+      // ignore: saropa_lints/require_catch_logging -- display contract: never throw, callers fall back on null
     } on Object {
       return null;
     }
@@ -92,7 +92,7 @@ extension DateTimeIntlDisplayExtensions on DateTime {
           : '';
       return DateFormat(format, locale).format(this) + suffix;
       // Invalid pattern / locale must degrade to empty rather than crash a UI.
-      // ignore: require_catch_logging -- display contract: never throw, callers get ''
+      // ignore: saropa_lints/require_catch_logging -- display contract: never throw, callers get ''
     } on Object {
       return '';
     }

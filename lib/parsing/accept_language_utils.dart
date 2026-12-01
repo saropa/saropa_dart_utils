@@ -80,7 +80,7 @@ LanguageRange? _parseEntry(String raw) {
     // The q-prefix check above guarantees this token is at least two
     // characters long, so dropping the first two is always within range and
     // yields an empty remainder at worst, which the parse below rejects.
-    // ignore: avoid_string_substring -- start index provably within length
+    // ignore: saropa_lints/avoid_string_substring -- start index provably within length
     final double? q = double.tryParse(param.substring(2).trim());
     if (q == null || q < 0 || q > 1) {
       return null;

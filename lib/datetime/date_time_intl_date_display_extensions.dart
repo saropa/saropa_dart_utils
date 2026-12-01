@@ -55,7 +55,7 @@ extension DateTimeIntlDateDisplayExtensions on DateTime {
       final bool renderYear = showYear && (showCurrentYear || year != today.year) && year > 0;
       return _displayDateFor(this, renderYear, showWeekday, locale);
       // Unloaded/malformed locale must degrade to null, never crash a UI.
-      // ignore: require_catch_logging -- display contract: never throw, callers fall back on null
+      // ignore: saropa_lints/require_catch_logging -- display contract: never throw, callers fall back on null
     } on Object {
       return null;
     }
@@ -72,7 +72,7 @@ extension DateTimeIntlDateDisplayExtensions on DateTime {
     try {
       return DateFormat.yMMMMd(locale).format(this);
       // Unloaded/malformed locale must degrade to empty, never crash a UI.
-      // ignore: require_catch_logging -- display contract: never throw, callers get ''
+      // ignore: saropa_lints/require_catch_logging -- display contract: never throw, callers get ''
     } on Object {
       return '';
     }
@@ -90,7 +90,7 @@ extension DateTimeIntlDateDisplayExtensions on DateTime {
           ? DateFormat('dd MMM yy', locale).format(this)
           : DateFormat.yMd(locale).format(this);
       // Unloaded/malformed locale must degrade to null, never crash a UI.
-      // ignore: require_catch_logging -- display contract: never throw, callers fall back on null
+      // ignore: saropa_lints/require_catch_logging -- display contract: never throw, callers fall back on null
     } on Object {
       return null;
     }

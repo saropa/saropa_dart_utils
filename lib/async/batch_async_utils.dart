@@ -16,7 +16,7 @@ Future<List<T>> mapBatched<A, T>(
   for (int i = 0; i < list.length; i += size) {
     final batch = list.skip(i).take(size).map(fn);
     final List<T> results = await Future.wait(batch, eagerError: false);
-    // ignore: prefer_spread_over_addall -- accumulates across loop iterations; rebuilding via spread each pass would be O(n^2)
+    // ignore: saropa_lints/prefer_spread_over_addall -- accumulates across loop iterations; rebuilding via spread each pass would be O(n^2)
     out.addAll(results);
   }
   return out;

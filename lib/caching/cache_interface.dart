@@ -5,7 +5,7 @@ library;
 // The interface methods name their parameters (key/value) deliberately: the
 // names document the contract and are referenced from the dartdoc. They are
 // "unused" only because an interface declaration has no body.
-// ignore_for_file: prefer_wildcard_for_unused_param -- interface params name the contract
+// ignore_for_file: saropa_lints/prefer_wildcard_for_unused_param -- interface params name the contract
 
 /// The common contract shared by the in-memory caches ([LruCache], [TtlCache],
 /// [SizeLimitCache]): look up a key, store a value, clear everything.
@@ -72,7 +72,7 @@ class WriteThroughCache<K, V extends Object> {
       // Always clear the in-flight slot, success or failure, so a failed load
       // does not pin a permanently-rejected future and block later retries.
       // The returned in-flight future is intentionally discarded, not awaited.
-      // ignore: avoid_unawaited_future -- clearing the slot, not awaiting it
+      // ignore: saropa_lints/avoid_unawaited_future -- clearing the slot, not awaiting it
       _inFlight.remove(key);
     }
   }

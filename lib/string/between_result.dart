@@ -12,7 +12,7 @@ import 'package:meta/meta.dart';
 /// print(result?.remaining); // 'hello test'
 /// ```
 @immutable
-// ignore: require_extend_equatable -- manual == is simpler than an equatable dependency for one class
+// ignore: saropa_lints/require_extend_equatable -- manual == is simpler than an equatable dependency for one class
 class BetweenResult {
   /// Creates a [BetweenResult] with the given [content] and [remaining].
   /// Audited: 2026-06-12 11:26 EDT
@@ -25,7 +25,7 @@ class BetweenResult {
   ///
   /// May be `null` when no content remains after the match (e.g. when
   /// the end delimiter is optional and not found).
-  // ignore: avoid_unnecessary_nullable_fields -- remaining is genuinely null when endOptional triggers without a match
+  // ignore: saropa_lints/avoid_unnecessary_nullable_fields -- remaining is genuinely null when endOptional triggers without a match
   final String? remaining;
 
   @override

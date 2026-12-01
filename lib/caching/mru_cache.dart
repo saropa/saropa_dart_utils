@@ -12,7 +12,7 @@
 /// long as the key stays resident and reset when it is evicted or removed.
 library;
 
-// ignore_for_file: require_cache_expiration -- bounded cache caps memory by [capacity] via MRU eviction (no unbounded growth); TTL freshness is the caller's concern, not this primitive's contract.
+// ignore_for_file: saropa_lints/require_cache_expiration -- bounded cache caps memory by [capacity] via MRU eviction (no unbounded growth); TTL freshness is the caller's concern, not this primitive's contract.
 
 /// A fixed-capacity cache using most-recently-used eviction.
 class MruCache<K, V> {

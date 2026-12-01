@@ -1,4 +1,4 @@
-// ignore_for_file: avoid_print, avoid_synchronous_file_io, avoid_blocking_main_thread, require_platform_check, avoid_print_in_release
+// ignore_for_file: avoid_print, saropa_lints/avoid_synchronous_file_io, saropa_lints/avoid_blocking_main_thread, saropa_lints/require_platform_check, saropa_lints/avoid_print_in_release
 // Copyright (c) 2025 Saropa. See LICENSE for details.
 //
 // Scans Dart files for patterns that can be replaced with saropa_dart_utils.

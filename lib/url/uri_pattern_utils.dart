@@ -57,14 +57,14 @@ class _Segment {
     final bool isParam = raw.startsWith('{') && raw.endsWith('}');
     if (!isParam) return _Segment(raw, null, isIntOnly: false);
     // Braces are guaranteed present (len >= 2), so this strip is in-bounds.
-    // ignore: avoid_string_substring -- guarded by isParam above
+    // ignore: saropa_lints/avoid_string_substring -- guarded by isParam above
     final String inner = raw.substring(1, raw.length - 1);
     final int colon = inner.indexOf(':');
     if (colon < 0) return _Segment(null, inner, isIntOnly: false);
     // colon is a valid index from indexOf, so both halves are in-bounds.
-    // ignore: avoid_string_substring -- colon in [0, length)
+    // ignore: saropa_lints/avoid_string_substring -- colon in [0, length)
     final String name = inner.substring(0, colon);
-    // ignore: avoid_string_substring -- colon + 1 <= length
+    // ignore: saropa_lints/avoid_string_substring -- colon + 1 <= length
     final bool isIntOnly = inner.substring(colon + 1) == 'int';
     return _Segment(null, name, isIntOnly: isIntOnly);
   }

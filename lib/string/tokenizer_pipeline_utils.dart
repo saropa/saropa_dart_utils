@@ -102,7 +102,7 @@ _Hit? _firstMatch(String input, int pos, List<TokenRule> rules) {
     // otherwise emit empty tokens forever without advancing the cursor.
     if (match != null && match.end > pos) {
       // pos and match.end are valid in-bounds indices into input.
-      // ignore: avoid_string_substring -- bounded by matchAsPrefix at pos
+      // ignore: saropa_lints/avoid_string_substring -- bounded by matchAsPrefix at pos
       return _Hit(rule, input.substring(pos, match.end));
     }
   }

@@ -2,7 +2,7 @@
 library;
 
 import 'dart:async'
-    show Future, Completer, Timer; // ignore: require_ios_deployment_target_consistency
+    show Future, Completer, Timer; // ignore: saropa_lints/require_ios_deployment_target_consistency
 import 'dart:developer' as developer;
 
 const String _kTimeboxExceeded = 'Timebox exceeded';

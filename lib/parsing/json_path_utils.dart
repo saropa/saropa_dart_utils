@@ -82,7 +82,7 @@ List<Object> _parseJsonPath(String path) {
     final int firstBracket = dotted.indexOf('[');
     // firstBracket is an indexOf result guarded by the < 0 check, so it is a
     // valid in-bounds end index — substring cannot throw here.
-    // ignore: avoid_string_substring -- index provably in range (indexOf + guard)
+    // ignore: saropa_lints/avoid_string_substring -- index provably in range (indexOf + guard)
     final String name = firstBracket < 0 ? dotted : dotted.substring(0, firstBracket);
     if (name.isNotEmpty) {
       segments.add(name);
@@ -109,7 +109,7 @@ void _appendBracketIndices(String brackets, List<Object> out) {
     if (close < 0) {
       break;
     }
-    // ignore: avoid_string_substring -- bounds come from indexOf/loop guard above
+    // ignore: saropa_lints/avoid_string_substring -- bounds come from indexOf/loop guard above
     final int? index = int.tryParse(brackets.substring(i + 1, close).trim());
     if (index != null) {
       out.add(index);

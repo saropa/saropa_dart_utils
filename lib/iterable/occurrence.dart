@@ -12,7 +12,7 @@ import 'package:meta/meta.dart';
 /// print(result?.count); // 2
 /// ```
 @immutable
-// ignore: require_extend_equatable -- manual == is simpler than an equatable dependency for one class
+// ignore: saropa_lints/require_extend_equatable -- manual == is simpler than an equatable dependency for one class
 class Occurrence<T extends Object> {
   /// Creates an [Occurrence] with the given [value] and [count].
   /// Audited: 2026-06-12 11:26 EDT

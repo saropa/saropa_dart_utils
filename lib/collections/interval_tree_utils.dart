@@ -104,7 +104,7 @@ class IntervalTree<T> {
   bool get isEmpty => _size == 0;
 
   /// All intervals that contain [point], in ascending `low` order.
-  // ignore: no_equal_arguments -- a point stab is the degenerate range [point, point]
+  // ignore: saropa_lints/no_equal_arguments -- a point stab is the degenerate range [point, point]
   List<IntervalEntry<T>> queryPoint(num point) => queryRange(point, point);
 
   /// All intervals overlapping the inclusive range `[low, high]`, in ascending

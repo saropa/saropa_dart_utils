@@ -3,7 +3,7 @@ library;
 
 // File-level rather than inline because the // ignore: on the class
 // declaration is not honored for this rule by the analyzer plugin.
-// ignore_for_file: require_cache_expiration -- bounded cache caps memory by [capacity] via eviction (no unbounded growth -> no OOM); TTL freshness is the caller's concern, not this primitive's contract
+// ignore_for_file: saropa_lints/require_cache_expiration -- bounded cache caps memory by [capacity] via eviction (no unbounded growth -> no OOM); TTL freshness is the caller's concern, not this primitive's contract
 
 /// Internal per-key bookkeeping: how often the key was touched ([frequency])
 /// and a monotonic tick of the last touch ([recency]). Kept private so the

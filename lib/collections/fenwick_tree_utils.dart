@@ -124,7 +124,7 @@ class FenwickTree {
   /// Audited: 2026-06-12 11:26 EDT
   num valueAt(int index) =>
       // Bounds are enforced by rangeSum, so no separate check is needed.
-      // ignore: no_equal_arguments -- a single-element sum is the degenerate range [index, index]
+      // ignore: saropa_lints/no_equal_arguments -- a single-element sum is the degenerate range [index, index]
       rangeSum(index, index);
 
   @override

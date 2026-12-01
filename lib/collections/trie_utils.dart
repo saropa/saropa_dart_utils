@@ -94,7 +94,7 @@ class _TrieNode {
   bool _isEnd = false;
 
   bool get isEnd => _isEnd;
-  // ignore: prefer_named_boolean_parameters - setters have a single positional parameter
+  // ignore: saropa_lints/avoid_positional_boolean_parameters_with_fix -- setters have a single positional parameter
   // ignore: saropa_lints/prefer_correct_setter_parameter_name -- positional setter param; 'value' not required
   set isEnd(bool isEndValue) => _isEnd = isEndValue;
 

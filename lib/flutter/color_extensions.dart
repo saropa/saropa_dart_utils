@@ -158,7 +158,7 @@ extension ColorLightExtensions on Color {
 
     // Subtract for darken; clamp so amount == 1 lands exactly on lightness 0
     // rather than a negative value HSLColor would reject.
-    // ignore: avoid_money_arithmetic_on_double -- HSL lightness math, not currency; false positive
+    // ignore: saropa_lints/avoid_money_arithmetic_on_double -- HSL lightness math, not currency; false positive
     final HSLColor hslDark = hsl.withLightness((hsl.lightness - amount).clamp(0.0, 1.0));
 
     return hslDark.toColor();
@@ -196,7 +196,7 @@ extension ColorLightExtensions on Color {
     final HSLColor hsl = HSLColor.fromColor(this);
 
     // Add for lighten; clamp so amount == 1 lands exactly on lightness 1.
-    // ignore: avoid_money_arithmetic_on_double -- HSL lightness math, not currency; false positive
+    // ignore: saropa_lints/avoid_money_arithmetic_on_double -- HSL lightness math, not currency; false positive
     final HSLColor hslLight = hsl.withLightness((hsl.lightness + amount).clamp(0.0, 1.0));
 
     return hslLight.toColor();

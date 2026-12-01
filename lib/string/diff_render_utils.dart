@@ -41,7 +41,7 @@ enum DiffOutputFormat {
 String renderUnifiedDiff(
   List<DiffOp> ops, {
   DiffOutputFormat format = DiffOutputFormat.plain,
-  // ignore: avoid_unused_parameters - reserved for context hunk size
+  // ignore: saropa_lints/avoid_unused_parameters -- reserved for context hunk size
   int contextLines = 3,
 }) {
   final StringBuffer out = StringBuffer();

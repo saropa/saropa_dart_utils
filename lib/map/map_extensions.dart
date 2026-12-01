@@ -203,7 +203,7 @@ extension StringMapExtensions on Map<String, dynamic> {
 
     removeWhere((String key, _) => removeKeysList.contains(key));
     if (recurseChildValues) {
-      // ignore: require_future_error_handling -- updateAll is synchronous; no future to handle
+      // ignore: saropa_lints/avoid_uncaught_future_errors -- updateAll is synchronous; no future to handle
       updateAll(
         (String _, dynamic value) {
           // ignore: unused_result, saropa_lints/avoid_ignoring_return_values -- recursive in-place mutation; bool result intentionally discarded

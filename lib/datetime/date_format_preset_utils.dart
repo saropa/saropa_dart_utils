@@ -80,7 +80,7 @@ String _pad2(int n) => n.toString().padLeft(2, '0');
 
 // intl is intentionally excluded from this package (see pubspec); these presets
 // format manually by design, taking localization through DateFormatNames.
-// ignore_for_file: avoid_manual_date_formatting -- intl excluded by design (#615)
+// ignore_for_file: saropa_lints/avoid_manual_date_formatting -- intl excluded by design (#615)
 
 /// Short preset: unambiguous ISO-8601 calendar date `yyyy-MM-dd`
 /// (e.g. `2026-06-10`). No names, so it is locale-independent and sorts

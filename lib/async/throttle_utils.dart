@@ -18,7 +18,7 @@ VoidCallback throttle(VoidCallback fn, Duration interval) {
     final DateTime now = DateTime.now();
     final last = lastCall;
     if (last == null || now.difference(last) >= interval) {
-      lastCall = now; // ignore: avoid_unused_assignment - used on next invocation
+      lastCall = now; // ignore: saropa_lints/avoid_unused_assignment -- used on next invocation
       fn();
       return;
     }
@@ -46,7 +46,7 @@ CancelableCallback throttleCancelable(VoidCallback fn, Duration interval) {
       final DateTime now = DateTime.now();
       final last = lastCall;
       if (last == null || now.difference(last) >= interval) {
-        lastCall = now; // ignore: avoid_unused_assignment - used on next invocation
+        lastCall = now; // ignore: saropa_lints/avoid_unused_assignment -- used on next invocation
         fn();
         return;
       }

@@ -1,4 +1,4 @@
-// ignore_for_file: require_timezone_display -- These are locale clock-RENDERING
+// ignore_for_file: saropa_lints/require_timezone_display -- These are locale clock-RENDERING
 // primitives; the timezone-display decision belongs to the caller's display
 // context, not the formatter, so the rule's harm rationale ("users misinterpret
 // a displayed time") cannot apply to a reusable formatter. The jm formatter
@@ -43,7 +43,7 @@ extension DateTimeIntlTimeDisplayExtensions on DateTime {
       );
       return _composeDisplayTime(this, spec, locale);
       // Unloaded/malformed locale must degrade to null, never crash a UI.
-      // ignore: require_catch_logging -- display contract: never throw, callers fall back on null
+      // ignore: saropa_lints/require_catch_logging -- display contract: never throw, callers fall back on null
     } on Object {
       return null;
     }

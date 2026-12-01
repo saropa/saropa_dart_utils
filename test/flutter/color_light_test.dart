@@ -132,7 +132,7 @@ void main() {
       // the file-level setUp would force unrelated tests to share state. The rule
       // still flags it under saropa_lints 13.12.7 (the bump the old plan expected
       // to silence this did not), so the suppression stays.
-      // ignore: prefer_setup_teardown
+      // ignore: saropa_lints/prefer_setup_teardown
       test('should lighten a color by the given amount', () {
         final HSLColor lightened = HSLColor.fromColor(opaqueBlue.lighten(0.2));
         expect(lightened.lightness, greaterThan(original.lightness));
