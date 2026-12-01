@@ -45,6 +45,7 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 ### Added
 
 - Release script: the test step now runs only tests affected since the last release (full suite on config/helper/barrel changes or unmapped files), in parallel batches with live progress; new `--full-tests` and `--test-workers N` flags
+- Release script: the documentation step skips `dart doc` when no doc input changed since the last successful run and shows live progress; new `--full-docs` flag
 - Optional `saropa_scan` tool in the repository (not part of the published package): finds hand-written code that a `saropa_dart_utils` call replaces, finds repeated code worth extracting (useful with or without this package), and applies fixes with undo. A companion VS Code extension, "Saropa Utils", shows both results and can suggest adding or upgrading `saropa_dart_utils`. See the README section "Finding opportunities with saropa_scan"
 - "Saropa Utils" VS Code extension now has its own store icon (a dart in a target, in the same style as the other Saropa extensions) and a matching sidebar glyph
 - "Saropa Utils" VS Code extension version now matches the package version (2.1.0), is kept equal by a manifest test, and no longer has its own README or changelog (its docs are the "VS Code extension" section of README.md and the `Extension:` entries here)

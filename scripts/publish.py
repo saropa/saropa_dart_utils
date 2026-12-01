@@ -50,7 +50,8 @@ This script automates the complete release workflow for a Dart/Flutter package.
     6. Runs tests (delta-only, parallel, live progress; see --full-tests)
     7. Runs static analysis
     8. Validates changelog has release notes
-    9. Generates documentation with dart doc
+    9. Generates documentation with dart doc (skipped when no doc input changed
+       since the last successful run; live progress; see --full-docs)
     10. Pre-publish validation (dry-run)
     11. Commits and pushes changes
     12. Creates and pushes git tag
@@ -86,6 +87,10 @@ Flags:
                        uncommitted), falling back to the full suite when
                        pubspec/analysis_options/test helpers/barrel change or a
                        changed lib file maps to no test.
+    --full-docs        Step 9 always runs `dart doc`. Default skips it when the
+                       fingerprint of lib/**/*.dart, README/CHANGELOG, pubspec,
+                       dartdoc/analysis options, doc/ assets and the Dart SDK
+                       version matches the last successful run and doc/api exists.
     --test-workers N   Parallel `flutter test` batches (default min(cpus, 4);
                        the Dart toolchain is CPU-bound, so keep it modest).
 
@@ -355,6 +360,11 @@ def parse_args() -> argparse.Namespace:
         help="run the whole test suite instead of only tests affected since the last release",
     )
     parser.add_argument(
+        "--full-docs",
+        action="store_true",
+        help="always run dart doc instead of skipping when no doc input changed",
+    )
+    parser.add_argument(
         "--test-workers",
         type=int,
         default=None,
@@ -600,7 +610,7 @@ def main() -> int:
     if not ok:
         ui.exit_with_error("CHANGELOG validation failed", ExitCode.CHANGELOG_FAILED)
 
-    if not workflow.generate_docs(project_dir):
+    if not workflow.generate_docs(project_dir, full=args.full_docs):
         ui.exit_with_error(
             "Documentation generation failed", ExitCode.VALIDATION_FAILED
         )

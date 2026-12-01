@@ -27,6 +27,12 @@ MAX_BATCH_FILES = 10  # Cap so progress advances in small steps.
 LOCK_MARKERS = ("being used by another process", "PathAccessException")
 
 
+def format_elapsed(seconds: float) -> str:
+    """Format seconds as `XmYYs`; shared by every release-step progress line."""
+    secs = int(seconds)
+    return f"{secs // 60}m{secs % 60:02d}s"
+
+
 def default_workers() -> int:
     """Default worker count: min(cpu_count, 4)."""
     return max(1, min(os.cpu_count() or 1, MAX_DEFAULT_WORKERS))
@@ -133,11 +139,11 @@ def _render(prog: Progress) -> str:
     """One status line: files done/total, percent, elapsed, running files."""
     with prog.lock:
         pct = 100 * prog.done_files // max(prog.total_files, 1)
-        elapsed = int(time.monotonic() - prog.start)
+        elapsed = format_elapsed(time.monotonic() - prog.start)
         cur = ", ".join(sorted(set(prog.running.values())))[:60]
         return (f"  [{prog.done_files}/{prog.total_files} files {pct}%] "
                 f"{prog.tests_done} tests, {len(prog.failed)} failing, "
-                f"{elapsed // 60}m{elapsed % 60:02d}s | {cur}")
+                f"{elapsed} | {cur}")
 
 
 def run_files(project_dir: Path, files: list[str], workers: int) -> bool:

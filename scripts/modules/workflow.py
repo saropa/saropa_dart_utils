@@ -12,6 +12,7 @@ from pathlib import Path
 
 from . import platform as platform_mod
 from . import run as run_mod
+from . import doc_runner
 from . import test_runner
 from . import test_selection
 from . import ui
@@ -379,38 +380,47 @@ def _report_dartdoc_crlf_bug() -> None:
     ui.print_success("Continuing with publish.")
 
 
-def generate_docs(project_dir: Path) -> bool:
-    """Generate documentation with dart doc.
+def generate_docs(project_dir: Path, full: bool = False) -> bool:
+    """Generate documentation with dart doc, skipping when nothing changed.
 
     Returns True on success, and also True (with a clear diagnostic) when the only
     failure is the known dartdoc CRLF/@docImport `RangeError` originating in the
     Flutter SDK source — that crash is a local-environment fault and must not abort
     a publish, since pub.dev rebuilds the docs server-side on LF. Any OTHER
     `dart doc` failure is a real problem and returns False so the caller aborts.
+
+    `dart doc` cannot render a subset, so the delta is a skip decision made by
+    doc_runner's input fingerprint; `full` (--full-docs) bypasses it. Docs are
+    not needed for publishing (pub.dev builds its own); this is a local gate.
     """
     ui.print_header("STEP 8: GENERATING DOCUMENTATION")
 
-    # Use run_capture (not run_command) so we own the messaging: on the CRLF crash
-    # we suppress dartdoc's alarming stack trace and the misleading "failed" line,
-    # and explain the real, harmless cause instead.
-    ui.print_info("Generating documentation...")
+    sdk = doc_runner.dart_sdk_version()
+    fingerprint, n_inputs = doc_runner.compute_fingerprint(project_dir, sdk)
+    if full:
+        ui.print_info("--full-docs: regenerating documentation.")
+    elif doc_runner.is_up_to_date(project_dir, fingerprint):
+        ui.print_success(f"Docs up to date, {n_inputs} inputs unchanged; skipping dart doc.")
+        return True
+
+    # doc_runner streams output with live progress; we still own the messaging so
+    # the CRLF crash can suppress dartdoc's alarming stack trace and be explained.
     ui.print_colored("      $ dart doc", ui.Color.WHITE)
-    result = run_mod.run_capture(["dart", "doc"], project_dir)
-    if result.returncode == 0:
+    code, output = doc_runner.run_dart_doc(project_dir)
+    if code == 0:
+        doc_runner.report_diagnostics(output)
+        # Cache ONLY after exit 0 AND the output dir existing: a crash or a
+        # missing doc/api must never be remembered as "up to date".
+        if doc_runner.output_exists(project_dir):
+            doc_runner.save_fingerprint(project_dir, fingerprint)
         ui.print_success("Documentation generated")
         return True
 
-    combined = f"{result.stdout or ''}\n{result.stderr or ''}"
-    if not _is_dartdoc_crlf_crash(combined):
+    if not _is_dartdoc_crlf_crash(output):
         # An unrecognized doc failure: surface dartdoc's output and fail hard so a
         # genuine documentation problem still blocks the release.
-        if result.stdout:
-            print(result.stdout)
-        if result.stderr:
-            print(result.stderr)
-        ui.print_error(
-            f"Documentation generation failed (exit code {result.returncode})"
-        )
+        print(output)
+        ui.print_error(f"Documentation generation failed (exit code {code})")
         return False
 
     _report_dartdoc_crlf_bug()
