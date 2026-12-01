@@ -9,7 +9,6 @@ import 'package:analyzer/dart/ast/visitor.dart';
 
 import 'expand.dart';
 import 'hashing.dart';
-import 'index.dart';
 import 'match.dart';
 import 'model.dart';
 

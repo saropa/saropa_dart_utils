@@ -115,16 +115,25 @@ bool _parenFree(AstNode? parent, AstNode n) =>
     (parent is WhileStatement && parent.condition == n) ||
     parent is ExpressionFunctionBody;
 
+int _editSeq = 0;
+
 class _Edit {
-  _Edit(this.start, this.end, this.text);
+  _Edit(this.start, this.end, this.text) : seq = _editSeq++;
   final int start;
   final int end;
+  final String text;
+  final int seq;
+}
+
+class _Hoist {
+  _Hoist(this.stmt, this.text);
+  final AstNode stmt;
   final String text;
 }
 
 String _apply(String src, int start, int end, List<_Edit> edits) {
   final es = edits.where((e) => e.start >= start && e.end <= end).toList()
-    ..sort((a, b) => a.start.compareTo(b.start));
+    ..sort((a, b) => a.start != b.start ? a.start.compareTo(b.start) : a.seq.compareTo(b.seq));
   final sb = StringBuffer();
   var pos = start;
   for (final e in es) {
@@ -161,6 +170,7 @@ class Expander {
   final Map<String, Expansion> _memo = <String, Expansion>{};
   final Map<String, int> _tokMemo = <String, int>{};
   int _fresh = 0;
+  List<_Hoist> _pending = <_Hoist>[];
 
   List<ParamInfo> paramsOf(FnDef f) => <ParamInfo>[
         if (f.needsReceiver) const ParamInfo('self'),
@@ -228,6 +238,8 @@ class Expander {
     if (cands.isEmpty) return;
     var budget = budgetTokens - tokens(src);
     final edits = <_Edit>[];
+    final savedPending = _pending;
+    _pending = <_Hoist>[];
     for (final c in cands) {
       c.classify();
     }
@@ -242,8 +254,17 @@ class Expander {
         out.budgetHit = true;
         return false;
       }
-      final r = _inlineCall(c, ex.text, callee, renderRange, out);
-      if (r == null) return false;
+      final mark = _pending.length;
+      var r = _inlineCall(c, ex.text, callee, renderRange, out);
+      if (r == null) {
+        _pending.removeRange(mark, _pending.length);
+        return false;
+      }
+      if (c.form != _Form.expr) {
+        final mine = _pending.sublist(mark);
+        _pending.removeRange(mark, _pending.length);
+        if (mine.isNotEmpty) r = '${mine.map((h) => h.text).join('\n')}\n$r';
+      }
       budget -= tokens(ex.text);
       into.add(_Edit(c.range.$1, c.range.$2, r));
       out.inlined.add(callee.id);
@@ -274,6 +295,10 @@ class Expander {
 
     final all = outerEdits(0, src.length);
     edits.addAll(all);
+    for (final h in _pending) {
+      edits.add(_Edit(h.stmt.offset, h.stmt.offset, '${h.text}\n'));
+    }
+    _pending = savedPending;
     out.text = _apply(src, 0, src.length, edits);
   }
 
@@ -380,8 +405,19 @@ class Expander {
     switch (c.form) {
       case _Form.expr:
         if (!isE) {
-          out.refused.add('${callee.name}: multi-statement body at expression position');
-          return null;
+          // Hoist the callee statements before the enclosing statement.
+          if (!c.hoistable) {
+            out.refused.add('${callee.name}: multi-statement body at non-hoistable expression position');
+            return null;
+          }
+          final last = cbody.statements.last;
+          if (_returnCount(cbody) != 1 || last is! ReturnStatement || last.expression == null) {
+            out.refused.add('${callee.name}: not a single trailing return');
+            return null;
+          }
+          final lastText = inst.stmts.last.trim().replaceFirst(RegExp(r'^return\s+'), '').replaceFirst(RegExp(r';\s*$'), '');
+          _pending.add(_Hoist(c.hoistStmt!, <String>[...tempDecls, ...inst.stmts.sublist(0, inst.stmts.length - 1)].join('\n')));
+          return needParen(last.expression!.precedence, m.parent, m, postfix: isTargetCtx(m)) ? '($lastText)' : lastText;
         }
         if (tempDecls.isNotEmpty) return null;
         final e = inst.expr!;
@@ -544,6 +580,8 @@ class _Cand {
   _Form form = _Form.expr;
   late AstNode stmt;
   late (int, int) range;
+  AstNode? hoistStmt;
+  bool hoistable = false;
 
   void classify() {
     final p = m.parent;
@@ -563,8 +601,52 @@ class _Cand {
       stmt = p;
     } else {
       form = _Form.expr;
+      _hoist();
     }
     range = (stmt.offset, stmt.end);
+  }
+}
+
+extension on _Cand {
+  /// Hoisting the callee statements before the enclosing statement is legal
+  /// when everything evaluated earlier in that statement is pure and the call
+  /// is evaluated unconditionally (not under ?:, &&, ||, ??, a closure).
+  void _hoist() {
+    AstNode node = m;
+    while (true) {
+      final p = node.parent;
+      if (p == null) return;
+      if (p is Statement) {
+        final ok = p.parent is Block &&
+            (p is ReturnStatement || p is ExpressionStatement || p is VariableDeclarationStatement || (p is IfStatement && p.expression == node));
+        if (!ok) return;
+        hoistStmt = p;
+        hoistable = true;
+        return;
+      }
+      if (p is FunctionExpression || p is ConditionalExpression && p.condition != node) return;
+      if (p is BinaryExpression && p.rightOperand == node) {
+        final t = p.operator.lexeme;
+        if (t == '&&' || t == '||' || t == '??') return;
+      }
+      if (p is AssignmentExpression && p.operator.lexeme == '??=') return;
+      if (p is CascadeExpression) return;
+      for (final ch in p.childEntities) {
+        if (ch is AstNode && ch.end <= node.offset) {
+          if (ch is Expression && !_isPure(ch)) return;
+          if (ch is ArgumentList) return;
+        }
+      }
+      if (p is ArgumentList) {
+        for (final a in p.arguments) {
+          if (a.end <= node.offset && !_isPure(a)) return;
+        }
+        // the method name/target is evaluated before arguments
+        final owner = p.parent;
+        if (owner is MethodInvocation && owner.target != null && !_isPure(owner.target!)) return;
+      }
+      node = p;
+    }
   }
 }
 
