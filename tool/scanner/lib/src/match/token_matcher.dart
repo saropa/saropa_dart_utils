@@ -84,6 +84,8 @@ bool _boundaryOk(List<CanonToken> toks, CompiledPattern pat, int s, int e) {
     if (!_before.contains(b)) return false;
     if (pat.looseTop && (b == '&&' || b == '||')) return false;
   }
+  final last = pat.tokens.last.text;
+  if (last == ';' || last == '}') return true;
   if (e < toks.length && !_after.contains(toks[e].text)) return false;
   return true;
 }
