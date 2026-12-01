@@ -1,0 +1,108 @@
+# Publishes the "Saropa Utils" VS Code extension (extension/, saropa.saropa-utils) to Open VSX
+# with trusted publishing (OIDC): no stored OVSX_PAT secret.
+#
+# WHY a separate workflow: the Open VSX trusted publisher is registered against THIS file name
+# (release.yml), repo saropa/saropa_dart_utils, namespace saropa, with NO environment. Open VSX
+# matches the workflow path from the OIDC token (ref suffix stripped), so renaming this file or
+# adding "environment:" to the job breaks the token exchange.
+#
+# WHY workflow_run instead of a second tag trigger: release-scanner.yml already builds, smoke-tests
+# and packages every platform VSIX plus the universal VSIX on a `scanner-v*` tag. Triggering on its
+# completion publishes those exact files (what the draft GitHub Release holds) without duplicating
+# the build matrix and without editing release-scanner.yml. It does NOT publish to the VS Code
+# Marketplace; that stays a manual step as documented in release-scanner.yml.
+#
+# Mechanism (confirmed, see report): `ovsx publish --trusted-publishing` asks the GitHub runner for
+# an ID token (needs `id-token: write`), POSTs it to Open VSX /api/-/trusted-publishing/token, and
+# receives a short-lived (15 min default) publish token. Sources:
+#   https://github.com/eclipse-openvsx/openvsx/blob/master/cli/README.md
+#   https://github.com/eclipse-openvsx/openvsx/pull/1980
+# TODO(unverified): minimum ovsx CLI version for --trusted-publishing is not stated in the docs
+# above; 1.4.0 is the version a sibling repo already publishes with successfully.
+name: release
+
+on:
+  # Fires when release-scanner finishes; the job below only proceeds for a successful TAG run.
+  workflow_run:
+    workflows: [release-scanner]
+    types: [completed]
+  # Manual re-publish of the VSIXes from an earlier successful release-scanner tag run.
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: release-scanner run id (a successful scanner-v* tag run) whose VSIXes to publish
+        required: true
+        type: string
+
+# Nothing by default; the one job asks for exactly what it needs.
+permissions: {}
+
+# Two runs for the same source run would race to upload the same versions.
+concurrency:
+  group: open-vsx-${{ github.event.workflow_run.id || inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  open-vsx:
+    # Gate: automatic runs only for a successful release-scanner run started by a push of a
+    # scanner-v* tag (workflow_run.head_branch holds the tag name for tag pushes). This skips
+    # release-scanner dry runs (workflow_dispatch) and failed builds, so nothing half-built ships.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      startsWith(github.event.workflow_run.head_branch, 'scanner-v'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read # download artifacts from the release-scanner run
+      contents: read # least privilege for the token; no checkout is performed
+      id-token: write # the OIDC token Open VSX exchanges for a short-lived publish token
+    env:
+      # Passed via env, never interpolated into a script: run ids are outside input.
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+    steps:
+      # No checkout: no repository code runs in the job that can mint a publish token.
+      - name: Validate the run id
+        run: |
+          set -euo pipefail
+          # Digits only; anything else is refused before it names a download.
+          if [[ ! "$RUN_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::run id is not numeric"
+            exit 1
+          fi
+
+      # Cross-run download: needs run-id + github-token. Pattern vsix-* matches the per-platform
+      # artifacts (vsix-linux-x64 ...) and vsix-universal uploaded by release-scanner.yml.
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: vsix-*
+          path: vsix
+          merge-multiple: true
+          run-id: ${{ env.RUN_ID }}
+          github-token: ${{ github.token }}
+
+      - uses: actions/setup-node@v5
+        with:
+          # ovsx needs Node 22 or newer.
+          node-version: "22"
+
+      # --trusted-publishing: fail when no ID token is available instead of silently looking for a
+      #   stored OVSX_PAT.
+      # --skip-duplicate: a version Open VSX already has counts as success, so a rerun is safe.
+      # The target (win32-x64, darwin-arm64, universal ...) is read from each VSIX manifest.
+      - name: Publish every VSIX to Open VSX
+        run: |
+          set -euo pipefail
+          ls -l vsix
+          shopt -s nullglob
+          files=(vsix/*.vsix)
+          # A run that produced no VSIX must fail loudly, not publish nothing and pass.
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "::error::no .vsix files in the downloaded artifacts"
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            echo "Publishing $f"
+            npx --yes ovsx@1.4.0 publish --packagePath "$f" --skip-duplicate --trusted-publishing
+          done

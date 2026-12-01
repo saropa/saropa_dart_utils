@@ -78,6 +78,7 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 - `analysis_options.yaml` excludes `tool/scanner/demo/**`; `.pubignore` excludes `/extension/` and `/.saropa_scan/` (`/tool/` was already excluded); `.gitignore` ignores `extension/bin/`
 - Bug reports `BUG-001` (README code-card screenshots), `BUG-004`, `BUG-005` and `BUG-006` filed from running the scanner on this library
 - Added `esbuild`, `jsonl`, `sarif`, `vitest` and `vsix` to `cspell.json`
+- New `release.yml` workflow publishes the extension VSIXes built by `release-scanner.yml` to Open VSX using trusted publishing (OIDC, no `OVSX_PAT` secret); it runs after a successful `scanner-v*` tag run or by manual dispatch with a run id. The Open VSX publisher is registered against the file name `release.yml`, so do not rename it or add an environment
 
 </details>
 
