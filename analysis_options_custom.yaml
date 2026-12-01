@@ -35,6 +35,15 @@ avoid_assert_in_production: false
 # Disabled: 49 deliberate bounds-checked substring() calls; newer saropa_lints
 # promoted this to WARNING and broke `pub publish --dry-run`. See analysis_options.yaml.
 avoid_string_substring: false
+# Disabled: conflicts with the project testing rule (.claude/rules/testing.md,
+# "Clarity Over DRY"); each test keeps its own arrange instead of a shared setUp.
+prefer_setup_teardown: false
+# Disabled: the package has no equatable dependency by design; the few value
+# types implement == and hashCode by hand.
+require_extend_equatable: false
+# Disabled: intl is excluded by design (#615), so the rule's suggested fix
+# (DateFormat) cannot apply; date presets are formatted by hand.
+avoid_manual_date_formatting: false
 avoid_parameter_reassignment: true
 avoid_static_state: false
 avoid_unmarked_public_class: false
