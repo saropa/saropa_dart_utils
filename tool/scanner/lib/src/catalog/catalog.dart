@@ -83,7 +83,7 @@ Future<Directory> defaultCatalogDir() async {
   final uri = await Isolate.resolvePackageUri(Uri.parse('package:saropa_scan/saropa_scan.dart'));
   if (uri != null) {
     final lib = p.dirname(uri.toFilePath());
-    return Directory(p.join(lib, '..', 'assets', 'catalog'));
+    return Directory(p.normalize(p.join(lib, '..', 'assets', 'catalog')));
   }
   return Directory(p.join(p.dirname(Platform.script.toFilePath()), '..', 'assets', 'catalog'));
 }

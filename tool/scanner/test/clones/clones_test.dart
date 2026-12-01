@@ -332,7 +332,8 @@ String shared$i(String s, int n) {
         }
         _w(d, 'pkg${i % 50}/f$i.dart', sb.toString());
       }
-      final runner = CloneRunner();
+      final jobs = int.tryParse(Platform.environment['CLONE_BENCH_JOBS'] ?? '');
+      final runner = CloneRunner(jobs: jobs ?? 2);
       final sw = Stopwatch()..start();
       final f = await runner.run(root: d.path);
       sw.stop();
