@@ -455,7 +455,7 @@ class GitSession {
       } else if (!ctx.tracked.contains(rp)) {
         excluded[f] = 'not tracked by git (untracked or ignored)';
       } else {
-        repoToRoot[rp] = f;
+        repoToRoot[rp] = _normalize(f);
       }
     }
     excluded.forEach((String f, String why) => warnings.add('not committed: $f ($why)'));
