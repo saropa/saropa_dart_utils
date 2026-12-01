@@ -1,0 +1,14 @@
+name: saropa_scan_demo
+description: Deliberately unidiomatic sample app used to demo and e2e-test saropa_scan. Never built, only scanned.
+publish_to: none
+version: 0.0.1
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+# NOTE: saropa_dart_utils currently declares a Flutter SDK dependency, so
+# `dart pub get` here needs a Flutter toolchain. The scanner never resolves
+# packages (it only parses), so the demo is scanned, not built.
+dependencies:
+  saropa_dart_utils:
+    path: ../../..

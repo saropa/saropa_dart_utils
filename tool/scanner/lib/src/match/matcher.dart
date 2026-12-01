@@ -36,37 +36,41 @@ class CatalogMatcher {
   /// (null = no usable anchor, always parse).
   final List<List<String>?> _anchors = [];
 
-  static final RegExp _identOnly = RegExp(r'^[A-Za-z_]\w*$');
   static const Set<String> _dropped = {'this', 'final', 'var', 'late'};
+  static const Set<String> _canonKinds = {'STR', 'STRI', 'INT', 'DBL'};
 
+  /// Ordered list of pattern tokens that must appear verbatim, in order, in
+  /// any matching source. Excludes holes, canonicalised literals, tokens the
+  /// normaliser drops, and anything containing quotes, `$` or whitespace.
   static List<String>? _anchorsOf(CompiledPattern c) {
-    final out = <String>{};
+    final out = <String>[];
     for (final t in c.tokens) {
       final x = t.text;
-      if (x.length >= 2 && _identOnly.hasMatch(x) && !_dropped.contains(x) && x != 'STR' && x != 'STRI' && x != 'INT' && x != 'DBL') {
-        out.add(x);
-      }
+      if (x.isEmpty || _dropped.contains(x) || _canonKinds.contains(x)) continue;
+      if (x.contains(RegExp('[\\s\$"\'`]'))) continue;
+      out.add(x);
     }
-    return out.isEmpty ? null : out.toList();
+    return out.isEmpty ? null : out;
   }
 
   /// Cheap pre-filter: false when no active rule can possibly match [source],
   /// so the file need not be parsed. Never a false negative: every token of a
   /// pattern must appear verbatim, and regex rules are run directly.
   bool mayMatch(String source, {Set<String> ignoreRules = const <String>{}, Map<String, String> severities = const <String, String>{}}) {
-    final seen = <String, bool>{};
     for (var i = 0; i < _tokens.length; i++) {
       final e = _tokens[i].$1;
       if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
       final a = _anchors[i];
       if (a == null) return true;
+      var pos = 0;
       var ok = true;
-      for (final id in a) {
-        final has = seen.putIfAbsent(id, () => source.contains(id));
-        if (!has) {
+      for (final tok in a) {
+        final at = source.indexOf(tok, pos);
+        if (at < 0) {
           ok = false;
           break;
         }
+        pos = at + tok.length;
       }
       if (ok) return true;
     }

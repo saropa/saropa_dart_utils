@@ -23,16 +23,18 @@ export function parseHistoryEntry(name: string, json: unknown): TrendPoint | und
   return { t, total, replaceable: kindCount((k) => k === 'replaceable'), duplicate: kindCount((k) => k.includes('duplicate')) };
 }
 
+async function readEntry(dir: string, name: string): Promise<TrendPoint | undefined> {
+  try { return parseHistoryEntry(name, JSON.parse(await fs.readFile(path.join(dir, name), 'utf8'))); } catch { return undefined; }
+}
+
 export async function readTrend(root: string): Promise<TrendPoint[]> {
   const dir = path.join(root, '.saropa_scan', 'history');
   try {
     const names = (await fs.readdir(dir)).filter((n) => n.endsWith('.json')).sort().slice(-MAX_HISTORY_FILES);
     const out: TrendPoint[] = [];
     for (const n of names) {
-      try {
-        const p = parseHistoryEntry(n, JSON.parse(await fs.readFile(path.join(dir, n), 'utf8')));
-        if (p) { out.push(p); }
-      } catch { /* skip unreadable entry */ }
+      const p = await readEntry(dir, n);
+      if (p) { out.push(p); }
     }
     return out;
   } catch { return []; }

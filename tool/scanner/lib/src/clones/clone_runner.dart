@@ -151,14 +151,7 @@ class CloneRunner {
         while (next < chunks.length && !(isCancelled?.call() ?? false)) {
           final idx = next++;
           final chunk = chunks[idx];
-          results[idx] = await Isolate.run(() {
-            final out = <FileUnit>[];
-            for (final r in chunk) {
-              final u = _extractOne(rootPath, r, minStatements);
-              if (u != null) out.add(u);
-            }
-            return out;
-          });
+          results[idx] = await _extractInIsolate(rootPath, chunk, minStatements);
           doneFiles += chunk.length;
           onProgress?.call('extract', doneFiles, rels.length, chunk.last);
         }
@@ -207,3 +200,13 @@ FileUnit? _extractOne(String rootPath, String rel, int minStatements) {
     return null;
   }
 }
+
+Future<List<FileUnit>> _extractInIsolate(String rootPath, List<String> chunk, int minStatements) =>
+    Isolate.run(() {
+      final out = <FileUnit>[];
+      for (final r in chunk) {
+        final u = _extractOne(rootPath, r, minStatements);
+        if (u != null) out.add(u);
+      }
+      return out;
+    });

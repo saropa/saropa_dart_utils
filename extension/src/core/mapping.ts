@@ -44,7 +44,7 @@ export function groupBy<T>(items: T[], key: (t: T) => string): Map<string, T[]> 
   for (const i of items) {
     const k = key(i);
     const a = m.get(k);
-    if (a) a.push(i); else m.set(k, [i]);
+    if (a) {a.push(i);} else {m.set(k, [i]);}
   }
   return m;
 }
@@ -75,7 +75,7 @@ export function normalizeEdits(edits: Edit[]): Edit[] {
   for (const e of sorted) {
     const prev = out[out.length - 1];
     if (prev && (e.range.endLine > prev.range.startLine ||
-      (e.range.endLine === prev.range.startLine && e.range.endCol > prev.range.startCol))) continue;
+      (e.range.endLine === prev.range.startLine && e.range.endCol > prev.range.startCol))) {continue;}
     out.push(e);
   }
   return out;
@@ -95,7 +95,7 @@ export function planImportEdit(docText: string, importUri: string): TextEdit0 | 
   const lines = docText.split(/\r?\n/);
   const eol = docText.includes('\r\n') ? '\r\n' : '\n';
   const already = new RegExp(`^\\s*import\\s+['"]${escapeRe(importUri)}['"]`);
-  if (lines.some((l) => already.test(l))) return null;
+  if (lines.some((l) => already.test(l))) {return null;}
   const text = `import '${importUri}';`;
 
   let lastImport = -1;
@@ -105,12 +105,12 @@ export function planImportEdit(docText: string, importUri: string): TextEdit0 | 
     if (/^\s*(import|export)\s/.test(l)) {
       // advance to the end of a possibly multi-line directive
       let j = i;
-      while (j < lines.length && !lines[j].includes(';')) j++;
+      while (j < lines.length && !lines[j].includes(';')) {j++;}
       lastImport = Math.min(j, lines.length - 1);
       i = lastImport;
     } else if (/^\s*(library|part of)\b/.test(l) && lastImport < 0) {
       let j = i;
-      while (j < lines.length && !lines[j].includes(';')) j++;
+      while (j < lines.length && !lines[j].includes(';')) {j++;}
       libraryLine = Math.min(j, lines.length - 1);
       i = libraryLine;
     }
@@ -119,12 +119,12 @@ export function planImportEdit(docText: string, importUri: string): TextEdit0 | 
     range: { startLine: line, startChar: 0, endLine: line, endChar: 0 },
     newText: prefix + text + eol + suffix,
   });
-  if (lastImport >= 0) return at(lastImport + 1, '', '');
-  if (libraryLine >= 0) return at(libraryLine + 1, eol, '');
+  if (lastImport >= 0) {return at(lastImport + 1, '', '');}
+  if (libraryLine >= 0) {return at(libraryLine + 1, eol, '');}
   // after leading comment / shebang block
   let i = 0;
-  while (i < lines.length && /^\s*(\/\/|#!|\/\*|\*)/.test(lines[i])) i++;
-  if (i > 0 && i < lines.length) return at(i, '', eol);
+  while (i < lines.length && /^\s*(\/\/|#!|\/\*|\*)/.test(lines[i])) {i++;}
+  if (i > 0 && i < lines.length) {return at(i, '', eol);}
   return at(0, '', lines.length > 0 && lines[0].trim() !== '' ? eol : '');
 }
 
@@ -132,15 +132,15 @@ function escapeRe(s: string): string { return s.replace(/[.*+?^${}()|[\]\\]/g, '
 
 /** Edits for one file: finding edits for that file + import edits (once per import). */
 export function planFixEdits(f: Finding, file: string, docText: string): TextEdit0[] {
-  if (!f.fix) return [];
+  if (!f.fix) {return [];}
   const mine = normalizeEdits(f.fix.edits.filter((e) => e.file === file)).map(editToTextEdit);
   const imports: TextEdit0[] = [];
   const cliPlacedImports = new Set(
     f.fix.edits.filter((e) => e.file === file && /^\s*import\s/.test(e.newText)).map((e) => e.newText));
   for (const uri of f.fix.addImports ?? []) {
-    if ([...cliPlacedImports].some((t) => t.includes(uri))) continue;
+    if ([...cliPlacedImports].some((t) => t.includes(uri))) {continue;}
     const ie = planImportEdit(docText, uri);
-    if (ie) imports.push(ie);
+    if (ie) {imports.push(ie);}
   }
   return [...mine, ...imports];
 }

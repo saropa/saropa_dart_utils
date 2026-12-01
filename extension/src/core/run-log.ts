@@ -18,7 +18,7 @@ export function appendRunLog(root: string, line: string, now = new Date()): void
 export function readLastRun(root: string): Finding[] | undefined {
   try {
     const raw = JSON.parse(fs.readFileSync(path.join(logDir(root), 'last_run.json'), 'utf8')) as unknown;
-    if (Array.isArray(raw)) return raw as Finding[];
+    if (Array.isArray(raw)) {return raw as Finding[];}
     const f = (raw as { findings?: unknown })?.findings;
     return Array.isArray(f) ? (f as Finding[]) : undefined;
   } catch { return undefined; }
@@ -37,7 +37,7 @@ export function writeLastRun(root: string, findings: Finding[], now = new Date()
 export function reportPath(root: string): string | undefined {
   for (const n of ['report.html', 'last_run.html']) {
     const p = path.join(logDir(root), n);
-    if (fs.existsSync(p)) return p;
+    if (fs.existsSync(p)) {return p;}
   }
   return undefined;
 }

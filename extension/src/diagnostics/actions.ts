@@ -10,28 +10,44 @@ export function fileUri(root: string, file: string): vscode.Uri {
   return vscode.Uri.joinPath(vscode.Uri.file(root), file);
 }
 
+/** True when an identical import line was already planned for this file (and records it otherwise). */
+function isDuplicateImport(done: Set<string>, file: string, text: string): boolean {
+  if (!/^import\s/.test(text)) {
+    return false;
+  }
+  const key = `${file}|${text}`;
+  if (done.has(key)) {
+    return true;
+  }
+  done.add(key);
+  return false;
+}
+
+async function addFileEdits(we: vscode.WorkspaceEdit, root: string, f: Finding, ctx: { file: string; importsDone: Set<string> }): Promise<void> {
+  const { file, importsDone } = ctx;
+  const uri = fileUri(root, file);
+  const doc = await vscode.workspace.openTextDocument(uri);
+  for (const e of planFixEdits(f, file, doc.getText())) {
+    if (!isDuplicateImport(importsDone, file, e.newText)) {
+      we.replace(uri, toVsRange(e.range), e.newText);
+    }
+  }
+}
+
 /** Build one WorkspaceEdit for many findings (imports de-duplicated per file). */
 export async function buildWorkspaceEdit(root: string, findings: Finding[]): Promise<vscode.WorkspaceEdit> {
   const we = new vscode.WorkspaceEdit();
   const importsDone = new Set<string>();
   const covered: { file: string; r: Finding['range'] }[] = [];
   for (const f of findings) {
-    if (!f.fix) continue;
+    if (!f.fix) {continue;}
     // skip fixes overlapping an already-planned one in the same file
     const overlap = covered.some((c) => c.file === f.file &&
       !(f.range.endLine < c.r.startLine || f.range.startLine > c.r.endLine));
-    if (overlap) continue;
+    if (overlap) {continue;}
     covered.push({ file: f.file, r: f.range });
-    const files = new Set(f.fix.edits.map((e) => e.file));
-    for (const file of files) {
-      const uri = fileUri(root, file);
-      const doc = await vscode.workspace.openTextDocument(uri);
-      for (const e of planFixEdits(f, file, doc.getText())) {
-        const isImport = /^import\s/.test(e.newText);
-        const key = `${file}|${e.newText}`;
-        if (isImport) { if (importsDone.has(key)) continue; importsDone.add(key); }
-        we.replace(uri, toVsRange(e.range), e.newText);
-      }
+    for (const file of new Set(f.fix.edits.map((e) => e.file))) {
+      await addFileEdits(we, root, f, { file, importsDone });
     }
   }
   return we;
@@ -47,11 +63,11 @@ export class ScanCodeActions implements vscode.CodeActionProvider {
     const rel = vscode.workspace.asRelativePath(doc.uri, false);
     const out: vscode.CodeAction[] = [];
     for (const d of ctx.diagnostics) {
-      if (d.source !== 'saropa_scan') continue;
+      if (d.source !== 'saropa_scan') {continue;}
       const ruleId = typeof d.code === 'object' ? String(d.code.value) : String(d.code);
       const f = this.store.forFile(rel).find((x) => x.ruleId === ruleId &&
         x.range.startLine - 1 === d.range.start.line && x.range.startCol - 1 === d.range.start.character);
-      if (!f) continue;
+      if (!f) {continue;}
       if (f.fix) {
         const a = new vscode.CodeAction(replacementTitle(f), vscode.CodeActionKind.QuickFix);
         a.diagnostics = [d]; a.isPreferred = safetyAllowed(f.fix.safety, this.maxSafety()) && f.fix.safety === "safe";

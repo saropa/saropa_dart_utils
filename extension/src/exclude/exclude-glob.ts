@@ -31,6 +31,12 @@ export function validateGlob(raw: string): GlobCheck {
 
 function escapeRe(c: string): string { return c.replace(/[.+^$()|\\]/g, '\\$&'); }
 
+/** Regex for a `*` or `**` at position i, plus how many extra glob characters it consumed. */
+function starToRegex(glob: string, i: number): { re: string; skip: number } {
+  if (glob[i + 1] !== '*') { return { re: '[^/]*', skip: 0 }; }
+  return glob[i + 2] === '/' ? { re: '(?:.*/)?', skip: 2 } : { re: '.*', skip: 1 };
+}
+
 /** Convert a glob (`**`, `*`, `?`, `{a,b}`, `[abc]`) to an anchored RegExp matching workspace-relative paths. */
 export function globToRegExp(glob: string): RegExp {
   let re = '';
@@ -38,14 +44,13 @@ export function globToRegExp(glob: string): RegExp {
   for (let i = 0; i < glob.length; i++) {
     const c = glob[i];
     if (c === '*') {
-      if (glob[i + 1] === '*') {
-        i++;
-        if (glob[i + 1] === '/') { i++; re += '(?:.*/)?'; } else { re += '.*'; }
-      } else { re += '[^/]*'; }
-    } else if (c === '?') { re += '[^/]';
+      const star = starToRegex(glob, i);
+      re += star.re;
+      i += star.skip;
     } else if (c === '{') { braces++; re += '(?:';
     } else if (c === '}' && braces > 0) { braces--; re += ')';
     } else if (c === ',' && braces > 0) { re += '|';
+    } else if (c === '?') { re += '[^/]';
     } else if (c === '[' || c === ']') { re += c;
     } else { re += escapeRe(c); }
   }

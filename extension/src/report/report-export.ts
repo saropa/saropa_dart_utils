@@ -4,7 +4,7 @@ import { ReportModel } from './report-model';
 export type ExportFormat = 'json' | 'md' | 'csv';
 export const EXPORT_FORMATS: readonly string[] = ['json', 'md', 'csv'];
 
-const csvCell = (s: string | number): string => {
+const csvCell = (s: string | number | boolean): string => {
   const t = String(s);
   // Prefix formula triggers so spreadsheets do not execute scanned text.
   const safe = /^[=+\-@]/.test(t) ? `'${t}` : t;

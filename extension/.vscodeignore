@@ -1,4 +1,9 @@
 src/**
+scripts/**
+esbuild.js
 node_modules/**
 .vscode/**
 **/*.map
+tsconfig*.json
+eslint.config.mjs
+vitest.config.mts
