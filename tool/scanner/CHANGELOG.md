@@ -38,7 +38,8 @@ First version. `saropa_scan` finds code in a Dart or Flutter project that re-imp
 - The VS Code extension in `extension/` has never been run inside VS Code.
 - `--resolve` has only been exercised on small projects.
 - The opt-out for the strict verification policy (`strictVerification: false` / `--lenient-verification`) exists in code but is not yet available as a config key or flag.
-- The embedded catalog in the compiled executable can lag behind `assets/catalog` until it is regenerated (`catalog --embed`).
+- Catalog changes must be re-embedded (`catalog --embed`) before compiling, or the executable uses older rules than `dart run`.
+- Provenance trailers currently record an empty-input hash as the catalog hash, and `verify-provenance` reports drift for a file that a later scan commit of the same run touched again.
+- `helpers` finds nothing on the demo project's planted helpers.
 - Duplicate detection finds whole-function copies far better than partial blocks.
 - The top-level `--help` lists only the six core commands; the others are listed in the README.
-- The end-to-end golden files for the demo are out of date and need review and regeneration.
