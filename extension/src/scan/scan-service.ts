@@ -1,0 +1,108 @@
+/** Orchestrates scan/dupes/fix runs: cancels the previous run, tracks progress state, updates the store. No vscode. */
+import * as path from 'path';
+import { Token } from '../core/cancel-token';
+import { filterFindings, isCluster } from '../core/mapping';
+import { ScannerSettings } from '../core/settings';
+import { FindingStore } from '../core/store';
+import { Finding, FixOptions, ScanAction, ScanOptions, ScannerClient } from '../core/types';
+import { ProgressEvent } from '../progress/progress-events';
+import { ProgressState, beginState, idleState, reduceProgress } from '../progress/progress-state';
+
+export type StateListener = (s: ProgressState) => void;
+
+export interface ServiceDeps {
+  client: ScannerClient;
+  store: FindingStore;
+  root: () => string;
+  settings: () => ScannerSettings;
+  excludes: () => string[];
+  log: (line: string) => void;
+}
+
+export class ScanService {
+  private current: Token | undefined;
+  private runningAction: ScanAction | undefined;
+  private state: ProgressState = idleState();
+  private readonly listeners = new Set<StateListener>();
+  private seq = 0;
+
+  constructor(private readonly d: ServiceDeps) {}
+
+  get progress(): ProgressState { return this.state; }
+  get isRunning(): boolean { return this.state.running; }
+  /** True while a workspace-wide run is active (single-file scans must not preempt it). */
+  get workspaceBusy(): boolean { return this.state.running && !this.singleFile; }
+  private singleFile = false;
+
+  onDidChange(l: StateListener): () => void { this.listeners.add(l); return () => this.listeners.delete(l); }
+
+  private set(s: ProgressState): void { this.state = s; this.listeners.forEach((l) => l(s)); }
+
+  cancel(): void {
+    if (!this.current) { return; }
+    this.current.cancel();
+    this.set({ ...this.state, running: false, cancelled: true });
+  }
+
+  private baseOptions(file?: string): ScanOptions {
+    const s = this.d.settings();
+    return { workspaceRoot: this.d.root(), file, minConfidence: s.minConfidence, exclude: this.d.excludes(),
+      jobs: s.jobs, lowPriority: s.lowPriorityMode, changedSince: file ? undefined : s.changedSince || undefined };
+  }
+
+  /** Start a run, cancelling any previous one. Resolves when finished (errors are captured in state). */
+  async run(action: ScanAction, file?: string): Promise<void> {
+    const root = this.d.root();
+    if (!root) { this.set({ ...idleState(), error: 'Open a workspace folder first.' }); return; }
+    this.current?.cancel();
+    const token = new Token();
+    this.current = token;
+    const id = ++this.seq;
+    this.runningAction = action;
+    this.singleFile = file !== undefined;
+    this.set(beginState(action));
+    const on = (e: ProgressEvent): void => { if (id === this.seq && !token.cancelled) { this.set(reduceProgress(this.state, e)); } };
+    this.d.log(`${action} start ${file ?? '<workspace>'}`);
+    try {
+      await this.execute(action, file, token, on);
+      if (id === this.seq && !token.cancelled) { this.finish(); }
+    } catch (e) {
+      if (id !== this.seq || token.cancelled) { return; }
+      const message = e instanceof Error ? e.message : String(e);
+      this.d.log(`${action} error: ${message}`);
+      this.set({ ...this.state, running: false, error: message });
+    } finally {
+      if (id === this.seq) { this.current = undefined; this.runningAction = undefined; }
+    }
+  }
+
+  private finish(): void {
+    const s = this.state;
+    this.set(s.running ? { ...s, running: false, phase: 'done', done: s.total, etaMs: 0 } : s);
+  }
+
+  private async execute(action: ScanAction, file: string | undefined, token: Token, on: (e: ProgressEvent) => void): Promise<void> {
+    const opts = this.baseOptions(file);
+    const minConf = opts.minConfidence;
+    if (action === 'fix') {
+      const fo: FixOptions = { ...opts, safety: this.d.settings().safetyLevel };
+      const r = await this.d.client.fix(fo, token, on);
+      this.d.log(`fix done: exit ${r.exitCode}`);
+      return;
+    }
+    const res = action === 'dupes' ? await this.d.client.dupes(opts, token, on) : await this.d.client.scan(opts, token, on);
+    if (token.cancelled) { return; }
+    this.apply(action, file, filterFindings(res.findings, minConf));
+    this.d.log(`${action} done: ${res.findings.length} finding(s), exit ${res.exitCode}`);
+  }
+
+  private apply(action: ScanAction, file: string | undefined, fs: Finding[]): void {
+    const store = this.d.store;
+    if (file) { store.replaceFile(path.relative(this.d.root(), path.resolve(this.d.root(), file)).split(path.sep).join('/'), fs); }
+    else if (action === 'dupes') { store.setAll([...store.all().filter((f) => !isCluster(f)), ...fs]); }
+    else { store.setAll([...fs, ...(fs.some(isCluster) ? [] : store.all().filter(isCluster))]); }
+  }
+
+  /** The action of the in-flight run, if any. */
+  get action(): ScanAction | undefined { return this.runningAction; }
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findingToDiagnostic, normalizeEdits, planFixEdits, planIgnoreEdit, planImportEdit, toRange0, safetyAllowed, filterFindings } from '../mapping';
-import { Finding } from '../types';
+import { findingToDiagnostic, normalizeEdits, planFixEdits, planIgnoreEdit, planImportEdit, toRange0, safetyAllowed, filterFindings } from '../core/mapping';
+import { Finding } from '../core/types';
 
 const R = { startLine: 10, startCol: 5, endLine: 10, endCol: 42 };
 const imp = 'package:saropa_dart_utils/string/string_extensions.dart';

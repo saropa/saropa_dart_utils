@@ -1,0 +1,69 @@
+/** Scanner settings model: read from any getter (vscode config or a test stub), validate and clamp. Pure. */
+import { LowPriorityMode } from './types';
+import { validateGlob } from '../exclude/exclude-glob';
+
+export const SETTINGS_PREFIX = 'saropaScanner';
+
+export const DEFAULT_EXCLUDE = ['**/build/**', '**/.dart_tool/**', '**/*.g.dart'];
+export const DEFAULT_LOW_PRIORITY_GLOBS = ['**/test/**', '**/integration_test/**', '**/*_test.dart', '**/example/**', '**/benchmark/**', '**/tool/**'];
+
+export interface ScannerSettings {
+  minConfidence: number;
+  safetyLevel: 'safe' | 'review';
+  lowPriorityMode: LowPriorityMode;
+  lowPriorityGlobs: string[];
+  jobs: number;
+  scanOnSave: boolean;
+  scanOnSaveDebounceMs: number;
+  maxFiles: number;
+  maxFindings: number;
+  minFreeMemoryMb: number;
+  changedSince: string;
+}
+
+export const DEFAULTS: ScannerSettings = {
+  minConfidence: 0.7, safetyLevel: 'safe', lowPriorityMode: 'low', lowPriorityGlobs: DEFAULT_LOW_PRIORITY_GLOBS,
+  jobs: 0, scanOnSave: true, scanOnSaveDebounceMs: 800, maxFiles: 20000, maxFindings: 5000,
+  minFreeMemoryMb: 256, changedSince: '',
+};
+
+/** Config keys (relative to the `saropaScanner` section) for each settings field. */
+export const KEYS: Record<keyof ScannerSettings, string> = {
+  minConfidence: 'minConfidence', safetyLevel: 'safetyLevel', lowPriorityMode: 'lowPriority.mode',
+  lowPriorityGlobs: 'lowPriority.globs', jobs: 'jobs', scanOnSave: 'scanOnSave',
+  scanOnSaveDebounceMs: 'scanOnSaveDebounceMs', maxFiles: 'maxFiles', maxFindings: 'maxFindings',
+  minFreeMemoryMb: 'minFreeMemoryMb', changedSince: 'changedSince',
+};
+
+const clamp = (v: unknown, lo: number, hi: number, d: number): number =>
+  (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d);
+
+/** Coerce an untrusted partial object into valid settings; invalid fields fall back to the base value. */
+export function sanitizeSettings(raw: Record<string, unknown>, base: ScannerSettings = DEFAULTS): ScannerSettings {
+  const globs = Array.isArray(raw.lowPriorityGlobs)
+    ? [...new Set(raw.lowPriorityGlobs.filter((g): g is string => typeof g === 'string').map((g) => g.trim()).filter((g) => validateGlob(g).ok))]
+    : base.lowPriorityGlobs;
+  const mode = raw.lowPriorityMode;
+  return {
+    minConfidence: clamp(raw.minConfidence, 0, 1, base.minConfidence),
+    safetyLevel: raw.safetyLevel === 'review' ? 'review' : raw.safetyLevel === 'safe' ? 'safe' : base.safetyLevel,
+    lowPriorityMode: mode === 'skip' || mode === 'low' || mode === 'normal' ? mode : base.lowPriorityMode,
+    lowPriorityGlobs: globs,
+    jobs: Math.floor(clamp(raw.jobs, 0, 64, base.jobs)),
+    scanOnSave: typeof raw.scanOnSave === 'boolean' ? raw.scanOnSave : base.scanOnSave,
+    scanOnSaveDebounceMs: Math.floor(clamp(raw.scanOnSaveDebounceMs, 100, 60000, base.scanOnSaveDebounceMs)),
+    maxFiles: Math.floor(clamp(raw.maxFiles, 100, 500000, base.maxFiles)),
+    maxFindings: Math.floor(clamp(raw.maxFindings, 100, 100000, base.maxFindings)),
+    minFreeMemoryMb: Math.floor(clamp(raw.minFreeMemoryMb, 0, 65536, base.minFreeMemoryMb)),
+    changedSince: typeof raw.changedSince === 'string' ? raw.changedSince.trim() : base.changedSince,
+  };
+}
+
+/** Read all settings through `get(key, default)`. */
+export function readSettings(get: <T>(key: string, d: T) => T): ScannerSettings {
+  const raw: Record<string, unknown> = {};
+  for (const [field, key] of Object.entries(KEYS)) {
+    raw[field] = get<unknown>(key, (DEFAULTS as unknown as Record<string, unknown>)[field]);
+  }
+  return sanitizeSettings(raw);
+}

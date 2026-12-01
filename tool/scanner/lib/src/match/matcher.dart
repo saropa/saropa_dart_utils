@@ -15,7 +15,10 @@ class CatalogMatcher {
       if (!e.isMatchable) continue;
       if (e.matcher == 'tokens') {
         final c = CompiledPattern.compile(e.pattern);
-        if (c != null) _tokens.add((e, c));
+        if (c != null) {
+          _tokens.add((e, c));
+          _anchors.add(_anchorsOf(c));
+        }
       } else {
         try {
           _regex.add((e, RegExp(e.pattern)));
@@ -28,6 +31,51 @@ class CatalogMatcher {
 
   final List<(CatalogEntry, CompiledPattern)> _tokens = [];
   final List<(CatalogEntry, RegExp)> _regex = [];
+
+  /// Per token rule: identifiers that must all occur in the source for a match
+  /// (null = no usable anchor, always parse).
+  final List<List<String>?> _anchors = [];
+
+  static final RegExp _identOnly = RegExp(r'^[A-Za-z_]\w*$');
+  static const Set<String> _dropped = {'this', 'final', 'var', 'late'};
+
+  static List<String>? _anchorsOf(CompiledPattern c) {
+    final out = <String>{};
+    for (final t in c.tokens) {
+      final x = t.text;
+      if (x.length >= 2 && _identOnly.hasMatch(x) && !_dropped.contains(x) && x != 'STR' && x != 'STRI' && x != 'INT' && x != 'DBL') {
+        out.add(x);
+      }
+    }
+    return out.isEmpty ? null : out.toList();
+  }
+
+  /// Cheap pre-filter: false when no active rule can possibly match [source],
+  /// so the file need not be parsed. Never a false negative: every token of a
+  /// pattern must appear verbatim, and regex rules are run directly.
+  bool mayMatch(String source, {Set<String> ignoreRules = const <String>{}, Map<String, String> severities = const <String, String>{}}) {
+    final seen = <String, bool>{};
+    for (var i = 0; i < _tokens.length; i++) {
+      final e = _tokens[i].$1;
+      if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
+      final a = _anchors[i];
+      if (a == null) return true;
+      var ok = true;
+      for (final id in a) {
+        final has = seen.putIfAbsent(id, () => source.contains(id));
+        if (!has) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) return true;
+    }
+    for (final (e, re) in _regex) {
+      if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
+      if (re.hasMatch(source)) return true;
+    }
+    return false;
+  }
 
   int get ruleCount => _tokens.length + _regex.length;
 

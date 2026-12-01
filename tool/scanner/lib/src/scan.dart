@@ -1,17 +1,22 @@
 /// Scan engine: file discovery, git filtering, baselines.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 
+import 'cache.dart';
 import 'catalog/catalog.dart';
 import 'config.dart';
+import 'discovery.dart';
+import 'progress.dart';
 import 'match/matcher.dart';
 import 'models.dart';
 
-/// Inputs for [runScan].
+/// Inputs for [runScan] / [runScanAsync].
 class ScanOptions {
   const ScanOptions({
     required this.root,
@@ -20,6 +25,11 @@ class ScanOptions {
     this.minConfidence,
     this.changedSince,
     this.baselinePath,
+    this.jobs,
+    this.useCache = true,
+    this.useGitignore = true,
+    this.progress,
+    this.cancel,
   });
 
   final String root;
@@ -30,6 +40,21 @@ class ScanOptions {
   final double? minConfidence;
   final String? changedSince;
   final String? baselinePath;
+
+  /// Worker isolates for [runScanAsync] (null = cores - 1, 1 = in-process).
+  final int? jobs;
+
+  /// Use `.saropa_scan/cache/` ([runScanAsync] only).
+  final bool useCache;
+
+  /// Honour `.gitignore` files.
+  final bool useGitignore;
+
+  /// Progress sink ([runScanAsync] only).
+  final ProgressReporter? progress;
+
+  /// Cooperative cancellation ([runScanAsync] only).
+  final CancelToken? cancel;
 }
 
 /// Outcome of a scan.
@@ -40,6 +65,10 @@ class ScanResult {
     required this.suppressedByBaseline,
     required this.errors,
     required this.elapsed,
+    this.cachedFiles = 0,
+    this.prefilteredFiles = 0,
+    this.cancelled = false,
+    this.cancelReason,
   });
 
   final List<Finding> findings;
@@ -47,38 +76,114 @@ class ScanResult {
   final int suppressedByBaseline;
   final List<String> errors;
   final Duration elapsed;
+
+  /// Files answered from the cache.
+  final int cachedFiles;
+
+  /// Files skipped by the pre-filter (no parse needed).
+  final int prefilteredFiles;
+  final bool cancelled;
+  final String? cancelReason;
 }
 
-/// Runs the catalog scan.
-ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
-  final sw = Stopwatch()..start();
+/// Default worker count: cores - 1, at least 1.
+int defaultJobs() => (Platform.numberOfProcessors - 1).clamp(1, 64);
+
+/// Below this many files, scanning stays in-process.
+const int parallelMinFiles = 32;
+
+// Per-file result statuses exchanged with workers.
+const int _stHit = 0;
+const int _stScanned = 1;
+const int _stSkipped = 2;
+const int _stError = 3;
+
+class _Env {
+  _Env(this.root, this.severities, this.ignoreRules, this.minConf);
+  final String root;
+  final Map<String, String> severities;
+  final Set<String> ignoreRules;
+  final double minConf;
+}
+
+/// Processes one file: `[rel, hash, status, payload]`.
+List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cachedHash) {
+  try {
+    final bytes = File(p.join(env.root, rel)).readAsBytesSync();
+    final h = contentHash(bytes);
+    if (cachedHash != null && cachedHash == h) return <Object?>[rel, h, _stHit, null];
+    final src = utf8.decode(bytes);
+    if (!m.mayMatch(src, ignoreRules: env.ignoreRules, severities: env.severities)) {
+      return <Object?>[rel, h, _stSkipped, const <Map<String, dynamic>>[]];
+    }
+    final fs = m.scanSource(
+      src,
+      rel,
+      severities: env.severities,
+      ignoreRules: env.ignoreRules,
+      minConfidence: env.minConf,
+    );
+    return <Object?>[rel, h, _stScanned, <Map<String, dynamic>>[for (final f in fs) f.toJson()]];
+  } on FileSystemException catch (e) {
+    return <Object?>[rel, null, _stError, '$rel: ${e.message}'];
+  } on FormatException catch (e) {
+    return <Object?>[rel, null, _stError, '$rel: not valid UTF-8 (${e.message})'];
+  }
+}
+
+List<List<Object?>> _processBatch(CatalogMatcher m, _Env env, List<List<Object?>> items) =>
+    <List<Object?>>[for (final it in items) _processFile(m, env, it[0]! as String, it[1] as String?)];
+
+/// Worker isolate entry: `[SendPort, catalogJson, root, severities, ignore, minConf]`.
+void _workerMain(List<Object?> init) {
+  final main = init[0]! as SendPort;
+  final catalog = <CatalogEntry>[
+    for (final j in init[1]! as List<Object?>) CatalogEntry.fromJson((j! as Map).cast<String, dynamic>()),
+  ];
+  final env = _Env(
+    init[2]! as String,
+    ((init[3]! as Map).cast<String, String>()),
+    ((init[4]! as List).cast<String>()).toSet(),
+    init[5]! as double,
+  );
   final matcher = CatalogMatcher(catalog);
-  final errors = <String>[];
-  final files = discoverFiles(o, errors);
+  final rp = ReceivePort();
+  main.send(rp.sendPort);
+  rp.listen((Object? msg) {
+    if (msg == null) {
+      rp.close();
+      return;
+    }
+    final m = msg as List<Object?>;
+    final batchIdx = m[0]! as int;
+    final items = (m[1]! as List).cast<List<Object?>>();
+    main.send(<Object?>[batchIdx, _processBatch(matcher, env, items)]);
+  });
+}
+
+/// Applies the low-priority transform and baseline to raw per-file findings.
+ScanResult _assemble(
+  ScanOptions o,
+  List<String> files,
+  List<List<Finding>?> perFile,
+  List<String> errors,
+  Stopwatch sw, {
+  int cached = 0,
+  int prefiltered = 0,
+  CancelToken? cancel,
+}) {
   final minConf = o.minConfidence ?? o.config.minConfidence;
   final findings = <Finding>[];
-  for (final rel in files) {
-    try {
-      final src = File(p.join(o.root, rel)).readAsStringSync();
-      final fileFindings = matcher.scanSource(
-        src,
-        rel,
-        severities: o.config.severities,
-        ignoreRules: o.config.ignoreRules,
-        minConfidence: minConf,
-      );
-      if (o.config.lowPriorityMode == 'low' && matchesAny(rel, o.config.lowPriority)) {
-        for (final f in fileFindings) {
-          final d = _deprioritise(f, o.config.lowPriorityFactor);
-          if (d.confidence >= minConf) findings.add(d);
-        }
-      } else {
-        findings.addAll(fileFindings);
+  for (var i = 0; i < files.length; i++) {
+    final fs = perFile[i];
+    if (fs == null) continue;
+    if (o.config.lowPriorityMode == 'low' && matchesAny(files[i], o.config.lowPriority)) {
+      for (final f in fs) {
+        final d = _deprioritise(f, o.config.lowPriorityFactor);
+        if (d.confidence >= minConf) findings.add(d);
       }
-    } on FileSystemException catch (e) {
-      errors.add('$rel: ${e.message}');
-    } on FormatException catch (e) {
-      errors.add('$rel: not valid UTF-8 (${e.message})');
+    } else {
+      findings.addAll(fs);
     }
   }
   var suppressed = 0;
@@ -94,53 +199,230 @@ ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
   sw.stop();
   return ScanResult(
     findings: result,
-    filesScanned: files.length,
+    filesScanned: perFile.where((e) => e != null).length + errors.where((e) => !e.startsWith('Path not found')).length,
     suppressedByBaseline: suppressed,
     errors: errors,
     elapsed: sw.elapsed,
+    cachedFiles: cached,
+    prefilteredFiles: prefiltered,
+    cancelled: cancel?.isCancelled ?? false,
+    cancelReason: cancel?.reason,
   );
+}
+
+/// Runs the catalog scan in-process, sequentially, without cache or progress.
+ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
+  final sw = Stopwatch()..start();
+  final matcher = CatalogMatcher(catalog);
+  final errors = <String>[];
+  final files = discoverFiles(o, errors);
+  final minConf = o.minConfidence ?? o.config.minConfidence;
+  final env = _Env(o.root, o.config.severities, o.config.ignoreRules, minConf);
+  final perFile = List<List<Finding>?>.filled(files.length, null);
+  var pre = 0;
+  for (var i = 0; i < files.length; i++) {
+    final r = _processFile(matcher, env, files[i], null);
+    if (r[2] == _stError) {
+      errors.add(r[3]! as String);
+    } else {
+      if (r[2] == _stSkipped) pre++;
+      perFile[i] = _findingsOf(r[3]);
+    }
+  }
+  return _assemble(o, files, perFile, errors, sw, prefiltered: pre);
+}
+
+List<Finding> _findingsOf(Object? payload) => <Finding>[
+      for (final j in (payload as List<Object?>? ?? const <Object?>[]))
+        Finding.fromJson((j! as Map).cast<String, dynamic>()),
+    ];
+
+/// Runs the catalog scan with cache, isolates, progress and cancellation.
+/// Output ordering is deterministic (sorted by file, then position).
+Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async {
+  final sw = Stopwatch()..start();
+  final progress = o.progress ?? ProgressReporter.none();
+  final cancel = o.cancel;
+  final errors = <String>[];
+
+  progress.beginPhase('discover');
+  final files = discoverFiles(o, errors);
+  progress.advance('discover', files.length, files.length, force: true);
+
+  final minConf = o.minConfidence ?? o.config.minConfidence;
+  final env = _Env(o.root, o.config.severities, o.config.ignoreRules, minConf);
+  final cache = o.useCache
+      ? ScanCache.open(o.root, catalogKey: catalogHash(catalog), configKey: configHash(o.config, minConf))
+      : null;
+
+  final n = files.length;
+  final perFile = List<List<Finding>?>.filled(n, null);
+  var done = 0;
+  var cached = 0;
+  var pre = 0;
+  final jobs = o.jobs ?? defaultJobs();
+  final batchSize = n >= parallelMinFiles ? (n / (jobs * 8)).ceil().clamp(8, 64) : 64;
+  final batches = <List<List<Object?>>>[];
+  for (var i = 0; i < n; i += batchSize) {
+    final end = (i + batchSize).clamp(0, n);
+    batches.add(<List<Object?>>[for (var k = i; k < end; k++) <Object?>[files[k], cache?.hashOf(files[k])]]);
+  }
+
+  void consume(int batchIdx, List<List<Object?>> results) {
+    for (var k = 0; k < results.length; k++) {
+      final r = results[k];
+      final idx = batchIdx * batchSize + k;
+      final rel = r[0]! as String;
+      switch (r[2]! as int) {
+        case _stHit:
+          cached++;
+          perFile[idx] = _findingsOf(cache!.lookup(rel)!.findings);
+        case _stError:
+          errors.add(r[3]! as String);
+        default:
+          if (r[2] == _stSkipped) pre++;
+          final js = (r[3]! as List<Object?>).cast<Map<String, dynamic>>();
+          cache?.store(rel, r[1]! as String, js);
+          perFile[idx] = _findingsOf(js);
+      }
+    }
+    done += results.length;
+    progress.advance('scan', done, n, file: results.isEmpty ? null : results.last[0] as String?, cached: cached);
+  }
+
+  progress.beginPhase('scan', total: n);
+  try {
+    if (n < parallelMinFiles || jobs <= 1) {
+      final matcher = CatalogMatcher(catalog);
+      for (var b = 0; b < batches.length; b++) {
+        if (cancel?.isCancelled ?? false) break;
+        consume(b, _processBatch(matcher, env, batches[b]));
+        await Future<void>.delayed(Duration.zero); // let signals / timers run
+      }
+    } else {
+      await _runPool(
+        catalog: catalog,
+        env: env,
+        batches: batches,
+        jobs: jobs,
+        cancel: cancel,
+        onBatch: consume,
+      );
+    }
+  } finally {
+    cache?.save(o.root);
+  }
+  errors.sort();
+  return _assemble(o, files, perFile, errors, sw, cached: cached, prefiltered: pre, cancel: cancel);
+}
+
+Future<void> _runPool({
+  required List<CatalogEntry> catalog,
+  required _Env env,
+  required List<List<List<Object?>>> batches,
+  required int jobs,
+  required CancelToken? cancel,
+  required void Function(int batchIdx, List<List<Object?>> results) onBatch,
+}) async {
+  final nWorkers = jobs.clamp(1, batches.length);
+  final catalogJson = <Map<String, dynamic>>[for (final e in catalog) e.toJson()];
+  final isolates = <Isolate>[];
+  final ports = <ReceivePort>[];
+  final all = Completer<void>();
+  var next = 0;
+  var completed = 0;
+
+  void finish([Object? error]) {
+    if (all.isCompleted) return;
+    if (error != null) {
+      all.completeError(error);
+    } else {
+      all.complete();
+    }
+  }
+
+  void feed(SendPort w) {
+    if (cancel?.isCancelled ?? false) return;
+    if (next < batches.length) {
+      final b = next++;
+      w.send(<Object?>[b, batches[b]]);
+    }
+  }
+
+  for (var i = 0; i < nWorkers; i++) {
+    final rp = ReceivePort();
+    ports.add(rp);
+    SendPort? wp;
+    rp.listen((Object? msg) {
+      if (msg is SendPort) {
+        wp = msg;
+        feed(msg);
+      } else if (msg is List && msg.length == 2 && msg[0] is int) {
+        onBatch(msg[0] as int, (msg[1]! as List).cast<List<Object?>>());
+        completed++;
+        if (completed == batches.length) {
+          finish();
+        } else if (wp != null) {
+          feed(wp!);
+        }
+      } else if (msg is List && msg.length == 2 && msg[0] is String) {
+        finish(StateError('scan worker failed: ${msg[0]}'));
+      }
+    });
+    isolates.add(await Isolate.spawn(
+      _workerMain,
+      <Object?>[
+        rp.sendPort,
+        catalogJson,
+        env.root,
+        env.severities,
+        env.ignoreRules.toList(),
+        env.minConf,
+      ],
+      onError: rp.sendPort,
+    ));
+  }
+  if (cancel != null) {
+    unawaited(cancel.whenCancelled.then((_) => finish()));
+  }
+  try {
+    await all.future;
+  } finally {
+    for (final i in isolates) {
+      i.kill(priority: Isolate.immediate);
+    }
+    for (final rp in ports) {
+      rp.close();
+    }
+  }
 }
 
 /// Relative (`/`) paths of the `.dart` files to scan.
 List<String> discoverFiles(ScanOptions o, List<String> errors) {
   final root = p.normalize(p.absolute(o.root));
-  final found = <String>{};
-  void addFile(String abs) {
-    final rel = p.posix.joinAll(p.split(p.relative(abs, from: root)));
-    if (rel.startsWith('..')) return;
-    if (!rel.endsWith('.dart')) return;
-    if (matchesAny(rel, o.config.exclude)) return;
-    if (o.config.lowPriorityMode == 'skip' && matchesAny(rel, o.config.lowPriority)) return;
-    found.add(rel);
-  }
+  final excludes = GlobSet(o.config.exclude);
+  final lowGlobs = GlobSet(o.config.lowPriority);
+  final skipLow = o.config.lowPriorityMode == 'skip';
+  bool skip(String rel) => skipLow && lowGlobs.matches(rel);
 
-  void walk(String path) {
-    final abs = p.isAbsolute(path) ? path : p.join(root, path);
-    final type = FileSystemEntity.typeSync(abs);
-    if (type == FileSystemEntityType.file) {
-      addFile(abs);
-    } else if (type == FileSystemEntityType.directory) {
-      for (final e in Directory(abs).listSync(recursive: true, followLinks: false)) {
-        if (e is File) addFile(e.path);
-      }
-    } else {
-      errors.add('Path not found: $path');
-    }
-  }
-
+  final starts = <String>[];
   if (o.paths.isNotEmpty) {
-    o.paths.forEach(walk);
+    starts.addAll(o.paths);
   } else if (o.config.include.isNotEmpty) {
     for (final inc in o.config.include) {
-      if (Directory(p.join(root, inc)).existsSync() || File(p.join(root, inc)).existsSync()) {
-        walk(inc);
-      }
+      if (Directory(p.join(root, inc)).existsSync() || File(p.join(root, inc)).existsSync()) starts.add(inc);
     }
   } else {
-    walk(root);
+    starts.add(root);
   }
-
-  var list = found.toList()..sort();
+  var list = walkDartFiles(
+    root: root,
+    starts: starts,
+    excludes: excludes,
+    useGitignore: o.useGitignore,
+    skipFile: skip,
+    errors: errors,
+  );
   if (o.changedSince != null) {
     final changed = gitChangedFiles(root, o.changedSince!, errors);
     if (changed != null) list = list.where(changed.contains).toList();

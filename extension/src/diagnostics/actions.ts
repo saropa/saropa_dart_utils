@@ -1,7 +1,8 @@
+/** Quick fixes, ignore comments and bulk WorkspaceEdit building. */
 import * as vscode from 'vscode';
-import { FindingStore } from './store';
-import { Finding, Range0, Safety } from './types';
-import { IGNORE_PREFIX, planFixEdits, planIgnoreEdit, replacementTitle, safetyAllowed } from './mapping';
+import { FindingStore } from '../core/store';
+import { Finding, Range0, Safety } from '../core/types';
+import { IGNORE_PREFIX, planFixEdits, planIgnoreEdit, replacementTitle, safetyAllowed } from '../core/mapping';
 
 export const toVsRange = (r: Range0): vscode.Range => new vscode.Range(r.startLine, r.startChar, r.endLine, r.endChar);
 

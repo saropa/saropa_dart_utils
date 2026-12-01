@@ -1,3 +1,4 @@
+/** Run-log and last_run.json helpers for the .saropa_scan project directory. */
 import * as fs from 'fs';
 import * as path from 'path';
 import { Finding } from './types';

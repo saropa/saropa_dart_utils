@@ -1,7 +1,8 @@
+/** Tree views: findings by rule and duplicate clusters. */
 import * as vscode from 'vscode';
-import { clusterKey, groupBy, isCluster } from './mapping';
-import { FindingStore } from './store';
-import { Finding } from './types';
+import { clusterKey, groupBy, isCluster } from '../core/mapping';
+import { FindingStore } from '../core/store';
+import { Finding } from '../core/types';
 
 type Node =
   | { t: 'group'; label: string; items: Finding[]; cluster: boolean }
@@ -41,7 +42,7 @@ export class FindingsTree implements vscode.TreeDataProvider<Node> {
     const it = new vscode.TreeItem(`${f.file}:${f.range.startLine}`, vscode.TreeItemCollapsibleState.None);
     it.description = f.message;
     it.tooltip = f.snippet ? `${f.message}\n\n${f.snippet}` : f.message;
-    it.command = { command: 'saropaScan.revealFinding', title: 'Reveal', arguments: [f] };
+    it.command = { command: 'saropaScanner.revealFinding', title: 'Reveal', arguments: [f] };
     return it;
   }
 }

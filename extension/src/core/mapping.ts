@@ -1,3 +1,4 @@
+/** Pure mapping between contract Findings and VS Code diagnostics/edits (no vscode import). */
 import { Edit, Finding, Range0, Range1, Safety, TextEdit0 } from './types';
 
 export function toRange0(r: Range1): Range0 {

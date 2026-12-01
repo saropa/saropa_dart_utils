@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildScanArgs, debounce, parseFindings, splitCommand } from '../cli';
-import { FindingStore } from '../store';
-import { ScannerClient } from '../types';
+import { buildScanArgs, debounce, parseFindings, splitCommand } from '../core/cli';
+import { FindingStore } from '../core/store';
+import { ScannerClient } from '../core/types';
 
 const f = { kind: 'replaceable', ruleId: 'r', file: 'a.dart', message: 'm', severity: 'info',
   range: { startLine: 1, startCol: 1, endLine: 1, endCol: 2 } };

@@ -68,9 +68,9 @@ class ScanConfig {
   final String lowPriorityMode;
   final double lowPriorityFactor;
 
-  ScanConfig copyWith({String? lowPriorityMode}) => ScanConfig(
+  ScanConfig copyWith({String? lowPriorityMode, List<String>? exclude}) => ScanConfig(
         include: include,
-        exclude: exclude,
+        exclude: exclude ?? this.exclude,
         severities: severities,
         ignoreRules: ignoreRules,
         minConfidence: minConfidence,
@@ -134,8 +134,12 @@ lowPriorityFactor: 0.5
 catalog: []
 ''';
 
-/// Converts a glob to a RegExp matching `/`-separated relative paths.
-RegExp globToRegExp(String glob) {
+final Map<String, RegExp> _globCache = <String, RegExp>{};
+
+/// Converts a glob to a RegExp matching `/`-separated relative paths (memoized).
+RegExp globToRegExp(String glob) => _globCache.putIfAbsent(glob, () => _buildGlob(glob));
+
+RegExp _buildGlob(String glob) {
   final sb = StringBuffer('^');
   var g = glob.replaceAll('\\', '/');
   if (g.startsWith('./')) g = g.substring(2);

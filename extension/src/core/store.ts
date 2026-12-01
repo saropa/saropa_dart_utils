@@ -1,3 +1,4 @@
+/** Pure finding store keyed by workspace-relative file. */
 import { Finding } from './types';
 
 /** Pure finding store keyed by workspace-relative file; supports per-file replacement. */
