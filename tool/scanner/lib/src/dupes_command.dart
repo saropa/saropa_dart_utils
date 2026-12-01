@@ -42,6 +42,12 @@ class CoreDupesCommand implements SubcommandRunner {
           defaultsTo: 'text',
           help: 'Output format',
           allowed: <String>['text', 'json', 'jsonl', 'sarif', 'md', 'html'])
+      ..addFlag('no-complexity-weight',
+          negatable: false,
+          help: 'Rank clusters by size only (default also weights by code complexity)')
+      ..addOption('low-priority',
+          allowed: <String>['skip', 'low', 'normal'],
+          help: 'How to treat tests/examples/tooling (default: left out of clusters; normal includes them)')
       ..addOption('catalog-dir', hide: true, help: 'Accepted for parity with scan; dupes does not use the catalog')
       ..addFlag('no-log', negatable: false, help: 'Do not write .saropa_scan/ (leave the scanned directory untouched)');
   }
@@ -64,11 +70,12 @@ class CoreDupesCommand implements SubcommandRunner {
     final errs = <String>[];
     c.progress.start(<String>['discover', 'extract', 'clones']);
     c.progress.beginPhase('discover');
+    final lowMode = (args['low-priority'] as String?) ?? c.config.lowPriorityMode;
     final excludes = <String>[
       ...defaultCloneExcludes,
       ...c.config.exclude,
       // Tests/examples are repetitive by nature; don't cluster them unless asked.
-      if (c.config.lowPriorityMode != 'normal') ...c.config.lowPriority,
+      if (lowMode != 'normal') ...c.config.lowPriority,
     ];
     final files = walkDartFiles(
       root: target,
@@ -88,6 +95,7 @@ class CoreDupesCommand implements SubcommandRunner {
         minStatements: ms,
         minOccurrences: mo,
         similarity: sim,
+        complexityWeight: args['no-complexity-weight'] != true,
       );
     } on Object catch (e) {
       c.progress.error('$e');
