@@ -38,9 +38,9 @@ cspell:disable
 
 ---
 
-## [2.0.1]
+## [2.1.0] - Unreleased
 
-Changelog links and the package homepage now point to saropa.com. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-0-1)
+Changelog links and the package homepage now point to saropa.com. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-0)
 
 ### Changed
 
