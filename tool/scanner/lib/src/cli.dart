@@ -9,15 +9,20 @@ import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
 import 'catalog/catalog.dart';
+import 'catalog/embed_gen.dart';
 import 'config.dart';
 import 'config_edit.dart';
 import 'discovery.dart' show readExcludeFile;
+import 'dupes_command.dart';
 import 'models.dart';
+import 'pipeline.dart';
 import 'progress.dart';
 import 'report/report.dart';
 import 'runner_api.dart';
 import 'runner_wiring.dart';
 import 'scan.dart';
+import 'verify/apply_verification.dart';
+import 'verify/verify_cli.dart' show runVerifyCatalog;
 
 const String _usage = '''saropa_scan - find code that duplicates saropa_dart_utils
 
@@ -25,15 +30,18 @@ Usage: saropa_scan <command> [options]
 
 Commands:
   scan      Scan a path for code replaceable by saropa_dart_utils
-  fix       Apply fixes (WS-C)
-  dupes     Find repeated code that should become a util (WS-B)
+  fix       Apply suggested fixes (use --dry-run to preview)
+  dupes     Find repeated code that should become a shared util
   catalog   Inspect or refresh the util catalog
   init      Write a starter saropa_scan.yaml
   exclude   list | add <glob> | remove <glob>: edit `exclude:` in saropa_scan.yaml
 
 Exit codes: 0 clean, 1 findings at/above --fail-on, 2 tool error,
 130/143 interrupted (SIGINT/SIGTERM; cache flushed, final progress event emitted).
-Run `saropa_scan <command> --help` for options.''';
+Run `saropa_scan <command> --help` for options; `saropa_scan --version` prints the version.''';
+
+/// Removes internal workstream tags such as "(WS-C FixRunner)" from help text.
+String cleanHelp(String s) => s.replaceAll(RegExp(r'\s*\(?\bWS-[A-Z]\b[^)\n]*\)?'), '').trim();
 
 /// Flags shared by `scan`, `dupes` and `fix` (contract v2).
 void addCommonFlags(ArgParser parser) {
@@ -84,9 +92,17 @@ int _interruptCode(CancelToken c) => c.reason == 'SIGINT' ? 130 : (c.reason == '
 Future<int> runCli(List<String> args, {StringSink? out, StringSink? err, CancelToken? cancel}) async {
   final o = out ?? stdout;
   final e = err ?? stderr;
-  if (args.isEmpty || args.first == '--help' || args.first == '-h' || args.first == 'help') {
+  if (args.isNotEmpty && (args.first == '--version' || args.first == '-V')) {
+    o.writeln('saropa_scan $toolVersion');
+    return 0;
+  }
+  if (args.isEmpty) {
+    e.writeln(_usage); // an error: usage goes to stderr
+    return 2;
+  }
+  if (args.first == '--help' || args.first == '-h' || args.first == 'help') {
     o.writeln(_usage);
-    return args.isEmpty ? 2 : 0;
+    return 0;
   }
   final cmd = args.first;
   final rest = args.sublist(1);
@@ -112,15 +128,20 @@ Future<int> runCli(List<String> args, {StringSink? out, StringSink? err, CancelT
       case 'exclude':
         return _exclude(rest, o, e);
       default:
-        final runner = optionalRunners()[cmd];
+        final runner = _runners()[cmd];
         if (runner == null) {
-          e.writeln('Unknown command: $cmd\n\n$_usage');
+          final near = _nearest(cmd, <String>['scan', 'fix', 'dupes', 'catalog', 'init', 'exclude', ...optionalRunners().keys]);
+          e.writeln('Unknown command: $cmd${near == null ? '' : ' (did you mean "$near"?)'}\n\n$_usage');
           return 2;
         }
         return await _dispatch(runner, rest, o, e, token);
     }
   } on FormatException catch (ex) {
     e.writeln('Error: ${ex.message}');
+    return 2;
+  } on FileSystemException catch (ex) {
+    if (isBrokenPipe(ex)) return 0; // stdout closed early (`| head`): exit quietly
+    e.writeln('Error: $ex');
     return 2;
   } on Object catch (ex) {
     e.writeln('Error: $ex');
@@ -147,17 +168,107 @@ String findProjectRoot(String start) {
   }
 }
 
-Future<List<CatalogEntry>> _loadAll(ScanConfig cfg, String root, String? override) async {
-  final dirs = <Directory>[
-    if (override != null) Directory(override) else await defaultCatalogDir(),
-    for (final d in cfg.catalogDirs) Directory(p.isAbsolute(d) ? d : p.join(root, d)),
-  ];
-  final all = <CatalogEntry>[];
-  for (final d in dirs) {
-    all.addAll(loadCatalog(d));
-  }
-  return all;
+/// Optional subcommands; `dupes` is the CLI-owned implementation.
+Map<String, SubcommandRunner> _runners() => <String, SubcommandRunner>{
+      ...optionalRunners(),
+      'dupes': CoreDupesCommand(),
+    };
+
+/// True for a write error caused by the reader going away (EPIPE / ERROR_BROKEN_PIPE).
+bool isBrokenPipe(Object e) {
+  if (e is! FileSystemException) return false;
+  final code = e.osError?.errorCode;
+  if (code == 32 || code == 109 || code == 232) return true;
+  return e.message.contains('Broken pipe') || (e.osError?.message.contains('Broken pipe') ?? false);
 }
+
+/// Entry point for `bin/saropa_scan.dart`: runs [runCli], flushes stdout and
+/// turns a closed stdout (EPIPE) into a quiet exit instead of a crash.
+Future<int> runCliMain(List<String> args) async {
+  var code = 2;
+  final done = Completer<int>();
+  runZonedGuarded(() async {
+    try {
+      code = await runCli(args);
+      try {
+        await stdout.flush();
+      } on FileSystemException catch (e) {
+        if (!isBrokenPipe(e)) rethrow;
+        code = 0;
+      }
+    } finally {
+      if (!done.isCompleted) done.complete(code);
+    }
+  }, (Object error, StackTrace st) {
+    if (isBrokenPipe(error)) {
+      if (!done.isCompleted) done.complete(0);
+      return;
+    }
+    stderr.writeln('Error: $error');
+    if (!done.isCompleted) done.complete(2);
+  });
+  return done.future;
+}
+
+String? _nearest(String cmd, List<String> names) {
+  String? best;
+  var bestD = 3;
+  for (final n in names) {
+    final d = _distance(cmd, n);
+    if (d < bestD) {
+      bestD = d;
+      best = n;
+    }
+  }
+  return best;
+}
+
+int _distance(String a, String b) {
+  var prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final cur = <int>[i, ...List<int>.filled(b.length, 0)];
+    for (var j = 1; j <= b.length; j++) {
+      final cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      cur[j] = [prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost].reduce((x, y) => x < y ? x : y);
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/// Result of [_loadCatalog]: the catalog plus how many `safe` rules the
+/// verification report downgraded.
+class _CatalogLoad {
+  _CatalogLoad(this.loaded, this.downgraded, this.verifiedCount);
+  final LoadedCatalog loaded;
+  final int downgraded;
+  final int verifiedCount;
+  List<CatalogEntry> get entries => loaded.entries;
+}
+
+/// Loads the catalog (`--catalog-dir` > `SAROPA_SCAN_CATALOG` > disk > built-in),
+/// applies `verification.json` when present, and layers config `catalog:` dirs.
+Future<_CatalogLoad> _loadCatalog(ScanConfig cfg, String root, String? override) async {
+  var down = 0;
+  var ok = 0;
+  final loaded = await resolveCatalog(
+    override: override,
+    overlayDirs: <Directory>[for (final d in cfg.catalogDirs) Directory(p.isAbsolute(d) ? d : p.join(root, d))],
+    applyReport: (entries, report) {
+      final r = applyVerificationDetailed(entries, report);
+      down = r.downgraded.length;
+      ok = r.verified.length;
+      return r.entries;
+    },
+  );
+  return _CatalogLoad(loaded, down, ok);
+}
+
+String _emptyCatalogMessage(LoadedCatalog c) =>
+    'Error: no matchable rules found in the catalog (source: ${c.origin}). A scan with no rules would report "clean" '
+    'for everything, so it was refused.\n'
+    'Set SAROPA_SCAN_CATALOG or --catalog-dir to a directory of catalog *.json files, or rebuild with the embedded '
+    'catalog (dart run tool/gen_embed.dart).';
 
 Future<int> _dispatch(SubcommandRunner r, List<String> rest, StringSink o, StringSink e, CancelToken cancel) async {
   final parser = ArgParser();
@@ -165,7 +276,7 @@ Future<int> _dispatch(SubcommandRunner r, List<String> rest, StringSink o, Strin
   if (!parser.options.containsKey('progress')) addCommonFlags(parser);
   final res = parser.parse(rest);
   if (res['help'] == true) {
-    o.writeln('saropa_scan ${r.name} - ${r.description}\n${parser.usage}');
+    o.writeln('saropa_scan ${r.name} - ${cleanHelp(r.description)}\n${parser.usage}');
     return 0;
   }
   final start = res.rest.isNotEmpty ? res.rest.first : Directory.current.path;
@@ -173,7 +284,15 @@ Future<int> _dispatch(SubcommandRunner r, List<String> rest, StringSink o, Strin
   final common = CommonOptions.from(res);
   final cfg0 = ScanConfig.load(root);
   final cfg = cfg0.copyWith(exclude: <String>[...cfg0.exclude, ...common.excludes]);
-  final catalog = await _loadAll(cfg, root, null);
+  final load = await _loadCatalog(cfg, root, parser.options.containsKey('catalog-dir') ? res['catalog-dir'] as String? : null);
+  for (final w in load.loaded.warnings) {
+    e.writeln('warning: $w');
+  }
+  if (load.loaded.isEmpty && r.name != 'dupes') {
+    e.writeln(_emptyCatalogMessage(load.loaded));
+    return 2;
+  }
+  final catalog = load.entries;
   return r.run(
     res,
     RunContext(
@@ -196,16 +315,23 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
     ..addFlag('help', abbr: 'h', negatable: false)
     ..addOption('format', abbr: 'f', defaultsTo: 'text', allowed: <String>['text', 'json', 'jsonl', 'sarif', 'md', 'html'])
     ..addOption('output', abbr: 'o', help: 'Write the report to a file instead of stdout')
-    ..addOption('min-confidence', help: 'Hide findings below this confidence (0-1)')
+    ..addOption('min-confidence', help: 'Only report findings at or above this confidence, 0-1 (overrides the default 0.5 display threshold)')
+    ..addFlag('all', negatable: false, help: 'Also show low-confidence findings (below 0.5), which are hidden by default')
+    ..addFlag('resolve',
+        negatable: false,
+        help: 'Verify receiver types with the Dart analyzer (needs `dart pub get` in the target; slower, fewer false positives)')
+    ..addMultiOption('files',
+        splitCommas: false, valueHelp: 'path', help: 'Scan only these files (repeatable); e.g. the staged files in a pre-commit hook')
+    ..addOption('files-from', valueHelp: 'file', help: 'Scan only the files listed in this file, one per line ("-" = stdin)')
     ..addOption('changed-since', help: 'Only scan files changed since this git ref')
     ..addOption('baseline', help: 'Ignore findings recorded in this baseline file')
     ..addOption('write-baseline', help: 'Write current findings to this baseline file')
-    ..addOption('fail-on', allowed: <String>['info', 'warning', 'none'], help: 'Severity that makes exit code 1')
+    ..addOption('fail-on', allowed: <String>['info', 'warning', 'none'], help: 'Severity that makes exit code 1 (default: config failOn)')
     ..addOption('config', help: 'Path to saropa_scan.yaml')
     ..addOption('low-priority',
         allowed: <String>['skip', 'low', 'normal'],
         help: 'How to treat tests/examples/tooling (default from config: low)')
-    ..addOption('catalog-dir', help: 'Override the catalog directory')
+    ..addOption('catalog-dir', help: 'Use this catalog directory instead of the built-in rules')
     ..addFlag('no-log', negatable: false, help: 'Do not write .saropa_scan/ project log');
   addCommonFlags(parser);
   final res = parser.parse(rest);
@@ -213,9 +339,11 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
     o.writeln('Usage: saropa_scan scan [path] [options]\n${parser.usage}');
     return 0;
   }
+  final wall = Stopwatch()..start();
   final target = res.rest.isNotEmpty ? res.rest.first : Directory.current.path;
   if (!FileSystemEntity.isDirectorySync(target) && !FileSystemEntity.isFileSync(target)) {
-    e.writeln('Path not found: $target');
+    e.writeln('Error: path not found: $target (current directory: ${Directory.current.path}). '
+        'Pass a directory containing pubspec.yaml, or a .dart file.');
     return 2;
   }
   final root = findProjectRoot(target);
@@ -225,21 +353,35 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
     lowPriorityMode: res['low-priority'] as String?,
     exclude: <String>[...cfg0.exclude, ...common.excludes],
   );
-  final catalog = await _loadAll(cfg, root, res['catalog-dir'] as String?);
-  if (catalog.isEmpty) {
-    e.writeln('Catalog is empty or not found (set SAROPA_SCAN_CATALOG or --catalog-dir).');
+  final load = await _loadCatalog(cfg, root, res['catalog-dir'] as String?);
+  for (final w in load.loaded.warnings) {
+    e.writeln('warning: $w');
+  }
+  if (load.loaded.isEmpty) {
+    e.writeln(_emptyCatalogMessage(load.loaded));
     return 2;
   }
+  final catalog = load.entries;
   final absTarget = p.normalize(p.absolute(target));
   final scanPaths = absTarget == p.normalize(root) ? <String>[] : <String>[absTarget];
 
   final minConfStr = res['min-confidence'] as String?;
-  final minConf = minConfStr == null ? null : double.parse(minConfStr);
+  final minConf = minConfStr == null ? null : double.tryParse(minConfStr);
+  if (minConfStr != null && (minConf == null || minConf < 0 || minConf > 1)) {
+    throw FormatException('--min-confidence must be a number between 0 and 1, got "$minConfStr"');
+  }
+  List<String>? files;
+  final filesFrom = res['files-from'] as String?;
+  final filesOpt = res['files'] as List<String>;
+  if (filesOpt.isNotEmpty || filesFrom != null) {
+    files = <String>[...filesOpt, if (filesFrom != null) ...readFileList(filesFrom)];
+  }
+  final format = res['format'] as String;
   final progress = progressFor(res['progress'] as String?, e);
   progress.start(<String>['discover', 'scan']);
-  final ScanResult result;
+  final PipelineResult pr;
   try {
-    result = await runScanAsync(
+    pr = await runPipeline(
       ScanOptions(
         root: root,
         paths: scanPaths,
@@ -254,11 +396,15 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
         cancel: cancel,
       ),
       catalog,
+      files: files,
+      resolve: res['resolve'] == true,
+      showAll: res['all'] == true,
     );
   } on Object catch (ex) {
     progress.error('$ex');
     rethrow;
   }
+  final result = pr.scan;
   if (result.cancelled) {
     progress.done(<String, dynamic>{
       'cancelled': true,
@@ -269,11 +415,13 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
     return _interruptCode(cancel);
   }
 
+  for (final w in pr.warnings) {
+    e.writeln('warning: $w');
+  }
   for (final err in result.errors) {
     e.writeln('warning: $err');
   }
-  final format = res['format'] as String;
-  final text = render(format, result.findings, root: root, filesScanned: result.filesScanned);
+  final text = render(format, pr.findings, root: root, filesScanned: result.filesScanned, textFooter: false);
   final outFile = res['output'] as String?;
   if (outFile != null) {
     File(outFile)
@@ -283,13 +431,27 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
     o.write(text);
   }
   final wb = res['write-baseline'] as String?;
-  if (wb != null) writeBaseline(wb, result.findings);
+  if (wb != null) writeBaseline(wb, pr.all);
 
   final failOn = (res['fail-on'] as String?) ?? cfg.failOn;
-  final code = _exitCode(result, failOn);
+  final code = _exitCode(result, pr.findings, failOn);
+  if (format == 'text') {
+    // Footer on stderr so stdout stays a clean list of findings.
+    e.writeln('${renderFooter(
+      pr.findings,
+      filesScanned: result.filesScanned,
+      hidden: pr.hidden.length,
+      elapsed: wall.elapsed,
+      catalogVersion: load.loaded.version,
+    )}.');
+    if (pr.findings.any((f) => f.fix != null && f.fix!.edits.isNotEmpty)) {
+      e.writeln('Preview fixes: saropa_scan fix --dry-run${scanPaths.isEmpty ? '' : ' ${scanPaths.first}'}');
+    }
+  }
   progress.done(<String, dynamic>{
     'files': result.filesScanned,
-    'findings': result.findings.length,
+    'findings': pr.findings.length,
+    'hidden': pr.hidden.length,
     'cached': result.cachedFiles,
     'prefiltered': result.prefilteredFiles,
     'errors': result.errors.length,
@@ -298,7 +460,7 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
   if (res['no-log'] != true) {
     ProjectLog(root).record(
       command: 'scan',
-      findings: result.findings,
+      findings: pr.findings,
       filesScanned: result.filesScanned,
       exitCode: code,
       elapsed: result.elapsed,
@@ -308,26 +470,85 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
   return code;
 }
 
-int _exitCode(ScanResult r, String failOn) {
+int _exitCode(ScanResult r, List<Finding> shown, String failOn) {
   if (r.errors.any((m) => m.startsWith('Path not found'))) return 2;
-  if (failOn == 'none') return 0;
-  final hit = r.findings.any((Finding f) => failOn == 'info' || f.severity == 'warning');
-  return hit ? 1 : 0;
+  return exitCodeFor(shown, failOn);
+}
+
+/// Regenerates lib/src/catalog/builtin_catalog.g.dart when [dir] belongs to a
+/// source checkout (`<pkg>/assets/catalog` next to `<pkg>/lib/src/catalog`).
+String? _regenEmbedded(Directory dir) {
+  final pkg = p.dirname(p.dirname(p.normalize(p.absolute(dir.path))));
+  final target = Directory(p.join(pkg, 'lib', 'src', 'catalog'));
+  if (!target.existsSync()) return null;
+  final out = File(p.join(target.path, 'builtin_catalog.g.dart'));
+  writeBuiltinCatalog(dir, out);
+  return out.path;
 }
 
 Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
   final parser = ArgParser()
     ..addFlag('help', abbr: 'h', negatable: false)
-    ..addFlag('refresh', negatable: false, help: 'Regenerate generated.json from the library sources')
+    ..addFlag('refresh', negatable: false, help: 'Regenerate generated.json (and the embedded catalog) from the library sources')
     ..addOption('lib', help: 'Library lib/ directory to derive entries from')
-    ..addOption('catalog-dir', help: 'Catalog directory (default: assets/catalog)')
-    ..addFlag('list', negatable: false, help: 'List matchable rules');
+    ..addOption('catalog-dir', help: 'Catalog directory (default: the package assets/catalog, else the built-in rules)')
+    ..addFlag('embed', negatable: false, help: 'Regenerate lib/src/catalog/builtin_catalog.g.dart from the catalog directory')
+    ..addFlag('list', negatable: false, help: 'List matchable rules')
+    ..addFlag('verify',
+        negatable: false,
+        help: 'Check every safe rule against its replacement by running samples; writes verification.json. Requires --allow-exec')
+    ..addFlag('allow-exec',
+        negatable: false,
+        help: 'Permit --verify to run generated Dart code (executes code, no OS sandbox: network and files are not isolated)')
+    ..addOption('repo-root', help: '--verify: the saropa_dart_utils checkout (default: found above the catalog dir)')
+    ..addOption('batch-size', defaultsTo: '40', help: '--verify: rules per harness process')
+    ..addFlag('trust-repo-package-config',
+        negatable: false, help: '--verify: resolve packages from the repo .dart_tool/package_config.json')
+    ..addOption('dart', help: '--verify: dart executable to run harnesses with');
   final res = parser.parse(rest);
   if (res['help'] == true) {
-    o.writeln('Usage: saropa_scan catalog [--refresh] [--list]\n${parser.usage}');
+    o.writeln('Usage: saropa_scan catalog [--list] [--refresh] [--embed] [--verify --allow-exec]\n${parser.usage}');
     return 0;
   }
-  final dir = res['catalog-dir'] != null ? Directory(res['catalog-dir'] as String) : await defaultCatalogDir();
+  final explicit = res['catalog-dir'] as String?;
+  final dir = explicit != null ? Directory(explicit) : await defaultCatalogDir();
+  if (res['verify'] == true) {
+    if (res['allow-exec'] != true) {
+      e.writeln('Error: catalog --verify runs generated Dart code (the util library under test plus harness code) with '
+          'no OS sandbox.\nRe-run with --allow-exec to confirm.');
+      return 2;
+    }
+    if (!dir.existsSync()) {
+      e.writeln('Error: catalog directory not found: ${dir.path}. --verify writes verification.json next to the rules; '
+          'pass --catalog-dir <package>/assets/catalog.');
+      return 2;
+    }
+    e.writeln('warning: --allow-exec: harness code will be executed (scrubbed env, killed on timeout, no OS sandbox).');
+    final sink = IOSink(_StringConsumer(o));
+    final code = await runVerifyCatalog(<String>[
+      '--catalog-dir',
+      dir.path,
+      '--allow-exec',
+      '--batch-size',
+      res['batch-size'] as String,
+      if (res['repo-root'] != null) ...<String>['--repo-root', res['repo-root'] as String],
+      if (res['dart'] != null) ...<String>['--dart', res['dart'] as String],
+      if (res['trust-repo-package-config'] == true) '--trust-repo-package-config',
+    ], out: sink);
+    await sink.flush();
+    final regen = _regenEmbedded(dir);
+    if (regen != null) o.writeln('Updated $regen');
+    return code;
+  }
+  if (res['embed'] == true) {
+    final regen = _regenEmbedded(dir);
+    if (regen == null) {
+      e.writeln('Error: ${dir.path} is not inside a source checkout (no lib/src/catalog next to assets/).');
+      return 2;
+    }
+    o.writeln('Wrote $regen');
+    return 0;
+  }
   if (res['refresh'] == true) {
     var libPath = res['lib'] as String?;
     if (libPath == null) {
@@ -347,17 +568,45 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
     final entries = generateCatalog(Directory(libPath));
     writeGenerated(dir, entries);
     o.writeln('Wrote ${entries.length} entries to ${p.join(dir.path, 'generated.json')}');
+    final regen = _regenEmbedded(dir);
+    if (regen != null) o.writeln('Updated $regen');
     return 0;
   }
-  final all = loadCatalog(dir);
+  var down = 0;
+  var ok = 0;
+  final loaded = await resolveCatalog(
+    override: explicit,
+    applyReport: (entries, report) {
+      final r = applyVerificationDetailed(entries, report);
+      down = r.downgraded.length;
+      ok = r.verified.length;
+      return r.entries;
+    },
+  );
+  final all = loaded.entries;
   final matchable = all.where((x) => x.isMatchable).toList();
-  o.writeln('${all.length} entries (${matchable.length} matchable rules) in ${dir.path}');
+  o.writeln('${all.length} entries (${matchable.length} matchable rules) from ${loaded.origin}; catalog ${loaded.version}');
+  if (loaded.verification != null) {
+    o.writeln('verification: $ok safe rules verified, $down downgraded to review');
+  }
   if (res['list'] == true) {
     for (final x in matchable) {
       o.writeln('  ${x.id}  [${x.matcher}, ${x.safety}, ${x.confidence}]');
     }
   }
-  return 0;
+  return matchable.isEmpty ? 2 : 0;
+}
+
+/// Adapts a [StringSink] to the [StreamConsumer] an [IOSink] needs.
+class _StringConsumer implements StreamConsumer<List<int>> {
+  _StringConsumer(this.sink);
+  final StringSink sink;
+
+  @override
+  Future<void> addStream(Stream<List<int>> stream) => stream.transform(utf8.decoder).forEach(sink.write);
+
+  @override
+  Future<void> close() async {}
 }
 
 int _init(List<String> rest, StringSink o, StringSink e) {

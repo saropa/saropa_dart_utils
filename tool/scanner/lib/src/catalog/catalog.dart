@@ -8,7 +8,10 @@ import 'dart:isolate';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:crypto/crypto.dart' show sha1;
 import 'package:path/path.dart' as p;
+
+import 'builtin_catalog.g.dart';
 
 /// One catalog entry (contract: plans/scanner/ARCHITECTURE.md).
 class CatalogEntry {
@@ -82,17 +85,30 @@ class CatalogEntry {
       };
 }
 
-/// Locates `assets/catalog` of this package.
-Future<Directory> defaultCatalogDir() async {
+/// Directory named by `SAROPA_SCAN_CATALOG`, or null when unset/empty.
+Directory? explicitCatalogDir() {
   final env = Platform.environment['SAROPA_SCAN_CATALOG'];
-  if (env != null && env.isNotEmpty) return Directory(env);
-  final uri = await Isolate.resolvePackageUri(Uri.parse('package:saropa_scan/saropa_scan.dart'));
-  if (uri != null) {
-    final lib = p.dirname(uri.toFilePath());
-    return Directory(p.normalize(p.join(lib, '..', 'assets', 'catalog')));
-  }
-  return Directory(p.join(p.dirname(Platform.script.toFilePath()), '..', 'assets', 'catalog'));
+  return env != null && env.isNotEmpty ? Directory(env) : null;
 }
+
+/// `assets/catalog` next to this package on disk (dev checkout, `dart run`,
+/// global activate). In an AOT exe this is a guess relative to the exe and
+/// usually does not exist: callers fall back to the embedded catalog.
+Future<Directory> diskCatalogDir() async {
+  try {
+    final uri = await Isolate.resolvePackageUri(Uri.parse('package:saropa_scan/saropa_scan.dart'));
+    if (uri != null) {
+      final lib = p.dirname(uri.toFilePath());
+      return Directory(p.normalize(p.join(lib, '..', 'assets', 'catalog')));
+    }
+  } on Object {
+    // fall through to the script-relative guess
+  }
+  return Directory(p.normalize(p.join(p.dirname(Platform.script.toFilePath()), '..', 'assets', 'catalog')));
+}
+
+/// Locates `assets/catalog` of this package (`SAROPA_SCAN_CATALOG` wins).
+Future<Directory> defaultCatalogDir() async => explicitCatalogDir() ?? await diskCatalogDir();
 
 /// Loads every `*.json` in [dir] (`{ "entries": [...] }` or a bare list).
 /// Entries in later files (sorted by name) with the same id+pattern replace
@@ -105,16 +121,110 @@ List<CatalogEntry> loadCatalog(Directory dir) {
       .where((f) => f.path.endsWith('.json'))
       .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
+  return loadCatalogTexts(files.map((f) => f.readAsStringSync()));
+}
+
+/// Same merge rules as [loadCatalog] over already-read JSON documents.
+List<CatalogEntry> loadCatalogTexts(Iterable<String> texts) {
   final byKey = <String, CatalogEntry>{};
-  for (final f in files) {
-    final decoded = jsonDecode(f.readAsStringSync());
-    final list = decoded is Map ? (decoded['entries'] as List<dynamic>? ?? <dynamic>[]) : decoded as List<dynamic>;
+  for (final text in texts) {
+    final decoded = jsonDecode(text);
+    if (decoded is Map && decoded['entries'] is! List) continue; // e.g. verification.json
+    final list = decoded is Map ? decoded['entries'] as List<dynamic> : decoded as List<dynamic>;
     for (final e in list) {
       final entry = CatalogEntry.fromJson(e as Map<String, dynamic>);
       byKey['${entry.id}|${entry.matcher}|${entry.pattern}'] = entry;
     }
   }
   return byKey.values.toList();
+}
+
+/// The catalog compiled into the executable (see `tool/gen_embed.dart`):
+/// file name -> JSON text, sorted by name.
+Map<String, String> builtinCatalogTexts() => <String, String>{
+      for (final e in kBuiltinCatalogGzB64.entries) e.key: utf8.decode(gzip.decode(base64.decode(e.value))),
+    };
+
+/// Entries of the embedded catalog (never touches the disk).
+List<CatalogEntry> loadBuiltinCatalog() => loadCatalogTexts(builtinCatalogTexts().values);
+
+/// Short stable identifier of a catalog's matching content.
+String catalogVersion(List<CatalogEntry> entries) {
+  final keys = <String>[
+    for (final e in entries) '${e.id}|${e.matcher}|${e.pattern}|${e.replacement}|${e.safety}|${e.confidence}',
+  ]..sort();
+  final h = sha1.convert(utf8.encode(keys.join('\n'))).toString().substring(0, 8);
+  return '${entries.where((e) => e.isMatchable).length} rules #$h';
+}
+
+/// Result of [resolveCatalog].
+class LoadedCatalog {
+  LoadedCatalog(this.entries, this.origin, this.version, {this.verification, this.warnings = const <String>[]});
+
+  final List<CatalogEntry> entries;
+
+  /// Human-readable source: a directory path or `built-in`.
+  final String origin;
+  final String version;
+
+  /// Result of applying `verification.json`; null when there was no report.
+  final Map<String, dynamic>? verification;
+  final List<String> warnings;
+
+  bool get isEmpty => entries.where((e) => e.isMatchable).isEmpty;
+}
+
+/// Resolves the catalog. Order: [override] (`--catalog-dir`) >
+/// `SAROPA_SCAN_CATALOG` > package directory on disk > built-in (embedded).
+/// An explicitly named directory is never silently replaced by the built-in
+/// one. [overlayDirs] (config `catalog:`) layer on top of the base.
+/// [applyReport] receives the base entries plus the decoded
+/// `verification.json` (when present) and returns the adjusted entries.
+Future<LoadedCatalog> resolveCatalog({
+  String? override,
+  List<Directory> overlayDirs = const <Directory>[],
+  List<CatalogEntry> Function(List<CatalogEntry>, Map<String, dynamic>)? applyReport,
+}) async {
+  final warnings = <String>[];
+  var origin = 'built-in';
+  var base = <CatalogEntry>[];
+  Map<String, dynamic>? report;
+  Map<String, dynamic>? readReport(String text) {
+    try {
+      final j = jsonDecode(text);
+      return j is Map<String, dynamic> && j['rules'] is Map ? j : null;
+    } on Object {
+      return null;
+    }
+  }
+
+  Directory? dir = override != null ? Directory(override) : explicitCatalogDir();
+  final explicit = dir != null;
+  dir ??= await diskCatalogDir();
+  if (dir.existsSync()) {
+    base = loadCatalog(dir);
+    origin = dir.path;
+    final f = File(p.join(dir.path, 'verification.json'));
+    if (f.existsSync()) report = readReport(f.readAsStringSync());
+  }
+  if (base.where((e) => e.isMatchable).isEmpty && !explicit) {
+    base = loadBuiltinCatalog();
+    origin = 'built-in';
+    final v = builtinCatalogTexts()['verification.json'];
+    report = v == null ? null : readReport(v);
+  } else if (explicit && !dir.existsSync()) {
+    origin = dir.path;
+    warnings.add('Catalog directory not found: ${dir.path}');
+  }
+  if (report != null && applyReport != null) base = applyReport(base, report);
+  final byKey = <String, CatalogEntry>{for (final e in base) '${e.id}|${e.matcher}|${e.pattern}': e};
+  for (final d in overlayDirs) {
+    for (final e in loadCatalog(d)) {
+      byKey['${e.id}|${e.matcher}|${e.pattern}'] = e;
+    }
+  }
+  final all = byKey.values.toList();
+  return LoadedCatalog(all, origin, catalogVersion(all), verification: report, warnings: warnings);
 }
 
 /// Derives reference entries from public extension members and top-level

@@ -55,7 +55,7 @@ void main() {
     expect(((results.first as Map)['locations'] as List).first['physicalLocation']['region']['startLine'], isA<int>());
     expect((await cli(['scan', proj.path, '-f', 'md', '--no-log'])).$2, contains('| Rule | Count |'));
     expect((await cli(['scan', proj.path, '-f', 'html', '--no-log'])).$2, contains('<table>'));
-    expect((await cli(['scan', proj.path, '--no-log'])).$2, contains('finding(s)'));
+    expect((await cli(['scan', proj.path, '--no-log'])).$3, contains('fixable'));
   });
 
   test('project log is written', () async {

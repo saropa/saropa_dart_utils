@@ -29,7 +29,26 @@ class TypeVerifier {
   List<String> get warnings => List<String>.unmodifiable(_warnings);
 
   AnalysisContextCollection _ensureCollection() =>
-      _collection ??= AnalysisContextCollection(includedPaths: <String>[root]);
+      _collection ??= AnalysisContextCollection(includedPaths: <String>[root], sdkPath: _sdkPath());
+
+  /// A compiled exe cannot locate the SDK by itself: derive it from `dart` on PATH.
+  static String? _sdkPath() {
+    final env = Platform.environment['DART_SDK'];
+    if (env != null && File(p.join(env, 'lib', '_internal', 'sdk_library_metadata', 'lib', 'libraries.dart')).existsSync()) {
+      return env;
+    }
+    final exe = Platform.resolvedExecutable;
+    if (p.basenameWithoutExtension(exe) == 'dart') return null; // JIT: the analyzer finds it
+    final sep = Platform.isWindows ? ';' : ':';
+    for (final dir in (Platform.environment['PATH'] ?? '').split(sep)) {
+      final dart = File(p.join(dir, Platform.isWindows ? 'dart.exe' : 'dart'));
+      if (dart.existsSync()) {
+        final sdk = p.dirname(p.dirname(dart.resolveSymbolicLinksSync()));
+        if (Directory(p.join(sdk, 'lib', '_internal')).existsSync()) return sdk;
+      }
+    }
+    return null;
+  }
 
   Future<ResolvedUnitResult?> _unit(String file) async {
     final path = p.normalize(p.isAbsolute(file) ? file : p.join(root, file));
@@ -69,6 +88,21 @@ class TypeVerifier {
     return anyFalse ? false : null;
   }
 
+  /// Like [receiverMatches] but for a range that is exactly the receiver
+  /// expression itself (what `CatalogMatcher.scanSourceDetailed` records as
+  /// `receiverOffset`/`receiverLength`). True/false/null as in [receiverMatches].
+  Future<bool?> expressionMatches(String file, int offset, int length, String expectedType) async {
+    final expected = baseTypeName(expectedType);
+    if (expected == null) return null;
+    if (expected == 'Object' || expected == 'dynamic') return true;
+    final unit = await _unit(file);
+    if (unit == null) return null;
+    final finder = _ExactExpression(offset, offset + length);
+    unit.unit.accept(finder);
+    final t = finder.found?.staticType;
+    return t == null ? null : typeMatches(t, expected);
+  }
+
   /// Releases analyzer resources.
   Future<void> dispose() async {
     final c = _collection;
@@ -101,6 +135,19 @@ class TypeVerifier {
     }
     if (t is VoidType) return false;
     return baseTypeName(t.getDisplayString()) == expected ? true : false;
+  }
+}
+
+class _ExactExpression extends GeneralizingAstVisitor<void> {
+  _ExactExpression(this.start, this.end);
+  final int start;
+  final int end;
+  Expression? found;
+
+  @override
+  void visitNode(AstNode node) {
+    if (found == null && node.end >= start && node.offset <= end) super.visitNode(node);
+    if (found == null && node is Expression && node.offset == start && node.end == end) found = node;
   }
 }
 

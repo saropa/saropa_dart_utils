@@ -48,14 +48,57 @@ String renderJson(List<Finding> findings, {String root = '', int filesScanned = 
 String renderJsonl(List<Finding> findings) =>
     findings.map((f) => jsonEncode(f.toJson())).join('\n') + (findings.isEmpty ? '' : '\n');
 
-String renderText(List<Finding> findings, {int filesScanned = 0}) {
+/// Shortens the replacement code quoted in a message (`Replace with \`...\``):
+/// at most two lines and [maxChars] characters; the full text stays in json/sarif.
+String truncateReplacement(String message, {int maxChars = 100}) {
+  return message.replaceAllMapped(RegExp(r'`([^`]*)`', dotAll: true), (m) {
+    final lines = m.group(1)!.split('\n');
+    var body = lines.take(2).join(' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    var cut = lines.length > 2;
+    if (body.length > maxChars) {
+      body = body.substring(0, maxChars).trimRight();
+      cut = true;
+    }
+    return '`$body${cut ? ' ...' : ''}`';
+  });
+}
+
+/// Distinct files named by [findings] (their own file plus related locations).
+int distinctFiles(List<Finding> findings) => <String>{
+      for (final f in findings) ...<String>[f.file, for (final r in f.related) r.file],
+    }.length;
+
+/// One-line run summary: `N findings in M files (S scanned), K hidden ...`.
+String renderFooter(
+  List<Finding> findings, {
+  int filesScanned = 0,
+  int hidden = 0,
+  Duration? elapsed,
+  String? catalogVersion,
+  bool hiddenByDefault = true,
+}) {
+  final s = summarize(findings, filesScanned: filesScanned);
+  final total = findings.length;
+  final files = distinctFiles(findings);
+  final parts = <String>[
+    '$total ${total == 1 ? 'finding' : 'findings'} in $files ${files == 1 ? 'file' : 'files'}'
+        '${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}',
+    if (hidden > 0) '$hidden hidden low-confidence${hiddenByDefault ? ' (--all to show)' : ''}',
+    '${s['fixable']} fixable',
+    if (elapsed != null) '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}s',
+    if (catalogVersion != null) 'catalog $catalogVersion',
+  ];
+  return parts.join(', ');
+}
+
+String renderText(List<Finding> findings, {int filesScanned = 0, bool footer = true, bool truncate = true}) {
   final sb = StringBuffer();
   for (final f in findings) {
     final fixTag = f.fix == null || f.fix!.edits.isEmpty ? '' : ' [fix:${f.fix!.safety}]';
-    sb.writeln('${f.file}:${f.range.startLine}:${f.range.startCol}: ${f.severity}: ${f.message} (${f.ruleId})$fixTag');
+    final msg = truncate ? truncateReplacement(f.message) : f.message;
+    sb.writeln('${f.file}:${f.range.startLine}:${f.range.startCol}: ${f.severity}: $msg (${f.ruleId})$fixTag');
   }
-  final s = summarize(findings, filesScanned: filesScanned);
-  sb.writeln('${s['total']} finding(s) in $filesScanned file(s); ${s['fixable']} fixable.');
+  if (footer) sb.writeln('${renderFooter(findings, filesScanned: filesScanned)}.');
   return sb.toString();
 }
 
@@ -145,7 +188,7 @@ String renderMarkdown(List<Finding> findings, {int filesScanned = 0}) {
   final sb = StringBuffer()
     ..writeln('# saropa_scan report')
     ..writeln()
-    ..writeln('- Findings: **${s['total']}** in $filesScanned file(s)')
+    ..writeln('- Findings: **${s['total']}** in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s)')
     ..writeln('- Auto-fixable: **${s['fixable']}**')
     ..writeln();
   if (findings.isEmpty) {
@@ -188,7 +231,7 @@ String renderHtml(List<Finding> findings, {int filesScanned = 0}) {
     ..writeln('table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--b);padding:6px 8px;text-align:left;vertical-align:top}')
     ..writeln('code{font-family:ui-monospace,monospace}.warning{color:#b45309}.info{color:#2563eb}')
     ..writeln('</style></head><body><h1>saropa_scan report</h1>')
-    ..writeln('<p>${s['total']} finding(s) in $filesScanned file(s); ${s['fixable']} auto-fixable.</p>');
+    ..writeln('<p>${s['total']} finding(s) in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s); ${s['fixable']} auto-fixable.</p>');
   if (findings.isEmpty) {
     sb.writeln('<p>No findings.</p></body></html>');
     return sb.toString();
@@ -204,7 +247,7 @@ String renderHtml(List<Finding> findings, {int filesScanned = 0}) {
 }
 
 /// Renders [findings] in [format] (`text|json|jsonl|sarif|md|html`).
-String render(String format, List<Finding> findings, {String root = '', int filesScanned = 0}) {
+String render(String format, List<Finding> findings, {String root = '', int filesScanned = 0, bool textFooter = true}) {
   switch (format) {
     case 'json':
       return '${renderJson(findings, root: root, filesScanned: filesScanned)}\n';
@@ -217,7 +260,7 @@ String render(String format, List<Finding> findings, {String root = '', int file
     case 'html':
       return renderHtml(findings, filesScanned: filesScanned);
     case 'text':
-      return renderText(findings, filesScanned: filesScanned);
+      return renderText(findings, filesScanned: filesScanned, footer: textFooter);
     default:
       throw ArgumentError('Unknown format: $format');
   }

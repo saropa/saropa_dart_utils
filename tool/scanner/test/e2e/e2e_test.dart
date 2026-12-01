@@ -51,7 +51,7 @@ Map<String, String> snapshot(Directory d) => <String, String>{
     };
 
 Future<Map<String, dynamic>> scanJson(Directory d, [List<String> extra = const <String>[]]) async {
-  final r = await cli(<String>['scan', d.path, '--format', 'json', '--no-log', ...extra]);
+  final r = await cli(<String>['scan', d.path, '--format', 'json', '--no-log', '--all', ...extra]);
   expect(r.code, anyOf(0, 1), reason: r.err);
   return jsonDecode(r.out) as Map<String, dynamic>;
 }
@@ -240,7 +240,7 @@ void main() {
 
     test('jsonl: one finding per line', () async {
       final d = copyDemo();
-      final r = await cli(<String>['scan', d.path, '-f', 'jsonl', '--no-log']);
+      final r = await cli(<String>['scan', d.path, '-f', 'jsonl', '--no-log', '--all']);
       final lines = r.out.trim().split('\n');
       expect(lines.length, findingsOf(await scanJson(d)).length);
       for (final l in lines) {
@@ -250,7 +250,7 @@ void main() {
 
     test('sarif has the required 2.1.0 keys and one result per finding', () async {
       final d = copyDemo();
-      final r = await cli(<String>['scan', d.path, '-f', 'sarif', '--no-log']);
+      final r = await cli(<String>['scan', d.path, '-f', 'sarif', '--no-log', '--all']);
       final doc = jsonDecode(r.out) as Map<String, dynamic>;
       expect(doc['version'], '2.1.0');
       expect(doc[r'$schema'], contains('sarif'));
@@ -271,7 +271,7 @@ void main() {
     test('md has heading, counts and a table', () async {
       final d = copyDemo();
       final total = findingsOf(await scanJson(d)).length;
-      final md = (await cli(<String>['scan', d.path, '-f', 'md', '--no-log'])).out;
+      final md = (await cli(<String>['scan', d.path, '-f', 'md', '--no-log', '--all'])).out;
       expect(md, startsWith('# saropa_scan report'));
       expect(md, contains('Findings: **$total**'));
       expect(md, contains('| Rule | Count |'));
@@ -280,7 +280,7 @@ void main() {
 
     test('html is a complete, tag-balanced document', () async {
       final d = copyDemo();
-      final html = (await cli(<String>['scan', d.path, '-f', 'html', '--no-log'])).out;
+      final html = (await cli(<String>['scan', d.path, '-f', 'html', '--no-log', '--all'])).out;
       expect(html.toLowerCase(), startsWith('<!doctype html>'));
       expect(html, contains('</html>'));
       for (final tag in <String>['html', 'head', 'body', 'table', 'script', 'style']) {
@@ -294,7 +294,7 @@ void main() {
     test('--output writes the report to a file', () async {
       final d = copyDemo();
       final out = p.join(tmp.path, 'reports', 'r.sarif');
-      final r = await cli(<String>['scan', d.path, '-f', 'sarif', '-o', out, '--no-log']);
+      final r = await cli(<String>['scan', d.path, '-f', 'sarif', '-o', out, '--no-log', '--all']);
       expect(r.out, isEmpty);
       expect(jsonDecode(File(out).readAsStringSync()), isA<Map>());
     });

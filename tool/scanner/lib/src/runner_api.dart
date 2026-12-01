@@ -1,4 +1,4 @@
-/// Interface implemented by optional subcommands (`fix` by WS-C, `dupes` by WS-B).
+/// Interface implemented by optional subcommands (`fix`, `dupes`).
 ///
 /// A workstream exposes a top-level factory in its own file:
 ///   lib/src/fix/fix_runner.dart    -> `SubcommandRunner createFixRunner()`
