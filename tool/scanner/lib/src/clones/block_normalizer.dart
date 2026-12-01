@@ -89,7 +89,9 @@ class DefaultBlockNormalizer implements BlockNormalizer {
     function.accept(collector);
 
     final out = <NormToken>[];
-    Token? t = function.beginToken;
+    Token? t = function is AnnotatedNode
+        ? function.firstTokenAfterCommentAndMetadata
+        : function.beginToken;
     final Token last = function.endToken;
     Token? prev;
     while (t != null) {
