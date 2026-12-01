@@ -6,7 +6,6 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../fix/fix_runner.dart';
-import '../fix/fix_types.dart';
 import '../fix/text_utils.dart';
 import 'comments.dart';
 import 'git_client.dart';
