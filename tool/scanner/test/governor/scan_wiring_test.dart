@@ -97,6 +97,7 @@ void main() {
     final r = await runScanAsync(
         ScanOptions(root: proj.path, config: const ScanConfig(), useCache: false, useGitignore: false, maxFileBytes: 2048), catalog);
     expect(r.errors.where((e) => e.contains('big.dart') && e.contains('skipped: too large')), hasLength(1));
-    expect(r.errors.where((e) => e.contains('deep.dart') && e.contains('too deeply nested')), hasLength(1));
+    final r2 = await runScanAsync(ScanOptions(root: proj.path, config: const ScanConfig(), useCache: false, useGitignore: false), catalog);
+    expect(r2.errors.where((e) => e.contains('deep.dart') && e.contains('too deeply nested')), hasLength(1));
   });
 }

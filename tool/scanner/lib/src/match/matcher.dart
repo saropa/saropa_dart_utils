@@ -414,6 +414,7 @@ class CatalogMatcher {
     final fixEnds = <int>[];
     final seen = <String>{};
     final shown = <_Cand>[];
+    final rejected = <_Cand>[];
     for (final c in cands) {
       final f = c.f;
       if (f.confidence < minConfidence) continue;
@@ -432,8 +433,11 @@ class CatalogMatcher {
           }
         }
         at = lo;
-        if (lo > 0 && fixEnds[lo - 1] > c.from) continue;
-        if (lo < fixStarts.length && fixStarts[lo] < c.to) continue;
+        if ((lo > 0 && fixEnds[lo - 1] > c.from) || (lo < fixStarts.length && fixStarts[lo] < c.to)) {
+          // Lost the overlap: keep it aside so a type check that rejects the winner can retry it.
+          if (seen.add('${f.ruleId}|${c.from}|${c.to}') && !sup.isSuppressed(f.ruleId, f.range.startLine)) rejected.add(c);
+          continue;
+        }
       }
       if (!seen.add('${f.ruleId}|${c.from}|${c.to}')) continue;
       if (hasFix) {
@@ -458,7 +462,11 @@ class CatalogMatcher {
         out.add(MatchedFinding(fin, mi.entry, mi.captures, mi.receiverOffset, mi.receiverLength, mi.receiverRange));
       }
     }
-    return ScanOutcome(out, error, syntaxErrors: unit.hasErrors);
+    rejected.sort((a, b) {
+      final c = a.f.range.startLine.compareTo(b.f.range.startLine);
+      return c != 0 ? c : a.f.range.startCol.compareTo(b.f.range.startCol);
+    });
+    return ScanOutcome(out, error, syntaxErrors: unit.hasErrors, alternates: <MatchedFinding>[for (final c in rejected) c.info]);
   }
 
   static String _short(Object e) {
@@ -573,8 +581,12 @@ class _Cand {
 
 /// Result of [CatalogMatcher.scanChecked].
 class ScanOutcome {
-  ScanOutcome(this.findings, this.error, {this.syntaxErrors = false});
+  ScanOutcome(this.findings, this.error, {this.syntaxErrors = false, this.alternates = const <MatchedFinding>[]});
   final List<MatchedFinding> findings;
+
+  /// Candidates that lost the overlap resolution to a kept finding (best first by position).
+  /// Used by the type check: when it rejects the winner, an overlapping alternate is retried.
+  final List<MatchedFinding> alternates;
 
   /// Why the file was skipped or only partially scanned (null = complete).
   final String? error;

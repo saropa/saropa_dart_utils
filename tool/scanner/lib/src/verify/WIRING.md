@@ -28,7 +28,7 @@ and `assets/catalog/VERIFICATION.md`. Neither is read as catalog entries (`loadC
 Standalone: `dart run lib/src/verify/verify_cli.dart [--repo-root <saropa_dart_utils>]`.
 
 Needs: a `dart` on PATH / the running VM, the repo root, and network or pub cache for
-third-party packages the util libraries import (`--no-fetch-packages` to stay offline).
+third-party packages the util libraries import (opt-in with `--fetch-packages`; default is offline).
 Util libraries that import Flutter (`package:flutter`, `material_ui`, `dart:ui`) cannot run on
 the plain VM: when the member under test is pure they are verified from a member-pruned copy and
 reported `verified-extracted` (see 2b); otherwise `unverifiable`. Hole types are inferred from the real

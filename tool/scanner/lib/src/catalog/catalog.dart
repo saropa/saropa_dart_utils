@@ -29,6 +29,7 @@ class CatalogEntry {
     this.message = '',
     this.guards = const <String, dynamic>{},
     this.needsResolve = false,
+    this.resolvedConfidence,
   });
 
   factory CatalogEntry.fromJson(Map<String, dynamic> j) => CatalogEntry(
@@ -45,6 +46,7 @@ class CatalogEntry {
         message: (j['message'] as String?) ?? '',
         guards: (j['guards'] as Map<String, dynamic>?) ?? const <String, dynamic>{},
         needsResolve: (j['needsResolve'] as bool?) ?? false,
+        resolvedConfidence: (j['resolvedConfidence'] as num?)?.toDouble(),
       );
 
   final String id;
@@ -72,6 +74,9 @@ class CatalogEntry {
   /// The pattern fits several receiver types: verify with the resolved-type layer by default.
   final bool needsResolve;
 
+  /// Confidence once the receiver type is CONFIRMED by the resolved-type layer (null = confidence + 0.05).
+  final double? resolvedConfidence;
+
   /// True for rules the default type check applies to (`needsResolve`, or notes flagging the type ambiguity).
   bool get isTypeAmbiguous => needsResolve || notes.contains('Type-ambiguous');
 
@@ -91,6 +96,7 @@ class CatalogEntry {
         'message': message,
         if (guards.isNotEmpty) 'guards': guards,
         if (needsResolve) 'needsResolve': true,
+        if (resolvedConfidence != null) 'resolvedConfidence': resolvedConfidence,
       };
 }
 

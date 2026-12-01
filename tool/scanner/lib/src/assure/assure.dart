@@ -6,6 +6,7 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show stderr;
 
 import 'assure_types.dart';
 import 'ast_util.dart';
@@ -127,6 +128,9 @@ Future<Assurance> assess(AssureRequest req) async {
     l5 = const LayerResult(layer: 'L5', status: LayerStatus.skipped, cap: AssuranceLabel.review, reason: 'project tests not requested');
   } else {
     try {
+      if (req.testRunner == null) {
+        stderr.writeln("warning: running this repository's tests (--allow-tests): executes project code with no OS sandbox.");
+      }
       final TestOutcome o = await (req.testRunner ?? defaultTestRunner)(req).timeout(req.layerTimeout);
       if (o.newFailures.isNotEmpty) {
         l5 = LayerResult(layer: 'L5', status: LayerStatus.failed, cap: AssuranceLabel.unsafe, reason: 'newly failing test(s)', details: o.newFailures);

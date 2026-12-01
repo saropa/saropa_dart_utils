@@ -126,7 +126,10 @@ int g(int zz) {
 
     test('repeated expressions are found', () async {
       final f = await CloneRunner(jobs: 1)
-          .run(root: '$_fixtures/expr', minStatements: 6);
+          .run(
+              root: '$_fixtures/expr',
+              options: CloneOptions.legacy(minStatements: 6)
+                  .copyWith(minExpressionTokens: 0));
       expect(f, isNotEmpty);
       expect((f.first['cluster'] as Map)['blockKind'], 'expression');
     });

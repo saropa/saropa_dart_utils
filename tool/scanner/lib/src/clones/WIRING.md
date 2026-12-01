@@ -84,7 +84,7 @@ counts and examples; `describe()` / `toJson()`).
 | `--low-priority normal` | `excludeLowPriority: false` (test/example/fixtures/test_data/website i18n paths) |
 | `--include-data-tables` | `excludeDataTables: false`, `--data-literal-ratio 0.6` -> `dataLiteralRatio` |
 | `--include-declarative` | `excludeDeclarative: false`, `--declarative-ratio`, `--declarative-min-statements 15` |
-| `--min-expression-tokens 24` | `minExpressionTokens` |
+| `--min-expression-tokens 60` | `minExpressionTokens` |
 | `--huge-cluster 25:40` | `hugeClusterMembers`, `hugeClusterMaxTokens` |
 | `--single-file-min-tokens 100` | `singleFileMinTokens` (0 = allow small single-file clusters) |
 | `--why-filtered` | print `runner.stats.noise.describe()` (see below) |

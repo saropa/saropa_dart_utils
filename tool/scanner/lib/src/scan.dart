@@ -463,10 +463,11 @@ Future<bool> _runPool({
     }
   }
 
-  void feed(int i) {
+  // [admitted]: the gate already counted this worker (it was woken from the parked list).
+  void feed(int i, {bool admitted = false}) {
     final w = sends[i];
     if (w == null || stopped || (cancel?.isCancelled ?? false) || next >= batches.length) return;
-    if (gate != null && !gate.admit(i)) return; // parked until the governor's limit allows it
+    if (gate != null && !admitted && !gate.admit(i)) return; // parked until the governor's limit allows it
     final b = next++;
     startedAt[i] = Stopwatch()..start();
     w.send(<Object?>[b, batches[b]]);
@@ -496,7 +497,7 @@ Future<bool> _runPool({
     final wake = gate?.done() ?? const <int>[];
     feed(i);
     for (final w in wake) {
-      feed(w);
+      feed(w, admitted: true);
     }
   }
 

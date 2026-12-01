@@ -20,7 +20,7 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
     ..addOption('batch-size', defaultsTo: '40')
     ..addOption('dart', help: 'dart executable to run harnesses with')
     ..addOption('tz', defaultsTo: 'America/New_York', help: 'TZ for local-DateTime samples (DST edge cases)')
-    ..addFlag('fetch-packages', defaultsTo: true, help: 'pub get third-party packages missing from the pub cache')
+    ..addFlag('fetch-packages', defaultsTo: false, help: 'OPT-IN: `dart pub get` third-party packages missing from the pub cache (network; fetched package code then runs in the harness)')
     ..addFlag('allow-exec', defaultsTo: false, negatable: false, help: 'REQUIRED: run generated harness code (executes code; no OS sandbox)')
     ..addFlag('trust-repo-package-config', defaultsTo: false, negatable: false, help: 'resolve third-party packages from the repo .dart_tool/package_config.json')
     ..addFlag('help', abbr: 'h', negatable: false);
@@ -35,6 +35,8 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
     o.writeln(parser.usage);
     return 0;
   }
+  if (r.flag('allow-exec')) stderr.writeln('warning: --allow-exec runs generated harness code with no OS sandbox.');
+  if (r.flag('fetch-packages')) stderr.writeln('warning: --fetch-packages runs `dart pub get` (network) and later executes the fetched package code.');
   final Directory dir = r.option('catalog-dir') != null ? Directory(r.option('catalog-dir')!) : await defaultCatalogDir();
   final VerificationReport report = await verifyCatalog(
     catalogDir: dir,
