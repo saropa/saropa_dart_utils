@@ -41,10 +41,14 @@ class Res {
 class World {
   World() : dir = Directory.systemTemp.createTempSync('sec3_') {
     Directory(home).createSync(recursive: true);
+    Directory(tmp).createSync(recursive: true);
     Directory(outside).createSync(recursive: true);
   }
   final Directory dir;
   String get home => p.join(dir.path, 'home');
+
+  /// TMPDIR of every child process: lets a test see whether a harness / temp copy was created.
+  String get tmp => p.join(dir.path, 'tmp');
 
   /// Directory the attacks try to write into; every test asserts it stays empty / unchanged.
   String get outside => p.join(dir.path, 'outside');
@@ -59,6 +63,7 @@ class World {
   Map<String, String> env({String? path, Map<String, String> extra = const <String, String>{}}) => <String, String>{
         'PATH': path ?? '/usr/bin:/bin:${File(dartBin).parent.path}',
         'HOME': home,
+        'TMPDIR': tmp,
         'XDG_CACHE_HOME': p.join(home, 'cache'),
         'XDG_CONFIG_HOME': p.join(home, 'config'),
         'GIT_AUTHOR_NAME': 'a',
