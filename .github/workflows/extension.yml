@@ -36,7 +36,7 @@ jobs:
       - name: Guard against a committed scanner binary
         run: test -z "$(git ls-files extension/bin)"
         working-directory: .
-      - run: npx --no-install vsce package --no-dependencies -o saropa-utils-universal.vsix
+      - run: npx --yes @vscode/vsce@3.2.1 package --no-dependencies -o saropa-utils-universal.vsix
       - uses: actions/upload-artifact@v4
         with:
           name: vsix-universal

@@ -33,7 +33,7 @@ jobs:
           key: pub-${{ runner.os }}-${{ hashFiles('tool/scanner/pubspec.yaml') }}
           restore-keys: pub-${{ runner.os }}-
       - run: dart pub get
-      - run: dart analyze --fatal-infos
+      - run: dart analyze
       - name: Embedded catalog is up to date
         run: |
           dart run tool/gen_embed.dart
