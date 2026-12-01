@@ -1,0 +1,226 @@
+{
+  "version": 1,
+  "root": "/home/user/saropa_dart_utils/tool/scanner/demo",
+  "scanner": "0.2.0",
+  "ok": true,
+  "blockers": 0,
+  "warnings": 2,
+  "checks": [
+    {
+      "id": "sdk",
+      "status": "warn",
+      "summary": "Dart 3.9.4, project constraint \">=3.5.0 <4.0.0\"",
+      "hint": "fixes import saropa_dart_utils, so the project must meet its SDK/Flutter requirements",
+      "data": {
+        "dart": "3.9.4",
+        "constraint": ">=3.5.0 <4.0.0",
+        "flutterDependency": false,
+        "adoptionBlockers": [
+          "project SDK minimum 3.5.0 is below 3.13.0; adopting saropa_dart_utils raises it",
+          "saropa_dart_utils depends on Flutter; this project has no flutter dependency"
+        ],
+        "lines": [
+          "running Dart 3.9.4",
+          "adoption of saropa_dart_utils: project SDK minimum 3.5.0 is below 3.13.0; adopting saropa_dart_utils raises it; saropa_dart_utils depends on Flutter; this project has no flutter dependency"
+        ]
+      }
+    },
+    {
+      "id": "package_config",
+      "status": "warn",
+      "summary": ".dart_tool/package_config.json not found",
+      "hint": "run `dart pub get` (or flutter pub get); needed only for --resolve type checks"
+    },
+    {
+      "id": "catalog",
+      "status": "ok",
+      "summary": "1506 entries (525 matchable) from package assets",
+      "data": {
+        "dir": "/tmp/assets/catalog",
+        "source": "package assets",
+        "diskEntries": 0,
+        "diskMatchable": 0,
+        "embeddedEntries": null,
+        "inUse": 1506,
+        "inUseMatchable": 525,
+        "formatVersions": [],
+        "lines": [
+          "disk: /tmp/assets] missing",
+          "format version: unknown",
+          "embedded: not reported (no public embedded-catalog API in this build)",
+          "in use this run: 1506 entries, 525 matchable"
+        ]
+      }
+    },
+    {
+      "id": "config",
+      "status": "ok",
+      "summary": "saropa_scan.yaml found (4 keys)",
+      "data": {
+        "file": "/home/user/saropa_dart_utils/tool/scanner/demo/saropa_scan.yaml",
+        "values": [
+          {
+            "key": "catalog",
+            "value": [],
+            "source": "default"
+          },
+          {
+            "key": "exclude",
+            "value": "8 globs",
+            "source": "default"
+          },
+          {
+            "key": "failOn",
+            "value": "info",
+            "source": "saropa_scan.yaml:13"
+          },
+          {
+            "key": "ignore",
+            "value": [],
+            "source": "default"
+          },
+          {
+            "key": "include",
+            "value": [
+              "lib",
+              "test",
+              "example"
+            ],
+            "source": "saropa_scan.yaml:2"
+          },
+          {
+            "key": "lowPriority",
+            "value": [
+              "test/**",
+              "example/**"
+            ],
+            "source": "saropa_scan.yaml:10"
+          },
+          {
+            "key": "lowPriorityFactor",
+            "value": 0.5,
+            "source": "default"
+          },
+          {
+            "key": "lowPriorityMode",
+            "value": "normal",
+            "source": "saropa_scan.yaml:9"
+          },
+          {
+            "key": "minConfidence",
+            "value": 0.0,
+            "source": "default"
+          },
+          {
+            "key": "severities",
+            "value": {},
+            "source": "default"
+          }
+        ],
+        "unknownKeys": [],
+        "lines": [
+          "catalog = []  <- default",
+          "exclude = 8 globs  <- default",
+          "failOn = info  <- saropa_scan.yaml:13",
+          "ignore = []  <- default",
+          "include = [lib, test, example]  <- saropa_scan.yaml:2",
+          "lowPriority = [test/**, example/**]  <- saropa_scan.yaml:10",
+          "lowPriorityFactor = 0.5  <- default",
+          "lowPriorityMode = normal  <- saropa_scan.yaml:9",
+          "minConfidence = 0.0  <- default",
+          "severities = {}  <- default"
+        ]
+      }
+    },
+    {
+      "id": "excludes",
+      "status": "ok",
+      "summary": "15 .dart file(s): 15 scanned, 0 excluded by glob, 0 by .gitignore",
+      "data": {
+        "dartFiles": 15,
+        "scanned": 15,
+        "excludedByGlob": {},
+        "excludedByGitignore": 0,
+        "lines": []
+      }
+    },
+    {
+      "id": "low-priority",
+      "status": "ok",
+      "summary": "mode normal, factor 0.5, 3 top-level folder(s)",
+      "data": {
+        "mode": "normal",
+        "folders": [
+          {
+            "folder": "example",
+            "class": "low-priority",
+            "glob": "example/**"
+          },
+          {
+            "folder": "lib",
+            "class": "normal",
+            "glob": null
+          },
+          {
+            "folder": "test",
+            "class": "low-priority",
+            "glob": "test/**"
+          }
+        ],
+        "lines": [
+          "example/ -> low-priority (`example/**`)",
+          "lib/ -> normal",
+          "test/ -> low-priority (`test/**`)"
+        ]
+      }
+    },
+    {
+      "id": "cache",
+      "status": "ok",
+      "summary": "no cache yet (created by the first scan)",
+      "data": {
+        "exists": false
+      }
+    },
+    {
+      "id": "last-run",
+      "status": "ok",
+      "summary": "no previous run recorded",
+      "data": {
+        "exists": false
+      }
+    },
+    {
+      "id": "versions",
+      "status": "ok",
+      "summary": "saropa_dart_utils not locked in the project (catalog targets 2.0.0)",
+      "data": {
+        "scanner": "0.2.0",
+        "locked": null,
+        "catalogTarget": "2.0.0",
+        "lines": [
+          "scanner 0.2.0",
+          "saropa_dart_utils: not in a pubspec.lock (none found); catalog targets 2.0.0"
+        ]
+      }
+    },
+    {
+      "id": "environment",
+      "status": "ok",
+      "summary": "git ok, writable true, jobs 3",
+      "hint": "add `.saropa_scan/` to .gitignore",
+      "data": {
+        "git": true,
+        "gitignoreHasScanDir": false,
+        "writable": true,
+        "jobs": 3,
+        "lines": [
+          "git: available",
+          ".gitignore lists .saropa_scan/: false",
+          "cache/log directory writable: true",
+          "jobs: 3 (4 cores)"
+        ]
+      }
+    }
+  ]
+}
