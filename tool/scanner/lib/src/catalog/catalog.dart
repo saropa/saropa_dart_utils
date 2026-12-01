@@ -24,6 +24,7 @@ class CatalogEntry {
     this.notes = '',
     this.matcher = 'reference',
     this.message = '',
+    this.guards = const <String, dynamic>{},
   });
 
   factory CatalogEntry.fromJson(Map<String, dynamic> j) => CatalogEntry(
@@ -38,6 +39,7 @@ class CatalogEntry {
         notes: (j['notes'] as String?) ?? '',
         matcher: (j['matcher'] as String?) ?? 'reference',
         message: (j['message'] as String?) ?? '',
+        guards: (j['guards'] as Map<String, dynamic>?) ?? const <String, dynamic>{},
       );
 
   final String id;
@@ -59,6 +61,9 @@ class CatalogEntry {
   final String matcher;
   final String message;
 
+  /// Optional matcher guards (see `match/guards.dart`); empty = none.
+  final Map<String, dynamic> guards;
+
   bool get isMatchable => (matcher == 'tokens' || matcher == 'regex') && pattern.isNotEmpty;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -73,6 +78,7 @@ class CatalogEntry {
         'notes': notes,
         'matcher': matcher,
         'message': message,
+        if (guards.isNotEmpty) 'guards': guards,
       };
 }
 

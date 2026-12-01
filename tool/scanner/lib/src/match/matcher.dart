@@ -8,6 +8,24 @@ import '../normalize/normalize.dart';
 import 'suppress.dart';
 import 'token_matcher.dart';
 
+/// A finding plus the data the resolved-type layer needs.
+///
+/// [receiverOffset]/[receiverLength] are absolute character offsets in the
+/// scanned source of the receiver expression (hole `$1`), directly usable with
+/// `TypeVerifier.receiverMatches(file, offset, length, receiverType)`.
+/// Null when the rule has no `$1` hole (regex rules, pure literals).
+class MatchedFinding {
+  const MatchedFinding(this.finding, this.entry, this.captures, this.receiverOffset, this.receiverLength, this.receiverRange);
+  final Finding finding;
+  final CatalogEntry entry;
+  final Map<String, String> captures;
+  final int? receiverOffset;
+  final int? receiverLength;
+  final Range? receiverRange;
+
+  String get receiverType => entry.receiverType;
+}
+
 /// Compiled, ready-to-run catalog.
 class CatalogMatcher {
   CatalogMatcher(Iterable<CatalogEntry> entries) {
@@ -91,24 +109,53 @@ class CatalogMatcher {
     Map<String, String> severities = const <String, String>{},
     Set<String> ignoreRules = const <String>{},
     double minConfidence = 0.0,
+  }) =>
+      <Finding>[
+        for (final m in scanSourceDetailed(source, relPath,
+            severities: severities, ignoreRules: ignoreRules, minConfidence: minConfidence))
+          m.finding,
+      ];
+
+  /// Like [scanSource] but keeps each finding's rule entry, captures and
+  /// receiver (`$1`) range for later type verification.
+  List<MatchedFinding> scanSourceDetailed(
+    String source,
+    String relPath, {
+    Map<String, String> severities = const <String, String>{},
+    Set<String> ignoreRules = const <String>{},
+    double minConfidence = 0.0,
   }) {
     final unit = normalizeSource(source, options: const NormalizeOptions(renameLocals: false));
     final sup = Suppressions.parse(source);
     final cands = <Finding>[];
+    final info = <Finding, MatchedFinding>{};
 
     for (final (e, pat) in _tokens) {
       if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
-      for (final m in findMatches(unit, pat)) {
+      for (final m in findMatches(unit, pat, guards: e.guards)) {
         final from = unit.tokens[m.start].offset;
         final to = unit.tokens[m.end - 1].end;
-        cands.add(_make(e, source, unit, relPath, from, to, m.captures, m.start, m.end));
+        final f = _make(e, source, unit, relPath, from, to, m.captures, m.start, m.end);
+        cands.add(f);
+        final rs = m.spans['1'];
+        int? ro;
+        int? rl;
+        Range? rr;
+        if (rs != null && rs.$2 > rs.$1) {
+          ro = unit.tokens[rs.$1].offset;
+          rl = unit.tokens[rs.$2 - 1].end - ro;
+          rr = _range(unit, ro, ro + rl);
+        }
+        info[f] = MatchedFinding(f, e, m.captures, ro, rl, rr);
       }
     }
     for (final (e, re) in _regex) {
       if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
       for (final m in re.allMatches(source)) {
         if (_inComment(source, m.start)) continue;
-        cands.add(_make(e, source, unit, relPath, m.start, m.end, const {}, -1, -1));
+        final f = _make(e, source, unit, relPath, m.start, m.end, const {}, -1, -1);
+        cands.add(f);
+        info[f] = MatchedFinding(f, e, const {}, null, null, null);
       }
     }
 
@@ -118,25 +165,33 @@ class CatalogMatcher {
       if (c != 0) return c;
       return _len(b).compareTo(_len(a));
     });
+    // A suppressed (inline/file ignore) finding still shadows weaker findings
+    // it overlaps: ignoring `isSameDay` must not surface `isSameDayMonth` for
+    // the same expression.
     final kept = <Finding>[];
+    final shown = <Finding>[];
     for (final f in cands) {
       if (f.confidence < minConfidence) continue;
-      if (sup.isSuppressed(f.ruleId, f.range.startLine)) continue;
       final sev = severities[f.ruleId];
       final fin = sev == null ? f : _withSeverity(f, sev);
-      if (f.fix != null && f.fix!.edits.isNotEmpty) {
+      final hasFix = f.fix != null && f.fix!.edits.isNotEmpty;
+      if (hasFix) {
         if (kept.any((k) => k.fix != null && k.fix!.edits.isNotEmpty && k.range.overlaps(f.range))) {
           continue;
         }
       }
       if (kept.any((k) => k.ruleId == f.ruleId && k.range == f.range)) continue;
-      kept.add(fin);
+      kept.add(f);
+      if (sup.isSuppressed(f.ruleId, f.range.startLine)) continue;
+      shown.add(fin);
+      final mi = info[f];
+      if (mi != null) info[fin] = MatchedFinding(fin, mi.entry, mi.captures, mi.receiverOffset, mi.receiverLength, mi.receiverRange);
     }
-    kept.sort((a, b) {
+    shown.sort((a, b) {
       final c = a.range.startLine.compareTo(b.range.startLine);
       return c != 0 ? c : a.range.startCol.compareTo(b.range.startCol);
     });
-    return kept;
+    return <MatchedFinding>[for (final f in shown) info[f]!];
   }
 
   int _len(Finding f) => (f.range.endLine - f.range.startLine) * 1000 + f.range.endCol - f.range.startCol;
