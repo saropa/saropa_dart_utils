@@ -458,8 +458,15 @@ Future<void> _execute(
     }
     return;
   }
+  if (r.killed && indices.length > 1) {
+    // Isolate the runaway entry.
+    final int mid = indices.length ~/ 2;
+    await _execute(batch, indices.sublist(0, mid), dir, cfgFile, exe, timeZone, timeout, depth + 1);
+    await _execute(batch, indices.sublist(mid), dir, cfgFile, exe, timeZone, timeout, depth + 1);
+    return;
+  }
   if (r.killed) {
-    final String why = r.timedOut ? 'timed out and was killed' : 'exceeded the output limit and was killed';
+    final String why = r.timedOut ? 'timed out and was killed' : (r.memoryExceeded ? 'exceeded the memory limit and was killed' : 'exceeded the output limit and was killed');
     for (final int i in indices) {
       batch[i].outcome = VerifyOutcome(ruleId: batch[i].entry.id, pattern: batch[i].entry.pattern, status: 'error', reason: 'harness $why');
     }

@@ -32,7 +32,8 @@ class SandboxResult {
   final String stderr;
   final bool timedOut;
   final bool outputExceeded;
-  bool get killed => timedOut || outputExceeded;
+  bool memoryExceeded = false;
+  bool get killed => timedOut || outputExceeded || memoryExceeded;
 }
 
 /// Minimal environment for a child: no inherited secrets, HOME inside [work].
@@ -65,6 +66,7 @@ Future<SandboxResult> runSandboxed(
   Map<String, String> extraEnv = const <String, String>{},
   Duration timeout = const Duration(seconds: 60),
   int maxOutputBytes = 1 << 20,
+  int maxRssBytes = 6 << 30,
 }) async {
   final Process proc = await Process.start(
     exe,
@@ -96,17 +98,35 @@ Future<SandboxResult> runSandboxed(
     timedOut = true;
     kill();
   });
+  // Resident-memory watchdog (Linux): a runaway sample must not take the host down.
+  bool memExceeded = false;
+  Timer? mem;
+  if (Platform.isLinux) {
+    mem = Timer.periodic(const Duration(milliseconds: 200), (Timer _) {
+      try {
+        final String st = File('/proc/${proc.pid}/status').readAsStringSync();
+        final RegExpMatch? m = RegExp(r'VmRSS:\s+(\d+) kB').firstMatch(st);
+        if (m != null && int.parse(m.group(1)!) * 1024 > maxRssBytes) {
+          memExceeded = true;
+          kill();
+        }
+      } on Object {
+        // process already gone
+      }
+    });
+  }
   int code;
   try {
     code = await proc.exitCode;
   } finally {
     timer.cancel();
+    mem?.cancel();
   }
   // Grandchildren may keep the pipes open; do not wait for them forever.
   await Future.wait(<Future<void>>[so.asFuture<void>().timeout(const Duration(seconds: 2), onTimeout: () {}), se.asFuture<void>().timeout(const Duration(seconds: 2), onTimeout: () {})]).catchError((Object _) => <void>[]);
   await so.cancel();
   await se.cancel();
-  return SandboxResult(code, utf8.decode(out.takeBytes(), allowMalformed: true), utf8.decode(err.takeBytes(), allowMalformed: true), timedOut: timedOut, outputExceeded: exceeded, pid: proc.pid);
+  return SandboxResult(code, utf8.decode(out.takeBytes(), allowMalformed: true), utf8.decode(err.takeBytes(), allowMalformed: true), timedOut: timedOut, outputExceeded: exceeded, pid: proc.pid)..memoryExceeded = memExceeded;
 }
 
 /// Unguessable per-run token embedded in harness result lines.
