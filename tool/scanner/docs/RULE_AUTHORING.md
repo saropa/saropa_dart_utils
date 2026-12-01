@@ -78,3 +78,21 @@ After changing `verification.json` or any rule, re-embed the catalog (`saropa_sc
 4. Dry run against a real project: `saropa_scan fix <project> --dry-run --rule <id>`; read every hunk, then analyze and test the result.
 5. Use `saropa_scan why-not <id> <file>:<line>` to see where a pattern stops matching and `explain <id>` to print the rule as loaded (including a downgraded tier and its notes).
 6. After library changes run `saropa_scan catalog --refresh` and review the generated diff.
+
+## Type-ambiguous rules: `needsResolve`
+
+Some patterns fit several receiver types (`x.isNotEmpty ? x : null` is valid for String, List, Map, Set). Mark such a rule:
+
+```json
+{ "id": "list.nullIfEmpty", "receiverType": "Iterable", "needsResolve": true,
+  "confidence": 0.35, "resolvedConfidence": 0.65, ... }
+```
+
+* `receiverType` names the type the util is defined on. The receiver is the `$1` hole (or the first operand).
+* `confidence` is what the finding gets while the type is unproven. Keep it below the display tier (0.5): unproven findings are hidden by default (`--all` shows them) and the footer says "N type-ambiguous findings hidden".
+* `resolvedConfidence` is the confidence once the receiver type is CONFIRMED (default: confidence + 0.05).
+* After a scan, every `needsResolve` finding is checked automatically (`--no-resolve` turns it off):
+  confirmed raises the confidence to `resolvedConfidence`; provably another type drops the finding; unresolved keeps the low confidence and demotes a `safe` fix to `review`.
+* When two rules overlap on the same span and the winner (higher confidence) fails the type check, the rules it beat are retried, so a String rule that wins over a List rule does not lose the List finding. Give both rules a `receiverType`.
+* Resolution needs no `dart pub get`: without a package config the core types (String, List, Map, Set, num, DateTime, Iterable) resolve through an in-memory config and package types come back unknown. Without any Dart SDK (an AOT executable on a machine with no `dart`/Flutter on PATH, no `DART_SDK`) a syntactic fallback proves the type from literals, `.toString()`/`.toList()`, `as T` casts and explicitly declared types of locals, parameters and fields; everything else stays unresolved. See `plans/scanner/research/19_resolve_without_sdk.md`.
+* Write fixtures for both receivers (the right type and a near-miss type) so the rule is covered either way.

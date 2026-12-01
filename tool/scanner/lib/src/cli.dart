@@ -611,6 +611,7 @@ Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions 
     },
     'strictVerification': !(res['lenient-verification'] == true) && cfg.strictVerification,
     'safeRulesDowngradedUnverified': load.unprovenDowngraded,
+    'hiddenTypeAmbiguous': pr.hiddenTypeAmbiguous,
   };
   final text = render(format, findings,
       root: root, filesScanned: result.filesScanned, textFooter: false, sections: repeated, meta: meta);
@@ -664,6 +665,9 @@ Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions 
         : 'saropa_dart_utils ${pu.version} (${pu.source})${lm?.indexUtilVersion == null ? '' : '; library index built for ${lm!.indexUtilVersion}'}.');
     if (load.unprovenDowngraded > 0) {
       e.writeln('${load.unprovenDowngraded} safe rules downgraded (unverified); use --lenient-verification to keep them safe.');
+    }
+    if (pr.hiddenTypeAmbiguous > 0) {
+      e.writeln('${pr.hiddenTypeAmbiguous} type-ambiguous findings hidden: run with a resolvable project / --all');
     }
     for (final l in governor?.footerLines() ?? const <String>[]) {
       e.writeln('note: $l');

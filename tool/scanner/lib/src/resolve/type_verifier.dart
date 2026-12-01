@@ -13,6 +13,8 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/type.dart';
 import 'package:path/path.dart' as p;
 
+import 'syntactic_types.dart';
+
 /// Resolves files lazily with the analyzer and answers whether the receiver
 /// of a matched span has the expected static type.
 class TypeVerifier {
@@ -97,23 +99,68 @@ class TypeVerifier {
 
   final List<AnalysisContextCollection> _extra = <AnalysisContextCollection>[];
 
-  /// A compiled exe cannot locate the SDK by itself: derive it from `dart` on PATH.
+  static bool _validSdk(String dir) =>
+      File(p.join(dir, 'lib', '_internal', 'sdk_library_metadata', 'lib', 'libraries.dart')).existsSync();
+
+  /// A compiled (AOT) exe cannot locate the SDK by itself. Search, in order: `DART_SDK`,
+  /// `dart` on PATH (resolving symlinks; a Flutter `bin/dart` shim maps to
+  /// `bin/cache/dart-sdk`), `FLUTTER_ROOT`, `flutter` on PATH, and an SDK next to the executable.
+  /// Null in JIT (the analyzer finds it) or when none exists (see [sdkMissing]).
   static String? _sdkPath() {
     final env = Platform.environment['DART_SDK'];
-    if (env != null && File(p.join(env, 'lib', '_internal', 'sdk_library_metadata', 'lib', 'libraries.dart')).existsSync()) {
-      return env;
-    }
+    if (env != null && _validSdk(env)) return env;
     final exe = Platform.resolvedExecutable;
     if (p.basenameWithoutExtension(exe) == 'dart') return null; // JIT: the analyzer finds it
+    return _findSdk();
+  }
+
+  static String? _findSdk() {
+    final out = <String>[];
+    final fr = Platform.environment['FLUTTER_ROOT'];
+    if (fr != null && fr.isNotEmpty) out.add(p.join(fr, 'bin', 'cache', 'dart-sdk'));
     final sep = Platform.isWindows ? ';' : ':';
     for (final dir in (Platform.environment['PATH'] ?? '').split(sep)) {
-      final dart = File(p.join(dir, Platform.isWindows ? 'dart.exe' : 'dart'));
-      if (dart.existsSync()) {
-        final sdk = p.dirname(p.dirname(dart.resolveSymbolicLinksSync()));
-        if (Directory(p.join(sdk, 'lib', '_internal')).existsSync()) return sdk;
+      if (dir.isEmpty) continue;
+      for (final n in Platform.isWindows ? <String>['dart.exe', 'dart.bat'] : <String>['dart']) {
+        final dart = File(p.join(dir, n));
+        if (!dart.existsSync()) continue;
+        try {
+          final real = dart.resolveSymbolicLinksSync();
+          out.add(p.dirname(p.dirname(real)));
+          out.add(p.join(p.dirname(real), 'cache', 'dart-sdk')); // Flutter bin/dart shim
+        } on FileSystemException {
+          // ignore
+        }
       }
+      out.add(p.join(dir, 'cache', 'dart-sdk')); // `flutter` on PATH
+    }
+    final exeDir = p.dirname(Platform.resolvedExecutable);
+    out
+      ..add(p.join(exeDir, 'dart-sdk'))
+      ..add(p.join(exeDir, '..', 'dart-sdk'));
+    for (final c in out) {
+      if (_validSdk(c)) return p.normalize(c);
     }
     return null;
+  }
+
+  /// True when this process cannot run the analyzer for lack of a Dart SDK
+  /// (AOT executable with no SDK found). The type check then uses syntactic proofs only.
+  static bool get sdkMissing {
+    if (Platform.environment['SAROPA_SCAN_NO_SDK'] == '1') return true; // test hook
+    return _sdkPath() == null && p.basenameWithoutExtension(Platform.resolvedExecutable) != 'dart';
+  }
+
+  final SyntacticTypes _syntactic = SyntacticTypes();
+  bool _noSdkWarned = false;
+
+  bool? _syntacticVerdict(String file, int offset, int length, String expected) {
+    try {
+      final path = p.normalize(p.isAbsolute(file) ? file : p.join(root, file));
+      return _syntactic.receiverMatches(path, File(path).readAsStringSync(), offset, length, expected);
+    } on Object {
+      return null;
+    }
   }
 
   Future<ResolvedUnitResult?> _unit(String file) async {
@@ -161,12 +208,22 @@ class TypeVerifier {
     final expected = baseTypeName(expectedType);
     if (expected == null) return null;
     if (expected == 'Object' || expected == 'dynamic') return true;
+    if (sdkMissing) {
+      if (!_noSdkWarned) {
+        _noSdkWarned = true;
+        _warnings.add('No Dart SDK found for type resolution (set DART_SDK or put `dart`/`flutter` on PATH): '
+            'using syntactic type hints (declared types and literals); other receivers stay unresolved.');
+      }
+      return _syntacticVerdict(file, offset, length, expected);
+    }
     final unit = await _unit(file);
-    if (unit == null) return null;
+    if (unit == null) return _syntacticVerdict(file, offset, length, expected);
     final finder = _ExactExpression(offset, offset + length);
     unit.unit.accept(finder);
     final t = finder.found?.staticType;
-    return t == null ? null : typeMatches(t, expected);
+    final r = t == null ? null : typeMatches(t, expected);
+    // Resolution could not decide (unresolved package types, dynamic): try the cheap syntactic proof.
+    return r ?? _syntacticVerdict(file, offset, length, expected);
   }
 
   /// Releases analyzer resources.

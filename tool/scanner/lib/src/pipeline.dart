@@ -6,6 +6,8 @@ library;
 
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/utilities.dart' show parseString;
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:path/path.dart' as p;
 
 import 'catalog/catalog.dart';
@@ -32,10 +34,14 @@ class PipelineResult {
     this.libMatch,
     this.projectUtil = const ProjectUtilInfo(null, 'none'),
     this.resolveStats,
+    this.hiddenTypeAmbiguous = 0,
   });
 
   /// Outcome of receiver-type verification (null when it did not run).
   final ResolveStats? resolveStats;
+
+  /// Hidden findings of type-ambiguous (`needsResolve`) rules: the receiver type could not be proven.
+  final int hiddenTypeAmbiguous;
 
   /// Outcome of the library-match stage (null when it was turned off).
   final LibMatchSummary? libMatch;
@@ -388,6 +394,8 @@ Future<PipelineResult> runPipeline(
   } else {
     found = _annotate(found, catalog, null, projectUtil);
   }
+  found = dropSelfDefinitions(found, options.root, catalog, projectUtil);
+  final ambiguousIds = <String>{for (final e in catalog) if (e.isTypeAmbiguous) e.id};
   final hide = !showAll && options.minConfidence == null;
   final shown = <Finding>[];
   final hidden = <Finding>[];
@@ -395,7 +403,15 @@ Future<PipelineResult> runPipeline(
     (hide && f.confidence < displayConfidence ? hidden : shown).add(f);
   }
   return PipelineResult(
-      scan: scan, findings: shown, hidden: hidden, warnings: warnings, resolved: resolve, libMatch: libSummary, projectUtil: projectUtil, resolveStats: rstats);
+      scan: scan,
+      findings: shown,
+      hidden: hidden,
+      warnings: warnings,
+      resolved: resolve,
+      libMatch: libSummary,
+      projectUtil: projectUtil,
+      resolveStats: rstats,
+      hiddenTypeAmbiguous: hidden.where((f) => ambiguousIds.contains(f.ruleId)).length);
 }
 
 /// Counters of one [resolveFindings] run (for the footer).
@@ -403,6 +419,68 @@ class ResolveStats {
   int confirmed = 0;
   int dropped = 0;
   int unresolved = 0;
+
+  /// Findings recovered from a lower-ranked overlapping rule after the winner failed the type check.
+  int retried = 0;
+}
+
+bool _overlaps(Range a, Range b) {
+  bool before(int l1, int c1, int l2, int c2) => l1 < l2 || (l1 == l2 && c1 <= c2);
+  return before(a.startLine, a.startCol, b.endLine, b.endCol) && before(b.startLine, b.startCol, a.endLine, a.endCol) &&
+      !(a.endLine == b.startLine && a.endCol == b.startCol) && !(b.endLine == a.startLine && b.endCol == a.startCol);
+}
+
+/// Drops findings that flag the util library's own code: everything under `lib/` when the
+/// scanned package IS saropa_dart_utils, and any finding inside an extension member that is
+/// the very util the rule suggests (`String nullIfEmpty()` defined as `isEmpty ? null : this`).
+List<Finding> dropSelfDefinitions(List<Finding> findings, String root, List<CatalogEntry> catalog, ProjectUtilInfo project) {
+  if (findings.isEmpty) return findings;
+  final self = project.source == 'self';
+  final utilOf = <String, String>{for (final e in catalog) e.id: e.util};
+  final byFile = <String, List<Finding>>{};
+  for (final f in findings) {
+    (byFile[f.file] ??= <Finding>[]).add(f);
+  }
+  final drop = <Finding>{};
+  for (final entry in byFile.entries) {
+    if (self && entry.key.startsWith('lib/')) {
+      drop.addAll(entry.value);
+      continue;
+    }
+    // Only files that contain an extension declaration can define a util.
+    String? src;
+    try {
+      src = File(p.join(root, entry.key)).readAsStringSync();
+    } on Object {
+      continue;
+    }
+    if (!src.contains('extension')) continue;
+    CompilationUnit? unit;
+    try {
+      unit = parseString(content: src, throwIfDiagnostics: false).unit;
+    } on Object {
+      continue;
+    }
+    final lineStarts = <int>[0];
+    for (var i = 0; i < src.length; i++) {
+      if (src.codeUnitAt(i) == 10) lineStarts.add(i + 1);
+    }
+    for (final f in entry.value) {
+      final name = (utilOf[f.ruleId] ?? f.ruleId.split('.').last).replaceAll(RegExp(r'[^\w].*$'), '');
+      final ruleName = f.ruleId.split('.').last;
+      if (f.range.startLine < 1 || f.range.startLine > lineStarts.length) continue;
+      final off = lineStarts[f.range.startLine - 1] + f.range.startCol - 1;
+      for (final d in unit.declarations) {
+        if (d is! ExtensionDeclaration) continue;
+        for (final m in d.members) {
+          if (m is MethodDeclaration && off >= m.offset && off < m.end && (m.name.lexeme == ruleName || (name.isNotEmpty && m.name.lexeme == name))) {
+            drop.add(f);
+          }
+        }
+      }
+    }
+  }
+  return drop.isEmpty ? findings : <Finding>[for (final f in findings) if (!drop.contains(f)) f];
 }
 
 /// Receiver-type verification of replaceable findings whose rule declares a
@@ -436,17 +514,28 @@ Future<List<Finding>> resolveFindings(
   final matcher = CatalogMatcher(catalog); // full catalog: same overlap resolution as the engine
   final v = verifier ?? TypeVerifier(root);
   final replaced = <int, Finding?>{}; // null = drop
+  final extra = <Finding>[]; // findings recovered from overlap alternates
+  final entryById = <String, CatalogEntry>{for (final e in catalog) e.id: e};
+  double confirmedConfidence(Finding f) {
+    final rc = entryById[f.ruleId]?.resolvedConfidence;
+    if (rc != null) return rc;
+    return f.confidence + 0.05 > 0.99 ? 0.99 : f.confidence + 0.05;
+  }
+
   try {
     for (final entry in byFile.entries) {
       if (cancel?.isCancelled ?? false) break;
       final abs = p.normalize(p.join(root, entry.key));
       // Re-match the file to recover the receiver ranges (the engine only keeps findings).
       final receivers = <String, MatchedFinding>{};
+      var alternates = const <MatchedFinding>[];
       try {
         final src = File(abs).readAsStringSync();
-        for (final m in matcher.scanSourceDetailed(src, entry.key)) {
+        final outcome = matcher.scanChecked(src, entry.key);
+        for (final m in outcome.findings) {
           receivers[_key(m.finding)] = m;
         }
+        alternates = outcome.alternates;
       } on Object catch (e) {
         onWarning?.call('Could not re-read ${entry.key} for --resolve: $e');
       }
@@ -462,18 +551,44 @@ Future<List<Finding>> resolveFindings(
           }
         }
         if (ok == false) {
+          // The winner of an overlap was the wrong type (String rule over a List rule):
+          // retry the rules it had beaten before giving the finding up.
+          Finding? recovered;
+          for (final alt in alternates) {
+            if (alt.finding.ruleId == f.ruleId || !_overlaps(alt.finding.range, f.range)) continue;
+            final ae = alt.entry;
+            if (ae.receiverType.isEmpty || alt.receiverOffset == null || alt.receiverLength == null) continue;
+            if (findings.any((o) => !identical(o, f) && o.file == f.file && _overlaps(o.range, alt.finding.range))) continue;
+            bool? aok;
+            try {
+              aok = await v.expressionMatches(abs, alt.receiverOffset!, alt.receiverLength!, ae.receiverType);
+            } on Object {
+              aok = null;
+            }
+            if (aok == true) {
+              recovered = alt.finding;
+              break;
+            }
+          }
           replaced[i] = null;
-          stats?.dropped++;
+          if (recovered != null) {
+            extra.add(_copy(recovered, confidence: confirmedConfidence(recovered)));
+            stats?.retried++;
+            stats?.confirmed++;
+          } else {
+            stats?.dropped++;
+          }
         } else if (ok == true) {
-          replaced[i] = _copy(f, confidence: f.confidence + 0.05 > 0.99 ? 0.99 : f.confidence + 0.05);
+          replaced[i] = _copy(f, confidence: confirmedConfidence(f));
           stats?.confirmed++;
         } else {
           final fix = f.fix;
           stats?.unresolved++;
-          // Unproven receiver type: lower the confidence (the finding may be hidden) and never `safe`.
+          // Unproven receiver type: never `safe`. Rules that already ship below the display tier
+          // (`needsResolve`) keep their low confidence; other ambiguous rules are lowered.
           final lowered = f.confidence - 0.15 < 0.05 ? 0.05 : f.confidence - 0.15;
           replaced[i] = _copy(f,
-              confidence: ambiguousOnly ? lowered : null,
+              confidence: ambiguousOnly && !(typed[f.ruleId]?.needsResolve ?? false) ? lowered : null,
               fix: fix == null || fix.safety != 'safe'
                   ? null
                   : Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports, extra: fix.extra));
@@ -492,6 +607,7 @@ Future<List<Finding>> resolveFindings(
         findings[i]
       else if (replaced[i] != null)
         replaced[i]!,
+    ...extra,
   ];
 }
 
