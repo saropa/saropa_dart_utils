@@ -56,7 +56,7 @@ class _GitRule {
 
 /// Rules of one `.gitignore` file, relative to [base] (a `/`-path relative to the root, '' for root).
 class GitignoreFile {
-  GitignoreFile._(this.base, this.rules);
+  GitignoreFile._(this.base, this._rules);
 
   /// Parses [text]; [base] is the directory the file lives in.
   factory GitignoreFile.parse(String text, {String base = ''}) {
@@ -90,9 +90,9 @@ class GitignoreFile {
   }
 
   final String base;
-  final List<_GitRule> rules;
+  final List<_GitRule> _rules;
 
-  bool get isEmpty => rules.isEmpty;
+  bool get isEmpty => _rules.isEmpty;
 
   /// null = no rule matched; true = ignored; false = re-included.
   bool? verdict(String rel, bool isDir) {
@@ -105,7 +105,7 @@ class GitignoreFile {
       return null;
     }
     bool? v;
-    for (final r in rules) {
+    for (final r in _rules) {
       if (r.dirOnly && !isDir) continue;
       if (r.re.hasMatch(sub)) v = !r.negate;
     }

@@ -199,7 +199,7 @@ ScanResult _assemble(
   sw.stop();
   return ScanResult(
     findings: result,
-    filesScanned: perFile.where((e) => e != null).length + errors.where((e) => !e.startsWith('Path not found')).length,
+    filesScanned: (cancel?.isCancelled ?? false) ? perFile.where((e) => e != null).length : files.length,
     suppressedByBaseline: suppressed,
     errors: errors,
     elapsed: sw.elapsed,

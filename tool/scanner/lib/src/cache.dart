@@ -121,7 +121,7 @@ class ScanCache {
             for (final r in rels) r: <String, dynamic>{'h': _entries[r]!.hash, 'f': _entries[r]!.findings},
           },
         };
-        final tmp = File('${target.path}.tmp${pid}');
+        final tmp = File('${target.path}.tmp$pid');
         tmp.writeAsStringSync(jsonEncode(doc));
         tmp.renameSync(target.path);
       }
