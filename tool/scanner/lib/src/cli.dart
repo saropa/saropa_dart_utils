@@ -248,7 +248,7 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
         changedSince: res['changed-since'] as String?,
         baselinePath: res['baseline'] as String?,
         jobs: common.jobs,
-        useCache: common.useCache,
+        useCache: common.useCache && res['no-log'] != true, // --no-log = leave no .saropa_scan/ files
         useGitignore: common.useGitignore,
         progress: progress,
         cancel: cancel,

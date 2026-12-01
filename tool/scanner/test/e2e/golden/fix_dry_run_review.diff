@@ -1,0 +1,398 @@
+--- a/example/main.dart
++++ b/example/main.dart
+@@ -1,11 +1,15 @@
++import 'package:saropa_dart_utils/iterable/iterable_none_extensions.dart';
++
++import 'package:saropa_dart_utils/string/string_lower_extensions.dart';
++
+ // Low-priority code (example/**).
+ import '../lib/formatting/text_format.dart';
+ 
+ void main() {
+   final names = <String?>['a', null];
+   // DEMO: expect string.orEmpty
+-  final first = names.first ?? '';
++  final first = names.first.orEmpty();
+   // DEMO: expect iterable.none
+-  final empty = !names.any((n) => n == 'zzz');
++  final empty = names.none((n) => n == 'zzz');
+   print('${titleCase(first)} $empty');
+ }
+--- a/lib/collections/list_tools.dart
++++ b/lib/collections/list_tools.dart
+@@ -1,28 +1,33 @@
+ /// List and iterable helpers.
+ library;
+ 
++import 'package:saropa_dart_utils/iterable/iterable_extensions.dart';
++import 'package:saropa_dart_utils/iterable/iterable_flatten_extensions.dart';
++import 'package:saropa_dart_utils/iterable/iterable_sum_by_extensions.dart';
++import 'package:saropa_dart_utils/list/list_extensions.dart';
++
+ /// Count of strictly positive numbers.
+ int positives(List<int> xs) {
+   // DEMO: expect iterable.countWhere
+-  return xs.where((x) => x > 0).length;
++  return xs.countWhere((x) => x > 0);
+ }
+ 
+ /// Flattens one level of nesting.
+ Iterable<int> flat(List<List<int>> rows) {
+   // DEMO: expect iterable.flatten
+-  return rows.expand((r) => r);
++  return rows.flatten();
+ }
+ 
+ /// Sum of a non-empty list.
+ int total(List<int> xs) {
+   // DEMO: expect iterable.sumBy
+-  return xs.reduce((a, b) => a + b);
++  return xs.sumBy((e) => e);
+ }
+ 
+ /// True when every wanted id is present.
+ bool hasAll(List<int> wanted, List<int> have) {
+   // DEMO: expect iterable.containsAll
+-  return wanted.every((w) => have.contains(w));
++  return have.containsAll(wanted);
+ }
+ 
+ /// Collects non-null values.
+@@ -30,7 +35,7 @@
+   final out = <int>[];
+   for (final r in raw) {
+     // DEMO: expect list.addNotNull
+-    if (r != null) out.add(r);
++    out.addNotNull(r);
+   }
+   return out;
+ }
+--- a/lib/collections/map_tools.dart
++++ b/lib/collections/map_tools.dart
+@@ -1,10 +1,12 @@
+ /// Map helpers.
+ library;
+ 
++import 'package:saropa_dart_utils/map/map_invert_extensions.dart';
++
+ /// Reverse lookup table.
+ Map<int, String> reverse(Map<String, int> m) {
+   // DEMO: expect map.invert
+-  return m.map((k, v) => MapEntry(v, k));
++  return m.invert();
+ }
+ 
+ /// NEGATIVE: keeps keys, only transforms values: not an inversion.
+--- a/lib/data/user_repository.dart
++++ b/lib/data/user_repository.dart
+@@ -1,3 +1,13 @@
++import 'package:saropa_dart_utils/iterable/iterable_extensions.dart';
++
++import 'package:saropa_dart_utils/iterable/iterable_map_not_null_extensions.dart';
++
++import 'package:saropa_dart_utils/iterable/iterable_more_extensions.dart';
++
++import 'package:saropa_dart_utils/iterable/iterable_none_extensions.dart';
++
++import 'package:saropa_dart_utils/list/list_extensions.dart';
++
+ import '../models/user.dart';
+ 
+ /// In-memory user store.
+@@ -9,19 +19,19 @@
+   void add(User user, String? actor) {
+     _users.add(user);
+     // DEMO: expect list.addNotNull
+-    if (actor != null) audit.add(actor);
++    audit.addNotNull(actor);
+   }
+ 
+   /// Number of users with an email address.
+   int countWithEmail() {
+     // DEMO: expect iterable.countWhere
+-    return _users.where((u) => u.email != null).length;
++    return _users.countWhere((u) => u.email != null);
+   }
+ 
+   /// True when nobody is called [name].
+   bool nobodyNamed(String name) {
+     // DEMO: expect iterable.none
+-    return !_users.any((u) => u.name == name);
++    return _users.none((u) => u.name == name);
+   }
+ 
+   /// All non-null nicknames.
+@@ -29,13 +39,13 @@
+ 
+   Iterable<String?> presentNicknames() {
+     // DEMO: expect iterable.whereNotNull
+-    return nicknames().where((n) => n != null);
++    return nicknames().whereNotNull();
+   }
+ 
+   /// Last three users.
+   List<User> newest() {
+     // DEMO: expect iterable.takeLast
+-    return _users.sublist(_users.length - 3);
++    return _users.takeLast(3);
+   }
+ 
+   /// Suppressed on purpose: we want the explicit check here.
+--- a/lib/dates/date_helpers.dart
++++ b/lib/dates/date_helpers.dart
+@@ -1,34 +1,38 @@
+ /// Date helpers.
+ library;
+ 
++import 'package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart';
++import 'package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart';
++import 'package:saropa_dart_utils/datetime/date_time_more_extensions.dart';
++
+ /// Midnight of [d].
+ DateTime midnight(DateTime d) {
+   // DEMO: expect datetime.startOfDay
+-  return DateTime(d.year, d.month, d.day);
++  return d.startOfDay;
+ }
+ 
+ /// Saturday or Sunday.
+ bool onWeekend(DateTime d) {
+   // DEMO: expect datetime.isWeekend
+-  return d.weekday == DateTime.saturday || d.weekday == DateTime.sunday;
++  return d.isWeekend;
+ }
+ 
+ /// Tomorrow at the same time.
+ DateTime inDays(DateTime d, int n) {
+   // DEMO: expect datetime.addDays
+-  return d.add(Duration(days: n));
++  return d.addDays(n);
+ }
+ 
+ /// A few hours later.
+ DateTime inHours(DateTime d, int n) {
+   // DEMO: expect datetime.addHours
+-  return d.add(Duration(hours: n));
++  return d.addHours(n);
+ }
+ 
+ /// The same day, regardless of time.
+ bool sameDay(DateTime a, DateTime b) {
+   // DEMO: expect datetime.isSameDay
+-  return a.year == b.year && a.month == b.month && a.day == b.day;
++  return a.isSameDay(b);
+ }
+ 
+ /// NEGATIVE: month granularity, not isSameDay.
+--- a/lib/formatting/text_format.dart
++++ b/lib/formatting/text_format.dart
+@@ -1,40 +1,46 @@
+ /// Text formatting helpers for the demo app.
+ library;
+ 
++import 'package:saropa_dart_utils/string/string_analysis_extensions.dart';
++import 'package:saropa_dart_utils/string/string_case_extensions.dart';
++import 'package:saropa_dart_utils/string/string_lower_extensions.dart';
++import 'package:saropa_dart_utils/string/string_manipulation_extensions.dart';
++import 'package:saropa_dart_utils/string/string_words_extensions.dart';
++
+ /// Title-cases the first letter of [s].
+ String titleCase(String s) {
+   // DEMO: expect string.capitalize
+-  return s[0].toUpperCase() + s.substring(1);
++  return s.capitalize();
+ }
+ 
+ /// True if [haystack] mentions [needle], ignoring case.
+ bool mentions(String haystack, String needle) {
+   // DEMO: expect string.containsIgnoreCase
+-  return haystack.toLowerCase().contains(needle.toLowerCase());
++  return haystack.containsIgnoreCase(needle);
+ }
+ 
+ /// Makes sure a path starts with a slash.
+ String asRoute(String path) {
+   // DEMO: expect string.ensurePrefix
+-  return path.startsWith('/') ? path : '/' + path;
++  return path.ensurePrefix('/');
+ }
+ 
+ /// Makes sure a folder ends with a slash.
+ String asFolder(String path) {
+   // DEMO: expect string.ensureSuffix
+-  return path.endsWith('/') ? path : path + '/';
++  return path.ensureSuffix('/');
+ }
+ 
+ /// Strips dashes from a phone number.
+ String stripDashes(String phone) {
+   // DEMO: expect string.removeAll
+-  return phone.replaceAll('-', '');
++  return phone.removeAll('-');
+ }
+ 
+ /// Counts spaces separated tokens.
+ int tokenCount(String sentence) {
+   // DEMO: expect string.wordCount
+-  return sentence.split(' ').length;
++  return sentence.wordCount();
+ }
+ 
+ /// NEGATIVE cases: look similar, behave differently, must not be flagged.
+--- a/lib/models/user.dart
++++ b/lib/models/user.dart
+@@ -1,3 +1,8 @@
++import 'package:saropa_dart_utils/datetime/date_time_more_extensions.dart';
++import 'package:saropa_dart_utils/list/list_default_empty_extensions.dart';
++import 'package:saropa_dart_utils/list/list_extensions.dart';
++import 'package:saropa_dart_utils/string/string_lower_extensions.dart';
++
+ /// A user of the demo app.
+ class User {
+   User({
+@@ -19,27 +24,27 @@
+   /// Display name falls back to the real name.
+   String get displayName {
+     // DEMO: expect string.orEmpty
+-    final shown = nickname ?? '';
++    final shown = nickname.orEmpty();
+     return shown.isEmpty ? name : shown;
+   }
+ 
+   /// Tag list that is never null.
+   List<String> get safeTags {
+     // DEMO: expect list.orEmpty
+-    return tags ?? [];
++    return tags.orEmpty();
+   }
+ 
+   /// True when the user was created on the same calendar day as [other].
+   bool createdSameDayAs(DateTime other) {
+     // DEMO: expect datetime.isSameDay
+-    return createdAt.year == other.year && createdAt.month == other.month && createdAt.day == other.day;
++    return createdAt.isSameDay(other);
+   }
+ 
+   /// Last tag, if any.
+   String? get lastTag {
+     final list = safeTags;
+     // DEMO: expect list.lastOrNull
+-    return list.isNotEmpty ? list.last : null;
++    return list.lastOrNull;
+   }
+ 
+   @override
+--- a/lib/numbers/num_helpers.dart
++++ b/lib/numbers/num_helpers.dart
+@@ -1,22 +1,25 @@
+ /// Number helpers.
+ library;
+ 
++import 'package:saropa_dart_utils/num/num_lerp_utils.dart';
++import 'package:saropa_dart_utils/num/num_more_extensions.dart';
++
+ /// Share of [part] in [total], guarding zero.
+ num share(num total, num part) {
+   // DEMO: expect num.percentageOf
+-  return total == 0 ? 0 : part / total;
++  return part.percentageOf(total);
+ }
+ 
+ /// True when [x] has no fractional part.
+ bool whole(double x) {
+   // DEMO: expect num.isInteger
+-  return x == x.roundToDouble();
++  return x.isInteger;
+ }
+ 
+ /// Linear blend between two values.
+ double blend(double a, double b, double t) {
+   // DEMO: expect num.lerp
+-  return a + (b - a) * t;
++  return lerp(a, b, t);
+ }
+ 
+ /// NEGATIVE: clamps to a positive floor of 1, not clampNonNegative.
+--- a/lib/utils/local_helpers.dart
++++ b/lib/utils/local_helpers.dart
+@@ -1,17 +1,20 @@
+ /// Project-local helpers.
+ library;
+ 
++import 'package:saropa_dart_utils/datetime/date_time_more_extensions.dart';
++import 'package:saropa_dart_utils/string/string_case_extensions.dart';
++
+ /// DEMO: redundant-helper. This reimplements a util (string capitalize).
+ /// `saropa_scan` reverse-suggest / redundant-helper analysis should point at
+ /// StringCaseExtensions.capitalize.
+ String upperFirst(String s) {
+   if (s.isEmpty) return s;
+   // DEMO: expect string.capitalize
+-  return s[0].toUpperCase() + s.substring(1);
++  return s.capitalize();
+ }
+ 
+ /// DEMO: redundant-helper. Reimplements DateTimeMoreExtensions.isSameDay.
+ bool isSameCalendarDay(DateTime a, DateTime b) {
+   // DEMO: expect datetime.isSameDay
+-  return a.year == b.year && a.month == b.month && a.day == b.day;
++  return a.isSameDay(b);
+ }
+--- a/lib/validation/validators.dart
++++ b/lib/validation/validators.dart
+@@ -1,22 +1,26 @@
+ /// Input validators.
+ library;
+ 
++import 'package:saropa_dart_utils/list/list_extensions.dart';
++import 'package:saropa_dart_utils/string/string_more_extensions.dart';
++import 'package:saropa_dart_utils/string/string_number_extensions.dart';
++
+ /// True when [s] parses as a number.
+ bool looksNumeric(String s) {
+   // DEMO: expect string.isNumeric
+-  return double.tryParse(s) != null;
++  return s.isNumeric();
+ }
+ 
+ /// True when [s] reads the same backwards.
+ bool isMirror(String s) {
+   // DEMO: expect string.isPalindrome
+-  return s == s.split('').reversed.join();
++  return s.isPalindrome(ignoreCase: false);
+ }
+ 
+ /// Non-empty or null.
+ List<String>? noneIfEmpty(List<String> xs) {
+   // DEMO: expect list.nullIfEmpty
+-  return xs.isEmpty ? null : xs;
++  return xs.nullIfEmpty();
+ }
+ 
+ /// Required field check; deliberately written the long way.
+--- a/test/user_test.dart
++++ b/test/user_test.dart
+@@ -1,13 +1,19 @@
++import 'package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart';
++
++import 'package:saropa_dart_utils/iterable/iterable_extensions.dart';
++
++import 'package:saropa_dart_utils/string/string_analysis_extensions.dart';
++
+ // Low-priority code (test/**). The same idioms are planted here.
+ import '../lib/models/user.dart';
+ 
+ void main() {
+   final users = <User>[];
+   // DEMO: expect iterable.countWhere
+-  final withMail = users.where((u) => u.email != null).length;
++  final withMail = users.countWhere((u) => u.email != null);
+   // DEMO: expect string.containsIgnoreCase
+-  final hit = 'Hello'.toLowerCase().contains('he'.toLowerCase());
++  final hit = 'Hello'.containsIgnoreCase('he');
+   // DEMO: expect datetime.addDays
+-  final tomorrow = DateTime.now().add(Duration(days: 1));
++  final tomorrow = DateTime.now().addDays(1);
+   print('$withMail $hit $tomorrow');
+ }
+Would apply 39 fix(es) in 11 file(s); 0 skipped.

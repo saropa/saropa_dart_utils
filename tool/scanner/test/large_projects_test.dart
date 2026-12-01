@@ -474,7 +474,7 @@ severities:
         if (++seen == 3) token.cancel('SIGTERM');
       });
       final code = runCli(
-          ['scan', proj.path, '--no-log', '--progress', 'jsonl', '--jobs', '1'],
+          ['scan', proj.path, '--progress', 'jsonl', '--jobs', '1'],
           err: sb, out: StringBuffer(), cancel: token);
       expect(await code, 143);
       final ev = events(sb.toString());
@@ -504,13 +504,7 @@ severities:
         [
           'run',
           'bin/saropa_scan.dart',
-          'scan',
-          proj.path,
-          '--no-log',
-          '--progress',
-          'jsonl',
-          '--jobs',
-          '2',
+          'scan', proj.path, '--progress', 'jsonl', '--jobs', '2',
           '--format',
           'json',
           '--output',

@@ -22,7 +22,7 @@ Flags accepted by `scan`, `dupes` and `fix`:
 | --- | --- |
 | `--progress jsonl\|bar\|none\|auto` | `jsonl` writes one JSON event per line to **stderr** (stdout stays the report): `start`, `progress` (`phase`, `done`, `total`, `file`, `elapsedMs`, `etaMs`, `cached`; throttled to <= 10/s, `done` and `elapsedMs` never decrease), `done` (`summary`), `error`. `auto` (default) draws a single-line bar on a TTY and prints nothing otherwise. Phases: scan = `discover, scan`; dupes = `discover, extract, clones`; fix = `discover, scan, apply`. |
 | `--jobs N` / `-j N` | Worker isolates, files are batched per isolate (default: cores - 1; `1` = in-process). Output order is deterministic and identical for every N. |
-| `--no-cache` | Neither read nor write `.saropa_scan/cache/`. |
+| `--no-cache` | Neither read nor write `.saropa_scan/cache/` (`scan --no-log` implies it). |
 | `--no-gitignore` | Do not honour `.gitignore` (root, nested and `.git/info/exclude`; negation and dir-only rules supported). Ignored directories are never walked. |
 | `--exclude <glob>` | Extra exclude glob, repeatable (added to `exclude:` in saropa_scan.yaml). |
 | `--exclude-from <file>` | One glob per line, `#` comments allowed. |
