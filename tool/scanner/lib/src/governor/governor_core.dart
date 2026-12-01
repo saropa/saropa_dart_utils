@@ -263,7 +263,13 @@ class GovernorSession {
     return AcquireResult(AcquireStatus.acquired, notes: notes);
   }
 
-  String _holderText(LeaseHolder h) => 'pid ${h.info?.pid ?? '?'}, started ${h.info?.startedAt.toLocal().toIso8601String().substring(0, 19).replaceFirst('T', ' ') ?? '?'}';
+  String _holderText(LeaseHolder h) => 'pid ${h.info?.pid ?? '?'}, ${_cmdText(h.info?.command)}started ${h.info?.startedAt.toLocal().toIso8601String().substring(0, 19).replaceFirst('T', ' ') ?? '?'}';
+
+  String _cmdText(String? command) {
+    if (command == null || command.isEmpty) return '';
+    final c = command.length > 80 ? '${command.substring(0, 77)}...' : command;
+    return 'command "$c", ';
+  }
 
   Future<AcquireResult?> _acquireProject(List<String> notes, Stopwatch sw) async {
     final lease = FileLease(lockPath, staleAfter: _o.staleAfter, heartbeatEvery: _o.heartbeat);
@@ -369,7 +375,7 @@ class GovernorSession {
       }
       if (!announced) {
         announced = true;
-        _say('another saropa_scan is scanning elsewhere on this machine (${blocker == null ? 'unknown' : _holderText(blocker)}); waiting for a free slot…');
+        _say('another Saropa analysis holds the machine scan slot (${blocker == null ? 'unknown' : _holderText(blocker)}); waiting for a free slot…');
         progress?.emitLock('slot-waiting', pid: blocker?.info?.pid, startedAt: blocker?.info?.startedAt.toIso8601String());
       }
       if (sw.elapsed >= timeout) {

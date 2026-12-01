@@ -256,7 +256,7 @@ class FileLease {
     if (_useIsolate) {
       try {
         final rp = ReceivePort();
-        _hbIsolate = await Isolate.spawn(_heartbeatMain, <Object>[rp.sendPort, hbPath, heartbeatEvery.inMilliseconds]);
+        _hbIsolate = await Isolate.spawn(_heartbeatMain, <Object>[rp.sendPort, hbPath, heartbeatEvery.inMilliseconds, path, _mine!.token]);
         final first = await rp.first.timeout(const Duration(seconds: 2));
         _hbPort = first as SendPort;
         final pending = _pendingProgress;
@@ -278,6 +278,14 @@ class FileLease {
   }
 
   void _writeHb(String? content) {
+    final mine = _mine;
+    // A holder whose lease was recovered by someone else (e.g. after sleep) must not keep
+    // refreshing the new holder's heartbeat file.
+    if (mine != null && !_lockTokenMatches(path, mine.token)) {
+      _hbTimer?.cancel();
+      _hbTimer = null;
+      return;
+    }
     try {
       File(hbPath).writeAsStringSync(content ?? jsonEncode(<String, dynamic>{'ts': DateTime.now().toUtc().toIso8601String()}));
     } on Object {
@@ -308,9 +316,17 @@ void _heartbeatMain(List<Object> args) {
   final reply = args[0] as SendPort;
   final hb = args[1] as String;
   final every = Duration(milliseconds: args[2] as int);
+  final lockPath = args[3] as String;
+  final token = args[4] as String;
   final rp = ReceivePort();
   var content = jsonEncode(<String, dynamic>{'ts': DateTime.now().toUtc().toIso8601String()});
+  late final Timer t;
   void write() {
+    // Stop refreshing once the lease no longer carries our token (recovered by another holder).
+    if (!_lockTokenMatches(lockPath, token)) {
+      t.cancel();
+      return;
+    }
     try {
       File(hb).writeAsStringSync(content);
     } on Object {
@@ -318,7 +334,7 @@ void _heartbeatMain(List<Object> args) {
     }
   }
 
-  final t = Timer.periodic(every, (_) => write());
+  t = Timer.periodic(every, (_) => write());
   rp.listen((Object? m) {
     if (m == 'stop') {
       t.cancel();
@@ -328,4 +344,14 @@ void _heartbeatMain(List<Object> args) {
     }
   });
   reply.send(rp.sendPort);
+}
+
+/// True when the lock file at [lockPath] still carries [token] (cheap, no staleness logic).
+bool _lockTokenMatches(String lockPath, String token) {
+  try {
+    final j = jsonDecode(File(lockPath).readAsStringSync());
+    return j is Map && j['token'] == token;
+  } on Object {
+    return false;
+  }
 }
