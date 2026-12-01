@@ -22,6 +22,8 @@ import 'dart:io';
 import 'package:args/args.dart';
 import 'package:saropa_scan/src/clones/clones.dart';
 
+import '../src/ulf_clusters.dart';
+
 class Outcome {
   Outcome(this.entry, this.kind, this.cover);
   final Map<String, dynamic> entry;
@@ -33,6 +35,12 @@ bool _ov(CloneBlock b, int s, int e) => b.range.startLine <= e && b.range.endLin
 
 Future<(List<CloneCluster>, double)> _run(String root, ArgResults a) async {
   final sw = Stopwatch()..start();
+  final engine = a['engine'] as String;
+  if (engine.startsWith('ulf')) {
+    final level = int.parse(engine.substring(3));
+    final c = ulfClusters(root, level: level, minTokens: int.parse(a['ulf-min-tokens'] as String));
+    return (c, sw.elapsed.inMilliseconds / 1000);
+  }
   final preset = a['preset'] as String?;
   // Product defaults (2 occurrences for substantial blocks, 3 for small ones);
   // a preset replaces them; explicit flags override either.
@@ -59,6 +67,11 @@ Future<void> main(List<String> argv) async {
     ..addOption('min-occurrences-small', help: 'occurrences for small blocks (default 3)')
     ..addOption('similarity', defaultsTo: '0.85')
     ..addOption('jobs', defaultsTo: '4')
+    ..addOption('engine',
+        defaultsTo: 'classic',
+        allowed: ['classic', 'ulf1', 'ulf2'],
+        help: 'classic = CloneRunner; ulf1/ulf2 = UlfIndex.dupes at that level (bench/src/ulf_clusters.dart)')
+    ..addOption('ulf-min-tokens', defaultsTo: '20')
     ..addOption('preset',
         help: 'strict|balanced|loose|exploratory (overrides the three knobs)')
     ..addOption('gate', help: 'e.g. T1=0.95,T2=0.8 (fraction found+partial)')
