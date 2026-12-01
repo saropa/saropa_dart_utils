@@ -158,7 +158,7 @@ ProgressReporter progressFor(String? flag, StringSink err) {
     case 'none':
       return ProgressReporter.none();
     default:
-      final tty = identical(err, stderr) && stderr.hasTerminal;
+      final tty = identical(err, stderr) && stderr.hasTerminal && stderr.supportsAnsiEscapes;
       return tty ? ProgressReporter(ProgressMode.bar, err) : ProgressReporter.none();
   }
 }

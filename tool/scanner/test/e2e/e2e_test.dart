@@ -158,10 +158,10 @@ void main() {
       }
     });
 
-    test('custom class with its own isNotEmpty/last is not flagged (typed receivers)',
-        skip: 'KNOWN_ISSUES #1: list.lastOrNull matches `stack.isNotEmpty ? stack.last : null` on a non-List', () async {
+    test('custom class with its own isNotEmpty/last is not flagged (typed receivers)', () async {
       final d = copyDemo(includeKnownBugFile: true);
-      final fs = findingsOf(await scanJson(d)).where((f) => f['file'] == knownBugFile);
+      // Default scan (type check on): `--no-resolve` deliberately reports unverified candidates.
+      final fs = findingsOf(await scanJsonLib(d)).where((f) => f['file'] == knownBugFile);
       expect(fs, isEmpty);
     });
   });

@@ -582,12 +582,18 @@ List<String> discoverFiles(ScanOptions o, List<String> errors) {
 /// Files changed since [ref] (committed diff + working tree + untracked),
 /// relative to [root] with `/` separators; null when git fails.
 Set<String>? gitChangedFiles(String root, String ref, List<String> errors) {
+  // `-z`: NUL-separated, unquoted paths (non-ASCII names are not octal-escaped).
   List<String> run(List<String> args) {
     final r = Process.runSync(
-        'git', <String>['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'diff.external=', ...args],
-        workingDirectory: root);
+        'git',
+        <String>[
+          '-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'diff.external=',
+          '-c', 'core.quotepath=off', ...args,
+        ],
+        workingDirectory: root,
+        stdoutEncoding: utf8);
     if (r.exitCode != 0) throw StateError('git ${args.join(' ')}: ${(r.stderr as String).trim()}');
-    return (r.stdout as String).split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    return (r.stdout as String).split('\u0000').where((s) => s.isNotEmpty).toList();
   }
 
   try {
@@ -596,8 +602,8 @@ Set<String>? gitChangedFiles(String root, String ref, List<String> errors) {
       throw StateError('invalid ref "$ref"');
     }
     final names = <String>{
-      ...run(<String>['diff', '--name-only', '--relative', '--end-of-options', ref, '--']),
-      ...run(<String>['ls-files', '--others', '--exclude-standard']),
+      ...run(<String>['diff', '--name-only', '-z', '--relative', '--end-of-options', ref, '--']),
+      ...run(<String>['ls-files', '-z', '--others', '--exclude-standard']),
     };
     return names;
   } on Object catch (e) {

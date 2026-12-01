@@ -15,7 +15,7 @@ bool isMirror(String s) {
 
 /// Non-empty or null.
 List<String>? noneIfEmpty(List<String> xs) {
-  // (list.nullIfEmpty also fits here; the String rule wins the overlap and the type check drops it, see KNOWN_ISSUES)
+  // DEMO: expect list.nullIfEmpty
   return xs.isNotEmpty ? xs : null;
 }
 

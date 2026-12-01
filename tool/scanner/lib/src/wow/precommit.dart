@@ -18,14 +18,14 @@ $hookMarker
 SAROPA_SCAN='$quoted'
 list=\$(mktemp) || exit 0
 trap 'rm -f "\$list"' EXIT
-git diff --cached --name-only --diff-filter=ACM | grep '\\.dart\$' > "\$list"
+git diff --cached --name-only -z --diff-filter=ACM | tr '\\000' '\\n' | grep '\\.dart\$' > "\$list"
 [ -s "\$list" ] || exit 0
 status=0
-if \$SAROPA_SCAN scan --help 2>/dev/null | grep -q -- '--files-from'; then
-  \$SAROPA_SCAN scan --files-from "\$list" || status=\$?
+if eval "\$SAROPA_SCAN" scan --help 2>/dev/null | grep -q -- '--files-from'; then
+  eval "\$SAROPA_SCAN" scan --files-from "\$list" || status=\$?
 else
   while IFS= read -r f; do
-    \$SAROPA_SCAN scan "\$f" || { s=\$?; [ \$s -gt \$status ] && status=\$s; }
+    eval "\$SAROPA_SCAN" scan "\$f" || { s=\$?; [ \$s -gt \$status ] && status=\$s; }
   done < "\$list"
 fi
 if [ \$status -eq 1 ]; then

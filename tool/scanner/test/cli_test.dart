@@ -85,7 +85,8 @@ void main() {
 exclude:
   - lib/a.dart
 ''');
-    expect((await cli(['scan', proj.path, '--no-log'])).$1, 0);
+    // The sample's b.dart only ignores the catalog id; libmatch legitimately offers lib.datetime.isSameDateOnly.
+    expect((await cli(['scan', proj.path, '--no-log', '--no-lib-match'])).$1, 0);
     File(p.join(proj.path, 'saropa_scan.yaml')).writeAsStringSync('''
 severities:
   string.capitalize: warning
@@ -130,7 +131,7 @@ failOn: warning
     await git(['config', 'user.name', 't']);
     await git(['add', '.']);
     await git(['commit', '-qm', 'init']);
-    expect((await cli(['scan', proj.path, '--no-log', '--changed-since', 'HEAD'])).$1, 0);
+    expect((await cli(['scan', proj.path, '--no-log', '--changed-since', 'HEAD', '--no-lib-match'])).$1, 0);
     File(p.join(proj.path, 'lib', 'clean.dart')).writeAsStringSync('String c(String s) => s[0].toUpperCase() + s.substring(1);\n');
     final r = await cli(['scan', proj.path, '-f', 'json', '--no-log', '--changed-since', 'HEAD']);
     final fs = ((jsonDecode(r.$2) as Map)['findings'] as List).cast<Map>();

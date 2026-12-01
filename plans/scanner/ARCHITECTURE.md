@@ -91,6 +91,7 @@ duplicate clusters, status bar, scan-on-save (incremental), command palette (Sca
 `{"event":"start","phases":["discover","scan","clones"],"files":N?}`
 `{"event":"progress","phase":"scan","done":120,"total":4000,"file":"lib/a.dart","elapsedMs":900,"etaMs":2500,"cached":80}`
 `{"event":"done","summary":{...},"elapsedMs":..}`; `{"event":"error","message":..}`. Emit throttled (<=10/s).
+Governor events may appear anywhere on the same stream (consumers must ignore unknown/uninteresting events): `{"event":"lock","state":"waiting|acquired|attached|busy|slot-waiting|slot-acquired|recovered|unavailable",..}` (single-flight lock) and `{"event":"throttle","reason":..,"jobs":..,"sleepMs":..,"elapsedMs":..}` (resource throttle). `done` stays monotonic within `progress`.
 Without the flag, a TTY gets a single-line progress bar on stderr; non-TTY prints nothing.
 **Speed** — content-hash cache `.saropa_scan/cache/` (key: file hash + catalog hash + relevant config; per-file findings only;
 clone/cross-file results recomputed from cached per-file fingerprints). `--jobs N` (default cores-1) via isolates, batch

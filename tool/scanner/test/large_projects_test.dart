@@ -34,10 +34,20 @@ Future<(int, String, String)> cli(List<String> args,
   return (code, o.toString(), e.toString());
 }
 
-List<Map<String, dynamic>> events(String stderrText) => [
-      for (final l in const LineSplitter().convert(stderrText))
-        if (l.trim().isNotEmpty) jsonDecode(l) as Map<String, dynamic>,
-    ];
+/// Every stderr line must be a JSON object with a known `event`; governor events
+/// (`lock`, `throttle`: single-flight lock / resource throttle) are valid but are
+/// not part of the start..done progress stream the callers assert on.
+List<Map<String, dynamic>> events(String stderrText) {
+  const known = {'start', 'progress', 'done', 'error', 'lock', 'throttle'};
+  final all = [
+    for (final l in const LineSplitter().convert(stderrText))
+      if (l.trim().isNotEmpty) jsonDecode(l) as Map<String, dynamic>,
+  ];
+  for (final e in all) {
+    expect(known, contains(e['event']), reason: 'unknown progress event: $e');
+  }
+  return [for (final e in all) if (e['event'] != 'lock' && e['event'] != 'throttle') e];
+}
 
 Future<ScanResult> scan({
   int? jobs,

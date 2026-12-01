@@ -15,13 +15,18 @@ import 'catalog/util_version.dart';
 import 'libmatch/libmatch.dart';
 import 'fix/journal.dart' show UnsafePathException, safeProjectPath;
 import 'match/matcher.dart';
+import 'match/suppress.dart';
 import 'models.dart';
 import 'progress.dart' show CancelToken;
+import 'resolve/lib_resolve.dart';
 import 'resolve/type_verifier.dart';
 import 'scan.dart';
 
 /// Findings below this confidence are hidden unless `--all` / `--min-confidence`.
 const double defaultDisplayConfidence = 0.5;
+
+/// Confidence given to a `needsResolve` finding whose receiver type could not be proven.
+const double _unprovenConfidence = 0.45;
 
 /// What [runPipeline] produced.
 class PipelineResult {
@@ -234,6 +239,7 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
   required ProjectUtilInfo project,
   List<String> paths = const <String>[],
   void Function(String)? onWarning,
+  bool verifyTypes = true,
 }) async {
   final root = options.root;
   final load = await loadLibIndex(projectRoot: root, useCache: options.useCache);
@@ -254,13 +260,37 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
     useGitignore: options.useGitignore,
   ).run(paths: paths);
   final cfg = options.config;
-  final lib = <Map<String, dynamic>>[
+  // A libmatch finding is the same advice as the catalog rules of its util, so
+  // ignoring/turning off any of those rules (config or inline directive) also
+  // silences it, besides its own `lib.*` id.
+  final catalogIdsByUtil = <String, List<String>>{};
+  for (final e in catalog) {
+    (catalogIdsByUtil[e.util] ??= <String>[]).add(e.id);
+  }
+  final suppressionsByFile = <String, Suppressions>{};
+  Suppressions suppressionsOf(String rel) => suppressionsByFile.putIfAbsent(rel, () {
+        try {
+          return Suppressions.parse(File(p.join(root, rel)).readAsStringSync());
+        } on Object {
+          return Suppressions.parse('');
+        }
+      });
+  bool libSilenced(Map<String, dynamic> f) {
+    final ev = f['libmatch'];
+    final util = ev is Map ? '${ev['util']}' : '';
+    final ids = <String>['${f['ruleId']}', ...?catalogIdsByUtil[util]];
+    final line = ((f['range'] as Map?)?['startLine'] as int?) ?? 0;
+    final sup = suppressionsOf('${f['file']}');
+    return ids.any((id) => cfg.ignoreRules.contains(id) || cfg.severities[id] == 'off' || sup.isSuppressed(id, line));
+  }
+
+  var lib = <Map<String, dynamic>>[
     for (final f in run.findings)
-      if (!cfg.ignoreRules.contains(f['ruleId']) &&
-          cfg.severities[f['ruleId']] != 'off' &&
-          ((f['confidence'] as num?) ?? 0) >= cfg.minConfidence)
-        f,
+      if (!libSilenced(f) && ((f['confidence'] as num?) ?? 0) >= cfg.minConfidence) f,
   ];
+  // Same receiver-type verification the catalog findings get: a util whose receiver
+  // type is known is dropped when the matched receiver is provably another type.
+  if (verifyTypes) lib = await verifyLibFindings(lib, root, index, onWarning: onWarning);
   final cat = <Map<String, dynamic>>[for (final f in catalogFindings) f.toJson()];
   final m = mergeWithCatalog(cat, lib);
   final merged = <Finding>[
@@ -376,14 +406,25 @@ Future<PipelineResult> runPipeline(
   }
   LibMatchSummary? libSummary;
   if (libMatch) {
-    final (merged, summary) = await runLibMatchStage(
+    // --changed-since: libmatch discovers files itself, so restrict it to the
+    // same changed set the catalog scan used.
+    var libPaths = opts.paths;
+    Set<String>? changed;
+    if (opts.changedSince != null && libPaths.isEmpty) {
+      changed = gitChangedFiles(opts.root, opts.changedSince!, <String>[]);
+      if (changed != null && changed.isNotEmpty) {
+        libPaths = <String>[for (final c in changed) p.join(opts.root, c)].where((f) => f.endsWith('.dart')).toList();
+      }
+    }
+    var (merged, summary) = await runLibMatchStage(
       options: opts,
       catalogFindings: found,
       catalog: catalog,
       project: projectUtil,
-      paths: opts.paths,
+      paths: libPaths,
       onWarning: warnings.add,
     );
+    if (changed != null) merged = <Finding>[for (final f in merged) if (changed.contains(f.file)) f];
     final base = options.baselinePath == null ? const <String>{} : loadBaseline(options.baselinePath!);
     final keys = occurrenceFingerprints(merged);
     found = <Finding>[
@@ -497,10 +538,16 @@ Future<List<Finding>> resolveFindings(
   bool ambiguousOnly = false,
   ResolveStats? stats,
 }) async {
-  final typed = <String, CatalogEntry>{
-    for (final e in catalog)
-      if (e.receiverType.isNotEmpty && e.isMatchable && (!ambiguousOnly || e.isTypeAmbiguous)) e.id: e,
-  };
+  // Several patterns share a rule id: an ambiguous (needsResolve) pattern must not be
+  // hidden by a later, non-ambiguous entry of the same id.
+  final typed = <String, CatalogEntry>{};
+  for (final e in catalog) {
+    if (e.receiverType.isEmpty || !e.isMatchable || (ambiguousOnly && !e.isTypeAmbiguous)) continue;
+    final prev = typed[e.id];
+    if (prev == null || (!prev.isTypeAmbiguous && e.isTypeAmbiguous)) typed[e.id] = e;
+  }
+  stderr.writeln('DBG cat=${catalog.where((e) => e.id == "list.lastOrNull").map((e) => "${e.isMatchable}/${e.isTypeAmbiguous}/${e.receiverType}").toList()}');
+  stderr.writeln('DBG typed=${typed.length} has=${typed.containsKey("list.lastOrNull")} kinds=${findings.where((f) => f.ruleId == "list.lastOrNull").map((f) => f.kind).toList()}');
   if (typed.isEmpty) return findings;
   final byFile = <String, List<int>>{};
   for (var i = 0; i < findings.length; i++) {
@@ -525,6 +572,7 @@ Future<List<Finding>> resolveFindings(
   try {
     for (final entry in byFile.entries) {
       if (cancel?.isCancelled ?? false) break;
+      stderr.writeln('DBG resolve file=${entry.key} n=${entry.value.length}');
       final abs = p.normalize(p.join(root, entry.key));
       // Re-match the file to recover the receiver ranges (the engine only keeps findings).
       final receivers = <String, MatchedFinding>{};
@@ -543,6 +591,7 @@ Future<List<Finding>> resolveFindings(
         final f = findings[i];
         final m = receivers[_key(f)];
         bool? ok;
+        stderr.writeln('DBG f=${f.ruleId} m=${m != null} recv=${m?.receiverOffset}');
         if (m != null && m.receiverOffset != null && m.receiverLength != null) {
           try {
             ok = await v.expressionMatches(abs, m.receiverOffset!, m.receiverLength!, typed[f.ruleId]!.receiverType);
@@ -587,8 +636,12 @@ Future<List<Finding>> resolveFindings(
           // Unproven receiver type: never `safe`. Rules that already ship below the display tier
           // (`needsResolve`) keep their low confidence; other ambiguous rules are lowered.
           final lowered = f.confidence - 0.15 < 0.05 ? 0.05 : f.confidence - 0.15;
+          // A `needsResolve` rule whose receiver stays unproven is never above the display tier,
+          // whatever confidence the rule ships with (it is only a candidate until proven).
+          final needs = typed[f.ruleId]?.needsResolve ?? false;
+          final capped = needs && f.confidence >= defaultDisplayConfidence ? _unprovenConfidence : null;
           replaced[i] = _copy(f,
-              confidence: ambiguousOnly && !(typed[f.ruleId]?.needsResolve ?? false) ? lowered : null,
+              confidence: needs ? capped : (ambiguousOnly ? lowered : null),
               fix: fix == null || fix.safety != 'safe'
                   ? null
                   : Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports, extra: fix.extra));
