@@ -1,0 +1,5 @@
+{"event":"start","phases":["discover","scan"]}
+{"event":"progress","phase":"discover","done":15,"total":15,"elapsedMs":1,"etaMs":0,"cached":0}
+{"event":"progress","phase":"scan","done":0,"total":15,"elapsedMs":1,"etaMs":null,"cached":0}
+{"event":"progress","phase":"scan","done":15,"total":15,"file":"test/user_test.dart","elapsedMs":27,"etaMs":0,"cached":0}
+{"event":"done","summary":{"files":15,"findings":39,"hidden":5,"cached":0,"prefiltered":0,"errors":0,"exitCode":1},"elapsedMs":28}

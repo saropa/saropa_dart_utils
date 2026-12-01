@@ -103,7 +103,8 @@ export class CliScannerClient implements ScannerClient {
     return this.text(buildDoctorArgs(root), root, token, [0, 1]);
   }
 
+  /** `explain <file>:<line>` exits 1 when the location is flagged (like scan), 2 for an unknown rule/location. */
   explain(root: string, target: string, token: CancelToken): Promise<string> {
-    return this.text(buildExplainArgs(root, target), root, token);
+    return this.text(buildExplainArgs(root, target), root, token, [0, 1]);
   }
 }
