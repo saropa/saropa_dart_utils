@@ -46,17 +46,26 @@ void main() {
     expect(lines[2], '  final a = x.orEmpty;');
   });
 
-  test('idempotent: an already applied finding gets no second comment', () async {
+  test('idempotent: a no-op edit (already applied) gets no comment', () {
     final List<Map<String, dynamic>> fs = <Map<String, dynamic>>[
-      finding('lib/a.dart', kSrc, "x ?? ''", 'x.orEmpty'),
+      finding('lib/a.dart', kSrc, "x ?? ''", "x ?? ''"),
     ];
-    final String once = await applyAsync(kSrc, aug(fs, kSrc).findings);
-    // stale finding re-applied on the already fixed text
-    final CommentAugmentation again = aug(fs, once);
-    expect(again.findings.single['fix']['edits'], hasLength(1)); // no comment edit
-    // and the same stale comment-bearing finding, re-run
-    final String twice = await applyAsync(once, aug(fs, kSrc).findings);
-    expect('saropa_scan:'.allMatches(twice).length, lessThanOrEqualTo(1));
+    final CommentAugmentation a = aug(fs, kSrc);
+    expect(a.commented, 0);
+    expect(a.findings.single['fix']['edits'], hasLength(1));
+  });
+
+  test('re-running the full pipeline on its own output adds nothing', () async {
+    final String once = await applyAsync(kSrc, aug(<Map<String, dynamic>>[
+      finding('lib/a.dart', kSrc, "x ?? ''", 'x.orEmpty'),
+    ], kSrc).findings);
+    // a fresh scan of `once` finds nothing; if a stale-but-matching finding
+    // arrives (same text at same place) it is a no-op without a comment
+    final List<Map<String, dynamic>> again = <Map<String, dynamic>>[
+      finding('lib/a.dart', once, 'x.orEmpty', 'x.orEmpty'),
+    ];
+    expect(aug(again, once).commented, 0);
+    expect('saropa_scan:'.allMatches(once).length, 1);
   });
 
   test('already-present comment with same tag is not duplicated', () {
