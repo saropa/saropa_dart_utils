@@ -140,7 +140,7 @@ void main() {
           tool: kTool);
       VerifyReport v = await verifyProvenance(ProcessGitClient(d.path));
       expect(v.issues.single.status, VerifyStatus.manifestMissing);
-      git(d.path, <String>['reset', '-q', '--soft', 'HEAD~2']);
+      git(d.path, <String>['reset', '-q', '--soft', 'HEAD~1']);
       git(d.path, <String>['commit', '-q', '--no-gpg-sign', '-m', 'squashed']);
       v = await verifyProvenance(ProcessGitClient(d.path));
       expect(v.commitsChecked, 0);
