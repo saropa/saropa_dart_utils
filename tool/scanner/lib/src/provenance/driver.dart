@@ -92,6 +92,7 @@ Future<ProvenanceFixReport> runFixWithProvenance({
   String maxSafety = 'safe',
   Set<String>? rules,
   bool dryRun = false,
+  int? limit,
   Future<List<Map<String, dynamic>>> Function()? rescan,
   GitClient? git,
   FixRunner? runner,
@@ -130,7 +131,8 @@ Future<ProvenanceFixReport> runFixWithProvenance({
         findings: withComments(findings),
         maxSafety: maxSafety,
         dryRun: true,
-        rules: rules);
+        rules: rules,
+        limit: limit);
     return ProvenanceFixReport(session, null, <StepReport>[StepReport(step: steps.first, fix: r)], warnings);
   }
 
@@ -149,7 +151,9 @@ Future<ProvenanceFixReport> runFixWithProvenance({
   }
 
   final List<StepReport> reports = <StepReport>[];
+  int appliedSoFar = 0;
   for (int i = 0; i < steps.length; i++) {
+    if (limit != null && appliedSoFar >= limit) break;
     FixStep step = steps[i];
     if (i > 0 && rescan != null) {
       final List<FixStep> fresh = planSteps(await rescan(), config.git.commitPer);
@@ -161,12 +165,18 @@ Future<ProvenanceFixReport> runFixWithProvenance({
     }
     final List<Map<String, dynamic>> input = withComments(step.findings);
     final FixResult r = await fixer.run(
-        root: rootAbs, findings: input, maxSafety: maxSafety, dryRun: false, rules: rules);
+        root: rootAbs,
+        findings: input,
+        maxSafety: maxSafety,
+        dryRun: false,
+        rules: rules,
+        limit: limit == null ? null : limit - appliedSoFar);
+    appliedSoFar += r.appliedCount;
     if (r.runId == null || r.changedFiles.isEmpty) {
       reports.add(StepReport(step: step, fix: r));
       continue;
     }
-    final List<Map<String, dynamic>> applied = appliedFindings(input, r, maxSafety: maxSafety, rules: rules);
+    final List<Map<String, dynamic>> applied = r.applied;
     final String stepId = steps.length == 1 ? session : '$session-${(i + 1).toString().padLeft(2, '0')}';
 
     String? mPath;

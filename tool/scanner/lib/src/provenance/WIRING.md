@@ -168,3 +168,18 @@ checked out); `--sign` is passed through. The pre-commit (non-git) undo remains 
 
 `test/provenance/*.dart`: real temp git repos (init/worktree/submodule/hooks/merge state/fake gpg program), FixRunner
 composition, `dart format` stability, tamper/drift scenarios. Real ssh signing test auto-skips without `ssh-keygen`.
+
+## 10. Status of the wiring (done) and what is left for other owners
+
+Done: `FixCommand` (runner_adapters.dart) calls `runFixWithProvenance` as the only fix path; flags `--comment off|brief|full`
+(alias `--provenance-comment`; config `provenance.comment`), `--commit-per`, `--branch [auto|name]` (value required: `--branch auto`),
+`--sign`, `--allow-dirty`, `--[no-]git` (`--no-git` beats config), `--limit N`, `--low-priority`. `FixResult.applied` lists the applied
+finding maps; a fix that breaks syntax is rolled back alone (others in the file stay). `provenanceCommands()` registers `comments`,
+`verify-provenance`, `revert` (they accept `--root`). `cli.dart` needs no change for them (optionalRunners spreads the group).
+Provenance config is read from `saropa_scan.yaml` by FixCommand itself (`ScanConfig` is untouched).
+
+Still needed in the matcher owner's files (not edited here):
+* `scan.dart` (~line 121, `final src = utf8.decode(bytes)`): keep `src` for `Suppressions.parse`, but hand the matcher
+  `final scanSrc = maskProvenanceComments(src);` (import `provenance/provenance.dart`; same length/offsets, returns `src`
+  itself when it has no `saropa_scan` substring). Token matchers may use `isProvenanceComment(lexeme)` instead.
+* Until then the scanner can re-match the `(was: ...)` text of its own comments on a rescan between `--commit-per` steps.

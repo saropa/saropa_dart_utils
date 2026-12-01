@@ -3,7 +3,6 @@ import { ConfigDeps, ConfigOut, handleConfigMessage, parseConfigMessage } from '
 import { DEFAULTS, ScannerSettings, sanitizeSettings, readSettings } from '../core/settings';
 import { ExcludeService } from '../exclude/exclude-service';
 import { ScannerClient } from '../core/types';
-import { idleState } from '../progress/progress-state';
 import { ReportController, ReportOut, isSafeRelativePath, parseReportMessage } from '../report/report-messages';
 import { DEFAULT_FILTER, buildReport } from '../report/report-model';
 

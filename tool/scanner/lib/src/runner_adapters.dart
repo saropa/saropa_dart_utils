@@ -1,41 +1,72 @@
-/// Adapters that expose WS-C `FixRunner` and WS-B `CloneRunner` as CLI
-/// subcommands. Imported only by runner_wiring.dart; if those workstream files
-/// are absent, copy runner_wiring_stub.dart.txt over runner_wiring.dart.
+/// Adapters that expose the fixer and the clone finder as CLI subcommands.
 library;
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
+import 'package:yaml/yaml.dart';
 
+import 'catalog/catalog.dart';
 import 'clones/clone_runner.dart';
+import 'config.dart';
 import 'discovery.dart';
 import 'fix/fix_runner.dart';
 import 'fix/journal.dart' show restoreJournal;
 import 'models.dart';
+import 'provenance/provenance.dart';
 import 'report/report.dart';
 import 'runner_api.dart';
 import 'scan.dart';
 
-/// `saropa_scan fix [path] [--safety safe|review] [--dry-run] [--rule id] [--undo [runId]]`.
+/// Reads the `provenance:` map of `<root>/saropa_scan.yaml` (null when absent
+/// or unreadable).
+Map<dynamic, dynamic>? _provenanceYaml(String root) {
+  try {
+    final File f = File(p.join(root, 'saropa_scan.yaml'));
+    if (!f.existsSync()) return null;
+    final Object? doc = loadYaml(f.readAsStringSync());
+    if (doc is YamlMap && doc['provenance'] is Map) {
+      return doc['provenance'] as Map<dynamic, dynamic>;
+    }
+  } on Object {
+    // A broken config file is reported by the scan itself.
+  }
+  return null;
+}
+
+/// `saropa_scan fix [path] [--safety safe|review] [--dry-run] [--rule id] [--limit N]
+/// [--comment off|brief|full] [--commit-per rule|cluster|run] [--branch auto|name]
+/// [--sign auto|always|never] [--allow-dirty] [--no-git] [--undo [--run-id id]]`.
 class FixCommand implements SubcommandRunner {
   @override
   String get name => 'fix';
   @override
-  String get description => 'Apply catalog fixes (WS-C FixRunner)';
+  String get description =>
+      'Replace code with saropa_dart_utils equivalents (undoable; optional git commits)';
 
   @override
   void configure(ArgParser parser) {
     parser
       ..addFlag('help', abbr: 'h', negatable: false)
       ..addOption('safety',
-          defaultsTo: 'safe', allowed: <String>['safe', 'review'])
+          defaultsTo: 'safe',
+          allowed: <String>['safe', 'review'],
+          help: 'Highest risk level of fixes to apply')
       ..addFlag('dry-run',
           negatable: false, help: 'Print the diff, change nothing')
       ..addMultiOption('rule', help: 'Only fix these rule ids')
+      ..addOption('limit',
+          help: 'Apply at most N fixes in this run (the rest stay as findings)')
+      ..addOption('low-priority',
+          allowed: <String>['skip', 'low', 'normal'],
+          help: 'How to treat tests/examples/tooling (default from config)')
       ..addFlag('undo',
-          negatable: false, help: 'Undo the most recent fix run (or --run-id)')
+          negatable: false,
+          help: 'Undo the most recent fix run (or the one named by --run-id)')
       ..addOption('run-id', help: 'Run id for --undo');
+    ProvenanceConfig.addFlags(parser);
   }
 
   @override
@@ -50,27 +81,48 @@ class FixCommand implements SubcommandRunner {
         return 2;
       }
     }
+    int? limit;
+    if (args['limit'] != null) {
+      limit = int.tryParse('${args['limit']}');
+      if (limit == null || limit < 0) {
+        c.err.writeln('--limit needs a non-negative number, got "${args['limit']}"');
+        return 2;
+      }
+    }
+    final ProvenanceConfig prov =
+        ProvenanceConfig.fromArgs(args, ProvenanceConfig.fromMap(_provenanceYaml(c.root)));
+    final ScanConfig config = args['low-priority'] == null
+        ? c.config
+        : c.config.copyWith(lowPriorityMode: args['low-priority'] as String);
     final target = args.rest.isNotEmpty
         ? p.normalize(p.absolute(args.rest.first))
         : c.root;
+    final bool dryRun = args['dry-run'] == true;
+    final String safety = args['safety'] as String;
+    final Set<String>? rules = (args['rule'] as List<String>).isEmpty
+        ? null
+        : (args['rule'] as List<String>).toSet();
     c.progress.start(<String>['discover', 'scan', 'apply']);
+
+    Future<ScanResult> scanOnce() => runScanAsync(
+          ScanOptions(
+            root: c.root,
+            paths: target == p.normalize(c.root)
+                ? const <String>[]
+                : <String>[target],
+            config: config,
+            jobs: c.jobs,
+            useCache: c.useCache,
+            useGitignore: c.useGitignore,
+            progress: c.progress,
+            cancel: c.cancel,
+          ),
+          c.catalog,
+        );
+
     final ScanResult scan;
     try {
-      scan = await runScanAsync(
-        ScanOptions(
-          root: c.root,
-          paths: target == p.normalize(c.root)
-              ? const <String>[]
-              : <String>[target],
-          config: c.config,
-          jobs: c.jobs,
-          useCache: c.useCache,
-          useGitignore: c.useGitignore,
-          progress: c.progress,
-          cancel: c.cancel,
-        ),
-        c.catalog,
-      );
+      scan = await scanOnce();
     } on Object catch (e) {
       c.progress.error('$e');
       rethrow;
@@ -84,31 +136,77 @@ class FixCommand implements SubcommandRunner {
       return scan.cancelReason == 'SIGINT' ? 130 : 143;
     }
     c.progress.beginPhase('apply', total: 1);
-    final result = await FixRunner().run(
-      root: c.root,
-      findings: scan.findings.map((Finding f) => f.toJson()).toList(),
-      maxSafety: args['safety'] as String,
-      dryRun: args['dry-run'] == true,
-      rules: (args['rule'] as List<String>).isEmpty
-          ? null
-          : (args['rule'] as List<String>).toSet(),
-    );
-    if (result.dryRun) c.out.write(result.diff);
-    c.out.writeln(
-        '${result.dryRun ? 'Would apply' : 'Applied'} ${result.appliedCount} fix(es) in '
-        '${result.changedFiles.length} file(s); ${result.skipped.length} skipped.'
-        '${result.runId == null ? '' : ' Undo with: saropa_scan fix --undo --run-id ${result.runId}'}');
-    for (final w in result.warnings) {
-      c.err.writeln('warning: $w');
+
+    String catalogHash = 'sha256:unknown';
+    try {
+      catalogHash = catalogDigest(await defaultCatalogDir());
+    } on Object {
+      // Provenance still works, the catalog digest is just not recorded.
     }
+    final bool multiStep = prov.git.enabled && prov.git.commitPer != CommitPer.run;
+    final ProvenanceFixReport rep;
+    try {
+      rep = await runFixWithProvenance(
+        root: c.root,
+        findings: scan.findings.map((Finding f) => f.toJson()).toList(),
+        config: prov,
+        tool: ToolContext(toolVersion: toolVersion, catalogHash: catalogHash),
+        maxSafety: safety,
+        rules: rules,
+        dryRun: dryRun,
+        limit: limit,
+        rescan: multiStep
+            ? () async => (await scanOnce()).findings.map((Finding f) => f.toJson()).toList()
+            : null,
+        onWarning: (String w) => c.err.writeln('warning: $w'),
+      );
+    } on GitProvenanceError catch (e) {
+      c.progress.error('$e');
+      c.err.writeln(e);
+      return 2;
+    }
+
+    int skipped = 0;
+    final List<String> changed = <String>[];
+    final List<String> runIds = <String>[];
+    for (final StepReport s in rep.steps) {
+      final FixResult r = s.fix;
+      if (dryRun) c.out.write(r.diff);
+      skipped += r.skipped.length;
+      changed.addAll(r.changedFiles.where((String f) => !changed.contains(f)));
+      if (r.runId != null) runIds.add(r.runId!);
+      for (final SkippedFix k in r.skipped) {
+        if (k.reason.startsWith('unsafe path') || k.reason.startsWith('path outside root')) {
+          c.err.writeln('warning: skipped ${k.file}: ${k.reason}');
+        }
+      }
+      for (final String w in r.warnings) {
+        c.err.writeln('warning: $w');
+      }
+    }
+    final int commits =
+        rep.steps.where((StepReport s) => s.commit != null).length;
+    final String how;
+    if (dryRun || runIds.isEmpty) {
+      how = '';
+    } else if (commits > 0) {
+      how = ' Committed in $commits commit(s)${rep.branch == null ? '' : ' on ${rep.branch}'}. '
+          'Undo with: saropa_scan revert --run ${rep.sessionId}';
+    } else {
+      how = ' Undo with: saropa_scan fix --undo'
+          '${runIds.length == 1 ? ' --run-id ${runIds.single}' : ''}';
+    }
+    c.out.writeln(
+        '${dryRun ? 'Would apply' : 'Applied'} ${rep.applied} fix(es) in '
+        '${changed.length} file(s); $skipped skipped.$how');
     c.progress.advance('apply', 1, 1, force: true);
     c.progress.done(<String, dynamic>{
       'files': scan.filesScanned,
       'cached': scan.cachedFiles,
-      'applied': result.appliedCount,
-      'changedFiles': result.changedFiles.length,
-      'skipped': result.skipped.length,
-      'dryRun': result.dryRun,
+      'applied': rep.applied,
+      'changedFiles': changed.length,
+      'skipped': skipped,
+      'dryRun': dryRun,
     });
     return 0;
   }
@@ -120,7 +218,7 @@ class DupesCommand implements SubcommandRunner {
   String get name => 'dupes';
   @override
   String get description =>
-      'Find repeated code that should become a util (WS-B CloneRunner)';
+      'Find repeated code that should become a util';
 
   @override
   void configure(ArgParser parser) {
@@ -129,6 +227,9 @@ class DupesCommand implements SubcommandRunner {
       ..addOption('min-statements', defaultsTo: '6')
       ..addOption('min-occurrences', defaultsTo: '3')
       ..addOption('similarity', defaultsTo: '0.85')
+      ..addOption('low-priority',
+          allowed: <String>['skip', 'low', 'normal'],
+          help: 'How to treat tests/examples (default from config: skipped)')
       ..addOption('format',
           abbr: 'f',
           defaultsTo: 'text',
@@ -149,7 +250,8 @@ class DupesCommand implements SubcommandRunner {
       ...defaultCloneExcludes,
       ...c.config.exclude,
       // Tests/examples are repetitive by nature; don't cluster them unless asked.
-      if (c.config.lowPriorityMode != 'normal') ...c.config.lowPriority,
+      if ((args['low-priority'] as String? ?? c.config.lowPriorityMode) != 'normal')
+        ...c.config.lowPriority,
     ];
     final files = walkDartFiles(
       root: rootN,

@@ -124,14 +124,20 @@ class ProvenanceConfig {
   /// Registers the provenance flags on a `fix` parser.
   static void addFlags(ArgParser p) {
     p
-      ..addOption('provenance-comment',
+      ..addOption('comment',
           allowed: <String>['off', 'brief', 'full'],
-          help: 'Replacement comment at each fixed site (config: provenance.comment).')
+          help: 'Comment left at each fixed site (default brief; config: provenance.comment).')
+      ..addOption('provenance-comment',
+          allowed: <String>['off', 'brief', 'full'], hide: true, help: 'Alias of --comment.')
       ..addOption('comment-placement',
           allowed: <String>['above', 'eol'], help: 'Where brief comments go.')
       ..addFlag('provenance-manifest',
           defaultsTo: null, negatable: true, help: 'Write .saropa_scan/provenance/<runId>.json.')
-      ..addFlag('git', defaultsTo: null, negatable: false, help: 'Commit applied fixes with provenance trailers.')
+      ..addFlag('git',
+          defaultsTo: null,
+          negatable: true,
+          help: 'Commit applied fixes with provenance trailers (--no-git: never run git, '
+              'even if the config enables it).')
       ..addOption('branch',
           help: 'Create a branch first (empty value or "auto" = saropa-scan/<timestamp>).')
       ..addOption('commit-per',
@@ -147,14 +153,13 @@ class ProvenanceConfig {
   /// Merges [r] (CLI flags win) over [base] (from saropa_scan.yaml).
   factory ProvenanceConfig.fromArgs(ArgResults r, [ProvenanceConfig base = const ProvenanceConfig()]) {
     final GitOptions g = base.git;
-    final bool wantsGit = r['git'] == true ||
-        r['branch'] != null ||
-        r['commit-per'] != null ||
-        g.enabled;
+    final bool wantsGit = r['git'] == false
+        ? false
+        : (r['git'] == true || r['branch'] != null || r['commit-per'] != null || g.enabled);
     final Object? b = r['branch'];
     return ProvenanceConfig(
-      comment: r['provenance-comment'] != null
-          ? CommentMode.parse(r['provenance-comment'])
+      comment: (r['comment'] ?? r['provenance-comment']) != null
+          ? CommentMode.parse(r['comment'] ?? r['provenance-comment'])
           : base.comment,
       placement: r['comment-placement'] != null
           ? CommentPlacement.parse(r['comment-placement'])

@@ -143,7 +143,12 @@ class FixResult {
     required this.changedFiles,
     required this.diff,
     required this.warnings,
+    this.applied = const <Map<String, dynamic>>[],
   });
+
+  /// The finding maps (as passed to the runner) whose fixes were applied (or
+  /// would be, in a dry run), in input order.
+  final List<Map<String, dynamic>> applied;
 
   /// Journal id (null for dry runs or when nothing changed).
   final String? runId;

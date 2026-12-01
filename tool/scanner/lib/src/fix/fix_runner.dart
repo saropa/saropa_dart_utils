@@ -45,13 +45,18 @@ class FixRunner {
   ///
   /// Only fixes whose safety is at or below [maxSafety] and whose ruleId is in
   /// [rules] (when given) are considered. Idempotent: edits whose target text
-  /// already equals the replacement are skipped.
+  /// already equals the replacement are skipped. [limit] caps the number of
+  /// findings applied (input order); the rest are reported as skipped.
+  ///
+  /// A fix whose edits make a file fail to parse is rolled back on its own:
+  /// the other fixes in that file are kept (found by adding them one by one).
   Future<FixResult> run({
     required String root,
     required List<Map<String, dynamic>> findings,
     String maxSafety = 'safe',
     bool dryRun = false,
     Set<String>? rules,
+    int? limit,
   }) async {
     _cache.clear();
     _warnings.clear();
@@ -146,6 +151,10 @@ class FixRunner {
         skipped.add(skip(f, noops > 0 ? 'already applied' : 'no edits'));
         continue;
       }
+      if (limit != null && accepted.length >= limit) {
+        skipped.add(skip(f, 'over --limit $limit'));
+        continue;
+      }
       // Overlap within the finding.
       if (_overlapAny(es, es, selfCompare: true)) {
         skipped.add(skip(f, 'overlapping edits within finding'));
@@ -197,29 +206,23 @@ class FixRunner {
     }
 
     // ---- 3. build, validate, drop failures, repeat ------------------------
-    Map<String, String> outputs = <String, String>{};
-    while (true) {
-      final Map<String, String> texts = <String, String>{};
-      final Map<String, List<_Edit>> byFile = <String, List<_Edit>>{};
-      for (final int i in accepted.keys) {
-        for (final _Edit e in resolved[i]!) {
-          (byFile[e.path] ??= <_Edit>[]).add(e);
-        }
-      }
-      byFile.forEach((String path, List<_Edit> es) {
-        texts[path] = _applyEdits(_load(path)!.src.text, es);
-      });
-
-      // imports, per library file
-      final Map<String, Map<String, ({Set<String> symbols, Set<int> by})>> want =
-          <String, Map<String, ({Set<String> symbols, Set<int> by})>>{};
-      for (final int i in accepted.keys) {
+    // Text of [path] with the fixes in [idxs] applied (edits + wanted imports).
+    // Import problems are recorded in [fail] per finding index.
+    String textOf(String path, Iterable<int> idxs, Map<int, String> fail) {
+      final List<_Edit> es = <_Edit>[
+        for (final int i in idxs)
+          for (final _Edit e in resolved[i]!)
+            if (e.path == path) e,
+      ];
+      String t = es.isEmpty ? _load(path)!.src.text : _applyEdits(_load(path)!.src.text, es);
+      final Map<String, ({Set<String> symbols, Set<int> by})> m =
+          <String, ({Set<String> symbols, Set<int> by})>{};
+      for (final int i in idxs) {
         final FixFinding f = accepted[i]!;
-        for (final String path in resolved[i]!.map((_Edit e) => e.path).toSet()) {
-          final String lib = libraryFor(path)!;
+        if (f.addImports.isEmpty) continue;
+        for (final String ep in resolved[i]!.map((_Edit e) => e.path).toSet()) {
+          if (libraryFor(ep) != path) continue;
           for (final String uri in f.addImports) {
-            final Map<String, ({Set<String> symbols, Set<int> by})> m =
-                want.putIfAbsent(lib, () => {});
             final ({Set<String> symbols, Set<int> by}) cur =
                 m[uri] ?? (symbols: <String>{}, by: <int>{});
             cur.symbols.addAll(f.importSymbols[uri] ?? const <String>[]);
@@ -228,48 +231,78 @@ class FixRunner {
           }
         }
       }
-      final Map<int, String> failures = <int, String>{};
-      want.forEach((String lib, Map<String, ({Set<String> symbols, Set<int> by})> m) {
-        final _Loaded? l = _load(lib);
-        if (l == null) {
-          for (final ({Set<String> symbols, Set<int> by}) v in m.values) {
-            for (final int i in v.by) {
-              failures[i] = 'library file not readable: ${rel(lib)}';
-            }
+      for (final String uri in m.keys.toList()..sort(_importOrder)) {
+        final ({Set<String> symbols, Set<int> by}) v = m[uri]!;
+        final ImportOutcome o =
+            ensureImport(t, uri, _load(path)!.src.eol, symbols: v.symbols.toList()..sort());
+        if (o.blocked != null) {
+          for (final int i in v.by) {
+            fail[i] = 'import $uri: ${o.blocked}';
           }
-          return;
+        } else {
+          t = o.text!;
         }
-        String t = texts[lib] ?? l.src.text;
-        for (final String uri in m.keys.toList()..sort(_importOrder)) {
-          final ({Set<String> symbols, Set<int> by}) v = m[uri]!;
-          final ImportOutcome o = ensureImport(t, uri, l.src.eol,
-              symbols: v.symbols.toList()..sort());
-          if (o.blocked != null) {
-            for (final int i in v.by) {
-              failures[i] = 'import $uri: ${o.blocked}';
-            }
-          } else {
-            t = o.text!;
-          }
-        }
-        texts[lib] = t;
-      });
+      }
+      return t;
+    }
 
-      // parse validation of every changed file
-      final Set<String> badFiles = <String>{};
-      texts.forEach((String path, String t) {
-        final _Loaded l = _load(path)!;
-        if (t != l.src.text && syntaxErrorCount(t) > l.errors) {
-          badFiles.add(path);
+    Set<String> involvedFiles() {
+      final Set<String> out = <String>{};
+      for (final int i in accepted.keys) {
+        for (final _Edit e in resolved[i]!) {
+          out.add(e.path);
+          if (accepted[i]!.addImports.isNotEmpty) out.add(libraryFor(e.path)!);
         }
-      });
-      for (final String bad in badFiles) {
-        for (final int i in accepted.keys) {
-          final bool touches = resolved[i]!.any(
-              (_Edit e) => e.path == bad || (accepted[i]!.addImports.isNotEmpty && libraryFor(e.path) == bad));
-          if (touches) {
-            failures[i] = 'result failed to parse; rolled back ${rel(bad)}';
+      }
+      return out;
+    }
+
+    Map<String, String> outputs = <String, String>{};
+    while (true) {
+      final Map<int, String> failures = <int, String>{};
+      final Map<String, String> texts = <String, String>{};
+      for (final String path in involvedFiles()) {
+        if (_load(path) == null) {
+          for (final int i in accepted.keys) {
+            if (accepted[i]!.addImports.isNotEmpty &&
+                resolved[i]!.any((_Edit e) => libraryFor(e.path) == path)) {
+              failures[i] = 'library file not readable: ${rel(path)}';
+            }
           }
+          continue;
+        }
+        texts[path] = textOf(path, accepted.keys, failures);
+      }
+      if (failures.isEmpty) {
+        // parse validation of every changed file; roll back one fix at a time
+        for (final String bad in texts.keys.toList()) {
+          final _Loaded l = _load(bad)!;
+          if (texts[bad] == l.src.text || syntaxErrorCount(texts[bad]!) <= l.errors) continue;
+          final List<int> cands = accepted.keys
+              .where((int i) => resolved[i]!.any((_Edit e) =>
+                  e.path == bad ||
+                  (accepted[i]!.addImports.isNotEmpty && libraryFor(e.path) == bad)))
+              .toList()
+            ..sort();
+          final Set<int> kept = <int>{};
+          for (final int c in cands) {
+            final Set<int> trial = <int>{
+              ...accepted.keys.where((int i) => !cands.contains(i)),
+              ...kept,
+              c,
+            };
+            final String t = textOf(bad, trial, <int, String>{});
+            if (t == l.src.text || syntaxErrorCount(t) <= l.errors) {
+              kept.add(c);
+            } else {
+              failures[c] = 'result failed to parse; rolled back this fix only (${rel(bad)})';
+            }
+          }
+          if (failures.isEmpty) {
+            // Every fix parses alone but not together: drop the last candidate.
+            failures[cands.last] = 'result failed to parse; rolled back this fix only (${rel(bad)})';
+          }
+          break; // revalidate from scratch after the drops
         }
       }
       if (failures.isEmpty) {
@@ -322,6 +355,9 @@ class FixRunner {
       runId: runId,
       dryRun: dryRun,
       appliedCount: accepted.length,
+      applied: <Map<String, dynamic>>[
+        for (final int i in accepted.keys.toList()..sort()) findings[i],
+      ],
       skipped: skipped,
       changedFiles: changedRel,
       diff: diff.toString(),
