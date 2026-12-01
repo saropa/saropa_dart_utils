@@ -84,3 +84,18 @@ duplicate clusters, status bar, scan-on-save (incremental), command palette (Sca
   has `show`/`hide` are blocked. The catalog should emit it.
 - `fix.edits[].oldText`: optional original text at the range; the fixer skips the edit as stale if it differs.
 - Re-scan between fix runs; stale findings can double-apply when the replacement contains the original text.
+
+## Large projects: progress, speed, excludes (contract v2)
+**Progress protocol** — `scan`/`dupes`/`fix` accept `--progress jsonl`; they then write one JSON object per line to
+**stderr** (stdout stays the report). Events:
+`{"event":"start","phases":["discover","scan","clones"],"files":N?}`
+`{"event":"progress","phase":"scan","done":120,"total":4000,"file":"lib/a.dart","elapsedMs":900,"etaMs":2500,"cached":80}`
+`{"event":"done","summary":{...},"elapsedMs":..}`; `{"event":"error","message":..}`. Emit throttled (<=10/s).
+Without the flag, a TTY gets a single-line progress bar on stderr; non-TTY prints nothing.
+**Speed** — content-hash cache `.saropa_scan/cache/` (key: file hash + catalog hash + relevant config; per-file findings only;
+clone/cross-file results recomputed from cached per-file fingerprints). `--jobs N` (default cores-1) via isolates, batch
+files per isolate. Cheap pre-filter: skip a file without parsing unless it contains a token any catalog rule needs.
+Honour `.gitignore` by default (`--no-gitignore`). SIGTERM must stop promptly and flush the cache.
+**Excludes** — config `exclude:` globs (already exist) + repeatable `--exclude <glob>` + `--exclude-from <file>`;
+`saropa_scan exclude list|add <glob>|remove <glob>` edits saropa_scan.yaml (comment-preserving). Extension passes its
+`saropaScanner.exclude` setting through `--exclude` and its UI uses the `exclude` subcommand.
