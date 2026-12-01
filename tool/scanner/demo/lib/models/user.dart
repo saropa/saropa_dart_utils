@@ -20,7 +20,7 @@ class User {
   String get displayName {
     // DEMO: expect string.orEmpty
     final shown = nickname ?? '';
-    return shown.isEmpty ? name : shown;
+    return shown.length > 1 ? shown : name;
   }
 
   /// Tag list that is never null.

@@ -400,11 +400,6 @@ void main() {
     }
 
     test('ssh signing with a throwaway key', () async {
-      final ProcessResult which = Process.runSync('which', <String>['ssh-keygen']);
-      if (which.exitCode != 0) {
-        markTestSkipped('ssh-keygen not installed');
-        return;
-      }
       final Directory d = repo(<String, String>{'lib/a.dart': kA});
       Process.runSync('ssh-keygen', <String>['-q', '-t', 'ed25519', '-N', '', '-f', '${d.path}/../k_${d.hashCode}']);
       git(d.path, <String>['config', 'gpg.format', 'ssh']);
@@ -412,7 +407,7 @@ void main() {
       final ProvenanceFixReport rep = await runFixWithProvenance(
           root: d.path, findings: allFindings(d), config: gitCfg(sign: SignMode.always), tool: kTool);
       expect(rep.steps.single.commit!.signed, isTrue);
-    });
+    }, skip: _hasSshKeygen() ? false : 'ssh-keygen not installed');
   });
 
   group('revert', () {
@@ -472,4 +467,12 @@ void main() {
       expect(await provenanceMain(<String>['revert'], root: d.path, out: out, err: err), 2);
     });
   });
+}
+
+bool _hasSshKeygen() {
+  try {
+    return Process.runSync('ssh-keygen', <String>['-?']).exitCode != 127;
+  } on ProcessException {
+    return false;
+  }
 }

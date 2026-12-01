@@ -125,6 +125,16 @@ void main() {
       expect(texts(m, 'var x = a > b ? a : c;'), ['pick(a, b)']);
       expect(texts(m, 'var x = a > b ? z : c;'), isEmpty);
     });
+    test('holeIsNotNullLiteral', () {
+      final m = CatalogMatcher([
+        rule('nl', r'$1.isEmpty ? $2 : $1', r'$1.orDefault($2)', guards: {
+          'holeIsNotNullLiteral': [r'$2'],
+        }),
+      ]);
+      expect(texts(m, 'var x = a.isEmpty ? b : a;'), ['a.orDefault(b)']);
+      expect(texts(m, 'var x = a.isEmpty ? null : a;'), isEmpty);
+      expect(guardsPass({'holeIsNotNullLiteral': [r'$2']}, {'2': ' null '}), isFalse);
+    });
     test('guardsPass unit + unknown keys ignored + JSON round trip', () {
       expect(guardsPass({'madeUp': 1}, {'1': 'a?.b'}), isTrue);
       final e = CatalogEntry.fromJson({

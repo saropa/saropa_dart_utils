@@ -46,5 +46,6 @@ class UserRepository {
   }
 
   /// Suppressed with a bare ignore (all rules) on the same line.
-  String shout(String? raw) => raw ?? ''; // DEMO: suppressed // saropa_scan:ignore
+  // DEMO: suppressed
+  String shout(String? raw) => raw ?? ''; // saropa_scan:ignore
 }

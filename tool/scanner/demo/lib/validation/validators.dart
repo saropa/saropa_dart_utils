@@ -16,7 +16,7 @@ bool isMirror(String s) {
 /// Non-empty or null.
 List<String>? noneIfEmpty(List<String> xs) {
   // DEMO: expect list.nullIfEmpty
-  return xs.isEmpty ? null : xs;
+  return xs.isNotEmpty ? xs : null;
 }
 
 /// Required field check; deliberately written the long way.

@@ -10,6 +10,9 @@
 ///   "sameTextHoles": [["$1", "$2"]]       // or ["$1","$2"]: holes textually equal
 /// }
 /// ```
+///
+/// Also `"holeIsNotNullLiteral": ["$2"]`: the hole must not be the literal
+/// `null` (e.g. `x.isEmpty ? null : x` is not `x.orDefault(null)`).
 library;
 
 final RegExp _plainIdent = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
@@ -41,6 +44,9 @@ bool guardsPass(Map<String, dynamic> guards, Map<String, String> caps) {
     final t = caps[h];
     if (t == null) continue;
     if (_callLike.hasMatch(t) || _mutation.hasMatch(t)) return false;
+  }
+  for (final h in _holes(guards['holeIsNotNullLiteral'], dflt: const <String>[])) {
+    if (caps[h]?.trim() == 'null') return false;
   }
   final same = guards['sameTextHoles'];
   if (same is List && same.isNotEmpty) {

@@ -280,6 +280,9 @@
       "util": "ListLowerExtensions.orDefault",
       "pattern": "$1.isEmpty ? $2 : $1",
       "replacement": "$1.orDefault($2)",
+      "guards": {
+        "holeIsNotNullLiteral": ["$2"]
+      },
       "receiverType": "List",
       "confidence": 0.5,
       "safety": "review",
@@ -293,6 +296,9 @@
       "util": "ListLowerExtensions.orDefault",
       "pattern": "$1.isNotEmpty ? $1 : $2",
       "replacement": "$1.orDefault($2)",
+      "guards": {
+        "holeIsNotNullLiteral": ["$2"]
+      },
       "receiverType": "List",
       "confidence": 0.5,
       "safety": "review",
