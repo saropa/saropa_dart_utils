@@ -231,6 +231,7 @@ class _Collect extends RecursiveAstVisitor<void> {
   @override
   void visitEnumDeclaration(EnumDeclaration node) => _owned(node.name.lexeme, OwnerKind.classLike, node);
   @override
+  // ignore: experimental_member_use
   void visitExtensionTypeDeclaration(ExtensionTypeDeclaration node) =>
       _owned(node.name.lexeme, OwnerKind.classLike, node);
   @override

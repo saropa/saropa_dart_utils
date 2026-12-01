@@ -73,6 +73,7 @@ class _Collector {
         _members(d.name.lexeme, d.members);
       } else if (d is ExtensionDeclaration) {
         _members(d.name?.lexeme ?? '<extension>', d.members);
+      // ignore: experimental_member_use
       } else if (d is ExtensionTypeDeclaration) {
         _members(d.name.lexeme, d.members);
       }

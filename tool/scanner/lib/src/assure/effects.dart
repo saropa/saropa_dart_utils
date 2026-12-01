@@ -250,6 +250,7 @@ class _ResolvedScan extends RecursiveAstVisitor<void> {
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
     if (node.offset < start || node.end > end || !isVariableReference(node)) return;
+    // ignore: experimental_member_use
     final Element2? el = node.element;
     if (el is PropertyAccessorElement2) {
       final Element2? v = el.variable3;

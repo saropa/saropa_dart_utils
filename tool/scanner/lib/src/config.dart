@@ -346,6 +346,7 @@ String _globToRegexSource(List<_Token> tk) {
 }
 
 /// RegExp facade whose [hasMatch] is a linear-time glob matcher.
+// ignore: deprecated_implement
 class _GlobRegExp implements RegExp {
   _GlobRegExp(this._glob) : _tokens = _tokenize(_glob);
   final String _glob;
