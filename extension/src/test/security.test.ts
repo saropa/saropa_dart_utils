@@ -74,9 +74,10 @@ describe('command validation and arg building', () => {
     expect(planSpawn('x; y', []).ok).toBe(false);
   });
   it('client spawns with shell:false (metacharacter file name is inert)', async () => {
-    const c = new CliScannerClient(() => ({ command: `${process.execPath} -e "process.stdout.write(process.argv.slice(1).join('|'))"`, scannerPath: '' }));
+    const script = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'saropa-arg-')), 'echo.js');
+    fs.writeFileSync(script, "process.stdout.write(process.argv.slice(2).join('|'));");
+    const c = new CliScannerClient(() => ({ command: `"${process.execPath}" "${script}"`, scannerPath: '' }));
     const out = await c.refreshCatalog(os.tmpdir(), new Token()).catch((e: Error) => e.message);
-    // refreshCatalog appends ['catalog','--refresh']; a shell would have choked on nothing here, argv is passed verbatim.
     expect(String(out)).toContain('catalog|--refresh');
   });
 });
