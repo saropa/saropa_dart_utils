@@ -12,6 +12,8 @@ from pathlib import Path
 
 from . import platform as platform_mod
 from . import run as run_mod
+from . import test_runner
+from . import test_selection
 from . import ui
 from . import version_changelog as vc
 
@@ -153,8 +155,13 @@ def format_code(project_dir: Path) -> bool:
     return True
 
 
-def run_tests(project_dir: Path) -> bool:
-    """Run flutter test. Retries once on Flutter cache lock (file in use)."""
+def run_tests(project_dir: Path, full: bool = False, workers: int | None = None) -> bool:
+    """Run only the tests affected since the last release (or all with `full`).
+
+    Why: a blocking whole-suite `flutter test` is slow and silent. Selection and
+    parallel execution live in test_selection / test_runner; this step only
+    decides scope and falls back to the full suite when the delta is unsafe.
+    """
     ui.print_header("STEP 5: RUNNING TESTS")
 
     test_dir = project_dir / "test"
@@ -162,37 +169,22 @@ def run_tests(project_dir: Path) -> bool:
         ui.print_warning("No test directory found, skipping unit tests")
         return True
 
-    max_attempts = 2
-    lock_hint = (
-        "Another process is using Flutter's cache (e.g. flutter_tester.exe). "
-        "Close other Flutter/Dart processes or IDE test runs and retry."
-    )
-
-    for attempt in range(1, max_attempts + 1):
-        result = run_mod.run_command(
-            ["flutter", "test"], project_dir, "Running unit tests", capture_output=True
-        )
-        if result.returncode == 0:
+    all_tests = sorted(p.relative_to(project_dir).as_posix() for p in test_dir.rglob("*_test.dart"))
+    if full:
+        ui.print_info("--full-tests: running the whole suite.")
+        files = all_tests
+    else:
+        sel = test_selection.select_tests(project_dir)
+        if sel.full_reason:
+            ui.print_warning(f"Full suite (baseline {sel.baseline}): {sel.full_reason}")
+            files = all_tests
+        elif not sel.files:
+            ui.print_success(f"No test-relevant changes since {sel.baseline}; skipping tests.")
             return True
-
-        out = (result.stdout or "") + (result.stderr or "")
-        if result.stdout:
-            print(result.stdout)
-        if result.stderr:
-            print(result.stderr)
-
-        is_lock = "being used by another process" in out or "PathAccessException" in out
-        if is_lock and attempt < max_attempts:
-            ui.print_warning(lock_hint)
-            ui.print_info(f"Retrying in 5 seconds (attempt {attempt + 1}/{max_attempts})...")
-            time.sleep(5)
-            continue
-
-        if is_lock:
-            ui.print_error(lock_hint)
-        return False
-
-    return False
+        else:
+            ui.print_info(f"Delta since {sel.baseline}: {len(sel.files)} of {len(all_tests)} test file(s).")
+            files = sel.files
+    return test_runner.run_files(project_dir, files, workers or test_runner.default_workers())
 
 
 def run_analysis(project_dir: Path) -> bool:

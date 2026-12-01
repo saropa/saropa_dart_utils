@@ -47,7 +47,7 @@ This script automates the complete release workflow for a Dart/Flutter package.
     4. Regenerates CAPABILITIES.md (the per-symbol index) so it ships current;
        the release commit (step 11) stages it automatically. Non-fatal.
     5. Formats code
-    6. Runs tests
+    6. Runs tests (delta-only, parallel, live progress; see --full-tests)
     7. Runs static analysis
     8. Validates changelog has release notes
     9. Generates documentation with dart doc
@@ -81,6 +81,13 @@ Flags:
     --skip-extension   Publish the Dart package only; do not offer the extension.
     --extension-only   Skip all pub.dev steps; validate version lockstep and
                        publish just the extension (use to retry after exit 11).
+    --full-tests       Step 6 runs the whole suite. Default is delta-only: tests
+                       mapped from files changed since the latest v* tag (plus
+                       uncommitted), falling back to the full suite when
+                       pubspec/analysis_options/test helpers/barrel change or a
+                       changed lib file maps to no test.
+    --test-workers N   Parallel `flutter test` batches (default min(cpus, 4);
+                       the Dart toolchain is CPU-bound, so keep it modest).
 
 Exit Codes:
     0 - Success
@@ -342,6 +349,18 @@ def parse_args() -> argparse.Namespace:
         action="store_true",
         help="skip pub.dev steps; publish only the extension (retry after exit 11)",
     )
+    parser.add_argument(
+        "--full-tests",
+        action="store_true",
+        help="run the whole test suite instead of only tests affected since the last release",
+    )
+    parser.add_argument(
+        "--test-workers",
+        type=int,
+        default=None,
+        metavar="N",
+        help="parallel flutter test batches (default: min(cpu_count, 4))",
+    )
     return parser.parse_args()
 
 
@@ -559,7 +578,9 @@ def main() -> int:
     if not workflow.format_code(project_dir):
         ui.exit_with_error("Code formatting failed", ExitCode.VALIDATION_FAILED)
 
-    if not workflow.run_tests(project_dir):
+    if not workflow.run_tests(
+        project_dir, full=args.full_tests, workers=args.test_workers
+    ):
         ui.exit_with_error(
             "Tests failed. Fix test failures before publishing.", ExitCode.TEST_FAILED
         )

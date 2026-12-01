@@ -1,0 +1,172 @@
+"""Parallel `flutter test` runner with live progress (STEP 5 of publish.py).
+
+Why: one blocking `flutter test` over 450+ files prints nothing until the end.
+Here the selected files are split into batches run by a small worker pool, each
+batch a `flutter test --no-pub --reporter json` subprocess whose events feed a
+shared progress line (files done, percent, elapsed, running files, failures).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import subprocess
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+
+from . import platform as platform_mod
+from . import ui
+
+MAX_DEFAULT_WORKERS = 4  # Dart toolchain is CPU-bound; more workers do not help.
+MAX_BATCH_FILES = 10  # Cap so progress advances in small steps.
+LOCK_MARKERS = ("being used by another process", "PathAccessException")
+
+
+def default_workers() -> int:
+    """Default worker count: min(cpu_count, 4)."""
+    return max(1, min(os.cpu_count() or 1, MAX_DEFAULT_WORKERS))
+
+
+def make_batches(files: list[str], workers: int) -> list[list[str]]:
+    """Split files into ~3 batches per worker (capped) for steady progress."""
+    size = max(1, min(MAX_BATCH_FILES, math.ceil(len(files) / (workers * 3))))
+    return [files[i:i + size] for i in range(0, len(files), size)]
+
+
+@dataclass
+class Progress:
+    """Shared, lock-protected state read by the progress printer."""
+
+    total_files: int
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    done_files: int = 0
+    tests_done: int = 0
+    running: dict[int, str] = field(default_factory=dict)  # batch id -> file
+    failed: dict[str, list[str]] = field(default_factory=dict)  # file -> output
+    raw_failures: list[str] = field(default_factory=list)  # non-test failures
+    start: float = field(default_factory=time.monotonic)
+
+
+def _handle_event(ev: dict, bid: int, state: dict, prog: Progress) -> None:
+    """Fold one json-reporter event into batch state and shared progress."""
+    kind = ev.get("type")
+    if kind == "suite":
+        state["suites"][ev["suite"]["id"]] = ev["suite"]["path"]
+    elif kind == "testStart":
+        t = ev["test"]
+        state["tests"][t["id"]] = (t.get("name", "?"), t.get("suiteID"))
+        with prog.lock:
+            prog.running[bid] = _short(state["suites"].get(t.get("suiteID"), ""))
+    elif kind in ("error", "print"):
+        state["text"].setdefault(ev["testID"], []).append(
+            ev.get("error") or ev.get("message") or ""
+        )
+        if kind == "error":
+            state["text"][ev["testID"]].append(ev.get("stackTrace", ""))
+    elif kind == "testDone" and not ev.get("hidden"):
+        _finish_test(ev, state, prog)
+
+
+def _short(path: str) -> str:
+    """Trim an absolute suite path to its test/... tail for display."""
+    norm = path.replace("\\", "/")
+    return norm[norm.rfind("/test/") + 1:] if "/test/" in norm else norm
+
+
+def _finish_test(ev: dict, state: dict, prog: Progress) -> None:
+    """Count a finished test; on failure, record output and announce at once."""
+    name, suite_id = state["tests"].get(ev["testID"], ("?", None))
+    file = _short(state["suites"].get(suite_id, "?"))
+    with prog.lock:
+        prog.tests_done += 1
+        if ev.get("result") in ("failure", "error"):
+            body = "\n".join(state["text"].get(ev["testID"], []))
+            prog.failed.setdefault(file, []).append(f"--- {name}\n{body}")
+            print(f"\r{' ' * 78}\r  FAIL  {file}: {name}", flush=True)
+
+
+def _run_batch(project_dir: Path, bid: int, files: list[str], prog: Progress) -> int:
+    """Run one batch (retrying once on a Flutter cache lock); return exit code."""
+    for attempt in (1, 2):
+        code, raw = _spawn(project_dir, bid, files, prog)
+        locked = any(m in raw for m in LOCK_MARKERS)
+        if code == 0 or not locked or attempt == 2:
+            break
+        time.sleep(5)  # Another flutter_tester holds the cache; wait and retry.
+    with prog.lock:
+        prog.done_files += len(files)
+        prog.running.pop(bid, None)
+        # Exit != 0 with no recorded test failure = compile/launch error: keep raw.
+        if code != 0 and not any(f in prog.failed for f in _tails(files)):
+            prog.raw_failures.append(f"batch {bid} ({', '.join(files)}):\n{raw}")
+    return code
+
+
+def _tails(files: list[str]) -> list[str]:
+    """Batch file paths in the form suite events report them."""
+    return [f.replace("\\", "/") for f in files]
+
+
+def _spawn(project_dir: Path, bid: int, files: list[str], prog: Progress) -> tuple[int, str]:
+    """Start flutter test for a batch and stream its json events."""
+    cmd = ["flutter", "test", "--no-pub", "--reporter", "json", *files]
+    state: dict = {"suites": {}, "tests": {}, "text": {}}
+    raw: list[str] = []
+    proc = subprocess.Popen(
+        cmd, cwd=project_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, shell=platform_mod.get_shell_mode(), encoding="utf-8", errors="replace",
+    )
+    for line in proc.stdout or []:
+        try:
+            _handle_event(json.loads(line), bid, state, prog)
+        except (json.JSONDecodeError, KeyError, TypeError):
+            raw.append(line)  # Non-JSON output (build errors) kept for diagnosis.
+    return proc.wait(), "".join(raw)
+
+
+def _render(prog: Progress) -> str:
+    """One status line: files done/total, percent, elapsed, running files."""
+    with prog.lock:
+        pct = 100 * prog.done_files // max(prog.total_files, 1)
+        elapsed = int(time.monotonic() - prog.start)
+        cur = ", ".join(sorted(set(prog.running.values())))[:60]
+        return (f"  [{prog.done_files}/{prog.total_files} files {pct}%] "
+                f"{prog.tests_done} tests, {len(prog.failed)} failing, "
+                f"{elapsed // 60}m{elapsed % 60:02d}s | {cur}")
+
+
+def run_files(project_dir: Path, files: list[str], workers: int) -> bool:
+    """Run `files` in parallel batches with live progress; True if all pass."""
+    batches = make_batches(files, workers)
+    workers = min(workers, len(batches))
+    stamp = datetime.now().strftime("%I:%M:%S %p")  # 12-hour clock per house rule.
+    ui.print_info(f"Running {len(files)} test file(s) in {len(batches)} batch(es) "
+                  f"with {workers} worker(s), started {stamp}")
+    prog = Progress(total_files=len(files))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = [pool.submit(_run_batch, project_dir, i, b, prog) for i, b in enumerate(batches, 1)]
+        while not all(f.done() for f in futs):
+            print("\r" + _render(prog).ljust(78)[:140], end="", flush=True)
+            time.sleep(0.5)
+    print("\r" + _render(prog), flush=True)
+    codes = [f.result() for f in futs]
+    return _report(prog, codes)
+
+
+def _report(prog: Progress, codes: list[int]) -> bool:
+    """Print captured output for failing files; return overall success."""
+    for file, chunks in prog.failed.items():
+        ui.print_error(f"FAILED: {file}")
+        print("\n".join(chunks))
+    for raw in prog.raw_failures:
+        ui.print_error("Test run error (no test result):")
+        print(raw)
+    ok = all(c == 0 for c in codes)
+    if ok:
+        ui.print_success(f"{prog.tests_done} tests passed in {prog.total_files} file(s)")
+    return ok
