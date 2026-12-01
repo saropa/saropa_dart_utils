@@ -41,9 +41,9 @@
     {
       "id": "iterable.groupByTransform",
       "util": "IterableGroupByTransformExtensions.groupByTransform",
-      "pattern": "for (final $1 in $2) { $3.putIfAbsent($4, () => []).add($5); }",
+      "pattern": "for (final $1 in $2) { $3.putIfAbsent($4, () => []).add($1.$5); }",
       "receiverType": "Iterable",
-      "confidence": 0.5,
+      "confidence": 0.55,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.groupByTransform((e) => key, (e) => value): this loop builds a Map<K, List<V>> by hand.",
@@ -53,9 +53,21 @@
     {
       "id": "iterable.groupByTransform",
       "util": "IterableGroupByTransformExtensions.groupByTransform",
-      "pattern": "for (final $1 in $2) $3.putIfAbsent($4, () => []).add($5);",
+      "pattern": "for (final $1 in $2) $3.putIfAbsent($4, () => []).add($1.$5);",
       "receiverType": "Iterable",
-      "confidence": 0.5,
+      "confidence": 0.55,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider iterable.groupByTransform((e) => key, (e) => value): this loop builds a Map<K, List<V>> by hand.",
+      "notes": "Fresh map only: groupBy returns a new map, so a loop that adds into a pre-filled or shared map is not a drop-in (use `map.addAll` or keep the loop). Message-only, no automatic fix.",
+      "import": "package:saropa_dart_utils/iterable/iterable_group_by_extensions.dart"
+    },
+    {
+      "id": "iterable.groupByTransform",
+      "util": "IterableGroupByTransformExtensions.groupByTransform",
+      "pattern": "for (final $1 in $2) { $3.putIfAbsent($4, () => []).add($5($1)); }",
+      "receiverType": "Iterable",
+      "confidence": 0.55,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.groupByTransform((e) => key, (e) => value): this loop builds a Map<K, List<V>> by hand.",
@@ -69,19 +81,18 @@
       "replacement": "$1.mapNonNull((value) => $2(value))",
       "receiverType": "",
       "guards": {
-        "noNullAwareInReceiver": [
+        "receiverIsPlainIdentifier": [
           "$1"
         ],
         "holeIsSideEffectFree": [
-          "$1",
           "$2"
         ]
       },
-      "confidence": 0.5,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider nullable.mapNonNull((v) => f(v)) instead of the manual null check.",
-      "notes": "Same result: null stays null, otherwise f(value). The receiver is evaluated once instead of twice. Constructor and function calls both work in the closure; prefer a tear-off when f is a plain function.",
+      "notes": "Same result: null stays null, otherwise f(value). The receiver is evaluated once instead of twice. Constructor and function calls both work in the closure; prefer a tear-off when f is a plain function. Below the default tier: the ternary is idiomatic and the closure form is longer; useful mainly when f is a function tear-off. Plain-identifier receivers only (a dynamic receiver such as json[k] cannot call an extension).",
       "import": "package:saropa_dart_utils/object/nullable_more_extensions.dart"
     },
     {
@@ -91,19 +102,18 @@
       "replacement": "$1.mapNonNull((value) => $2(value))",
       "receiverType": "",
       "guards": {
-        "noNullAwareInReceiver": [
+        "receiverIsPlainIdentifier": [
           "$1"
         ],
         "holeIsSideEffectFree": [
-          "$1",
           "$2"
         ]
       },
-      "confidence": 0.5,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider nullable.mapNonNull((v) => f(v)) instead of the manual null check.",
-      "notes": "Same result: null stays null, otherwise f(value). The receiver is evaluated once instead of twice. Constructor and function calls both work in the closure; prefer a tear-off when f is a plain function.",
+      "notes": "Same result: null stays null, otherwise f(value). The receiver is evaluated once instead of twice. Constructor and function calls both work in the closure; prefer a tear-off when f is a plain function. Below the default tier: the ternary is idiomatic and the closure form is longer; useful mainly when f is a function tear-off. Plain-identifier receivers only (a dynamic receiver such as json[k] cannot call an extension).",
       "import": "package:saropa_dart_utils/object/nullable_more_extensions.dart"
     },
     {

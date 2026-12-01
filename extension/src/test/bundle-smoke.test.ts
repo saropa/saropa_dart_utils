@@ -84,6 +84,7 @@ describe('bundled extension smoke test (mock vscode)', () => {
         expect(api.getSummary().total).toBe(0);
         expect(ctx.subscriptions.length).toBeGreaterThan(5);
         mod.deactivate();
+        expect(fs.existsSync(path.join(process.cwd(), '.saropa_scan'))).toBe(false); // no workspace folder: nothing may be written relative to cwd
       } finally { spy.mockRestore(); }
     });
   }

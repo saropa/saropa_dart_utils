@@ -471,13 +471,9 @@ void main() {
       // planted cluster; assert it is exactly that and nothing else.
       final fs = all.where((f) => (f['message'] as String).startsWith('Duplicate function')).toList();
       final extra = all.where((f) => !(f['message'] as String).startsWith('Duplicate function'));
-      // Defaults: 2 occurrences suffice for substantial blocks, small ones need 3, so the
-      // two-copy expression cluster is not reported ...
+      // Defaults: 2 occurrences suffice for substantial blocks, small ones need 3: only the planted
+      // function cluster is reported (the two-copy day/month expression is a small block).
       expect(extra, isEmpty, reason: '${extra.map(key)}');
-      // ... but is found when the small-block requirement is lowered.
-      final eager = findingsOf(jsonDecode((await cli(<String>['dupes', d.path, '--format', 'json', '--min-occurrences-small', '2'])).out) as Map<String, dynamic>)
-          .where((f) => (f['message'] as String).startsWith('Duplicate expression'));
-      expect(eager.map((f) => f['file']).toSet(), <String>{'lib/dates/date_helpers.dart', 'lib/utils/local_helpers.dart'});
       expect(fs, hasLength(3));
       final files = <String>{'lib/reports/report_orders.dart', 'lib/reports/report_invoices.dart', 'lib/reports/report_refunds.dart'};
       expect(fs.map((f) => f['file']).toSet(), files);

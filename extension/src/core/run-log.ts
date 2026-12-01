@@ -10,6 +10,7 @@ export const LOG_DIR = '.saropa_scan';
 export function logDir(root: string): string { return path.join(root, LOG_DIR); }
 
 export function appendRunLog(root: string, line: string, now = new Date()): void {
+  if (!root) { return; } // no workspace folder: path.join('', ...) would write relative to the process cwd
   try {
     fs.mkdirSync(logDir(root), { recursive: true });
     fs.appendFileSync(path.join(logDir(root), 'run.log'), `${now.toISOString()} ${line}\n`);
@@ -27,6 +28,7 @@ export function readLastRun(root: string): Finding[] | undefined {
 }
 
 export function writeLastRun(root: string, findings: Finding[], now = new Date()): void {
+  if (!root) { return; }
   try {
     const dir = logDir(root);
     fs.mkdirSync(path.join(dir, 'history'), { recursive: true });

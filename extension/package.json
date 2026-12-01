@@ -5,6 +5,11 @@
   "version": "0.2.0",
   "publisher": "saropa",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/saropa/saropa_dart_utils.git",
+    "directory": "extension"
+  },
   "engines": {
     "vscode": "^1.85.0"
   },
