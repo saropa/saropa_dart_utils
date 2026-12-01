@@ -1,5 +1,6 @@
 /** Activation: builds services, registers commands/providers/views. Kept separate so extension.ts stays thin. */
 import * as os from 'os';
+import { CpuSampler, effectiveLoad } from './cli/cpu-sampler';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { GROUP_KEY, registerCommands } from './commands';
@@ -79,8 +80,9 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
   // Save-triggered scans run only the fast utils scan (catalog + library match) for the saved file. Repeated-code analysis is
   // whole-project, so it is skipped for cost (not importance) unless `scanOnSave.includeRepeatedCode` is on. They yield to a busy machine.
   const lintsActive = (): boolean => vscode.extensions.getExtension('saropa.saropa-lints')?.isActive === true;
+  const cpu = new CpuSampler({ cpus: () => os.cpus(), now: () => Date.now(), setTimer: (fn, ms) => { const t = setTimeout(fn, ms); t.unref?.(); return t; } });
   const gate = new SaveScanGate({
-    verdict: () => machineBusy({ load1: os.loadavg()[0], cores: os.cpus().length, freeBytes: os.freemem(), minFreeMb: getSettings().minFreeMemoryMb,
+    verdict: () => machineBusy({ load1: effectiveLoad(process.platform, os.loadavg()[0], os.cpus().length, cpu), cores: os.cpus().length, freeBytes: os.freemem(), minFreeMb: getSettings().minFreeMemoryMb,
       lintsActive: lintsActive(), polite: getSettings().politeMode }),
     run: async (f) => {
       if (service.workspaceBusy) { return; }

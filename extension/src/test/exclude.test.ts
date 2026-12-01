@@ -77,3 +77,13 @@ describe('ExcludeService', () => {
     expect(list()).toContain('x/**');
   });
 });
+
+describe('case-insensitive matching', () => {
+  it('folds case when asked and stays exact otherwise', () => {
+    expect(matchesGlob('Lib/Gen/**', 'lib/gen/a.dart', true)).toBe(true);
+    expect(matchesGlob('Lib/Gen/**', 'lib/gen/a.dart', false)).toBe(false);
+    expect(matchesAny(['**/*.G.DART'], 'x/a.g.dart', true)).toBe(true);
+    expect(countMatches('LIB/**', ['lib/a.dart', 'Lib/b.dart', 'other/c.dart'], true)).toBe(2);
+    expect(countMatches('LIB/**', ['lib/a.dart', 'Lib/b.dart'], false)).toBe(0);
+  });
+});

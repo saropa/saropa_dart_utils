@@ -1,6 +1,7 @@
 /** Orchestrates scan/dupes/fix runs: cancels the previous run, tracks progress state, updates the store. No vscode. */
 import * as path from 'path';
 import { UNTRUSTED_MESSAGE } from '../core/trust';
+import { relativeInside } from '../core/safe-path';
 import { Token } from '../core/cancel-token';
 import { filterFindings, isCluster } from '../core/mapping';
 import { ScannerSettings } from '../core/settings';
@@ -126,7 +127,7 @@ export class ScanService {
 
   private apply(action: ScanAction, file: string | undefined, fs: Finding[]): void {
     const store = this.d.store;
-    if (file) { store.replaceFile(path.relative(this.d.root(), path.resolve(this.d.root(), file)).split(path.sep).join('/'), fs); }
+    if (file) { store.replaceFile((relativeInside(this.d.root(), path.resolve(this.d.root(), file)) ?? path.relative(this.d.root(), path.resolve(this.d.root(), file)).split(path.sep).join('/')), fs); }
     else if (action === 'dupes') { store.setAll([...store.all().filter((f) => !isCluster(f)), ...fs]); }
     else { store.setAll([...fs, ...(fs.some(isCluster) ? [] : store.all().filter(isCluster))]); }
   }

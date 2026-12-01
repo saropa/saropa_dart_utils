@@ -145,6 +145,9 @@ export function planFixEdits(f: Finding, file: string, docText: string): TextEdi
   return [...mine, ...imports];
 }
 
+/** Rewrite every line break in `text` to `eol` so inserted text matches the document (a CRLF file never gets bare LFs). */
+export const withEol = (text: string, eol: string): string => text.replace(/\r\n|\n|\r/g, eol);
+
 export const IGNORE_PREFIX = '// saropa_scan:ignore';
 export function planIgnoreEdit(lineText: string, line0: number, ruleId: string, eol = '\n'): TextEdit0 {
   const indent = /^\s*/.exec(lineText)?.[0] ?? '';

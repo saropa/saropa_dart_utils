@@ -57,12 +57,13 @@ describe('command validation and arg building', () => {
     expect(validateCommand('dart run saropa_scan:saropa_scan')).toMatchObject({ ok: true, exe: 'dart', args: ['run', 'saropa_scan:saropa_scan'] });
   });
   it('rejects shell metacharacters and control characters', () => {
-    for (const c of ['dart; calc', 'dart && calc', 'dart | x', 'dart `x`', 'dart $(x)', 'dart > f', 'dart %PATH%', 'dart\nx', '', '   ']) {
+    for (const c of ['dart; calc', 'dart && calc', 'dart | x', 'dart `x`', 'dart $(x)', 'dart > f', 'dart\nx', '', '   ']) {
       expect(validateCommand(c).ok, c).toBe(false);
     }
   });
-  it('rejects .cmd/.bat on win32 but allows .exe with backslashes', () => {
-    expect(validateCommand('C:\\tools\\flutter.bat run', 'win32').ok).toBe(false);
+  it('routes .bat on win32 through the strict path and allows .exe with backslashes', () => {
+    expect(validateCommand('C:\\tools\\flutter.bat run', 'win32').ok).toBe(true);
+    expect(validateCommand('C:\\tools\\flutter.bat run %X%', 'win32').ok).toBe(false);
     expect(validateCommand('C:\\dart\\bin\\dart.exe run x', 'win32').ok).toBe(true);
   });
   it('keeps hostile file names as single array elements and shows the exact command', () => {
@@ -120,5 +121,15 @@ describe('webview input and HTML safety', () => {
     expect(parseConfigMessage({ type: 'addExclude', glob: 5 })).toBeUndefined();
     expect(parseReportMessage({ type: 'open', file: '../x' })).toBeUndefined();
     expect(parseReportMessage(JSON.parse('{"__proto__":{"type":"ready"}}'))).toBeUndefined();
+  });
+});
+
+describe('spawn safety without a shell', () => {
+  it('accepts (x86) and % paths for direct spawns on every platform', () => {
+    expect(validateCommand('"C:\\Program Files (x86)\\Dart\\bin\\dart.exe" run x', 'win32').ok).toBe(true);
+    expect(validateCommand('"/opt/100%/dart" run x', 'linux').ok).toBe(true);
+  });
+  it('still rejects injection characters and control characters', () => {
+    for (const c of ['dart a;b', 'dart a|b', 'dart $x', 'dart a\u0000b']) { expect(validateCommand(c, 'win32').ok, c).toBe(false); }
   });
 });

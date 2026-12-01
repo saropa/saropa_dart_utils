@@ -257,7 +257,7 @@
     "line": 42,
     "col": 12,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {
@@ -339,6 +339,15 @@
     "col": 10,
     "severity": "info",
     "confidence": 0.8,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "list.nullIfEmpty",
+    "file": "lib/validation/validators.dart",
+    "line": 19,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.7,
     "fixSafety": "review"
   },
   {

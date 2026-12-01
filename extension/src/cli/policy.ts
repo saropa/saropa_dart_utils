@@ -19,7 +19,7 @@ export const MAX_BUSY_ATTEMPTS = 24;
 export interface MachineState { load1: number; cores: number; freeBytes: number; minFreeMb: number; lintsActive: boolean; polite: boolean }
 export type BusyVerdict = { busy: false } | { busy: true; reason: string };
 
-/** Busy when the 1-minute load exceeds 70% of cores (50% while Saropa Lints runs) or free memory is under the floor. Load is always 0 on Windows, so only memory applies there. */
+/** Busy when the 1-minute load exceeds 70% of cores (50% while Saropa Lints runs) or free memory is under the floor. `load1` must already be a real figure: on Windows `os.loadavg()` is always 0, so the caller passes the sampled CPU usage times cores (cpu-sampler.ts). */
 export function machineBusy(s: MachineState): BusyVerdict {
   if (!s.polite) { return { busy: false }; }
   const limit = s.cores * (s.lintsActive ? 0.5 : 0.7);

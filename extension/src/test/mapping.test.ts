@@ -98,3 +98,11 @@ describe('ignore + misc', () => {
     expect(filterFindings([finding({ confidence: 0.5 }), finding()], 0.7)).toHaveLength(1);
   });
 });
+
+describe('withEol', () => {
+  it('rewrites every line break to the document EOL', async () => {
+    const { withEol } = await import('../core/mapping');
+    expect(withEol('a\nb\r\nc', '\r\n')).toBe('a\r\nb\r\nc');
+    expect(withEol('a\r\nb', '\n')).toBe('a\nb');
+  });
+});

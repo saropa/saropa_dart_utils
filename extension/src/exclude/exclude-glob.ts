@@ -29,6 +29,9 @@ export function validateGlob(raw: string): GlobCheck {
   return { ok: true };
 }
 
+/** NTFS and the default APFS volume are case-insensitive; Linux is not. Matching follows the host unless a caller says otherwise. */
+export const defaultCaseInsensitive = (platform: string = process.platform): boolean => platform === 'win32' || platform === 'darwin';
+
 function escapeRe(c: string): string { return c.replace(/[.+^$()|\\]/g, '\\$&'); }
 
 /** Regex for a `*` or `**` at position i, plus how many extra glob characters it consumed. */
@@ -38,7 +41,7 @@ function starToRegex(glob: string, i: number): { re: string; skip: number } {
 }
 
 /** Convert a glob (`**`, `*`, `?`, `{a,b}`, `[abc]`) to an anchored RegExp matching workspace-relative paths. */
-export function globToRegExp(glob: string): RegExp {
+export function globToRegExp(glob: string, caseInsensitive = false): RegExp {
   let re = '';
   let braces = 0;
   for (let i = 0; i < glob.length; i++) {
@@ -54,25 +57,26 @@ export function globToRegExp(glob: string): RegExp {
     } else if (c === '[' || c === ']') { re += c;
     } else { re += escapeRe(c); }
   }
-  return new RegExp(`^${re}$`);
+  return new RegExp(`^${re}$`, caseInsensitive ? 'i' : '');
 }
 
 /** A directory-style glob like `lib/gen/**` should also hide the directory's files; plain `a/b` matches a/b/**. */
-export function matchesGlob(glob: string, relPath: string): boolean {
+export function matchesGlob(glob: string, relPath: string, caseInsensitive: boolean = defaultCaseInsensitive()): boolean {
   const p = relPath.replace(/\\/g, '/').replace(/^\.\//, '');
-  const re = globToRegExp(glob.trim());
-  return re.test(p) || re.test(`${p}/`) || (!/[*?{[]/.test(glob) && p.startsWith(`${glob.replace(/\/$/, '')}/`));
+  const re = globToRegExp(glob.trim(), caseInsensitive);
+  const fold = (x: string): string => (caseInsensitive ? x.toLowerCase() : x);
+  return re.test(p) || re.test(`${p}/`) || (!/[*?{[]/.test(glob) && fold(p).startsWith(`${fold(glob.replace(/\/$/, ''))}/`));
 }
 
-export function matchesAny(globs: string[], relPath: string): boolean {
-  return globs.some((g) => validateGlob(g).ok && matchesGlob(g, relPath));
+export function matchesAny(globs: string[], relPath: string, caseInsensitive: boolean = defaultCaseInsensitive()): boolean {
+  return globs.some((g) => validateGlob(g).ok && matchesGlob(g, relPath, caseInsensitive));
 }
 
 /** How many of `files` the glob matches (the Config screen preview). */
-export function countMatches(glob: string, files: string[]): number {
+export function countMatches(glob: string, files: string[], caseInsensitive: boolean = defaultCaseInsensitive()): number {
   if (!validateGlob(glob).ok) { return 0; }
   let n = 0;
-  for (const f of files) { if (matchesGlob(glob, f)) { n++; } }
+  for (const f of files) { if (matchesGlob(glob, f, caseInsensitive)) { n++; } }
   return n;
 }
 

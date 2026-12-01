@@ -5,7 +5,7 @@ import { FindingStore } from '../core/store';
 import { Finding, Range0, Safety } from '../core/types';
 import { upgradeNote } from '../versions/needs-upgrade';
 import { findingId } from '../core/ids';
-import { IGNORE_PREFIX, planFixEdits, planIgnoreEdit, replacementTitle, safetyAllowed } from '../core/mapping';
+import { IGNORE_PREFIX, planFixEdits, planIgnoreEdit, replacementTitle, safetyAllowed, withEol } from '../core/mapping';
 
 export const toVsRange = (r: Range0): vscode.Range => new vscode.Range(r.startLine, r.startChar, r.endLine, r.endChar);
 
@@ -32,9 +32,10 @@ async function addFileEdits(we: vscode.WorkspaceEdit, root: string, f: Finding, 
   const { file, importsDone } = ctx;
   const uri = fileUri(root, file);
   const doc = await vscode.workspace.openTextDocument(uri);
+  const eol = doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n';
   for (const e of planFixEdits(f, file, doc.getText())) {
     if (!isDuplicateImport(importsDone, file, e.newText)) {
-      we.replace(uri, toVsRange(e.range), e.newText);
+      we.replace(uri, toVsRange(e.range), withEol(e.newText, eol));
     }
   }
 }

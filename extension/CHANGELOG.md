@@ -5,6 +5,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows: command paths such as `C:\Program Files (x86)\...` or containing `%`, `!`, `^`, `{}` are accepted (no shell is used); only injection characters and control characters are refused for direct spawns
+- Windows: the legacy `dart` fallback no longer fails on `dart.bat` under Flutter: `dart.exe` on PATH, then `flutter\bin\cache\dart-sdk\bin\dart.exe`, else the `.bat` through `cmd.exe /d /s /c` with a verbatim line whose every token is allowlist-checked (no user strings reach the shell)
+- Windows: the busy-machine check works (CPU usage is sampled over 500 ms and cached, since `os.loadavg()` is always 0 there); process-tree kill uses `execFile('taskkill', ['/pid', N, '/T', '/F'])`; `Path` is found when the env var is not spelled `PATH`
+- Exclude globs match case-insensitively on Windows and macOS (case-sensitive on Linux)
+- Quick fixes insert text with the document's line ending (CRLF files no longer get bare LF), and workspace-relative paths compare drive letters and case correctly on Windows
+- Packaging: per-target scripts `vsix:win32-x64`, `vsix:linux-x64`, `vsix:linux-arm64`, `vsix:darwin-x64`, `vsix:darwin-arm64` and `vsix:universal`
+
 ## [0.2.0] - 2026-12-01 (unreleased)
 
 The extension is now **Saropa Utils**, the companion of the `saropa_dart_utils` package: it finds where your code could use `saropa_dart_utils` and repeated code worth extracting, useful with or without the package. It has run once in a real VS Code 1.105 Extension Host (through `code-server`, trusted and untrusted workspace), but never in the desktop app, not on Windows or macOS, and its download flow and release pipeline are untested.

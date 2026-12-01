@@ -43,3 +43,16 @@ export function readJsonCapped(file: string, maxBytes = MAX_JSON_BYTES): unknown
 export function isInsideRoot(root: string, file: string): boolean {
   try { return within(fs.realpathSync(root), fs.realpathSync(file)); } catch { return false; }
 }
+
+/**
+ * Workspace-relative POSIX path of `abs` under `root`, or undefined when it is outside. On win32/darwin the comparison ignores case
+ * (`c:\\Repo` vs `C:\\repo`: VS Code reports lower-case drive letters) and the result keeps the case of `abs`.
+ */
+export function relativeInside(root: string, abs: string, platform: string = process.platform): string | undefined {
+  const p = platform === 'win32' ? path.win32 : path.posix;
+  const fold = (x: string): string => (platform === 'win32' || platform === 'darwin' ? x.toLowerCase() : x);
+  const a = p.resolve(abs);
+  const r = p.relative(fold(p.resolve(root)), fold(a));
+  if (r === '' || r.startsWith('..') || p.isAbsolute(r)) { return undefined; }
+  return a.slice(a.length - r.length).split(p.sep).join('/');
+}

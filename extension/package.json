@@ -51,7 +51,13 @@
     "vscode:prepublish": "npm run package",
     "lint": "eslint src",
     "test": "vitest run",
-    "vsix": "vsce package"
+    "vsix": "vsce package",
+    "vsix:universal": "vsce package --out saropa-utils-universal.vsix",
+    "vsix:win32-x64": "vsce package --target win32-x64 --out saropa-utils-win32-x64.vsix",
+    "vsix:linux-x64": "vsce package --target linux-x64 --out saropa-utils-linux-x64.vsix",
+    "vsix:linux-arm64": "vsce package --target linux-arm64 --out saropa-utils-linux-arm64.vsix",
+    "vsix:darwin-x64": "vsce package --target darwin-x64 --out saropa-utils-darwin-x64.vsix",
+    "vsix:darwin-arm64": "vsce package --target darwin-arm64 --out saropa-utils-darwin-arm64.vsix"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
