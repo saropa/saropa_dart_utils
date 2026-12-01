@@ -10,15 +10,13 @@ const Set<String> _reserved = <String>{
   'var', 'final', 'const', 'void', 'try', 'catch', 'finally', 'throw',
 };
 
-final RegExp _holeRe = RegExp(r'^\$([1-9A-F])$');
-final RegExp _digitRe = RegExp(r'^[0-9]');
-final RegExp _identRe = RegExp(r'^[\$A-Za-z_][\$\w]*$');
 const Set<String> _litKinds = <String>{'STR', 'STRI', 'INT', 'DBL'};
 
 /// A compiled template (e.g. `$1.startsWith($2) ? $1 : $2 + $1`).
 class CompiledPattern {
   CompiledPattern._(this.tokens, this.source, this.looseTop, this.isStatement)
-      : level = _topLevel(tokens),
+      : holes = <String?>[for (final t in tokens) _holeName(t.text)],
+        level = _topLevel(tokens),
         topOp = _topOp(tokens);
 
   static final RegExp _stmtStart =
@@ -65,6 +63,9 @@ class CompiledPattern {
   final List<CanonToken> tokens;
   final String source;
 
+  /// Per pattern token: hole letter (`1`..`F`) or null (no RegExp per compare).
+  final List<String?> holes;
+
   /// Lowest depth-0 operator precedence of the pattern (100 = none).
   final int level;
 
@@ -90,6 +91,24 @@ String _topOp(List<CanonToken> toks) {
   }
   return '';
 }
+
+String? _holeName(String t) {
+  if (t.length != 2 || t.codeUnitAt(0) != 0x24) return null;
+  final c = t.codeUnitAt(1);
+  return ((c >= 0x31 && c <= 0x39) || (c >= 0x41 && c <= 0x46)) ? t[1] : null;
+}
+
+bool _isIdent(String s) {
+  if (s.isEmpty) return false;
+  for (var i = 0; i < s.length; i++) {
+    final c = s.codeUnitAt(i);
+    final ok = c == 0x24 || c == 0x5F || (c >= 0x41 && c <= 0x5A) || (c >= 0x61 && c <= 0x7A) || (i > 0 && c >= 0x30 && c <= 0x39);
+    if (!ok) return false;
+  }
+  return true;
+}
+
+bool _startsDigit(String s) => s.isNotEmpty && s.codeUnitAt(0) >= 0x30 && s.codeUnitAt(0) <= 0x39;
 
 /// A successful match: token range `[start, end)` and captured text.
 class TokenMatch {
@@ -176,9 +195,11 @@ bool _boundaryOk(NormalizedUnit u, CompiledPattern pat, int s, int e) {
       // `await a ?? ''` is `(await a) ?? ''`: only operand-like patterns survive.
       if (b == 'await' && level < 100) return false;
       final l = (b == ':' || b == '?') ? 0 : _ctxLevel(b);
-      // `A && B && C` is `(A && B) && C`: `B && C` is not a subtree, so a
-      // same-operator neighbour on the left is rejected too.
-      if (l > 0 && level <= l) return false;
+      if (l > 0 && level <= l) {
+        // Same associative boolean operator on the left (`x || a || b`) is
+        // value- and short-circuit-equivalent, so it is allowed.
+        if (!(level == l && (b == '||' || b == '&&') && pat.topOp == b)) return false;
+      }
     }
   }
   final last = pat.tokens.last.text;
@@ -213,13 +234,15 @@ int _match(NormalizedUnit u, CompiledPattern pat, int pi, int ti, Map<String, St
   final toks = u.tokens;
   if (pi == p.length) return ti;
   final pt = p[pi];
-  final hole = _holeRe.firstMatch(pt.text);
-  if (hole != null) {
-    final name = hole.group(1)!;
+  final name = pat.holes[pi];
+  if (name != null) {
     final isArg = name.codeUnitAt(0) >= 0x41;
+    // Look-ahead: the next concrete pattern token must follow the capture.
+    final nextConcrete = pi + 1 < p.length && pat.holes[pi + 1] == null ? p[pi + 1].text : null;
     final ends = isArg ? _argEnds(toks, ti) : _operandEnds(u, ti);
     for (var k = ends.length - 1; k >= 0; k--) {
       final e = ends[k];
+      if (nextConcrete != null && (e >= toks.length || toks[e].text != nextConcrete)) continue;
       final text = _capText(u, ti, e);
       final prior = caps[name];
       if (prior != null && _norm(prior) != _norm(text)) continue;
@@ -259,9 +282,9 @@ List<int> _operandEnds(NormalizedUnit u, int i) {
     final c = _balanced(toks, i);
     if (c < 0) return const <int>[];
     j = c;
-  } else if (_litKinds.contains(first) || _digitRe.hasMatch(first) || first == "''") {
+  } else if (_litKinds.contains(first) || _startsDigit(first) || first == "''") {
     j = i + 1;
-  } else if (_identRe.hasMatch(first) && !_reserved.contains(first)) {
+  } else if (_isIdent(first) && !_reserved.contains(first)) {
     j = i + 1;
   } else {
     return const <int>[];
@@ -269,7 +292,7 @@ List<int> _operandEnds(NormalizedUnit u, int i) {
   final ends = <int>[j];
   while (j < toks.length) {
     final t = toks[j].text;
-    if ((t == '.' || t == '?.') && j + 1 < toks.length && _identRe.hasMatch(toks[j + 1].text)) {
+    if ((t == '.' || t == '?.') && j + 1 < toks.length && _isIdent(toks[j + 1].text)) {
       j += 2;
     } else if (t == '(' || t == '[') {
       final c = _balanced(toks, j);

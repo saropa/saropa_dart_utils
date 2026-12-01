@@ -61,7 +61,7 @@ NearMiss? nearestMiss(
   int window = 1,
 }) {
   NearMiss? best;
-  final real = findMatches(unit, pat).map((m) => m.start).toSet();
+  final real = findMatches(unit, pat, guards: rule.guards).map((m) => m.start).toSet();
   for (var i = 0; i < unit.tokens.length; i++) {
     final l = unit.lineInfo.getLocation(unit.tokens[i].offset).lineNumber;
     if (l < line - window || l > line + window) continue;

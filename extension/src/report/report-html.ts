@@ -26,7 +26,7 @@ function groupTable(id, list) {
 }
 function clusters(list) {
   const box = $('clusters'); clear(box);
-  if (!list.length) { box.append(el('div', { class: 'muted', text: 'No duplicate clusters. Run Find duplicates from the Run screen.' })); }
+  if (!list.length) { box.append(el('div', { class: 'muted', text: 'No duplicate clusters. Run "Saropa Scanner: Find Duplicates".' })); }
   for (const c of list) {
     const occ = c.occurrences.map((o) => el('div', {}, [link(o.file + ':' + o.line, o.file, o.line)]));
     box.append(el('details', {}, [

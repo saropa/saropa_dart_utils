@@ -7,6 +7,7 @@ import '../catalog/catalog.dart';
 import '../hash/hash.dart';
 import '../models.dart';
 import '../normalize/normalize.dart';
+import 'lexer.dart';
 import 'suppress.dart';
 import 'token_matcher.dart';
 
@@ -45,9 +46,11 @@ class CatalogMatcher {
           rejectedRules.add(e.id);
         } else {
           _regex.add((e, re));
+          _regexLit.add(requiredLiteralOf(e.pattern));
         }
       }
     }
+    _buildVocab();
   }
 
   /// Ids of regex rules refused at load time (too long, nested quantifiers,
@@ -63,6 +66,102 @@ class CatalogMatcher {
 
   final List<(CatalogEntry, CompiledPattern)> _tokens = [];
   final List<(CatalogEntry, RegExp)> _regex = [];
+
+  /// Per regex rule: a literal substring every match must contain (null = none
+  /// found). Checked with `indexOf` before running the (backtracking) RegExp.
+  final List<String?> _regexLit = [];
+
+  /// Longest literal run (>= 3 chars) at paren depth 0 that is not made optional
+  /// by a following quantifier and not inside a top-level alternation.
+  static String? requiredLiteralOf(String pat) {
+    if (pat.contains('|')) {
+      var d = 0;
+      for (var i = 0; i < pat.length; i++) {
+        final c = pat[i];
+        if (c == '\\') {
+          i++;
+        } else if (c == '(') {
+          d++;
+        } else if (c == ')') {
+          d--;
+        } else if (c == '|' && d == 0) {
+          return null;
+        }
+      }
+    }
+    String? best;
+    final cur = StringBuffer();
+    var depth = 0;
+    void flush() {
+      final t = cur.toString();
+      if (t.length >= 3 && (best == null || t.length > best!.length)) best = t;
+      cur.clear();
+    }
+
+    for (var i = 0; i < pat.length; i++) {
+      final c = pat[i];
+      if (c == '\\' && i + 1 < pat.length) {
+        final n = pat[i + 1];
+        i++;
+        if (depth == 0 && '.()[]{}*+?|^\$/-'.contains(n)) {
+          final after = i + 1 < pat.length ? pat[i + 1] : '';
+          if (after == '?' || after == '*' || after == '{') {
+            flush();
+          } else {
+            cur.write(n);
+          }
+        } else {
+          flush();
+        }
+      } else if (c == '(') {
+        flush();
+        depth++;
+      } else if (c == ')') {
+        depth--;
+        flush();
+      } else if (depth > 0) {
+        continue;
+      } else if (_litChar.hasMatch(c)) {
+        final after = i + 1 < pat.length ? pat[i + 1] : '';
+        if (after == '?' || after == '*' || after == '{') {
+          flush();
+        } else {
+          cur.write(c);
+        }
+      } else {
+        flush();
+      }
+    }
+    flush();
+    return best;
+  }
+
+  static final RegExp _litChar = RegExp(r'[A-Za-z0-9_%,&=<>!]');
+
+  /// All anchor tokens of all token rules, with length/first-char masks so
+  /// the hot loops can reject non-vocabulary tokens without hashing.
+  final Set<String> _vocab = <String>{};
+  int _lenMask = 0; // bit n set: some anchor has length n (n < 62; longer -> bit 62)
+  final List<bool> _first = List<bool>.filled(128, false);
+
+  void _buildVocab() {
+    for (final a in _anchors) {
+      if (a == null) continue;
+      for (final t in a) {
+        _vocab.add(t);
+        _lenMask |= 1 << (t.length < 62 ? t.length : 62);
+        final c = t.codeUnitAt(0);
+        if (c < 128) _first[c] = true;
+      }
+    }
+  }
+
+  bool _maybeVocab(String s) {
+    final n = s.length;
+    if (n == 0 || (_lenMask & (1 << (n < 62 ? n : 62))) == 0) return false;
+    final c = s.codeUnitAt(0);
+    return (c >= 128 || _first[c]) && _vocab.contains(s);
+  }
 
   /// Per token rule: identifiers that must all occur in the source for a match
   /// (null = no usable anchor, always parse).
@@ -111,6 +210,61 @@ class CatalogMatcher {
       if (re.hasMatch(source)) return true;
     }
     return false;
+  }
+
+  /// Token-only pre-filter: lexes [source] (no parse) into a lexeme set and
+  /// requires every anchor of at least one rule to be present. Sound: the raw
+  /// lexeme set is a superset of the canonical token texts used by matching.
+  bool mayMatchTokens(String source,
+      {Set<String> ignoreRules = const <String>{}, Map<String, String> severities = const <String, String>{}}) {
+    final seen = <String>{};
+    try {
+      lexTokens(source, (offset, length, lexeme) {
+        if (length < 62 ? (_lenMask & (1 << length)) != 0 : (_lenMask & (1 << 62)) != 0) {
+          final c = source.codeUnitAt(offset);
+          if (c >= 128 || _first[c]) {
+            final lx = lexeme();
+            if (_vocab.contains(lx)) seen.add(lx);
+          }
+        }
+      });
+    } on Object {
+      return true; // lexer choked (e.g. non-ASCII identifier): let the parser decide
+    }
+    for (var i = 0; i < _tokens.length; i++) {
+      final e = _tokens[i].$1;
+      if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
+      final a = _anchors[i];
+      if (a == null || a.every(seen.contains)) return true;
+    }
+    for (var i = 0; i < _regex.length; i++) {
+      final (e, re) = _regex[i];
+      if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
+      final lit = _regexLit[i];
+      if (lit != null && !source.contains(lit)) continue;
+      if (re.hasMatch(source)) return true;
+    }
+    return false;
+  }
+
+  /// True when [anchors] occur in order (strictly increasing token index).
+  static bool _orderedPresent(List<String> anchors, Map<String, List<int>> pos) {
+    var cur = -1;
+    for (final a in anchors) {
+      final l = pos[a];
+      if (l == null || l.last <= cur) return false;
+      var lo = 0, hi = l.length - 1;
+      while (lo < hi) {
+        final mid = (lo + hi) >> 1;
+        if (l[mid] > cur) {
+          hi = mid;
+        } else {
+          lo = mid + 1;
+        }
+      }
+      cur = l[lo];
+    }
+    return true;
   }
 
   int get ruleCount => _tokens.length + _regex.length;
@@ -168,8 +322,16 @@ class CatalogMatcher {
     final cands = <_Cand>[];
 
     try {
-      for (final (e, pat) in _tokens) {
+      final pos = <String, List<int>>{};
+      for (var ti = 0; ti < unit.tokens.length; ti++) {
+        final tx = unit.tokens[ti].text;
+        if (_maybeVocab(tx)) (pos[tx] ??= <int>[]).add(ti);
+      }
+      for (var ri = 0; ri < _tokens.length; ri++) {
+        final (e, pat) = _tokens[ri];
         if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
+        final anc = _anchors[ri];
+        if (anc != null && !_orderedPresent(anc, pos)) continue;
         if (overBudget()) {
           error = 'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
           break;
@@ -191,8 +353,11 @@ class CatalogMatcher {
         }
       }
       if (error == null) {
-        for (final (e, re) in _regex) {
+        for (var ri = 0; ri < _regex.length; ri++) {
+          final (e, re) = _regex[ri];
           if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
+          final lit = _regexLit[ri];
+          if (lit != null && !source.contains(lit)) continue;
           if (overBudget()) {
             error = 'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
             break;

@@ -4,6 +4,8 @@ library;
 import 'dart:io';
 import 'dart:isolate';
 
+import '../metrics/metrics.dart';
+import '../models.dart' show Range;
 import 'anti_unifier.dart';
 import 'block_extractor.dart';
 import 'clone_detector.dart';
@@ -73,6 +75,7 @@ class CloneRunner {
     List<String> exclude = const <String>[],
     int relatedLimit = 10,
     List<String>? files,
+    bool complexityWeight = true,
     void Function(String phase, int done, int total, String? file)? onProgress,
     bool Function()? isCancelled,
   }) async {
@@ -83,6 +86,7 @@ class CloneRunner {
       similarity: similarity,
       exclude: exclude,
       files: files,
+      complexityWeight: complexityWeight,
       onProgress: onProgress,
       isCancelled: isCancelled,
     );
@@ -97,6 +101,7 @@ class CloneRunner {
     double similarity = 0.85,
     List<String> exclude = const <String>[],
     List<String>? files,
+    bool complexityWeight = true,
     void Function(String phase, int done, int total, String? file)? onProgress,
     bool Function()? isCancelled,
   }) async {
@@ -179,7 +184,8 @@ class CloneRunner {
     final detector =
         CloneDetector(minOccurrences: minOccurrences, similarity: similarity);
     onProgress?.call('clones', 0, 1, null);
-    final clusters = detector.detect(units);
+    var clusters = detector.detect(units);
+    if (complexityWeight) clusters = applyComplexityWeight(clusters, units);
     onProgress?.call('clones', 1, 1, null);
     for (final c in clusters) {
       c.suggestion = suggestUtil(c, units);
@@ -190,6 +196,59 @@ class CloneRunner {
       ..clusters = clusters.length;
     return (clusters, units);
   }
+}
+
+/// Multiplies each cluster's ROI score by the mean complexity weight
+/// (`1 + log2(cyclomatic)`, see `MetricsIndex`) of its members, then re-ranks
+/// and renumbers the ids. Only files that hold a cluster member are parsed.
+/// Weights are >= 1, so a cluster never ranks lower than without the weight.
+List<CloneCluster> applyComplexityWeight(
+  List<CloneCluster> clusters,
+  Map<String, FileUnit> units,
+) {
+  if (clusters.isEmpty) return clusters;
+  final index = MetricsIndex();
+  final needed = <String>{
+    for (final c in clusters)
+      for (final b in c.blocks) b.file,
+  };
+  for (final f in needed) {
+    final u = units[f];
+    if (u == null) continue;
+    index.add(analyzeMetrics(file: f, source: u.source));
+  }
+  final weighted = <(CloneCluster, double)>[];
+  for (final c in clusters) {
+    var sum = 0.0;
+    for (final b in c.blocks) {
+      final r = b.range;
+      sum += index
+          .complexityOf(
+              b.file,
+              Range(
+                  startLine: r.startLine,
+                  startCol: r.startCol,
+                  endLine: r.endLine,
+                  endCol: r.endCol))
+          .weight;
+    }
+    weighted.add((c, c.score * (sum / c.blocks.length)));
+  }
+  // Stable: ties keep the detector's order.
+  final order = List<int>.generate(weighted.length, (i) => i)
+    ..sort((a, b) {
+      final d = weighted[b].$2.compareTo(weighted[a].$2);
+      return d != 0 ? d : a.compareTo(b);
+    });
+  return <CloneCluster>[
+    for (var i = 0; i < order.length; i++)
+      CloneCluster(
+        id: 'clone-${(i + 1).toString().padLeft(3, '0')}',
+        blocks: weighted[order[i]].$1.blocks,
+        nearMiss: weighted[order[i]].$1.nearMiss,
+        similarity: weighted[order[i]].$1.similarity,
+      )..score = weighted[order[i]].$2,
+  ];
 }
 
 FileUnit? _extractOne(String rootPath, String rel, int minStatements) {

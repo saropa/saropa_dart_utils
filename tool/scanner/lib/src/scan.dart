@@ -119,7 +119,7 @@ List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cache
       return <Object?>[rel, null, _stError, '$rel: skipped: too large (${bytes.length} bytes, limit ${CatalogMatcher.maxSourceChars})'];
     }
     final src = utf8.decode(bytes);
-    if (!m.mayMatch(src, ignoreRules: env.ignoreRules, severities: env.severities)) {
+    if (!m.mayMatchTokens(src, ignoreRules: env.ignoreRules, severities: env.severities)) {
       return <Object?>[rel, h, _stSkipped, const <Map<String, dynamic>>[]];
     }
     final out = m.scanChecked(

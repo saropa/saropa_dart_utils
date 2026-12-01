@@ -6,7 +6,7 @@ import { planSpawn, validateScannerPath } from './spawn-safety';
 import { assertTrusted } from './trust';
 import { ProgressLineBuffer } from '../progress/progress-events';
 import {
-  CancelToken, FixOptions, ScanAction, FixResult, ProgressSink, ScanOptions, ScanResult, ScannerClient,
+  CancelToken, FixOptions, FixResult, ProgressSink, ScanOptions, ScanResult, ScannerClient,
 } from './types';
 
 export interface CliConfig { command: string; scannerPath: string; isTrusted?: () => boolean }
@@ -37,13 +37,6 @@ export class CliScannerClient implements ScannerClient {
       child.on('error', reject);
       child.on('close', (code) => { lines.end(); resolve({ stdout, stderr, code: code ?? 2 }); });
     });
-  }
-
-  previewCommand(root: string, action: ScanAction): string {
-    const cfg = this.getConfig();
-    const sample = action === 'fix' ? ['fix', root] : [action, root];
-    const plan = planSpawn(cfg.command, sample);
-    return plan.ok ? plan.display : `Invalid command: ${plan.error ?? ''}`;
   }
 
   private async findings(args: string[], opts: ScanOptions, token: CancelToken, on?: ProgressSink): Promise<ScanResult> {

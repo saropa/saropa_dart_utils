@@ -1,6 +1,5 @@
 /** Command registration (all ids use the `saropaScanner.` prefix). */
 import * as vscode from 'vscode';
-import { openConfigPanel, refreshConfigPanel } from './config-screen/config-panel';
 import { Token } from './core/cancel-token';
 import { findingToDiagnostic, safetyAllowed } from './core/mapping';
 import { resolveInsideWorkspace } from './core/safe-path';
@@ -9,17 +8,35 @@ import { FindingStore } from './core/store';
 import { Finding, ScannerClient } from './core/types';
 import { getSettings } from './core/vscode-settings';
 import { buildWorkspaceEdit, toVsRange } from './diagnostics/actions';
-import { openExecutionPanel } from './execution/execution-panel';
-import { excludeAddCommand } from './exclude/exclude-commands';
+import { FindingsTree, GROUP_MODES, GroupMode } from './diagnostics/tree';
+import { EXTENSION_ID, findingId } from './core/ids';
+import { excludeAddCommand, excludeEditCommand } from './exclude/exclude-commands';
 import { ExcludeService } from './exclude/exclude-service';
 import { openReportPanel } from './report/report-panel';
 import { ScanService } from './scan/scan-service';
-import { WorkspaceFiles } from './scan/workspace-files';
 
 export interface CommandDeps {
   ctx: vscode.ExtensionContext; service: ScanService; store: FindingStore; excludes: ExcludeService;
-  files: WorkspaceFiles; client: ScannerClient; output: vscode.OutputChannel; root: () => string;
+  client: ScannerClient; output: vscode.OutputChannel; root: () => string;
   onChange: (cb: () => void) => () => void; publish: () => void;
+  tree: FindingsTree;
+}
+
+export const GROUP_KEY = 'saropaScanner.groupBy';
+const GROUP_LABELS: Record<GroupMode, string> = { rule: 'Rule', folder: 'Folder', kind: 'Kind', cluster: 'Duplicate cluster' };
+
+/** A finding argument: the tree passes a Finding, other extensions pass `{ id }` (or the bare id string). */
+function pickFinding(store: FindingStore, arg: unknown): Finding | undefined {
+  const id = typeof arg === 'string' ? arg : arg && typeof arg === 'object' ? (arg as { id?: unknown }).id : undefined;
+  if (typeof id === 'string') { return store.all().find((f) => findingId(f) === id); }
+  return arg && typeof arg === 'object' && 'range' in arg ? (arg as Finding) : undefined;
+}
+
+/** A file argument: a Uri, `{ uri }`, or a workspace-relative path string. */
+function pickFile(arg: unknown): string | undefined {
+  const raw = arg && typeof arg === 'object' && 'uri' in arg && !('fsPath' in arg) ? (arg as { uri: unknown }).uri : arg;
+  if (typeof raw === 'string') { return raw || undefined; }
+  return raw instanceof vscode.Uri ? vscode.workspace.asRelativePath(raw, false) : undefined;
 }
 
 export function registerCommands(d: CommandDeps): void {
@@ -28,16 +45,30 @@ export function registerCommands(d: CommandDeps): void {
   };
   reg('scanWorkspace', () => d.service.run('scan'));
   reg('runDupes', () => d.service.run('dupes'));
-  reg('scanFile', (uri?: vscode.Uri) => {
-    const u = uri ?? vscode.window.activeTextEditor?.document.uri;
-    return u ? d.service.run('scan', vscode.workspace.asRelativePath(u, false)) : undefined;
+  reg('scanFile', (arg?: unknown) => {
+    const f = pickFile(arg) ?? pickFile(vscode.window.activeTextEditor?.document.uri);
+    return f ? d.service.run('scan', f) : undefined;
   });
   reg('cancel', () => d.service.cancel());
-  reg('openConfig', () => openConfigPanel(d.ctx, d.excludes, d.files));
-  reg('openExecution', () => openExecutionPanel(d.ctx, d.service, () => d.store.count(), d.client));
+  reg('openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${EXTENSION_ID}`));
+  reg('groupBy', async () => {
+    const picked = await vscode.window.showQuickPick(
+      GROUP_MODES.map((m) => ({ label: GROUP_LABELS[m], description: m === d.tree.groupMode ? 'current' : undefined, mode: m })),
+      { title: 'Saropa Scanner: group findings by' });
+    if (!picked) { return; }
+    d.tree.setMode(picked.mode);
+    void d.ctx.workspaceState.update(GROUP_KEY, picked.mode);
+  });
   reg('openReport', () => openReportPanel(d.ctx, d.store, d.onChange));
-  reg('excludeAdd', async (uri?: vscode.Uri, all?: vscode.Uri[]) => {
-    if (await excludeAddCommand(d.excludes, uri, all) > 0) { refreshConfigPanel(); }
+  reg('excludeAdd', (uri?: vscode.Uri, all?: vscode.Uri[]) => excludeAddCommand(d.excludes, uri, all));
+  reg('excludeList', () => excludeEditCommand(d.excludes));
+  reg('fixFinding', async (arg?: unknown) => {
+    const f = pickFinding(d.store, arg);
+    if (!f?.fix) { void vscode.window.showInformationMessage('Saropa Scanner: that finding has no available fix.'); return; }
+    if (await vscode.workspace.applyEdit(await buildWorkspaceEdit(d.root(), [f]))) {
+      await vscode.workspace.saveAll(false);
+      void d.service.run('scan', f.file);
+    }
   });
   reg('fixAllSafe', async () => {
     const max = getSettings().safetyLevel;
@@ -61,7 +92,9 @@ export function registerCommands(d: CommandDeps): void {
     try { d.output.appendLine(await d.client.refreshCatalog(d.root(), new Token())); void vscode.window.showInformationMessage('Saropa catalog refreshed.'); }
     catch (e) { void vscode.window.showErrorMessage(`Catalog refresh failed: ${e instanceof Error ? e.message : String(e)}`); }
   });
-  reg('revealFinding', async (f: Finding) => {
+  reg('revealFinding', async (arg?: unknown) => {
+    const f = pickFinding(d.store, arg);
+    if (!f) { void vscode.window.showWarningMessage('Saropa Scanner: finding not found (run a scan first).'); return; }
     const real = resolveInsideWorkspace(d.root(), f.file);
     if (!real) { void vscode.window.showWarningMessage('Saropa Scanner: refused to open a path outside the workspace.'); return; }
     const ed = await vscode.window.showTextDocument(vscode.Uri.file(real));

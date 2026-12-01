@@ -1,5 +1,5 @@
 {
-  "name": "saropa-dart-utils-scanner",
+  "name": "saropa-dart-scanner",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
   "version": "0.1.0",
@@ -107,18 +107,6 @@
         "category": "%category.scanner%"
       },
       {
-        "command": "saropaScanner.openConfig",
-        "title": "%command.openConfig.title%",
-        "category": "%category.scanner%",
-        "icon": "$(settings-gear)"
-      },
-      {
-        "command": "saropaScanner.openExecution",
-        "title": "%command.openExecution.title%",
-        "category": "%category.scanner%",
-        "icon": "$(play)"
-      },
-      {
         "command": "saropaScanner.openReport",
         "title": "%command.openReport.title%",
         "category": "%category.scanner%",
@@ -129,6 +117,28 @@
         "title": "%command.excludeAdd.title%",
         "category": "%category.scanner%",
         "icon": "$(exclude)"
+      },
+      {
+        "command": "saropaScanner.openSettings",
+        "title": "%command.openSettings.title%",
+        "category": "%category.scanner%",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "saropaScanner.groupBy",
+        "title": "%command.groupBy.title%",
+        "category": "%category.scanner%",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "saropaScanner.excludeList",
+        "title": "%command.excludeList.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaScanner.fixFinding",
+        "title": "%command.fixFinding.title%",
+        "category": "%category.scanner%"
       }
     ],
     "configuration": {
@@ -238,32 +248,11 @@
         }
       }
     },
-    "viewsContainers": {
-      "activitybar": [
-        {
-          "id": "saropaScanner",
-          "title": "%viewContainer.title%",
-          "icon": "media/icon-activitybar.svg"
-        }
-      ]
-    },
     "views": {
-      "saropaScanner": [
-        {
-          "id": "saropaScanner.byRule",
-          "name": "%view.byRule.name%",
-          "when": "saropaScanner.isDartProject"
-        },
-        {
-          "id": "saropaScanner.clusters",
-          "name": "%view.clusters.name%",
-          "when": "saropaScanner.isDartProject"
-        }
-      ],
       "explorer": [
         {
-          "id": "saropaScanner.explorerRules",
-          "name": "%view.explorerRules.name%",
+          "id": "saropaScanner.findings",
+          "name": "%view.findings.name%",
           "visibility": "collapsed",
           "when": "saropaScanner.isDartProject"
         }
@@ -271,7 +260,7 @@
     },
     "viewsWelcome": [
       {
-        "view": "saropaScanner.byRule",
+        "view": "saropaScanner.findings",
         "contents": "%viewsWelcome.empty%",
         "when": "saropaScanner.isDartProject"
       }
@@ -283,6 +272,10 @@
           "when": "false"
         },
         {
+          "command": "saropaScanner.fixFinding",
+          "when": "false"
+        },
+        {
           "command": "saropaScanner.scanFile",
           "when": "resourceLangId == dart"
         }
@@ -290,43 +283,48 @@
       "view/title": [
         {
           "command": "saropaScanner.scanWorkspace",
-          "when": "view == saropaScanner.byRule",
+          "when": "view == saropaScanner.findings",
           "group": "navigation@1"
         },
         {
-          "command": "saropaScanner.openExecution",
-          "when": "view == saropaScanner.byRule",
+          "command": "saropaScanner.groupBy",
+          "when": "view == saropaScanner.findings",
           "group": "navigation@2"
         },
         {
           "command": "saropaScanner.openReport",
-          "when": "view == saropaScanner.byRule",
+          "when": "view == saropaScanner.findings",
           "group": "navigation@3"
         },
         {
-          "command": "saropaScanner.openConfig",
-          "when": "view == saropaScanner.byRule",
+          "command": "saropaScanner.openSettings",
+          "when": "view == saropaScanner.findings",
           "group": "navigation@4"
         },
         {
           "command": "saropaScanner.fixAllSafe",
-          "when": "view == saropaScanner.byRule",
+          "when": "view == saropaScanner.findings",
           "group": "overflow@1"
         },
         {
-          "command": "saropaScanner.openHtmlReport",
-          "when": "view == saropaScanner.byRule",
+          "command": "saropaScanner.runDupes",
+          "when": "view == saropaScanner.findings",
           "group": "overflow@2"
         },
         {
-          "command": "saropaScanner.refreshCatalog",
-          "when": "view == saropaScanner.byRule",
+          "command": "saropaScanner.openHtmlReport",
+          "when": "view == saropaScanner.findings",
           "group": "overflow@3"
         },
         {
-          "command": "saropaScanner.showRunLog",
-          "when": "view == saropaScanner.byRule",
+          "command": "saropaScanner.refreshCatalog",
+          "when": "view == saropaScanner.findings",
           "group": "overflow@4"
+        },
+        {
+          "command": "saropaScanner.showRunLog",
+          "when": "view == saropaScanner.findings",
+          "group": "overflow@5"
         }
       ],
       "editor/context": [

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ConfigDeps, ConfigOut, handleConfigMessage, parseConfigMessage } from '../config-screen/config-messages';
 import { DEFAULTS, ScannerSettings, sanitizeSettings, readSettings } from '../core/settings';
-import { ExecutionDeps, ExecutionOut, handleExecutionMessage, parseExecutionMessage } from '../execution/execution-messages';
 import { ExcludeService } from '../exclude/exclude-service';
 import { ScannerClient } from '../core/types';
 import { idleState } from '../progress/progress-state';
@@ -60,27 +59,6 @@ describe('settings', () => {
     expect(readSettings((_k, d) => d)).toEqual(DEFAULTS);
     expect(sanitizeSettings({ maxFiles: 'x', scanOnSaveDebounceMs: 1 }).maxFiles).toBe(DEFAULTS.maxFiles);
     expect(sanitizeSettings({ scanOnSaveDebounceMs: 1 }).scanOnSaveDebounceMs).toBe(100);
-  });
-});
-
-describe('execution messages', () => {
-  const mk = (): { d: ExecutionDeps; calls: string[] } => {
-    const calls: string[] = [];
-    return { calls, d: { progress: idleState, findings: () => 7, safety: () => 'safe', start: (a) => calls.push(`start ${a}`), cancel: () => calls.push('cancel') } };
-  };
-  it('validates actions', () => {
-    expect(parseExecutionMessage({ type: 'start', action: 'rm -rf' })).toBeUndefined();
-    expect(parseExecutionMessage({ type: 'start', action: 'dupes' })).toEqual({ type: 'start', action: 'dupes' });
-    expect(parseExecutionMessage(undefined)).toBeUndefined();
-  });
-  it('dispatches start/cancel and answers with state', () => {
-    const { d, calls } = mk(); const out: ExecutionOut[] = [];
-    handleExecutionMessage({ type: 'start', action: 'fix' }, d, (m) => out.push(m));
-    handleExecutionMessage({ type: 'cancel' }, d, (m) => out.push(m));
-    handleExecutionMessage({ type: 'start', action: 'x' }, d, (m) => out.push(m));
-    expect(calls).toEqual(['start fix', 'cancel']);
-    expect(out[0]).toMatchObject({ type: 'state', findings: 7 });
-    expect(out[2]).toMatchObject({ type: 'notice', level: 'error' });
   });
 });
 

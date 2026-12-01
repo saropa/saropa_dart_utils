@@ -1,4 +1,7 @@
-/** VS Code progress surfaces for a ScanService: cancellable notification + status-bar item. */
+/**
+ * VS Code progress surfaces for a ScanService: a cancellable `withProgress` notification plus a transient
+ * status bar item. The item shows only while a run is active or when findings exist; it is hidden when clean.
+ */
 import * as vscode from 'vscode';
 import { ScanService } from '../scan/scan-service';
 import { throttle } from '../scan/safeguards';
@@ -16,7 +19,7 @@ export class ProgressReporter implements vscode.Disposable {
 
   constructor(private readonly service: ScanService, private readonly findingCount: () => number) {
     this.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
-    this.status.command = 'saropaScanner.openExecution';
+    this.status.command = 'saropaScanner.openReport';
     this.sub = service.onDidChange((s) => this.onState(s));
     this.idle();
   }
@@ -29,10 +32,7 @@ export class ProgressReporter implements vscode.Disposable {
     }
     this.update.cancel();
     this.release?.(); this.release = undefined; this.notification = undefined;
-    if (s.error) { this.status.text = '$(error) Saropa: failed'; this.status.tooltip = s.error; }
-    else if (s.cancelled) { this.status.text = '$(circle-slash) Saropa: cancelled'; this.status.tooltip = 'Scan cancelled.'; }
-    else { this.idle(); }
-    this.status.show();
+    this.idle();
   }
 
   private openNotification(s: ProgressState): void {
@@ -49,7 +49,7 @@ export class ProgressReporter implements vscode.Disposable {
   private render(s: ProgressState): void {
     const p = percent(s);
     this.status.text = `$(sync~spin) Saropa: ${p === undefined ? s.phase : `${p}%`}`;
-    this.status.tooltip = `${describeProgress(s)}\n${s.file}\nClick to open the Execution screen.`;
+    this.status.tooltip = `${describeProgress(s)}\n${s.file}`;
     this.status.show();
     if (this.notification) {
       const inc = progressIncrement(this.lastPct, s);
@@ -58,10 +58,12 @@ export class ProgressReporter implements vscode.Disposable {
     }
   }
 
+  /** Not running: show the finding count when there is any, otherwise hide the item. */
   idle(): void {
     const n = this.findingCount();
-    this.status.text = n > 0 ? `$(search) Saropa: ${n}` : '$(search) Saropa: idle';
-    this.status.tooltip = `${n} finding(s). Click to open the Execution screen.`;
+    if (n <= 0) { this.status.hide(); return; }
+    this.status.text = `$(search) Saropa: ${n}`;
+    this.status.tooltip = `${n} finding(s). Click to open the Report.`;
     this.status.show();
   }
 

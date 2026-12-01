@@ -1,57 +1,61 @@
-# Metrics: saropa_lints integration decision
+# Metrics: saropa_lints is the source of complexity findings
 
-Reference read-only: `saropa_lints` (`lib/src/rules/code_quality/complexity_rules.dart`,
-`architecture/structure_rules.dart`, `architecture/architecture_rules.dart`).
+Status 2026-12-01: supersedes the earlier "native engine, option (b)" decision. Scope cut approved in
+`INTEGRATION_AND_OVERLAP.md` section 5. Reference (read-only): `saropa_lints`
+(`lib/src/rules/code_quality/complexity_rules.dart`, `architecture/structure_rules.dart`) and its
+`VIOLATION_EXPORT_API.md`.
 
-## What saropa_lints offers today
+## Decision
 
-| Rule id | Measures | Threshold (hard-coded `static const`) | Severity |
-| --- | --- | --- | --- |
-| `avoid_high_cyclomatic_complexity` | 1 + if/for(+for-in)/while/do/switch case/catch/`?:`/`&&`/`\|\|`/`??`; closures NOT descended; `copyWith` skipped; flat switch (every case one trivial stmt, no guard) = 1 + 0.2 per case; truncated to int | > 15 | warning |
-| `avoid_deep_nesting` | count of `Block` ancestors inside one function body (body block = 0; closures reset) | > 5 (fires once at depth 6) | warning |
-| `avoid_long_functions` | code lines (non-blank, non-comment tokens' lines) of the body | > 100 | info |
-| `avoid_long_parameter_list` | all params; skipped when none is required, and for `copyWith` | > 5 | info |
-| `avoid_god_class` | fields (not static const/final) vs methods (no getters/setters) | > 15 fields or > 20 methods | warning |
-| `avoid_complex_conditions` / `avoid_excessive_expressions` | operators per expression | 3 / 5 | - |
-| file length family | code lines per file | 200/300/500/1000... | - |
+- The scanner produces **no complexity findings**: no `metrics.*` ruleIds, no `metric:*` kinds, no `metrics:` key in
+  `saropa_scan.yaml`, no thresholds, no `kSaropaLintsRuleFor`. Every function would otherwise appear twice in Problems
+  (same numbers, same verdicts) for zero new information.
+- saropa_lints already provides the rules: `avoid_high_cyclomatic_complexity` (> 15), `avoid_deep_nesting` (> 5),
+  `avoid_long_functions` (> 100 code lines), `avoid_long_parameter_list` (> 5), `avoid_god_class` (> 15 fields or
+  > 20 methods), plus the complex-condition and file-length families. Cognitive complexity, return count, Halstead
+  and build size are not offered by either tool and are dropped.
+- Kept, internal only: `tool/scanner/lib/src/metrics/` reduced to `function_metrics.dart`, `metrics_collector.dart`
+  and `metrics_index.dart` (cyclomatic + code lines per function, about 600 lines instead of 1445). It exists because
+  lints' export never carries a metric value (only violations over a threshold) and nothing there answers "how
+  complex is this duplicated block". Wiring: `CloneRunner.run(complexityWeight: true)` multiplies each cluster ROI
+  score by the mean member weight `1 + log2(cyclomatic)`; the flag is documented in
+  `tool/scanner/lib/src/metrics/WIRING.md`. The cyclomatic definition is pinned to the lints counter (closures not
+  descended, flat switch 0.2 per case, `??` counts), so ranking and the lint verdict agree.
 
-No cognitive complexity, return count, Halstead or build-size metric. No per-rule numeric config: thresholds are
-compile-time constants; users can only enable/disable or change severity in `analysis_options.yaml`
-(`saropa_lints: rules:`). The violation export (`reports/.saropa_lints/violations.json`, schema 1.0) carries
-`file,line,rule,message,severity,impact` only - it reports a violation, **never the metric value**, and only values over
-the threshold, written when the analyzer plugin has run.
+## saropa_lints violation export, current schema (1.0)
 
-## Options
+File `reports/.saropa_lints/violations.json`; also the extension export `getViolationsData()`. Root: `schema`
+(`"1.0"`), `version`, `timestamp` (ISO UTC), `sessionId`, `config` (`tier`, enabled rules, ...), `summary`
+(`filesAnalyzed`, `filesWithIssues`, `totalViolations`, `bySeverity`, `byImpact`, `issuesByFile`, `issuesByRule`,
+`ruleSeverities`), `violations[]`. Each violation:
 
-- (a) Reuse the export: needs saropa_lints installed + a full analyzer run first; stale file; no values for functions
-  below threshold, so the clone ranker cannot ask "how complex is this block"; no cognitive. Rejected as the source.
-- (b) Reimplement natively: works standalone, one `parseString` pass per file (no resolution), isolate-friendly,
-  gives raw numbers for ranking. Risk: numbers drift from saropa_lints.
-- (c) Both with consistent thresholds.
+| Field | Type | Notes |
+| --- | --- | --- |
+| `file` | string | workspace-relative, forward slashes |
+| `line` | int | 1-based; `column`, `endLine`, `endColumn` planned for 1.1 (line only today) |
+| `rule` | string | e.g. `avoid_high_cyclomatic_complexity` |
+| `message` | string | prefixed `[rule]` |
+| `correction` | string? | absent when the rule has none |
+| `severity` | `error` / `warning` / `info` | analyzer severity, IDE axis |
+| `impact` | `critical` / `high` / `medium` / `low` / `opinionated` | business-priority axis |
+| `priority` | number | FIX PRIORITY score (import graph + layer + impact); array is sorted by it, descending |
+| `owasp` | `{mobile: string[], web: string[]}` | lowercase ids, empty arrays for non-security rules |
 
-## Recommendation: (b) native, with (c)-style alignment (no runtime dependency)
+Consumers must ignore unknown fields (minor versions add optional fields). The earlier note that the export only has
+`file,line,rule,message,severity,impact` is stale.
 
-1. Native engine is the only source of numbers (`lib/src/metrics/`). The scanner must run without saropa_lints and stay
-   fast on huge projects; reading someone else's export cannot give per-function values or a block index.
-2. Definitions are pinned to saropa_lints where it defines them, so a user running both sees the same verdict:
-   - `metrics.cyclomatic` replicates the counter above exactly (incl. closure skipping, `copyWith` skip, flat-switch 0.2,
-     truncation). Extra constructs (switch-expression arms, collection if/for) are opt-in (`cyclomatic_extended`).
-   - `metrics.nesting` = Block-ancestor depth, same reset at closures; default warning > 5.
-   - `metrics.loc` = code lines of the body (not the whole declaration); default warning > 100.
-   - `metrics.params`: same "all optional => skip" exemption; default > 5. `metrics.godClass`: same field/method
-     counting rules, > 15 / > 20.
-   - Metrics saropa_lints lacks (cognitive, returns, statements, build size, Halstead) use documented defaults.
-3. Names: native ruleIds are `metrics.<name>`, kind `metric:<name>`; `saropa_lints_rule` mapping lives in
-   `kSaropaLintsRuleFor` (e.g. `metrics.cyclomatic` -> `avoid_high_cyclomatic_complexity`) so reports can show
-   "also reported by saropa_lints as ...".
-4. Optional later enrichment (not required): if `violations.json` exists, a consistency check can warn when a
-   function over our threshold is absent from the export (version skew). Never a hard dependency.
-5. Severity: only `info`/`warning` exist in Finding; each metric has `info` and `warning` bounds (value > bound).
-   Defaults put `warning` at saropa_lints' threshold and `info` at ~2/3 of it.
-6. Config (`metrics:` in saropa_scan.yaml), all optional: `enabled`, per-metric number (= warning bound) or
-   `{info:, warning:}` or `off`, `flat_switch_weight`, `cyclomatic_extended`, `halstead`, `exclude_names`.
+## How the scanner uses it (planned, INTEGRATION_AND_OVERLAP.md I3, not built)
 
-## Open points for the owner
+1. Read `getViolationsData()` from `saropa.saropa-lints` exports, falling back to the JSON file; check `timestamp`
+   freshness and show "stale" instead of trusting old data.
+2. Join on `file` + `line` inside a clone member range (no ranges in the export yet).
+3. Clone ranking later becomes `score * weight * (1 + log(1 + sum(priority)))` over the members' violations, and the
+   report can say "also N lint hits", with `impact`/`owasp` shown as-is (never re-scored here).
+4. Never a hard dependency: without lints the complexity weight alone ranks clusters.
+5. Dedupe in Problems: do not publish a scanner finding on a line where lints reports a rule mapped in
+   `kRuleRemediations`; offer it as a code action on the lint instead (I4).
 
-- If saropa_lints ever exposes thresholds in config, read them from `analysis_options.yaml` as defaults.
-- Cognitive complexity default (info 15 / warning 25) follows Sonar's 15 baseline; adjust after dogfooding.
+## Open points
+
+- Ask saropa_lints for `endLine`/`column` (already planned as 1.1) so the join is range based.
+- If lints ever exposes thresholds in config, nothing changes here: we do not report thresholds.

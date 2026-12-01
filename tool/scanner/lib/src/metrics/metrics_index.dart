@@ -1,13 +1,12 @@
 /// Pure lookup of metrics by file and source range.
 ///
 /// The clone detector asks "how complex is this duplicated block" to rank
-/// clones by complexity-weighted ROI:
-///
-/// ```dart
-/// final c = index.complexityOf('lib/a.dart', block.range);
-/// final roi = c.weight * (occurrences - 1);
-/// ```
+/// clones by complexity-weighted ROI (`score * mean(weight)`; see
+/// `clone_runner.dart`). Internal only: complexity findings come from
+/// saropa_lints.
 library;
+
+import 'dart:math' as math;
 
 import '../models.dart';
 import 'function_metrics.dart';
@@ -17,21 +16,16 @@ import 'metrics_collector.dart' show packPosition;
 class BlockComplexity {
   const BlockComplexity({
     required this.cyclomatic,
-    required this.cognitive,
     required this.lines,
     this.function,
   });
 
   /// Nothing known (file not indexed or range outside any function).
   static const BlockComplexity unknown =
-      BlockComplexity(cyclomatic: 1, cognitive: 0, lines: 0);
+      BlockComplexity(cyclomatic: 1, lines: 0);
 
   /// 1 + decision points inside the range (closures excluded).
   final int cyclomatic;
-
-  /// Cognitive increments inside the range (nesting measured from the
-  /// enclosing function, so a block deep in a function costs more).
-  final int cognitive;
 
   /// Line span of the queried range.
   final int lines;
@@ -41,8 +35,8 @@ class BlockComplexity {
 
   bool get isKnown => function != null;
 
-  /// Ranking weight: `cyclomatic + cognitive` (always >= 1).
-  int get weight => cyclomatic + cognitive;
+  /// Ranking weight `1 + log2(cyclomatic)` (always >= 1; 1 when unknown).
+  double get weight => 1 + math.log(cyclomatic < 1 ? 1 : cyclomatic) / math.ln2;
 }
 
 /// Index of [FileMetrics] keyed by file path (as given to the collector).
@@ -62,7 +56,6 @@ class MetricsIndex {
     final sortedFm = FileMetrics(
       file: fm.file,
       functions: sorted,
-      classes: fm.classes,
       parseErrors: fm.parseErrors,
     );
     _files[fm.file] = sortedFm;
@@ -112,7 +105,6 @@ class MetricsIndex {
     if (r.startLine <= f.range.startLine && r.endLine >= f.range.endLine) {
       return BlockComplexity(
         cyclomatic: f.cyclomatic,
-        cognitive: f.cognitive,
         lines: lines,
         function: f,
       );
@@ -120,30 +112,18 @@ class MetricsIndex {
     final from = packPosition(r.startLine, r.startCol);
     final to = packPosition(r.endLine, r.endCol);
     var cyc = 0;
-    var cog = 0;
     final p = f.points;
-    for (var i = 0; i + 2 < p.length; i += 3) {
+    for (var i = 0; i + 1 < p.length; i += 2) {
       final pos = p[i];
       if (pos < from) continue;
       if (pos >= to) break;
       cyc += p[i + 1];
-      cog += p[i + 2];
     }
     return BlockComplexity(
       cyclomatic: 1 + (cyc ~/ 100),
-      cognitive: cog,
       lines: lines,
       function: f,
     );
-  }
-
-  /// The [n] highest-scoring functions by [by] (default cognitive).
-  List<FunctionMetrics> top(int n, {num Function(FunctionMetrics)? by}) {
-    final score = by ?? (FunctionMetrics f) => f.cognitive;
-    final all = <FunctionMetrics>[
-      for (final fm in _files.values) ...fm.functions,
-    ]..sort((a, b) => score(b).compareTo(score(a)));
-    return all.take(n).toList();
   }
 
   static int _key(int line, int col) => packPosition(line, col);

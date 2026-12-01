@@ -31,7 +31,7 @@ export function validateCommand(command: string, platform: string = process.plat
   return { ok: true, exe, args };
 }
 
-/** Full plan: validated command plus the fixed CLI args, with the exact command line shown in the Execution screen. */
+/** Full plan: validated command plus the fixed CLI args, with the exact command line for logs and error messages. */
 export function planSpawn(command: string, cliArgs: string[], platform: string = process.platform): SpawnPlan {
   const v = validateCommand(command, platform);
   if (!v.ok) { return { ok: false, exe: '', args: [], error: v.error, display: '' }; }

@@ -59,12 +59,17 @@ class ClusterAlignment {
 
 /// Aligns token slices `[aFrom,aTo)` and `[bFrom,bTo)` by LCS on [CanonToken.text]
 /// (O(n*m); only run for the one cluster the user asked about).
-ClusterAlignment alignTokens(List<CanonToken> a, List<CanonToken> b) {
+ClusterAlignment alignTokens(List<CanonToken> a, List<CanonToken> b) =>
+    alignTexts(<String>[for (final t in a) t.text], <String>[for (final t in b) t.text]);
+
+/// Same as [alignTokens] over plain token texts (used by clones/ tokens, which
+/// are not [CanonToken]s).
+ClusterAlignment alignTexts(List<String> a, List<String> b) {
   final n = a.length, m = b.length;
   final dp = List.generate(n + 1, (_) => List.filled(m + 1, 0));
   for (var i = n - 1; i >= 0; i--) {
     for (var j = m - 1; j >= 0; j--) {
-      dp[i][j] = a[i].text == b[j].text
+      dp[i][j] = a[i] == b[j]
           ? dp[i + 1][j + 1] + 1
           : (dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1]);
     }
@@ -75,20 +80,20 @@ ClusterAlignment alignTokens(List<CanonToken> a, List<CanonToken> b) {
   void flush() {
     final k = ra.length < rb.length ? ra.length : rb.length;
     for (var x = 0; x < k; x++) {
-      diffs.add(TokenDiff(_cause(a[ra[x]].text, b[rb[x]].text), a[ra[x]].text, b[rb[x]].text, ra[x], rb[x]));
+      diffs.add(TokenDiff(_cause(a[ra[x]], b[rb[x]]), a[ra[x]], b[rb[x]], ra[x], rb[x]));
     }
     for (var x = k; x < ra.length; x++) {
-      diffs.add(TokenDiff(DiffCause.extra, a[ra[x]].text, null, ra[x], -1));
+      diffs.add(TokenDiff(DiffCause.extra, a[ra[x]], null, ra[x], -1));
     }
     for (var x = k; x < rb.length; x++) {
-      diffs.add(TokenDiff(DiffCause.extra, null, b[rb[x]].text, -1, rb[x]));
+      diffs.add(TokenDiff(DiffCause.extra, null, b[rb[x]], -1, rb[x]));
     }
     ra.clear();
     rb.clear();
   }
 
   while (i < n && j < m) {
-    if (a[i].text == b[j].text) {
+    if (a[i] == b[j]) {
       flush();
       matched++;
       i++;

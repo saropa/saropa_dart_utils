@@ -8,7 +8,6 @@ import { ProgressState } from '../progress/progress-state';
 import { buildShell, escapeHtml } from '../webview/html-utils';
 import { buildWebviewCsp, getNonce } from '../webview/webview-csp';
 import { buildConfigHtml } from '../config-screen/config-html';
-import { buildExecutionHtml } from '../execution/execution-html';
 import { buildReportHtml } from '../report/report-html';
 
 const R = { startLine: 1, startCol: 1, endLine: 1, endCol: 2 };
@@ -103,7 +102,7 @@ describe('webview HTML', () => {
     expect(csp).not.toContain('unsafe-inline');
   });
   it('escapes', () => { expect(escapeHtml('<a href="x">&\'')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&#39;'); });
-  it.each([['config', buildConfigHtml], ['execution', buildExecutionHtml], ['report', buildReportHtml]])('%s screen is CSP-safe and themed', (_n, build) => {
+  it.each([['config', buildConfigHtml], ['report', buildReportHtml]])('%s screen is CSP-safe and themed', (_n, build) => {
     const html = build('NONCE123', 'vscode-webview:');
     expect(html).toContain('Content-Security-Policy');
     expect(html).toContain('<script nonce="NONCE123">');

@@ -14,7 +14,6 @@ import { FindingStore } from '../core/store';
 import { ScanService } from '../scan/scan-service';
 import { ScannerClient } from '../core/types';
 import { Token } from '../core/cancel-token';
-import { buildExecutionHtml } from '../execution/execution-html';
 import { parseConfigMessage } from '../config-screen/config-messages';
 import { parseReportMessage } from '../report/report-messages';
 
@@ -121,10 +120,5 @@ describe('webview input and HTML safety', () => {
     expect(parseConfigMessage({ type: 'addExclude', glob: 5 })).toBeUndefined();
     expect(parseReportMessage({ type: 'open', file: '../x' })).toBeUndefined();
     expect(parseReportMessage(JSON.parse('{"__proto__":{"type":"ready"}}'))).toBeUndefined();
-  });
-  it('execution page builds the command row and never interpolates scanned text', () => {
-    const html = buildExecutionHtml('n', 'csp');
-    expect(html).toContain('id="command"');
-    expect(html).not.toMatch(/innerHTML|insertAdjacentHTML|document\.write/);
   });
 });

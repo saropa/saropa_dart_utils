@@ -86,7 +86,7 @@ Explanation explainAt(
   double minConfidence = 0.0,
 }) {
   final unit = normalizeSource(source, options: const NormalizeOptions(renameLocals: false));
-  final sup = Suppressions.parse(source);
+  final sup = Suppressions.fromComments(source, unit.commentRanges, (o) => unit.lineInfo.getLocation(o).lineNumber);
   final survivors = CatalogMatcher(catalog)
       .scanSource(source, relPath, severities: severities, ignoreRules: ignoreRules, minConfidence: minConfidence);
   final lineToks = <String>[
@@ -98,7 +98,7 @@ Explanation explainAt(
     if (!e.isMatchable || e.matcher != 'tokens') continue;
     final pat = CompiledPattern.compile(e.pattern);
     if (pat == null) continue;
-    for (final m in findMatches(unit, pat)) {
+    for (final m in findMatches(unit, pat, guards: e.guards)) {
       final s = unit.lineInfo.getLocation(unit.tokens[m.start].offset).lineNumber;
       final en = unit.lineInfo.getLocation(unit.tokens[m.end - 1].end).lineNumber;
       if (line < s || line > en) continue;

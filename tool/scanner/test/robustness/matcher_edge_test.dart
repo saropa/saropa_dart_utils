@@ -386,8 +386,11 @@ void main() {
       expect(ids('String f(String a, String b, String c) => a.startsWith(b) ? a : b + a + c;\n'), isEmpty);
     });
 
-    test('operands: p == a.year == b.year && ... is not matched as isSameDay', () {
-      expect(ids('bool f(bool p, DateTime a, DateTime b) => p == a.year == b.year && a.month == b.month && a.day == b.day;\n'), isEmpty);
+    test('operands: p && year && month && day keeps the leading `p &&`', () {
+      const src = 'bool f(bool p, DateTime a, DateTime b) => p && a.year == b.year && a.month == b.month && a.day == b.day;\n';
+      final out = applyFixes(src, scan(src));
+      expect(parsesClean(out), isTrue, reason: out);
+      expect(out, startsWith('bool f(bool p, DateTime a, DateTime b) => p && '));
     });
   });
 

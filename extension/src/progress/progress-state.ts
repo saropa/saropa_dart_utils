@@ -1,4 +1,4 @@
-/** Pure progress state reducer and formatters shared by the notification, status bar and Execution screen. */
+/** Pure progress state reducer and formatters shared by the notification and the status bar item. */
 import { ProgressEvent } from './progress-events';
 import { ScanAction } from '../core/types';
 
