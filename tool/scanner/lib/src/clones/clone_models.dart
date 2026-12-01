@@ -2,6 +2,8 @@
 /// workstreams; findings are emitted as `Map<String, dynamic>`.
 library;
 
+import 'dart:typed_data';
+
 /// A 1-based source range inside a file.
 class CodeRange {
   const CodeRange(this.startLine, this.startCol, this.endLine, this.endCol);
@@ -82,6 +84,33 @@ class CloneBlock {
   String structHash = '';
 }
 
+/// One statement list (a `Block` with at least `minStatements` statements) of
+/// a file: per-statement token and source ranges. Typed data, so it crosses
+/// isolate boundaries cheaply.
+class StmtList {
+  StmtList({
+    required this.blockId,
+    required this.enclosingName,
+    required this.tokStart,
+    required this.tokEnd,
+    required this.offset,
+    required this.end,
+  });
+
+  final int blockId;
+  final String? enclosingName;
+
+  /// Per statement: half-open range in the owning file's token list.
+  final Int32List tokStart;
+  final Int32List tokEnd;
+
+  /// Per statement: source character range.
+  final Int32List offset;
+  final Int32List end;
+
+  int get length => tokStart.length;
+}
+
 /// A parameter inferred by anti-unification.
 class CloneParameter {
   const CloneParameter({
@@ -139,7 +168,8 @@ class CloneCluster {
     required this.similarity,
   });
 
-  final String id;
+  /// Rank id (`clone-001`), assigned after ranking.
+  String id;
   final List<CloneBlock> blocks;
 
   /// True for Type-3 (winnowing) clusters, false for exact / structural ones.
@@ -148,8 +178,66 @@ class CloneCluster {
   double score = 0;
   UtilSuggestion? suggestion;
 
+  /// Size-only score (`occurrences * avgTokens * distinctFiles`), kept for
+  /// back-compat; [score] additionally folds in [interest].
+  double rawScore = 0;
+
+  /// Mean interestingness (0..1) of the members: entropy, control flow, call
+  /// diversity, literal ratio.
+  double interest = 1;
+
+  /// Index in [blocks] of the medoid (the leader the cluster was grown from).
+  int medoidIndex = 0;
+
+  /// Lowest / mean verified similarity of any member to the medoid.
+  double minSimilarity = 1;
+  double meanSimilarity = 1;
+
+  /// Per member (parallel to [blocks]): similarity to the medoid, and the
+  /// token edits it differs by.
+  List<double> memberSimilarity = const <double>[];
+  List<int> memberEdits = const <int>[];
+
+  /// Stable identifier (see `similarity/stable_ids.dart`); survives edits.
+  String stableId = '';
+
+  /// Cluster that explains this one (it is hidden from the report).
+  CloneCluster? parent;
+
+  /// Clusters this one explains (collapsed into it).
+  final List<CloneCluster> children = <CloneCluster>[];
+
+  /// True when a bigger cluster contains most members but this one has more
+  /// occurrences: a better util candidate than its container.
+  bool independent = false;
+
+  /// The container of an [independent] cluster (reported alongside it).
+  CloneCluster? container;
+
+  /// "87% (~4 edits)" style summary of the weakest member.
+  String get similarityLabel {
+    final pct = (minSimilarity * 100).floor();
+    if (!nearMiss) return '100%';
+    final edits = memberEdits.isEmpty
+        ? 0
+        : memberEdits.reduce((a, b) => a > b ? a : b);
+    return '$pct% (~$edits edits)';
+  }
+
+  /// Blocks of all explained descendants, for linking in `related`.
+  Iterable<CloneBlock> get childBlocks sync* {
+    for (final c in children) {
+      yield* c.blocks;
+      yield* c.childBlocks;
+    }
+  }
+
   int get occurrences => blocks.length;
   int get distinctFiles => blocks.map((b) => b.file).toSet().length;
+  /// Mean source lines per member (for rough savings estimates).
+  double get avgStatementsOrLines =>
+      blocks.fold<int>(0, (a, b) => a + (b.range.endLine - b.range.startLine + 1)) /
+      blocks.length;
   double get avgTokens =>
       blocks.fold<int>(0, (a, b) => a + b.tokenCount) / blocks.length;
 }

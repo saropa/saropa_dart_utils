@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
@@ -48,10 +49,16 @@ int _fnv(String s) {
 
 /// Winnowing fingerprints (Schleimer et al.) over [tokens] with k-gram length
 /// [k] and window [w]. Returns the selected k-gram hashes.
-Set<int> winnow(List<String> tokens, {int k = 12, int w = 8}) {
+Set<int> winnow(List<String> tokens, {int k = 12, int w = 8}) =>
+    _winnowHashes(tokens.map(_fnv).toList(growable: false), k, w);
+
+/// [winnow] over integer token codes (see `similarity/abstraction.dart`).
+Set<int> winnowCodes(Int32List codes, {int k = 12, int w = 8}) =>
+    _winnowHashes(codes, k, w);
+
+Set<int> _winnowHashes(List<int> th, int k, int w) {
   final out = <int>{};
-  if (tokens.length < k) return out;
-  final th = tokens.map(_fnv).toList(growable: false);
+  if (th.length < k) return out;
   final grams = <int>[];
   for (var i = 0; i + k <= th.length; i++) {
     var h = 17;

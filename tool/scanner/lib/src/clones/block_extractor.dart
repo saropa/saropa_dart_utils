@@ -1,6 +1,8 @@
 /// Extracts candidate clone blocks from a Dart source file.
 library;
 
+import 'dart:typed_data';
+
 import 'package:analyzer/dart/analysis/features.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -13,7 +15,12 @@ import 'hashing.dart';
 
 /// Everything extracted from one file. Sendable between isolates.
 class FileUnit {
-  FileUnit(this.path, this.source, this.tokens, this.blocks, this.lineStarts);
+  FileUnit(this.path, this.source, this.tokens, this.blocks, this.lineStarts,
+      [List<StmtList>? stmtLists])
+      : stmtLists = stmtLists ?? <StmtList>[];
+
+  /// Statement lists with at least `minStatements` statements (run finder).
+  final List<StmtList> stmtLists;
 
   final String path;
   final String source;
@@ -115,6 +122,7 @@ FileUnit? extractFile(
   String source, {
   required int minStatements,
   BlockNormalizer normalizer = const DefaultBlockNormalizer(),
+  bool emitWindows = true,
 }) {
   final ParseStringResult res;
   try {
@@ -129,7 +137,7 @@ FileUnit? extractFile(
   final unit = FileUnit(
       relPath, source, <NormToken>[], <CloneBlock>[], _lineStarts(source));
   final finder = _FunctionFinder((fn) {
-    _processFunction(fn, unit, minStatements, normalizer);
+    _processFunction(fn, unit, minStatements, normalizer, emitWindows);
   });
   res.unit.accept(finder);
   return unit;
@@ -174,8 +182,8 @@ class _FunctionFinder extends RecursiveAstVisitor<void> {
 
 int _blockCounter = 0;
 
-void _processFunction(
-    AstNode fn, FileUnit unit, int minStatements, BlockNormalizer normalizer) {
+void _processFunction(AstNode fn, FileUnit unit, int minStatements,
+    BlockNormalizer normalizer, bool emitWindows) {
   FunctionBody? body;
   String? name;
   var nameOffset = -1;
@@ -279,7 +287,24 @@ void _processFunction(
       final stmts = node.statements;
       if (stmts.length < minStatements) return;
       final id = _blockCounter++;
-      if (stmts.length > minStatements) {
+      // Per-statement ranges for the statement-run finder.
+      final ts = Int32List(stmts.length), te = Int32List(stmts.length);
+      final so = Int32List(stmts.length), se = Int32List(stmts.length);
+      for (var i = 0; i < stmts.length; i++) {
+        ts[i] = base + lowerBound(stmts[i].offset);
+        te[i] = base + upperBound(stmts[i].end);
+        if (te[i] < ts[i]) te[i] = ts[i];
+        so[i] = stmts[i].offset;
+        se[i] = stmts[i].end;
+      }
+      unit.stmtLists.add(StmtList(
+          blockId: id,
+          enclosingName: name,
+          tokStart: ts,
+          tokEnd: te,
+          offset: so,
+          end: se));
+      if (stmts.length > minStatements || !emitWindows) {
         // Whole-block candidate (used for near-miss detection).
         final lo = lowerBound(stmts.first.offset);
         final hi = upperBound(stmts.last.end);
@@ -287,7 +312,7 @@ void _processFunction(
             stmts.length,
             blockId: id, windowStart: wholeBlockWindow);
       }
-      for (var i = 0; i + minStatements <= stmts.length; i++) {
+      for (var i = 0; emitWindows && i + minStatements <= stmts.length; i++) {
         final first = stmts[i];
         final last = stmts[i + minStatements - 1];
         final lo = lowerBound(first.offset);

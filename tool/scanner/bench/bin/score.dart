@@ -3,6 +3,7 @@
 ///   dart run bench/bin/score.dart --dir /tmp/bench1
 ///       [--min-statements 6] [--min-occurrences 2] [--similarity 0.85]
 ///       [--gate T1=0.95,T2=0.8,T3=0.5] [--max-decoy-fp 0.1] [--json out.json]
+///       [--preset strict|balanced|loose|exploratory]
 ///
 /// Outcome per injection:
 ///   found    a cluster has a block covering >= 50% of the injected lines AND
@@ -32,11 +33,14 @@ bool _ov(CloneBlock b, int s, int e) => b.range.startLine <= e && b.range.endLin
 
 Future<(List<CloneCluster>, double)> _run(String root, ArgResults a) async {
   final sw = Stopwatch()..start();
+  final preset = a['preset'] as String?;
   final r = await CloneRunner(jobs: int.tryParse(a['jobs'] as String)).detectClusters(
     root: root,
     minStatements: int.parse(a['min-statements'] as String),
     minOccurrences: int.parse(a['min-occurrences'] as String),
     similarity: double.parse(a['similarity'] as String),
+    // A preset replaces the three legacy knobs (see CloneOptions.preset).
+    options: preset == null ? null : CloneOptions.preset(preset),
   );
   return (r.$1, sw.elapsed.inMilliseconds / 1000);
 }
@@ -50,6 +54,8 @@ Future<void> main(List<String> argv) async {
     ..addOption('min-occurrences', defaultsTo: '2')
     ..addOption('similarity', defaultsTo: '0.85')
     ..addOption('jobs', defaultsTo: '4')
+    ..addOption('preset',
+        help: 'strict|balanced|loose|exploratory (overrides the three knobs)')
     ..addOption('gate', help: 'e.g. T1=0.95,T2=0.8 (fraction found+partial)')
     ..addOption('max-decoy-fp', defaultsTo: '1.0')
     ..addOption('json')
@@ -151,6 +157,16 @@ Future<void> main(List<String> argv) async {
   table('By type x granularity',
       (o) => '${o.entry['expected']} ${o.entry['granularity']}', []);
 
+  {
+    int rate(String g, String k) =>
+        real.where((o) => o.entry['granularity'] == g && o.kind == k).length;
+    final nb = real.where((o) => o.entry['granularity'] == 'block').length;
+    final nf = real.where((o) => o.entry['granularity'] == 'function').length;
+    final t3 = real.where((o) => o.entry['expected'] == 'T3').toList();
+    print('\nHeadline: run-level (block) found ${_pct(rate('block', 'found'), nb).trim()}, '
+        'whole-function found ${_pct(rate('function', 'found'), nf).trim()}, '
+        'T3 found ${_pct(t3.where((o) => o.kind == 'found').length, t3.length).trim()}');
+  }
   final fp = decoys.where((o) => o.kind == 'fp').length;
   final frag = decoys.where((o) => o.kind == 'frag').length;
   print('\nDecoys (unrelated statements, must not cluster): ${decoys.length}; '

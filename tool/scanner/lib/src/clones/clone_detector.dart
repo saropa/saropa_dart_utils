@@ -1,10 +1,39 @@
-/// Clusters candidate blocks into clones using hash buckets and an inverted
-/// winnowing index (no all-pairs comparison).
+/// Clusters candidate blocks into clones: hash buckets (exact tier), an
+/// inverted winnowing index verified by banded token-LCS (near-miss tier) and
+/// a gap-tolerant statement-run finder feed one similarity graph; leader /
+/// medoid clustering, parent-explains-child subsumption, interestingness and
+/// stable ids turn it into ranked clusters. No all-pairs comparison.
 library;
+
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:crypto/crypto.dart';
 
 import 'block_extractor.dart';
 import 'clone_models.dart';
 import 'hashing.dart';
+import 'similarity/abstraction.dart';
+import 'similarity/graph.dart';
+import 'similarity/interest.dart';
+import 'similarity/options.dart';
+import 'similarity/run_finder.dart';
+import 'similarity/stable_ids.dart';
+import 'similarity/subsume.dart';
+import 'similarity/verify.dart';
+
+const Set<String> _boilerplateNames = <String>{
+  '==',
+  'hashCode',
+  'toString',
+  'copyWith',
+  'toJson',
+  'fromJson',
+  'toMap',
+  'fromMap',
+  'operator',
+};
 
 /// Detects and ranks clone clusters over extracted files.
 class CloneDetector {
@@ -19,7 +48,22 @@ class CloneDetector {
     this.maxClusterSize = 60,
     this.boilerplateOccurrences = 25,
     this.boilerplateMaxTokens = 40,
-  });
+    CloneOptions? options,
+    this.graphFloor,
+    this.registry,
+  }) : options = options ??
+            CloneOptions.legacy(
+                minOccurrences: minOccurrences, similarity: similarity);
+
+  /// Resolved knobs (a preset, or the legacy defaults).
+  final CloneOptions options;
+
+  /// Lowest similarity stored in the graph (default: `options.similarity`).
+  /// Set lower to allow `sweep` / re-thresholding without a rescan.
+  final double? graphFloor;
+
+  /// Previous run's id registry (stable cluster ids); null = fresh ids.
+  final ClusterRegistry? registry;
 
   /// Hard cap on near-miss cluster membership (bounds cluster diameter).
   final int maxClusterSize;
@@ -45,208 +89,178 @@ class CloneDetector {
   /// Neighbour window used for postings larger than [postingCap].
   final int neighbourWindow;
 
-  /// Candidate pair count of the last near-miss pass (for benchmarks).
+  /// Candidate pair count of the last pass (for benchmarks).
   int lastCandidatePairs = 0;
 
-  List<CloneCluster> detect(Map<String, FileUnit> files) {
-    final all = <CloneBlock>[];
-    for (final f in files.values) {
-      all.addAll(f.blocks);
+  /// The graph of the last [detect] / [buildGraph].
+  SimilarityGraph? lastGraph;
+
+  /// Every cluster of the last [detect] (roots and explained children).
+  List<CloneCluster> lastAll = const <CloneCluster>[];
+
+  /// Id registry after the last [detect] (persist it for stable ids).
+  ClusterRegistry? lastRegistry;
+
+  CloneOptions get _o => options;
+
+  double get floor => graphFloor ?? _o.similarity;
+
+  /// Content digest used to validate a persisted graph.
+  static String digestOf(Map<String, FileUnit> files) {
+    final keys = files.keys.toList()..sort();
+    final sb = StringBuffer();
+    for (final k in keys) {
+      sb.write('$k:${sha1.convert(utf8.encode(files[k]!.source))}\n');
     }
+    return sha1.convert(utf8.encode(sb.toString())).toString();
+  }
 
-    final clustered = <CloneBlock>{};
-    final clusters = <CloneCluster>[];
+  List<CloneCluster> detect(Map<String, FileUnit> files,
+      {SimilarityGraph? graph}) {
+    final g = graph ?? buildGraph(files);
+    lastGraph = g;
+    return clusterGraph(g);
+  }
 
-    // Stage 1: exact / structural buckets.
-    final buckets = <String, List<CloneBlock>>{};
-    for (final b in all) {
-      buckets.putIfAbsent('${b.kind.index}|${b.structHash}', () => []).add(b);
+  /// Turns a graph (fresh or persisted) into ranked, de-duplicated clusters.
+  List<CloneCluster> clusterGraph(SimilarityGraph g) {
+    final o = _o;
+    var cl = clustersFromGraph(g, o, maxClusterSize: maxClusterSize)
+        .where((c) => !_isBoilerplate(c) && c.interest >= o.minInterest)
+        .toList();
+    for (final c in cl) {
+      c.rawScore = c.occurrences * c.avgTokens * c.distinctFiles;
+      c.score = c.rawScore * (0.5 + c.interest);
     }
-    for (final members in buckets.values) {
-      if (members.length < minOccurrences) continue;
-      final m = _dedupeOverlaps(members);
-      if (m.length < minOccurrences) continue;
-      clusters.add(
-          CloneCluster(id: '', blocks: m, nearMiss: false, similarity: 1.0));
-      clustered.addAll(m);
-    }
-    buckets.clear();
-
-    _mergeWindowRuns(clusters, files);
-
-    // Stage 2: near-miss via winnowing + inverted index.
-    clusters.addAll(_nearMiss(
-        all.where((b) {
-          return (b.kind == BlockKind.function ||
-                  (b.kind == BlockKind.statements &&
-                      b.windowStart == wholeBlockWindow)) &&
-              !clustered.contains(b);
-        }).toList(),
-        files));
-
-    // Subsumption, ranking.
-    final kept = _subsume(clusters.where((c) => !_isBoilerplate(c)).toList());
-    for (final c in kept) {
-      c.score = c.occurrences * c.avgTokens * c.distinctFiles;
-    }
-    kept.sort((a, b) {
+    final roots = subsumeClusters(cl, o);
+    int cmp(CloneCluster a, CloneCluster b) {
       final d = b.score.compareTo(a.score);
       if (d != 0) return d;
-      return a.blocks.first.file.compareTo(b.blocks.first.file);
-    });
-    final out = <CloneCluster>[];
-    for (var i = 0; i < kept.length; i++) {
-      final c = kept[i];
-      out.add(CloneCluster(
-          id: 'clone-${(i + 1).toString().padLeft(3, '0')}',
-          blocks: c.blocks,
-          nearMiss: c.nearMiss,
-          similarity: c.similarity)
-        ..score = c.score);
+      final f = a.blocks.first.file.compareTo(b.blocks.first.file);
+      return f != 0 ? f : a.blocks.first.offset.compareTo(b.blocks.first.offset);
     }
-    return out;
+
+    roots.sort(cmp);
+    assignRankIds(roots);
+    final all = <CloneCluster>[];
+    void collect(CloneCluster c) {
+      all.add(c);
+      for (final ch in c.children) {
+        collect(ch);
+      }
+    }
+
+    for (final r in roots) {
+      collect(r);
+    }
+    lastAll = all;
+    lastRegistry = assignStableIds(all, registry);
+    return roots;
   }
 
   bool _isBoilerplate(CloneCluster c) =>
       c.occurrences >= boilerplateOccurrences &&
       c.avgTokens < boilerplateMaxTokens;
 
-  List<CloneBlock> _dedupeOverlaps(List<CloneBlock> members) {
-    final sorted = [...members]..sort((a, b) {
-        final c = a.file.compareTo(b.file);
-        return c != 0 ? c : a.offset.compareTo(b.offset);
-      });
-    final out = <CloneBlock>[];
-    for (final b in sorted) {
-      if (out.isNotEmpty &&
-          out.last.file == b.file &&
-          b.offset < out.last.end) {
-        continue;
+  // ---- graph construction -------------------------------------------------
+
+  SimilarityGraph buildGraph(Map<String, FileUnit> files) {
+    final o = _o;
+    final g = SimilarityGraph(
+        floor: floor,
+        buildKey: '${o.buildKey}|mt${o.minTokens}',
+        digest: digestOf(files));
+    final nodeOf = Map<CloneBlock, int>.identity();
+    int node(CloneBlock b) => nodeOf.putIfAbsent(b, () {
+          final u = files[b.file]!;
+          final name = b.enclosingName ?? '';
+          return g.addNode(GraphNode(b, b.tokenCount,
+              interest: interestOf(u.tokens, b.tokStart, b.tokEnd),
+              boilerplate: b.kind == BlockKind.function &&
+                  _boilerplateNames.contains(name),
+              isTest: isTestPath(u.path)));
+        });
+
+    final abs = Abstraction(
+        level: o.effectiveLevel,
+        ignoreLiterals: o.ignoreLiterals,
+        ignoreIdentifiers: o.ignoreIdentifiers);
+
+    // Exact tier: buckets of whole units (windows are the run finder's job).
+    final cands = <CloneBlock>[];
+    for (final f in files.values) {
+      for (final b in f.blocks) {
+        if (b.kind == BlockKind.statements && b.windowStart >= 0) continue;
+        cands.add(b);
       }
-      out.add(b);
     }
-    return out;
+    final useExact = !o.ignoreLiterals;
+    final buckets = <String, List<CloneBlock>>{};
+    for (final b in cands) {
+      buckets
+          .putIfAbsent('${b.kind.index}|${useExact ? b.exactHash : b.structHash}',
+              () => <CloneBlock>[])
+          .add(b);
+    }
+    final reps = <CloneBlock>[];
+    for (final members in buckets.values) {
+      final rep = members.first;
+      // Buckets that already form a cluster are complete; smaller ones may
+      // still join a near-miss family member by member.
+      if (members.length < o.minOccurrences) {
+        for (final m in members) {
+          if (m.kind != BlockKind.expression) reps.add(m);
+        }
+      }
+      if (members.length < 2) continue;
+      final r = node(rep);
+      for (var i = 1; i < members.length; i++) {
+        final m = node(members[i]);
+        g.addEdge(GraphEdge(r < m ? r : m, r < m ? m : r, 1.0, 0, 0, exact: true));
+      }
+    }
+    buckets.clear();
+
+    // Near-miss tier on one representative per exact bucket.
+    reps.sort((a, b) {
+      final c = a.file.compareTo(b.file);
+      return c != 0 ? c : a.offset.compareTo(b.offset);
+    });
+    _nearMiss(g, reps, files, abs, node);
+
+    // Statement runs.
+    final rf = RunFinder(files, o,
+        floor: floor,
+        postingCap: postingCap,
+        maxPosting: maxPosting,
+        neighbourWindow: neighbourWindow);
+    rf.run(g);
+    lastCandidatePairs += rf.candidatePairs;
+    return g;
   }
 
-  // ---- window run merging -------------------------------------------------
-
-  String _key(CloneBlock b, int shift) =>
-      '${b.file}:${b.blockId}:${b.windowStart + shift}';
-
-  String _setKey(Iterable<String> keys) => (keys.toList()..sort()).join('|');
-
-  void _mergeWindowRuns(
-      List<CloneCluster> clusters, Map<String, FileUnit> files) {
-    final winIdx = <int>[
-      for (var i = 0; i < clusters.length; i++)
-        if (clusters[i].blocks.first.kind == BlockKind.statements &&
-            clusters[i].blocks.first.windowStart >= 0)
-          i
+  void _nearMiss(SimilarityGraph g, List<CloneBlock> cands,
+      Map<String, FileUnit> files, Abstraction abs, int Function(CloneBlock) node) {
+    final o = _o;
+    lastCandidatePairs = 0;
+    final pool = <CloneBlock>[
+      for (final b in cands)
+        if (b.kind == BlockKind.function ||
+            (b.kind == BlockKind.statements && b.windowStart == wholeBlockWindow))
+          b
     ];
-    if (winIdx.length < 2) return;
-    final bySet = <String, int>{};
-    for (final i in winIdx) {
-      bySet[_setKey(clusters[i].blocks.map((b) => _key(b, 0)))] = i;
-    }
-    final parent = <int, int>{for (final i in winIdx) i: i};
-    int find(int x) {
-      while (parent[x] != x) {
-        parent[x] = parent[parent[x]!]!;
-        x = parent[x]!;
-      }
-      return x;
-    }
-
-    for (final i in winIdx) {
-      final shifted = _setKey(clusters[i].blocks.map((b) => _key(b, 1)));
-      final j = bySet[shifted];
-      if (j != null && j != i) parent[find(i)] = find(j);
-    }
-    final groups = <int, List<int>>{};
-    for (final i in winIdx) {
-      groups.putIfAbsent(find(i), () => []).add(i);
-    }
-    final remove = <int>{};
-    final added = <CloneCluster>[];
-    for (final g in groups.values) {
-      if (g.length < 2) continue;
-      // blocks grouped per (file, blockId) -> windows
-      final per = <String, List<CloneBlock>>{};
-      for (final i in g) {
-        for (final b in clusters[i].blocks) {
-          per.putIfAbsent('${b.file}:${b.blockId}', () => []).add(b);
-        }
-        remove.add(i);
-      }
-      final merged = <CloneBlock>[];
-      for (final ws in per.values) {
-        ws.sort((a, b) => a.windowStart.compareTo(b.windowStart));
-        var runFirst = ws.first;
-        var runLast = ws.first;
-        void flush() {
-          final f = files[runFirst.file]!;
-          final nb = CloneBlock(
-            file: runFirst.file,
-            kind: BlockKind.statements,
-            tokStart: runFirst.tokStart,
-            tokEnd: runLast.tokEnd,
-            offset: runFirst.offset,
-            end: runLast.end,
-            range: f.rangeOf(runFirst.offset, runLast.end),
-            statementCount: runLast.windowStart -
-                runFirst.windowStart +
-                runFirst.statementCount,
-            blockId: runFirst.blockId,
-            windowStart: runFirst.windowStart,
-            enclosingName: runFirst.enclosingName,
-          );
-          final h = hashSlice(f.tokens, nb.tokStart, nb.tokEnd);
-          nb.exactHash = h.exact;
-          nb.structHash = h.struct;
-          merged.add(nb);
-        }
-
-        for (final b in ws.skip(1)) {
-          if (b.windowStart <= runLast.windowStart + 1) {
-            if (b.windowStart > runLast.windowStart) runLast = b;
-          } else {
-            flush();
-            runFirst = b;
-            runLast = b;
-          }
-        }
-        flush();
-      }
-      final m = _dedupeOverlaps(merged);
-      if (m.length >= minOccurrences) {
-        added.add(
-            CloneCluster(id: '', blocks: m, nearMiss: false, similarity: 1.0));
-      }
-    }
-    if (remove.isEmpty) return;
-    final keep = <CloneCluster>[
-      for (var i = 0; i < clusters.length; i++)
-        if (!remove.contains(i)) clusters[i],
-      ...added,
-    ];
-    clusters
-      ..clear()
-      ..addAll(keep);
-  }
-
-  // ---- near-miss ----------------------------------------------------------
-
-  List<CloneCluster> _nearMiss(
-      List<CloneBlock> cands, Map<String, FileUnit> files) {
-    final n = cands.length;
-    if (n < minOccurrences) return const [];
+    final n = pool.length;
+    if (n < 2) return;
+    final kEff = math.min(k, (8 * floor).round().clamp(5, 12));
+    final wEff = math.max(2, math.min(w, kEff - 3));
+    final codes = <Int32List>[];
     final fps = List<List<int>?>.filled(n, null);
     final index = <int, List<int>>{};
     for (var i = 0; i < n; i++) {
-      final b = cands[i];
-      final toks = sliceTokens(files[b.file]!.tokens, b.tokStart, b.tokEnd,
-          struct: true);
-      final s = winnow(toks, k: k, w: w);
+      final b = pool[i];
+      final c = abs.slice(files[b.file]!.tokens, b.tokStart, b.tokEnd);
+      codes.add(c);
+      final s = winnowCodes(c, k: kEff, w: wEff);
       if (s.isEmpty) continue;
       fps[i] = s.toList(growable: false);
       for (final f in s) {
@@ -264,10 +278,6 @@ class CloneDetector {
           }
         }
       } else {
-        // Large clone families: compare each block only with its next few
-        // neighbours in the (ascending) posting list. Members of one family
-        // appear in the same order across their shared fingerprints, so the
-        // adjacent pairs repeat and accumulate, keeping the work linear.
         for (var a = 0; a < post.length; a++) {
           final end = a + 1 + neighbourWindow;
           for (var b = a + 1; b < end && b < post.length; b++) {
@@ -279,119 +289,45 @@ class CloneDetector {
     }
     index.clear();
     lastCandidatePairs = counts.length;
-
-    // Complete-linkage agglomeration. Edges are visited from most to least
-    // similar; two groups merge only when EVERY cross pair is verified (by
-    // the real fingerprint Jaccard) to meet the threshold, so similarity
-    // cannot chain transitively (A~B, B~C but A!~C). Group size is capped.
-    final fpSets = List<Set<int>?>.filled(n, null);
-    Set<int> setOf(int i) => fpSets[i] ??= fps[i]!.toSet();
-    double jaccard(int a, int b) {
-      final sa = setOf(a), sb = setOf(b);
-      final small = sa.length <= sb.length ? sa : sb;
-      final big = identical(small, sa) ? sb : sa;
-      var shared = 0;
-      for (final f in small) {
-        if (big.contains(f)) shared++;
-      }
-      return shared / (sa.length + sb.length - shared);
-    }
-
-    final edges = <(int, int, double)>[];
-    counts.forEach((key, shared) {
-      final a = key ~/ n;
-      final b = key % n;
-      final ba = cands[a], bb = cands[b];
+    final maxGap = o.maxGap < 40 ? 40 : o.maxGap;
+    final keys = counts.keys.toList()..sort();
+    for (final key in keys) {
+      final shared = counts[key]!;
+      final a = key ~/ n, b = key % n;
+      final ba = pool[a], bb = pool[b];
+      if (ba.kind != bb.kind) continue;
       if (ba.file == bb.file && ba.offset < bb.end && bb.offset < ba.end) {
-        return; // overlapping / nested in same file
+        continue; // overlapping / nested in same file
       }
       final la = fps[a]!.length, lb = fps[b]!.length;
-      final sim = shared / (la + lb - shared);
-      if (sim >= similarity) edges.add((a, b, sim));
-    });
-    edges.sort((x, y) {
-      final d = y.$3.compareTo(x.$3);
-      if (d != 0) return d;
-      final e = x.$1.compareTo(y.$1);
-      return e != 0 ? e : x.$2.compareTo(y.$2);
-    });
-
-    final parent = List<int>.generate(n, (i) => i);
-    int find(int x) {
-      while (parent[x] != x) {
-        parent[x] = parent[parent[x]];
-        x = parent[x];
-      }
-      return x;
+      final mn = la < lb ? la : lb;
+      if (shared < 2 && mn > 3) continue;
+      if (shared < 0.15 * mn) continue;
+      final ca = codes[a], cb = codes[b];
+      if (math.min(ca.length, cb.length) < o.minTokens) continue;
+      final v = verifyPair(ca, 0, ca.length, cb, 0, cb.length, o,
+          floor: floor, maxGap: maxGap);
+      if (v == null) continue;
+      final u = node(ba), x = node(bb);
+      g.addEdge(GraphEdge(u < x ? u : x, u < x ? x : u, v.s, v.edits, v.maxInsert,
+          exact: v.s >= 0.9999 && v.edits == 0));
     }
-
-    final members = <int, List<int>>{};
-    final minSimOf = <int, double>{};
-    for (final e in edges) {
-      final ra = find(e.$1), rb = find(e.$2);
-      if (ra == rb) continue;
-      final ma = members[ra] ?? [ra];
-      final mb = members[rb] ?? [rb];
-      if (ma.length + mb.length > maxClusterSize) continue;
-      var minSim = e.$3;
-      var ok = true;
-      for (final x in ma) {
-        for (final y in mb) {
-          if ((x == e.$1 && y == e.$2) || (x == e.$2 && y == e.$1)) continue;
-          final j = jaccard(x, y);
-          if (j < similarity) {
-            ok = false;
-            break;
-          }
-          if (j < minSim) minSim = j;
-        }
-        if (!ok) break;
-      }
-      if (!ok) continue;
-      parent[ra] = rb;
-      members[rb] = [...ma, ...mb];
-      members.remove(ra);
-      final prev = [minSimOf.remove(ra), minSimOf[rb]].whereType<double>();
-      minSimOf[rb] = prev.fold<double>(minSim, (m, v) => v < m ? v : m);
-    }
-    final out = <CloneCluster>[];
-    members.forEach((root, ids) {
-      if (ids.length < minOccurrences) return;
-      final m = _dedupeOverlaps([for (final i in ids) cands[i]]);
-      if (m.length < minOccurrences) return;
-      out.add(CloneCluster(
-          id: '',
-          blocks: m,
-          nearMiss: true,
-          similarity: minSimOf[root] ?? similarity));
-    });
-    return out;
   }
 
-  // ---- subsumption --------------------------------------------------------
+}
 
-  List<CloneCluster> _subsume(List<CloneCluster> clusters) {
-    final order = [...clusters]..sort((a, b) =>
-        (b.avgTokens * 1000 + b.occurrences)
-            .compareTo(a.avgTokens * 1000 + a.occurrences));
-    final keptByFile = <String, List<CloneBlock>>{};
-    final kept = <CloneCluster>[];
-    bool contained(CloneBlock b) {
-      final list = keptByFile[b.file];
-      if (list == null) return false;
-      for (final o in list) {
-        if (o.offset <= b.offset && b.end <= o.end) return true;
-      }
-      return false;
+/// Assigns rank ids (`clone-001`; explained children `clone-001.1`).
+void assignRankIds(List<CloneCluster> roots) {
+  void name(CloneCluster c, String id) {
+    c.id = id;
+    var n = 0;
+    c.children.sort((a, b) => b.score.compareTo(a.score));
+    for (final ch in c.children) {
+      name(ch, '$id.${++n}');
     }
+  }
 
-    for (final c in order) {
-      if (c.blocks.every(contained)) continue;
-      kept.add(c);
-      for (final b in c.blocks) {
-        keptByFile.putIfAbsent(b.file, () => []).add(b);
-      }
-    }
-    return kept;
+  for (var i = 0; i < roots.length; i++) {
+    name(roots[i], 'clone-${(i + 1).toString().padLeft(3, '0')}');
   }
 }

@@ -11,6 +11,11 @@ import 'block_extractor.dart';
 import 'clone_detector.dart';
 import 'clone_models.dart';
 import 'finding_builder.dart';
+import 'similarity/explain.dart' show PairExplanation, explainBlocks;
+import 'similarity/graph.dart';
+import 'similarity/options.dart';
+import 'similarity/stable_ids.dart';
+import 'similarity/subsume.dart';
 
 const List<String> defaultCloneExcludes = <String>[
   '**/.dart_tool/**',
@@ -66,6 +71,10 @@ class CloneRunner {
   final int? jobs;
   final CloneRunStats stats = CloneRunStats();
 
+  /// Graph and every cluster (roots and explained children) of the last run.
+  SimilarityGraph? lastGraph;
+  List<CloneCluster> lastAll = const <CloneCluster>[];
+
   /// Detects clones under [root]; returns Findings as JSON maps.
   Future<List<Map<String, dynamic>>> run({
     required String root,
@@ -78,8 +87,16 @@ class CloneRunner {
     bool complexityWeight = true,
     void Function(String phase, int done, int total, String? file)? onProgress,
     bool Function()? isCancelled,
+    CloneOptions? options,
+    String? graphPath,
+    String? registryPath,
+    double? graphFloor,
   }) async {
     final clusters = await detectClusters(
+      options: options,
+      graphPath: graphPath,
+      registryPath: registryPath,
+      graphFloor: graphFloor,
       root: root,
       minStatements: minStatements,
       minOccurrences: minOccurrences,
@@ -93,6 +110,83 @@ class CloneRunner {
     return buildFindings(clusters.$1, clusters.$2, relatedLimit: relatedLimit);
   }
 
+  /// Cluster counts per similarity threshold in `[from, to]`, computed from
+  /// the persisted graph at [graphPath] (re-used when it can serve [options]
+  /// and its floor is <= [from]; otherwise one scan builds and saves it).
+  /// Re-thresholding never re-extracts or re-verifies pairs.
+  Future<List<SweepRow>> sweep({
+    required String root,
+    double from = 0.6,
+    double to = 0.95,
+    double step = 0.05,
+    CloneOptions? options,
+    String? graphPath,
+    List<String> exclude = const <String>[],
+    List<String>? files,
+    bool Function()? isCancelled,
+  }) async {
+    final o = options ?? CloneOptions.legacy();
+    SimilarityGraph? g;
+    if (graphPath != null) {
+      final cached = SimilarityGraph.load(graphPath);
+      if (cached != null &&
+          cached.buildKey == '${o.buildKey}|mt${o.minTokens}' &&
+          from >= cached.floor - 1e-9) {
+        g = cached;
+      }
+    }
+    if (g == null) {
+      await detectClusters(
+        root: root,
+        options: o.copyWith(similarity: from < o.similarity ? from : o.similarity),
+        exclude: exclude,
+        files: files,
+        graphPath: graphPath,
+        graphFloor: from,
+        complexityWeight: false,
+        isCancelled: isCancelled,
+      );
+      g = lastGraph;
+    }
+    if (g == null) return const <SweepRow>[];
+    final graph = g;
+    return sweepGraph(graph, o, from: from, to: to, step: step,
+        reduce: (cl) => subsumeClusters(
+            [for (final c in cl) if (c.interest >= o.minInterest) c], o));
+  }
+
+  /// Explains why two code locations are (not) similar. [a] and [b] are
+  /// `path:line` (paths relative to [root]); the smallest function or
+  /// statement-list block containing each line is compared.
+  Future<PairExplanation?> explainPair({
+    required String root,
+    required String a,
+    required String b,
+    CloneOptions? options,
+  }) async {
+    final o = options ?? CloneOptions.legacy();
+    (FileUnit, CloneBlock)? pick(String spec) {
+      final i = spec.lastIndexOf(':');
+      if (i <= 0) return null;
+      final rel = spec.substring(0, i).replaceAll(r'\', '/');
+      final line = int.tryParse(spec.substring(i + 1));
+      if (line == null) return null;
+      final u = _extractOne(Directory(root).absolute.path, rel, 1);
+      if (u == null) return null;
+      CloneBlock? best;
+      for (final blk in u.blocks) {
+        if (blk.kind == BlockKind.expression) continue;
+        if (blk.range.startLine > line || blk.range.endLine < line) continue;
+        if (best == null || blk.tokenCount < best.tokenCount) best = blk;
+      }
+      return best == null ? null : (u, best);
+    }
+
+    final pa = pick(a), pb = pick(b);
+    if (pa == null || pb == null) return null;
+    return explainBlocks(pa.$1, pa.$2, pb.$1, pb.$2, o);
+  }
+
   /// Like [run] but returns clusters (with suggestions) and file units.
   Future<(List<CloneCluster>, Map<String, FileUnit>)> detectClusters({
     required String root,
@@ -104,7 +198,18 @@ class CloneRunner {
     bool complexityWeight = true,
     void Function(String phase, int done, int total, String? file)? onProgress,
     bool Function()? isCancelled,
+    CloneOptions? options,
+    String? graphPath,
+    String? registryPath,
+    double? graphFloor,
   }) async {
+    // A resolved option set (preset + overrides) supersedes the legacy knobs.
+    final o = options ??
+        CloneOptions.legacy(
+            minStatements: minStatements,
+            minOccurrences: minOccurrences,
+            similarity: similarity);
+    minStatements = o.minStatements;
     final patterns = [...defaultCloneExcludes, ...exclude]
         .map(globToRegExp)
         .toList(growable: false);
@@ -181,10 +286,31 @@ class CloneRunner {
     sw
       ..reset()
       ..start();
-    final detector =
-        CloneDetector(minOccurrences: minOccurrences, similarity: similarity);
+    final graphFile = graphPath;
+    final detector = CloneDetector(
+      minOccurrences: o.minOccurrences,
+      similarity: o.similarity,
+      options: o,
+      graphFloor: graphFloor,
+      registry: registryPath == null ? null : ClusterRegistry.load(registryPath),
+    );
     onProgress?.call('clones', 0, 1, null);
-    var clusters = detector.detect(units);
+    SimilarityGraph? cached;
+    if (graphFile != null) {
+      final g = SimilarityGraph.load(graphFile);
+      final key = '${o.buildKey}|mt${o.minTokens}';
+      if (g != null &&
+          g.buildKey == key &&
+          g.digest == CloneDetector.digestOf(units) &&
+          (graphFloor ?? o.similarity) >= g.floor - 1e-9) {
+        cached = g;
+      }
+    }
+    var clusters = detector.detect(units, graph: cached);
+    if (graphFile != null && cached == null) detector.lastGraph?.save(graphFile);
+    if (registryPath != null) detector.lastRegistry?.save(registryPath);
+    lastGraph = detector.lastGraph;
+    lastAll = detector.lastAll;
     if (complexityWeight) clusters = applyComplexityWeight(clusters, units);
     onProgress?.call('clones', 1, 1, null);
     for (final c in clusters) {
@@ -234,27 +360,27 @@ List<CloneCluster> applyComplexityWeight(
     }
     weighted.add((c, c.score * (sum / c.blocks.length)));
   }
-  // Stable: ties keep the detector's order.
+  // Stable: ties keep the detector's order. Clusters are updated in place so
+  // parent / children links and stable ids survive.
   final order = List<int>.generate(weighted.length, (i) => i)
     ..sort((a, b) {
       final d = weighted[b].$2.compareTo(weighted[a].$2);
       return d != 0 ? d : a.compareTo(b);
     });
-  return <CloneCluster>[
-    for (var i = 0; i < order.length; i++)
-      CloneCluster(
-        id: 'clone-${(i + 1).toString().padLeft(3, '0')}',
-        blocks: weighted[order[i]].$1.blocks,
-        nearMiss: weighted[order[i]].$1.nearMiss,
-        similarity: weighted[order[i]].$1.similarity,
-      )..score = weighted[order[i]].$2,
-  ];
+  final out = <CloneCluster>[];
+  for (final i in order) {
+    weighted[i].$1.score = weighted[i].$2;
+    out.add(weighted[i].$1);
+  }
+  assignRankIds(out);
+  return out;
 }
 
 FileUnit? _extractOne(String rootPath, String rel, int minStatements) {
   try {
     final src = File('$rootPath/$rel').readAsStringSync();
-    return extractFile(rel, src, minStatements: minStatements);
+    return extractFile(rel, src,
+        minStatements: minStatements, emitWindows: false);
   } on Object {
     return null;
   }

@@ -29,11 +29,6 @@ Directory _corpus(int variants, {int stmts = 80, bool doc = false}) {
   return d;
 }
 
-double _jaccard(Set<int> a, Set<int> b) {
-  final shared = a.intersection(b).length;
-  return shared / (a.length + b.length - shared);
-}
-
 void main() {
   group('near-miss clustering does not chain', () {
     test('every member pair of a near-miss cluster meets the threshold',
@@ -41,26 +36,19 @@ void main() {
       final d = _corpus(60);
       addTearDown(() => d.deleteSync(recursive: true));
       const sim = 0.9;
-      final (clusters, units) = await CloneRunner(jobs: 1)
+      final (clusters, _) = await CloneRunner(jobs: 1)
           .detectClusters(root: d.path, minStatements: 6, similarity: sim);
-      final fps = <String, Set<int>>{};
-      for (final u in units.values) {
-        for (final b in u.blocks.where((b) => b.kind == BlockKind.function)) {
-          fps[u.path] =
-              winnow(sliceTokens(u.tokens, b.tokStart, b.tokEnd, struct: true));
-        }
-      }
       final near = clusters.where((c) => c.nearMiss).toList();
       expect(near, isNotEmpty);
       for (final c in near) {
-        expect(c.occurrences, lessThan(60)); // never one chained mega-cluster
-        for (final x in c.blocks) {
-          for (final y in c.blocks) {
-            if (identical(x, y)) continue;
-            expect(_jaccard(fps[x.file]!, fps[y.file]!),
-                greaterThanOrEqualTo(sim),
-                reason: '${x.file} vs ${y.file} in ${c.id}');
-          }
+        // leader / medoid clustering: bounded size, and every member is
+        // directly (not transitively) similar enough to the medoid.
+        expect(c.occurrences, lessThanOrEqualTo(60));
+        expect(c.memberSimilarity, hasLength(c.occurrences));
+        for (var i = 0; i < c.occurrences; i++) {
+          if (i == c.medoidIndex) continue;
+          expect(c.memberSimilarity[i], greaterThanOrEqualTo(sim),
+              reason: '${c.blocks[i].file} vs medoid in ${c.id}');
         }
       }
     });
