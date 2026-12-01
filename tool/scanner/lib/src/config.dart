@@ -219,14 +219,18 @@ bool _globMatches(List<_Token> tk, String s) {
   if (s.length > maxGlobPathLength) return false;
   final m = tk.length;
   var active = List<bool>.filled(m + 1, false);
-  void closure(List<bool> a) {
+  // `**/` may match zero characters only at a segment start (string start or
+  // right after a `/`); otherwise `**/test/**` would match `lib/latest/a.dart`.
+  void closure(List<bool> a, bool segStart) {
     for (var i = 0; i < m; i++) {
-      if (a[i] && (tk[i].kind == _Tk.star || tk[i].kind == _Tk.dstar || tk[i].kind == _Tk.dstarSlash)) a[i + 1] = true;
+      if (!a[i]) continue;
+      final k = tk[i].kind;
+      if (k == _Tk.star || k == _Tk.dstar || (k == _Tk.dstarSlash && segStart)) a[i + 1] = true;
     }
   }
 
   active[0] = true;
-  closure(active);
+  closure(active, true);
   for (var j = 0; j < s.length; j++) {
     final c = s[j];
     final next = List<bool>.filled(m + 1, false);
@@ -249,7 +253,7 @@ bool _globMatches(List<_Token> tk, String s) {
       }
     }
     if (!any) return false;
-    closure(next);
+    closure(next, c == '/');
     active = next;
   }
   return active[m];

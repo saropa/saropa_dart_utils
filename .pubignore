@@ -16,6 +16,10 @@
 /reports/
 /scripts/
 /coverage/
+# VS Code extension (extension/) and scanner run output (.saropa_scan/ holds tracked cache/history
+# JSON). tool/scanner and tool/scanner/demo are already covered by /tool/ above.
+/extension/
+/.saropa_scan/
 # Build output. .pubignore overrides .gitignore at the root, so .gitignore's
 # `build/` rule no longer applies here — without this line the CI runner's
 # `flutter test` artifacts (a 64 MB test_cache dill, native/unit-test assets)
