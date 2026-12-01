@@ -8,9 +8,10 @@ typedef BucketedValues<K> = Map<K, List<num>>;
 /// Audited: 2026-06-12 11:26 EDT
 Map<K, List<num>> bucketBy<K>(List<num> values, K Function(int index, num value) keyOf) {
   final Map<K, List<num>> out = <K, List<num>>{};
-  for (int i = 0; i < values.length; i++) {
-    final K k = keyOf(i, values[i]);
-    out.putIfAbsent(k, () => <num>[]).add(values[i]);
+  // keyOf receives the position too, so iterate index and value together.
+  for (final (int i, num value) in values.indexed) {
+    final K k = keyOf(i, value);
+    out.putIfAbsent(k, () => <num>[]).add(value);
   }
   return out;
 }

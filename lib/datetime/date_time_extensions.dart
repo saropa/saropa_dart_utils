@@ -31,6 +31,7 @@ extension DateTimeExtensions on DateTime {
       return null;
     }
 
+    // ignore: saropa_lints/avoid_datetime_constructor -- year/month from this valid DateTime; the omitted day defaults to 1, which exists in every month
     final int firstWeekday = DateTime(year, month).weekday;
 
     final int offset =
@@ -148,6 +149,7 @@ extension DateTimeExtensions on DateTime {
       throw ArgumentError(_yearExceedsMaxMessage);
     }
 
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- year from this valid DateTime and checked <= maxYear above; month and day default to 1
     return DateTime(year);
   }
 
@@ -165,6 +167,7 @@ extension DateTimeExtensions on DateTime {
       throw ArgumentError(_yearExceedsMaxMessage);
     }
 
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- year from this valid DateTime and checked <= maxYear above; December and decemberLastDay are in-range constants
     return DateTime(year, DateTime.december, DateConstants.decemberLastDay);
   }
 
@@ -197,6 +200,7 @@ extension DateTimeExtensions on DateTime {
       }
     }
 
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- month/day/time come from this valid DateTime; only the year changes, and Feb 29 into a non-leap year returns null above
     return DateTime(
       setYear,
       month,

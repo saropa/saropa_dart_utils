@@ -207,6 +207,7 @@ Iterable<int> _resolvedDays(RecurrenceRule rule, int year, int month, {int? fall
   final List<int> raw = rule.byMonthDays.isEmpty
       ? <int>[if (fallback != null) fallback]
       : rule.byMonthDays;
+  // ignore: saropa_lints/avoid_datetime_constructor -- days-in-month idiom: day 0 of month + 1 is deliberately normalized to the last day of month; only .day is read
   final int lastDay = DateTime(year, month + 1, 0).day;
   return raw.map((int r) => _resolveDay(r, lastDay)).whereType<int>();
 }
@@ -234,6 +235,7 @@ DateTime _weekStartDate(DateTime date, RecurWeekday weekStart) {
 /// Audited: 2026-06-12 11:26 EDT
 DateTime _dateWith(DateTime reference, int year, int month, int day) {
   if (reference.isUtc) {
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- callers pass anchor.month + interval and day + offset on purpose; the normalization is the calendar stepping; time and UTC-ness come from reference
     return DateTime.utc(
       year,
       month,
@@ -245,6 +247,7 @@ DateTime _dateWith(DateTime reference, int year, int month, int day) {
       reference.microsecond,
     );
   }
+  // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- callers pass anchor.month + interval and day + offset on purpose; the normalization is the calendar stepping; time and UTC-ness come from reference
   return DateTime(
     year,
     month,

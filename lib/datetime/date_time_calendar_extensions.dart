@@ -51,6 +51,7 @@ extension DateTimeCalendarExtensions on DateTime {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   DateTime mostRecentWeekday(int weekdayTarget) =>
+      // ignore: saropa_lints/avoid_datetime_constructor -- steps back (weekday - weekdayTarget) % 7, i.e. 0..6 days, from this valid DateTime; underflow into the previous month is intended
       DateTime(year, month, day - (weekday - weekdayTarget) % DateConstants.daysPerWeek);
 
   /// Returns the day of the year (1-366).
@@ -60,7 +61,9 @@ extension DateTimeCalendarExtensions on DateTime {
     // Use UTC date-only endpoints so the day count is exact. A local-time
     // `difference(jan1).inDays` truncates the DST-shortened span and reports one
     // day low for dates after a spring-forward transition.
+    // ignore: saropa_lints/avoid_datetime_constructor -- year from this valid DateTime; month and day default to 1
     final DateTime jan1 = DateTime.utc(year);
+    // ignore: saropa_lints/avoid_datetime_constructor -- year/month/day come from this valid DateTime (implicit this); only re-zoned to UTC for an exact day count
     final DateTime today = DateTime.utc(year, month, day);
 
     return today.difference(jan1).inDays + 1;
@@ -82,11 +85,13 @@ extension DateTimeCalendarExtensions on DateTime {
   @useResult
   int numOfWeeks(int targetYear) {
     // UTC date-only endpoints so the day index is DST-exact (see [dayOfYear]).
+    // ignore: saropa_lints/avoid_datetime_constructor -- only targetYear varies and a year cannot roll over; December and isoWeekReferenceDay (28) are in-range constants
     final DateTime dec28 = DateTime.utc(
       targetYear,
       DateTime.december,
       DateConstants.isoWeekReferenceDay,
     );
+    // ignore: saropa_lints/avoid_datetime_constructor -- only targetYear varies and a year cannot roll over; month and day default to 1
     final DateTime jan1 = DateTime.utc(targetYear);
     final int dayOfDec28 = dec28.difference(jan1).inDays + 1;
 
@@ -168,6 +173,7 @@ extension DateTimeCalendarExtensions on DateTime {
   /// Returns a new [DateTime] with the same date but the given [time].
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- date fields come from this valid DateTime (implicit this); hour/minute are the caller's TimeOfDay clock time
   DateTime setTime({required TimeOfDay time}) => DateTime(year, month, day, time.hour, time.minute);
 
   /// Returns a new [DateTime] aligned to the specified [alignment] duration.

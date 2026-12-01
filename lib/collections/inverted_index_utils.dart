@@ -8,8 +8,9 @@ Map<String, List<int>> buildInvertedIndex(List<String> documents) {
   // lower-cased and tokenized on non-alphanumeric runs; toSet() dedupes so a
   // term repeated within one document still lists that document only once.
   final Map<String, List<int>> index = <String, List<int>>{};
-  for (int i = 0; i < documents.length; i++) {
-    final List<String> terms = documents[i]
+  // The position is the document id stored in the index, so keep it with the text.
+  for (final (int i, String document) in documents.indexed) {
+    final List<String> terms = document
         .toLowerCase()
         .split(RegExp(r'[^a-z0-9]+'))
         .where((s) => s.length > 0)

@@ -9,8 +9,9 @@ List<int> oneHot(Object? value, List<Object?> categories) =>
 /// Bucketize numeric value into bin index for [edges] (sorted boundaries).
 /// Audited: 2026-06-12 11:26 EDT
 int bucketize(num value, List<num> edges) {
-  for (int i = 0; i < edges.length; i++) {
-    if (value < edges[i]) return i;
+  // The first edge above value gives the bin; its position is the bin index.
+  for (final (int i, num edge) in edges.indexed) {
+    if (value < edge) return i;
   }
   return edges.length;
 }

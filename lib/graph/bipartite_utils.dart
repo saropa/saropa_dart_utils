@@ -12,6 +12,9 @@ import 'graph_utils.dart';
   final List<int> color = List.filled(graph.length, -1);
   // Outer loop over every vertex so disconnected components are all colored
   // (BFS from one start only reaches its own component).
+  // s is a vertex id; the body writes `color` (including later entries), so the
+  // loop does not iterate that list while changing it.
+  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- loop walks vertex ids; `color` is parallel state mutated inside the loop
   for (int s = 0; s < graph.length; s++) {
     if (color[s] >= 0) continue;
     final List<int> queue = [s];

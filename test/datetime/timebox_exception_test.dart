@@ -33,47 +33,31 @@ void main() {
       expect(result, 99);
     });
 
-    test(
-      'throws TimeboxException when slow and no onTimeout given',
-      () async {
-        await expectLater(
-          timebox<int>(
-            () async {
-              await Future<void>.delayed(const Duration(milliseconds: 200));
-              return 1;
-            },
-            const Duration(milliseconds: 10),
-          ),
-          throwsA(isA<TimeboxException>()),
-        );
-      },
-      // The awaited future does throw TimeboxException, but timebox also leaks
-      // an UNHANDLED async error: the Timer callback calls c.completeError while
-      // the late-finishing fn() future is still pending, and that completion
-      // error escapes to the zone, failing the test even though the matcher
-      // would otherwise pass.
-      skip:
-          'possible bug: timebox leaks an unhandled async error on timeout '
-          '(zone-level uncaught TimeboxException from the Timer callback)',
-    );
+    // Regression: the timer's completer error used to escape to the zone as an
+    // unhandled error and fail the test.
+    test('throws TimeboxException when slow and no onTimeout given', () async {
+      await expectLater(
+        timebox<int>(
+          () async {
+            await Future<void>.delayed(const Duration(milliseconds: 200));
+            return 1;
+          },
+          const Duration(milliseconds: 10),
+        ),
+        throwsA(isA<TimeboxException>()),
+      );
+    });
 
-    test(
-      'rethrows an error raised by fn',
-      () async {
-        await expectLater(
-          timebox<int>(
-            () async => throw StateError('inner failure'),
-            const Duration(seconds: 5),
-          ),
-          throwsA(isA<StateError>()),
-        );
-      },
-      // Same leak as above: the rethrown StateError is delivered both through
-      // the returned future AND as an unhandled completeError on c, so an
-      // uncaught error reaches the zone and fails the test.
-      skip:
-          'possible bug: timebox leaks an unhandled async error when fn throws '
-          '(error delivered twice: returned future + completer)',
-    );
+    // Regression: an error from fn used to be delivered twice (returned future
+    // plus an unhandled completer error).
+    test('rethrows an error raised by fn', () async {
+      await expectLater(
+        timebox<int>(
+          () async => throw StateError('inner failure'),
+          const Duration(seconds: 5),
+        ),
+        throwsA(isA<StateError>()),
+      );
+    });
   });
 }

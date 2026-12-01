@@ -137,4 +137,5 @@ DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 /// Calendar-field day shift (not a `Duration`), so stepping never drifts across
 /// a DST boundary. Day overflow/underflow is normalized by the constructor.
 /// Audited: 2026-06-12 11:26 EDT
+// ignore: saropa_lints/avoid_datetime_constructor -- intentional calendar-day shift on a valid DateTime (DST-safe, unlike Duration); month/year rollover of the day is the normalization relied on
 DateTime _addDays(DateTime d, int days) => DateTime(d.year, d.month, d.day + days);

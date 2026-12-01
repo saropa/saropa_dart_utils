@@ -297,6 +297,7 @@ abstract final class DateTimeUtils {
     }
 
     // there are ALWAYS 28 days in any month
+    // ignore: saropa_lints/avoid_datetime_constructor -- month is range-checked 1..12 by the guard above and minDaysInAnyMonth (28) exists in every month
     final DateTime someDayNextMonth = DateTime(
       year,
       month,
@@ -305,6 +306,7 @@ abstract final class DateTimeUtils {
 
     // Omitted day and time default to the 1st at local midnight; December has
     // already advanced to January of the next year via addDays above.
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- year/month from a valid DateTime; the omitted day defaults to 1, which exists in every month
     return DateTime(someDayNextMonth.year, someDayNextMonth.month);
   }
 

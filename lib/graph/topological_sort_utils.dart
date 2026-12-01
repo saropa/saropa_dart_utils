@@ -15,8 +15,9 @@ List<int>? topologicalSort(Adjacency graph) {
     }
   }
   final List<int> queue = <int>[];
-  for (int i = 0; i < graph.length; i++) {
-    if (inDeg[i] == 0) queue.add(i);
+  // Seed the queue with every node that has no incoming edge; position = node id.
+  for (final (int i, int degree) in inDeg.indexed) {
+    if (degree == 0) queue.add(i);
   }
   final List<int> out = <int>[];
   while (queue.isNotEmpty) {

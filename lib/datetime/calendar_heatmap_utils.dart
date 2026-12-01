@@ -111,5 +111,6 @@ DateTime _weekStart(DateTime date, int weekStartsOn) {
   final int offset = (date.weekday - weekStartsOn + DateTime.daysPerWeek) % DateTime.daysPerWeek;
   // Calendar-field step (not `subtract(Duration(days: offset))`) so the week
   // start stays at local midnight even when the span crosses a DST boundary.
+  // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- steps back offset (0..6) days from a valid DateTime; underflow into the previous month is the intended normalization
   return DateTime(date.year, date.month, date.day - offset);
 }

@@ -49,8 +49,9 @@ void _flattenInto(
   }
   // Nested list: recurse with the element index appended to the prefix.
   if (value is List<Object?>) {
-    for (int i = 0; i < value.length; i++) {
-      _flattenInto(out, '$prefix$separator$i', value[i], separator);
+    // indexed supplies the position for the key alongside the element.
+    for (final (int i, Object? child) in value.indexed) {
+      _flattenInto(out, '$prefix$separator$i', child, separator);
     }
     return;
   }

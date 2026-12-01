@@ -10,6 +10,9 @@ List<List<int>> connectedComponents(Adjacency graph) {
   final List<List<int>> out = <List<int>>[];
   // Each unvisited node seeds a new component; the inner DFS drains everything
   // reachable from it before the outer loop advances to the next unseen seed.
+  // s is a vertex id; the body writes `seen` (including later entries), so the
+  // loop does not iterate that list while changing it.
+  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- loop walks vertex ids; `seen` is parallel state mutated inside the loop
   for (int s = 0; s < graph.length; s++) {
     if (seen[s]) continue;
     final List<int> comp = <int>[];

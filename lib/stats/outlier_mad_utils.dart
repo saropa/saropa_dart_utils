@@ -26,8 +26,9 @@ Set<int> outlierIndicesByMAD(List<num> values, {double threshold = 3.5}) {
   // Flag each index whose distance from the median, in raw MAD units, exceeds
   // the threshold. Note this omits the 0.6745 modified-z constant (see the
   // doc comment): the default 3.5 is a raw-MAD cutoff, not the modified-z 3.5.
-  for (int i = 0; i < values.length; i++) {
-    if ((values[i] - medianVal).abs() / madVal > threshold) out.add(i);
+  // indexed keeps the position, which is what gets returned.
+  for (final (int i, num value) in values.indexed) {
+    if ((value - medianVal).abs() / madVal > threshold) out.add(i);
   }
   return out;
 }

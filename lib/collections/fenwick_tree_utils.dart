@@ -43,8 +43,9 @@ class FenwickTree {
     : _size = values.length,
       _tree = List<num>.filled(values.length + 1, 0) {
     // Seed each element via update so partial sums propagate correctly.
-    for (int i = 0; i < values.length; i++) {
-      update(i, values[i]);
+    // `indexed` supplies the target slot and the seed value together.
+    for (final (int i, num value) in values.indexed) {
+      update(i, value);
     }
   }
 

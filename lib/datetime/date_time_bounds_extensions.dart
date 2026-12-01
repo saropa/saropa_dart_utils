@@ -11,11 +11,13 @@ extension DateTimeBoundsExtensions on DateTime {
   /// Start of day (00:00:00.000000).
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- year/month/day come from this valid DateTime (implicit this), so nothing can roll over
   DateTime get startOfDay => DateTime(year, month, day);
 
   /// End of day (23:59:59.999999).
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- date fields come from this valid DateTime (implicit this); time fields are in-range DateConstants maxima
   DateTime get endOfDay => DateTime(
     year,
     month,
@@ -35,6 +37,7 @@ extension DateTimeBoundsExtensions on DateTime {
   DateTime startOfWeek({int firstWeekday = DateTime.monday}) {
     final int delta =
         (weekday - firstWeekday + DateConstants.daysPerWeek) % DateConstants.daysPerWeek;
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- steps back delta (0..6) days from this valid DateTime; underflow into the previous month is intended
     return DateTime(year, month, day - delta);
   }
 
@@ -45,6 +48,7 @@ extension DateTimeBoundsExtensions on DateTime {
   @useResult
   DateTime endOfWeek({int firstWeekday = DateTime.monday}) {
     final DateTime start = startOfWeek(firstWeekday: firstWeekday);
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- adds lastDayOffsetInWeek days to a valid week start; overflow into the next month is intended; time fields are in-range constants
     return DateTime(
       start.year,
       start.month,
@@ -60,6 +64,7 @@ extension DateTimeBoundsExtensions on DateTime {
   /// Start of month (first day 00:00:00).
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- year/month from this valid DateTime; the omitted day defaults to 1, which exists in every month
   DateTime get startOfMonth => DateTime(year, month);
 
   /// End of month (last day 23:59:59.999999).
@@ -67,6 +72,7 @@ extension DateTimeBoundsExtensions on DateTime {
   @useResult
   DateTime get endOfMonth {
     final int lastDay = DateTimeUtils.monthDayCount(year: year, month: month);
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- day is monthDayCount(year, month) of this valid DateTime so it always exists; time fields are in-range constants
     return DateTime(
       year,
       month,
@@ -93,6 +99,7 @@ extension DateTimeBoundsExtensions on DateTime {
     final int qMonth =
         (quarter - DateConstants.minMonth) * DateConstants.monthsPerQuarter +
         DateConstants.minMonth;
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- qMonth is 1, 4, 7 or 10 (derived from quarter 1..4); the omitted day defaults to 1
     return DateTime(year, qMonth);
   }
 
@@ -102,6 +109,7 @@ extension DateTimeBoundsExtensions on DateTime {
   DateTime get endOfQuarter {
     final int qMonth = quarter * DateConstants.monthsPerQuarter;
     final int lastDay = DateTimeUtils.monthDayCount(year: year, month: qMonth);
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- qMonth is 3, 6, 9 or 12 and the day is monthDayCount for it; time fields are in-range constants
     return DateTime(
       year,
       qMonth,
@@ -117,11 +125,13 @@ extension DateTimeBoundsExtensions on DateTime {
   /// Start of year (Jan 1 00:00:00). Same as [DateTime.yearStart] in date_time_extensions.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- year from this valid DateTime; month and day default to 1
   DateTime get startOfYear => DateTime(year);
 
   /// End of year (Dec 31 23:59:59.999999).
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- year from this valid DateTime; December, decemberLastDay and the time fields are in-range constants
   DateTime get endOfYear => DateTime(
     year,
     DateTime.december,
@@ -142,6 +152,7 @@ extension DateTimeBoundsExtensions on DateTime {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   DateTime nextWeekday() {
+    // ignore: saropa_lints/avoid_datetime_constructor -- year/month/day come from this valid DateTime (implicit this), so nothing can roll over
     DateTime d = DateTime(year, month, day);
     while (d.weekday == DateTime.saturday || d.weekday == DateTime.sunday) {
       d = DateTime(d.year, d.month, d.day + 1);
@@ -154,6 +165,7 @@ extension DateTimeBoundsExtensions on DateTime {
   /// Returns a new [DateTime] with this date and [other]'s time.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- date fields from this valid DateTime (implicit this); time fields from the valid DateTime other
   DateTime sameTimeOn(DateTime other) => DateTime(
     year,
     month,
@@ -193,6 +205,7 @@ extension DateTimeBoundsExtensions on DateTime {
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- month/day from this valid DateTime; year 0 is a leap year, so Feb 29 stays Feb 29
   DateTime get toAnnualDate => DateTime(0, month, day);
 
   /// The full local calendar day of this date as a [DateTimeRange]:

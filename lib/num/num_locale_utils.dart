@@ -41,6 +41,7 @@ String formatNumberLocale(
   final StringBuffer sb = StringBuffer(sign);
   // Emit a separator every 3 digits counting from the RIGHT (the distance from
   // the end is a multiple of 3), so grouping aligns to thousands regardless of length.
+  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- digits is a String, which has no asMap()
   for (int i = 0; i < digits.length; i++) {
     if (i > 0 && (digits.length - i) % 3 == 0) sb.write(groupSep);
     sb.write(digits[i]);

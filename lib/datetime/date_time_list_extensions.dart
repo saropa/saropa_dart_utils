@@ -29,6 +29,7 @@ Iterable<DateTime> dateRange(DateTime start, DateTime end, {int stepDays = 1}) s
     yield current;
     // Step by calendar day, not by Duration, so each result stays at local midnight
     // across DST changes. Day overflow is meant to roll into the next month or year.
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- steps stepDays (guarded > 0) calendar days from a valid DateTime; rollover is intended; the result lands in a local
     current = DateTime(current.year, current.month, current.day + stepDays);
   }
 }

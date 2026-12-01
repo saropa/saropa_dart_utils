@@ -20,8 +20,8 @@ List<T> nWayMerge<T extends Comparable<Object>>(List<Iterable<T>> iterables) {
     // Linear scan for the smallest non-null head — O(k) per emitted element,
     // so this suits a modest number of sources rather than thousands.
     int best = -1;
-    for (int i = 0; i < head.length; i++) {
-      final headAtI = head[i];
+    // The winner's index is needed to refill it, so scan index and head together.
+    for (final (int i, T? headAtI) in head.indexed) {
       if (headAtI == null) continue;
       if (best < 0) {
         best = i;

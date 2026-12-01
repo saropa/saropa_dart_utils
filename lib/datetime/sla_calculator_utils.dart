@@ -189,4 +189,5 @@ DateTime _dateOnly(DateTime d) =>
 /// Calendar-field day shift (not a `Duration`), DST-safe and UTC-preserving.
 /// Audited: 2026-06-12 11:26 EDT
 DateTime _addDays(DateTime d, int days) =>
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- intentional calendar-day shift on a valid DateTime (DST-safe, unlike Duration); month/year rollover of the day is the normalization relied on; UTC-ness preserved
     d.isUtc ? DateTime.utc(d.year, d.month, d.day + days) : DateTime(d.year, d.month, d.day + days);

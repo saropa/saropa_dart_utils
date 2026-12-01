@@ -151,8 +151,8 @@ List<String> _installOrder(Map<String, String> chosen, Map<String, List<PackageM
     for (int i = 0; i < names.length; i++) names[i]: i,
   };
   final List<List<int>> adjacency = List<List<int>>.generate(names.length, (_) => <int>[]);
-  for (int nameIndex = 0; nameIndex < names.length; nameIndex++) {
-    final String name = names[nameIndex];
+  // Both the position (the graph node id) and the name are needed per package.
+  for (final (int nameIndex, String name) in names.indexed) {
     final PackageManifest? manifest = byName[name]?.firstWhereOrNull(
       (PackageManifest m) => m.version == chosen[name],
     );

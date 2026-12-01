@@ -15,6 +15,8 @@ library;
 
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
+import 'package:saropa_dart_utils/datetime/date_constants.dart';
+import 'package:saropa_dart_utils/datetime/date_time_utils.dart';
 
 /// How often a recurrence repeats. The four calendar frequencies; sub-day
 /// frequencies (HOURLY/MINUTELY/SECONDLY) are outside this subset.
@@ -339,8 +341,32 @@ DateTime _parseUntil(String value) {
   final List<int> f = <int>[
     for (int g = 1; g <= 6; g++) int.tryParse(m.group(g) ?? '') ?? 0,
   ];
+  // Bug fix: the pattern only checks digit counts, so `20261301` or
+  // `20260230` used to be silently normalized by the DateTime constructor into
+  // a different date (2027-01-01, 2026-03-02) and the rule would stop on the
+  // wrong day. Reject out-of-range fields like every other malformed part.
+  if (!_untilFieldsInRange(f)) {
+    throw FormatException('UNTIL has an out-of-range date or time field', value);
+  }
   // A trailing `Z` is a real UTC instant; otherwise the value floats (local).
   return value.endsWith('Z')
+      // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- every field was range-checked by _untilFieldsInRange above; only a leap second 60 rolls over, by design
       ? DateTime.utc(f[0], f[1], f[2], f[3], f[4], f[5])
+      // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- every field was range-checked by _untilFieldsInRange above; only a leap second 60 rolls over, by design
       : DateTime(f[0], f[1], f[2], f[3], f[4], f[5]);
+}
+
+/// True when the parsed UNTIL fields `[year, month, day, hour, minute, second]`
+/// name a real calendar date and clock time. The regex already guarantees
+/// non-negative values, so only the lower bound of month/day and the upper
+/// bounds need checking. Second 60 is allowed because RFC 5545 permits a leap
+/// second; DateTime folds it into the next minute.
+bool _untilFieldsInRange(List<int> f) {
+  // Month must be 1..12 before monthDayCount, which throws on anything else.
+  if (f[1] < DateConstants.minMonth || f[1] > DateConstants.maxMonth) return false;
+  // Day must exist in that month of that year (Feb 29 only in leap years).
+  if (f[2] < 1 || f[2] > DateTimeUtils.monthDayCount(year: f[0], month: f[1])) return false;
+  return f[3] <= DateConstants.maxHour &&
+      f[4] <= DateConstants.maxMinuteOrSecond &&
+      f[5] <= DateConstants.maxMinuteOrSecond + 1;
 }

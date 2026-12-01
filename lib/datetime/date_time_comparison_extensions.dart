@@ -85,6 +85,7 @@ extension DateTimeComparisonExtensions on DateTime {
   /// the date part (year, month, and day).
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: saropa_lints/avoid_datetime_constructor -- year/month/day come from this valid DateTime (implicit this), so nothing can roll over
   DateTime toDateOnly() => DateTime(year, month, day);
 
   /// Returns `true` if this [DateTime] is within the specified [range].

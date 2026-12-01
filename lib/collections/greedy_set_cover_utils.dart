@@ -10,8 +10,10 @@ List<int> greedySetCover(List<Set<Object>> sets, Set<Object> universe) {
   while (remaining.isNotEmpty) {
     int best = -1;
     int bestCount = 0;
-    for (int i = 0; i < sets.length; i++) {
-      final int count = sets[i].intersection(remaining).length;
+    // Pick the set adding the most uncovered elements; its index is the answer,
+    // so iterate index and set together.
+    for (final (int i, Set<Object> candidate) in sets.indexed) {
+      final int count = candidate.intersection(remaining).length;
       if (count > bestCount) {
         bestCount = count;
         best = i;

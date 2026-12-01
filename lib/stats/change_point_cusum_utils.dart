@@ -44,8 +44,9 @@ List<int> cusumChangePoints(
   // clamped at zero so accumulation only ever moves toward the threshold.
   double sHigh = 0;
   double sLow = 0;
-  for (int i = 0; i < series.length; i++) {
-    final double deviation = series[i].toDouble() - mean;
+  // The position is the reported change point, so keep it with each value.
+  for (final (int i, num value) in series.indexed) {
+    final double deviation = value.toDouble() - mean;
     // Subtracting drift on the high side and adding it on the low side
     // means deviations within +/- drift cannot grow either sum.
     sHigh = max(0, sHigh + deviation - drift);
@@ -65,8 +66,9 @@ List<int> cusumChangePoints(
 /// Audited: 2026-06-12 11:26 EDT
 double _mean(List<num> values) {
   double sum = 0;
-  for (int i = 0; i < values.length; i++) {
-    sum += values[i].toDouble();
+  // Position is irrelevant to a sum, so iterate the values directly.
+  for (final num value in values) {
+    sum += value.toDouble();
   }
   return sum / values.length;
 }
