@@ -1,5 +1,5 @@
 name: saropa_scan
-description: Finds code that duplicates saropa_dart_utils, proposes fixes, and reports repeated code.
+description: Finds where code could use saropa_dart_utils, proposes fixes, and finds repeated code worth extracting.
 version: 0.1.0
 publish_to: none
 

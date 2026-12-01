@@ -1,6 +1,6 @@
 # saropa_scan
 
-`saropa_scan` reads a Dart or Flutter project and finds hand-written code that `saropa_dart_utils` already provides (for example `s[0].toUpperCase() + s.substring(1)` instead of `s.capitalize()`). It can rewrite that code for you, with every change journalled and undoable, and it can also report blocks of code that are repeated inside your project. It is a separate package in this repository (`tool/scanner`), so the published library gains no dependencies. It only parses source; it never builds or runs your code (the one exception is the opt-in `--allow-exec` verification, see [Safety model](#safety-model)).
+`saropa_scan` reads a Dart or Flutter project and does two things. It finds where your code could use `saropa_dart_utils` (for example `s[0].toUpperCase() + s.substring(1)` instead of `s.capitalize()`), using hand-written catalog rules plus a library match that spots copies of util implementations; both run by default. And it finds repeated code worth extracting into shared helpers, which is useful with or without the package (`dupes`, or `scan --repeated`). It can rewrite code for you, with every change journalled and undoable. It is a separate package in this repository (`tool/scanner`), so the published library gains no dependencies. It only parses source; it never builds or runs your code (the one exception is the opt-in `--allow-exec` verification, see [Safety model](#safety-model)).
 
 Status: version 0.1.0, pre-release. See [`plans/scanner/STATUS.md`](../../plans/scanner/STATUS.md) for what is verified and what is not.
 
@@ -25,7 +25,7 @@ saropa_scan scan path/to/project           # list findings (exit 1 when there ar
 saropa_scan fix path/to/project --dry-run  # show the diff, change nothing
 saropa_scan fix path/to/project            # apply the "safe" fixes
 saropa_scan fix path/to/project --undo     # put everything back
-saropa_scan dupes path/to/project          # report repeated code worth extracting
+saropa_scan dupes path/to/project          # report repeated code worth extracting (also: scan --repeated)
 ```
 
 Add `.saropa_scan/` to your `.gitignore`: every run writes its log, cache and undo journal there. Try it on the bundled sample first: [`demo/`](demo/README.md) (always work on a copy when you use `fix`).
@@ -48,7 +48,7 @@ lib/formatting/text_format.dart:7:10: info: Consider string.capitalize() (safe o
 | --- | --- |
 | `scan [path]` | Find code replaceable by `saropa_dart_utils`. Formats: text, json, jsonl, sarif, md, html. |
 | `fix [path]` | Apply rewrites (`--dry-run`, `--safety safe\|review`, `--rule`, `--limit`, `--undo`, provenance and git options). |
-| `dupes [path]` | Find repeated code (clone detection) that could become one shared util. |
+| `dupes [path]` | Find repeated code worth extracting into shared helpers (clone detection; needs no package). Reports a block that appears 2 times when it is substantial (>= 8 statements or >= 60 tokens) and 3 times when small; tune with `--min-occurrences-large/-small`, `--large-block-statements/-tokens` or the `dupes:` config section. Also `--preset`, `--similarity`, `--min-tokens`, `--max-gap`, `--ignore-literals`, `--sweep`, `--explain-pair`, `--show-nested`, `--engine classic`. |
 | `catalog` | `--list` rules, `--refresh` the generated reference entries, `--embed` the built-in copy, `--verify --allow-exec` rule equivalence. |
 | `init [dir]` | Write a starter `saropa_scan.yaml` (`--force` to overwrite). |
 | `exclude list\|add\|remove` | Edit the `exclude:` list of `saropa_scan.yaml` (comments and other lines are kept). |
@@ -69,6 +69,8 @@ lib/formatting/text_format.dart:7:10: info: Consider string.capitalize() (safe o
 | `share export\|rank` | Write an anonymous, hash-only summary of repeated code (nothing is uploaded); rank utils across summaries. |
 | `pr-description` | Draft a PR description and changelog entry from the last scan/fix run. |
 | `watch` | Poll for file changes and print a one-line summary per change. |
+
+`scan` runs the library match by default (`--no-lib-match` or `libMatch: false` turns it off) and reports opportunities to use `saropa_dart_utils` first; `--repeated` (config `scan.repeatedCode`) adds a second, peer section of repeated code. Findings that need a newer `saropa_dart_utils` than the project locks carry `needsUpgrade: '>=x'` (the fix is still offered as `fix.requiresUpgrade`); `doctor --json` shows `projectUtilVersion`, `catalogUtilVersion`, `libindexUtilVersion` and `compatible`. `safe` catalog rules must be proven by verification (strict by default; `--lenient-verification` or `strictVerification: false` opts out).
 
 Flags shared by `scan`, `fix` and `dupes` (most other commands accept them too):
 

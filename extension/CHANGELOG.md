@@ -5,6 +5,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01 (unreleased)
+
+The extension is now **Saropa Utils**, the companion of the `saropa_dart_utils` package: it finds where your code could use `saropa_dart_utils` and repeated code worth extracting, useful with or without the package. It has still not been run in a live VS Code window.
+
+### Changed
+
+- Renamed from "Saropa Dart Scanner": id `saropa.saropa-utils`, commands, views, context keys and settings now use the `saropaUtils.` prefix (matching the other Saropa extensions). Settings still written under `saropaScanner.*` are read as a fallback when the new key was never set (user settings only for machine-scoped keys). Old command ids are not aliased. CI uploads `saropa-utils.vsix`.
+- Findings view has two peer groups, "saropa_dart_utils opportunities" first and "Repeated code" second; the default grouping is by util member ("nullIfEmpty - 14 places"), and the group-by choice applies to both
+- Status bar shows both counts (`12 utils · 5 repeated`); the Report screen leads with "N opportunities to use saropa_dart_utils" and shows two peer sections
+- "Find opportunities to use saropa_dart_utils" is the first command; "Find repeated code" is its peer; "Scan Workspace (both)" runs both
+- Scan on save runs only the fast utils scan (repeated-code analysis is whole-project, so it is skipped on save for cost only; `scanOnSave.includeRepeatedCode` turns it on)
+- `ScannerApi` (`apiVersion` 1) gains `getUtilsVersionInfo()` (additive)
+
+### Added
+
+- Version sync: detects `saropa_dart_utils` in every pubspec (hosted, path, git, dev dependency, override, pub workspaces and melos) with the resolved version from `pubspec.lock`; compares with the version the scanner catalog was built for (`doctor --json`); the Report shows `saropa_dart_utils <version> (catalog built for <version>)`
+- A notification with "Add saropa_dart_utils", "Upgrade to <version>", "Not now" and "Don't ask again for this workspace": at most once per session per workspace, trusted workspaces only; each action shows the exact `dart`/`flutter pub` command in a modal and runs it in a visible task terminal. Opt-in `versionCheck.pubDev` adds one cached daily pub.dev lookup; no network call otherwise, no telemetry
+- Findings that need a newer `saropa_dart_utils` (field supplied by the scanner later; absence is tolerated) are marked "needs upgrade to >= x" and offer "Upgrade package then replace"
+- Scanner discovery: `cli.path` setting, bundled platform binary, PATH, cached download, verified on-demand download (URL, size and SHA-256 shown; SHA-256 checked before the first run), `dart run` last; the CLI and its version appear in the Report and tooltip, with a warning outside the range derived from `scannerVersion`
+- One scan at a time per window (save scans cancel, explicit commands queue); polite mode (`--priority low --jobs auto --lock wait` when supported); exit code 75 handled with a "waiting" notice and backoff; save scans wait while the machine is busy (load, free memory, Saropa Lints active); child processes are killed as a group on cancel or window close
+- Settings: `cli.path`, `politeMode`, `scanOnSave.includeRepeatedCode`, `versionNudge.enabled`, `versionCheck.pubDev`
+
+### Security
+
+- `changedSince` (and `fix.git`, `fix.commitPer`, `fix.comment`, `cli.path`) are machine-scoped so a repository cannot set them; `changedSince` must be a plain git ref (no leading `-`) and is passed as `--changed-since=<ref>`, exclude globs as `--exclude=<glob>`, and a file path that starts with `-` is prefixed with `./`
+
 ## [0.1.0] - 2026-12-01 (unreleased)
 
 First version: shows code that `saropa_dart_utils` could replace, and repeated code worth sharing, right inside VS Code. It has not been tried in a live VS Code window yet.

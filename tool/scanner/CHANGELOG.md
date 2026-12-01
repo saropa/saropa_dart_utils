@@ -5,6 +5,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 ## [Unreleased]
 
+### Added
+
+- `scan` runs a library-match stage by default (opt out with `--no-lib-match` or `libMatch: false`): code that copies a `saropa_dart_utils` member is reported next to the catalog findings, deduplicated, and agreeing findings corroborate each other. The prebuilt `assets/catalog/libindex.json` (written by `catalog --refresh`, embedded by `gen_embed`) is used, else an index is built from the installed package; the footer says which. Reports lead with "N opportunities to use saropa_dart_utils in M files"; JSON summary gains `utilsOpportunities`, `byUtil`, `needsUpgrade`, `repeatedCodeClusters`.
+- `scan --repeated` (alias `--dupes`, config `scan.repeatedCode`) adds repeated-code clusters as a second report section; `dupes` stays a full command. Cluster findings say "saropa_dart_utils already has X" when a library member matches.
+- `dupes` defaults: a block needs 2 occurrences when substantial (>= 8 statements or >= 60 tokens), 3 when small (`CloneOptions.minOccurrencesLarge/Small`, `largeBlockStatements/Tokens`, config `dupes:`). New flags `--preset`, `--similarity`, `--min-tokens`, `--max-gap`, `--ignore-literals`, `--sweep`, `--explain-pair`, `--show-nested`, `--engine` (only `classic` for now); findings carry `stableId` and nested blocks in `related`.
+- Version awareness: the scanner reads the project's `saropa_dart_utils` version (pubspec.lock: hosted, git, path, workspace, melos), stores `utilVersion` in `catalog_meta.json` / `libindex.json`, records per-member `since`, and marks findings that need a newer util with `needsUpgrade: '>=x'` (`fix.requiresUpgrade`). `doctor --json` exposes `projectUtilVersion`, `catalogUtilVersion`, `libindexUtilVersion`, `compatible`.
+- Strict verification is configurable: `strictVerification` (default true) and `--lenient-verification`; the footer counts safe rules downgraded as unverified.
+
 ## [0.1.0] - 2026-12-01
 
 First version. `saropa_scan` finds code in a Dart or Flutter project that re-implements `saropa_dart_utils`, rewrites it with undo, and reports repeated code. It is pre-release software: the parts listed under "Experimental" have been built and tested but not used on real projects at scale.
