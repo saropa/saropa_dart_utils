@@ -121,7 +121,7 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
   );
   void versions.refresh().then(() => maybeShowNudge(ctx, versions, opportunities(), wsKey())).catch(() => undefined);
   return createScannerApi({ store, service, version: String(ctx.extension.packageJSON?.version ?? ''), onDidChange: apiChanged.event,
-    versionInfo: () => versions.refresh() });
+    versionInfo: () => versions.refresh(), root: workspaceRoot });
 }
 
 export function disposeActivation(): void { ScreenPanel.disposeAll(); }

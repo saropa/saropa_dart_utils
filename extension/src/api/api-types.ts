@@ -30,6 +30,10 @@ export interface ScannerFinding {
   readonly confidence?: number;
   readonly fixable: boolean;
   readonly fixSafety?: ScannerSafety;
+  /** Set when the util needs a newer saropa_dart_utils than the project has installed (optional; `apiVersion` stays 1). */
+  readonly needsUpgrade?: { readonly minVersion: string };
+  /** Absolute folder `file` is relative to (the workspace folder that was scanned). Optional; for multi-root consumers. */
+  readonly root?: string;
   /** Set for duplicate-cluster members (shared by every member of one cluster). */
   readonly clusterId?: string;
 }
