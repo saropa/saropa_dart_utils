@@ -264,7 +264,7 @@ void main() {
       const a = "String f(int a, int b) => 'v \$a';";
       const b = "String f(int a, int b) => 'v \$b';";
       expect(hashOf(a), isNot(hashOf(b)), reason: 'interpolated identifiers collapse into STRI');
-    }, skip: bug('BUG(low): interpolation `\$a` vs `\$b` hashes equal (STRI abstraction ignores which variable is interpolated) => false exact clones'));
+    });
 
     test('null-first rewrite is semantically neutral but others are not', () {
       expect(hashOf('bool f(Object? a) => null != a;'), hashOf('bool f(Object? a) => a != null;'));
@@ -316,7 +316,7 @@ void main() {
       final u = normalizeSource('int f(int a) => a + 1;');
       expect(exactHash(u.tokens, 0, 2), isNot(exactHash(u.tokens, 1, 3)));
       expect(() => exactHash(u.tokens, 0, u.tokens.length + 5), returnsNormally);
-    }, skip: bug('BUG(low): exactHash with `to` beyond tokens.length throws RangeError (no clamp)'));
+    });
 
     test('token boundary ambiguity: tokens joined by single space', () {
       // `a b` (two idents) vs hypothetical single token; only reachable via strings.
@@ -341,7 +341,7 @@ void main() {
       for (final (k, w) in [(0, 8), (12, 0), (1, 1), (-1, 3), (3, -2)]) {
         expect(() => winnow(t, k: k, w: w), returnsNormally, reason: 'k=$k w=$w');
       }
-    }, skip: bug('BUG(low): winnow(k<=0) or w<=0 is unguarded (infinite window / RangeError); callers must clamp'));
+    });
 
     test('winnow position monotonic and hashes within 31 bits', () {
       final r = Random(seed + 31);

@@ -65,7 +65,7 @@ export class CliScannerClient implements ScannerClient {
     if (typeof plan === 'string') { throw new Error(plan); }
     const cwd = plan.cwd ? path.resolve(root, plan.cwd) : root;
     const r = await retryWhileBusy<RunOut>({
-      attempt: async () => { const o = await this.spawnOnce(plan.exe, plan.args, cwd, token, onProgress); return { code: o.code, value: o }; },
+      attempt: async () => { const o = await this.spawnOnce({ exe: plan.exe, args: plan.args, cwd }, token, onProgress); return { code: o.code, value: o }; },
       sleep: (ms) => sleep(ms, token), cancelled: () => token.cancelled,
       onWait: () => onProgress?.({ event: 'lock', message: 'Another scan is already running (waiting...)' }),
     });
@@ -74,7 +74,8 @@ export class CliScannerClient implements ScannerClient {
     return r.value;
   }
 
-  private spawnOnce(exe: string, args: string[], cwd: string, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
+  private spawnOnce(cmd: { exe: string; args: string[]; cwd: string }, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
+    const { exe, args, cwd } = cmd;
     return new Promise((resolve, reject) => {
       // Never a shell: args stay an array so file names such as `a&calc.dart` are inert on every platform.
       // POSIX: own process group so the whole tree can be killed; the child never outlives its request (see dispose()).

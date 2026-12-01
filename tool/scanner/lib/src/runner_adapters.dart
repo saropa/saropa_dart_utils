@@ -7,7 +7,6 @@ import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
-import 'catalog/catalog.dart';
 import 'config.dart';
 import 'fix/fix_runner.dart';
 import 'fix/journal.dart' show restoreJournal;

@@ -10,10 +10,21 @@ export function splitCommand(cmd: string): string[] {
   return out;
 }
 
+/**
+ * A git ref the user typed into a setting. It becomes `git diff <ref>` inside the CLI, so anything that could be read as an
+ * option (`--output=FILE` overwrites a file) is refused: no leading '-', and only characters valid in ref expressions.
+ */
+export function isSafeGitRef(ref: string): boolean {
+  return ref.length > 0 && ref.length <= 200 && !ref.startsWith('-') && /^[A-Za-z0-9._/~^@{}-]+$/.test(ref);
+}
+
+/** A path used as a positional argument must never be read as an option. */
+export const safePositional = (p: string): string => (p.startsWith('-') ? `./${p}` : p);
+
 /** Flags shared by scan/dupes/fix: progress protocol, excludes, jobs, low-priority mode. */
 export function commonArgs(o: ScanOptions): string[] {
   const args = ['--progress', 'jsonl'];
-  for (const g of o.exclude) { args.push('--exclude', g); }
+  for (const g of o.exclude) { args.push(`--exclude=${g}`); }
   if (o.jobs && o.jobs > 0) { args.push('--jobs', String(Math.floor(o.jobs))); }
   if (o.lowPriority) { args.push('--low-priority', o.lowPriority); }
   return args;
@@ -40,7 +51,7 @@ export function classifyExit(code: number): ExitKind {
 export function buildScanArgs(o: ScanOptions): string[] {
   const args = ['scan', o.workspaceRoot, '--format', 'json', ...commonArgs(o), ...confidenceArgs(o)];
   if (o.file) { args.push('--files', o.file); }
-  else if (o.changedSince) { args.push('--changed-since', o.changedSince); }
+  else if (o.changedSince && isSafeGitRef(o.changedSince)) { args.push(`--changed-since=${o.changedSince}`); }
   if (o.noLog) { args.push('--no-log'); }
   return args;
 }
@@ -53,7 +64,7 @@ export function buildDupesArgs(o: ScanOptions): string[] {
 }
 
 export function buildFixArgs(o: FixOptions): string[] {
-  const args = ['fix', o.file ?? o.workspaceRoot, '--safety', o.safety, ...commonArgs(o)];
+  const args = ['fix', safePositional(o.file ?? o.workspaceRoot), '--safety', o.safety, ...commonArgs(o)];
   if (o.dryRun) { args.push('--dry-run'); }
   if (o.comment) { args.push('--comment', o.comment); }
   if (o.git) { args.push('--git', '--commit-per', o.commitPer ?? 'run'); } else if (o.git === false) { args.push('--no-git'); }

@@ -6,7 +6,9 @@ import { upgradeNote } from '../versions/needs-upgrade';
 import { fileUri, toVsRange } from './actions';
 
 /** Returns how many findings were withheld because of `maxFindings`. */
-export function publishDiagnostics(diags: vscode.DiagnosticCollection, store: FindingStore, root: string, maxFindings: number, installed: () => string | undefined = () => undefined): number {
+export function publishDiagnostics(diags: vscode.DiagnosticCollection, store: FindingStore, root: string,
+  limits: { maxFindings: number; installed?: () => string | undefined }): number {
+  const { maxFindings, installed = (): undefined => undefined } = limits;
   diags.clear();
   let budget = maxFindings;
   let withheld = 0;

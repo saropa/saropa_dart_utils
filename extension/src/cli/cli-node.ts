@@ -68,7 +68,7 @@ export function nodeDownloadIo(tmpDir: string, installDir: (version: string) => 
       const res = await get(url); let n = 0;
       const out = fs.createWriteStream(dest, { mode: 0o700 });
       try {
-        for await (const c of res) { n += (c as Buffer).length; if (n > max) { throw new Error('Download too large'); } if (!out.write(c)) { await new Promise((r) => out.once('drain', r)); } }
+        for await (const c of res) { n += (c as Buffer).length; if (n > max) { throw new Error('Download too large'); } if (!out.write(c)) { await new Promise<void>((r) => out.once('drain', () => r())); } }
         await new Promise<void>((r, j) => out.end((e?: Error | null) => (e ? j(e) : r())));
       } catch (e) { out.destroy(); await fsp.rm(dest, { force: true }); throw e; }
     },

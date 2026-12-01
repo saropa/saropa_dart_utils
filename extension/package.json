@@ -2,7 +2,7 @@
   "name": "saropa-utils",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "saropa",
   "license": "MIT",
   "engines": {
@@ -23,7 +23,12 @@
       "description": "%capabilities.untrusted.description%",
       "restrictedConfigurations": [
         "saropaUtils.command",
-        "saropaUtils.scannerPath"
+        "saropaUtils.scannerPath",
+        "saropaUtils.cli.path",
+        "saropaUtils.changedSince",
+        "saropaUtils.fix.git",
+        "saropaUtils.fix.commitPer",
+        "saropaUtils.fix.comment"
       ]
     },
     "virtualWorkspaces": {
@@ -55,6 +60,12 @@
   },
   "contributes": {
     "commands": [
+      {
+        "command": "saropaUtils.findOpportunities",
+        "title": "%command.findOpportunities.title%",
+        "category": "%category.scanner%",
+        "icon": "$(lightbulb)"
+      },
       {
         "command": "saropaUtils.scanWorkspace",
         "title": "%command.scanWorkspace.title%",
@@ -149,6 +160,33 @@
         "command": "saropaUtils.fixFinding",
         "title": "%command.fixFinding.title%",
         "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.checkVersions",
+        "title": "%command.checkVersions.title%",
+        "category": "%category.scanner%",
+        "icon": "$(versions)"
+      },
+      {
+        "command": "saropaUtils.addPackage",
+        "title": "%command.addPackage.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.upgradePackage",
+        "title": "%command.upgradePackage.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.upgradeThenFix",
+        "title": "%command.upgradeThenFix.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.downloadCli",
+        "title": "%command.downloadCli.title%",
+        "category": "%category.scanner%",
+        "icon": "$(cloud-download)"
       }
     ],
     "configuration": {
@@ -226,12 +264,14 @@
             "off",
             "brief",
             "full"
-          ]
+          ],
+          "scope": "machine"
         },
         "saropaUtils.fix.git": {
           "type": "boolean",
           "default": false,
-          "description": "%config.fix.git.description%"
+          "description": "%config.fix.git.description%",
+          "scope": "machine"
         },
         "saropaUtils.fix.commitPer": {
           "type": "string",
@@ -241,7 +281,8 @@
             "rule",
             "cluster",
             "run"
-          ]
+          ],
+          "scope": "machine"
         },
         "saropaUtils.exclude": {
           "type": "array",
@@ -268,7 +309,8 @@
         "saropaUtils.changedSince": {
           "type": "string",
           "default": "",
-          "description": "%config.changedSince.description%"
+          "description": "%config.changedSince.description%",
+          "scope": "machine"
         },
         "saropaUtils.maxFiles": {
           "type": "number",
@@ -285,6 +327,33 @@
           "default": 256,
           "description": "%config.minFreeMemoryMb.description%",
           "minimum": 0
+        },
+        "saropaUtils.cli.path": {
+          "type": "string",
+          "default": "",
+          "description": "%config.cli.path.description%",
+          "scope": "machine"
+        },
+        "saropaUtils.politeMode": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.politeMode.description%"
+        },
+        "saropaUtils.scanOnSave.includeRepeatedCode": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.scanOnSaveIncludeRepeated.description%"
+        },
+        "saropaUtils.versionNudge.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.versionNudge.description%"
+        },
+        "saropaUtils.versionCheck.pubDev": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.versionCheck.description%",
+          "scope": "machine"
         }
       }
     },
@@ -318,11 +387,15 @@
         {
           "command": "saropaUtils.scanFile",
           "when": "resourceLangId == dart"
+        },
+        {
+          "command": "saropaUtils.upgradeThenFix",
+          "when": "false"
         }
       ],
       "view/title": [
         {
-          "command": "saropaUtils.scanWorkspace",
+          "command": "saropaUtils.findOpportunities",
           "when": "view == saropaUtils.findings",
           "group": "navigation@1"
         },
@@ -365,6 +438,16 @@
           "command": "saropaUtils.showRunLog",
           "when": "view == saropaUtils.findings",
           "group": "overflow@5"
+        },
+        {
+          "command": "saropaUtils.scanWorkspace",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@0"
+        },
+        {
+          "command": "saropaUtils.checkVersions",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@6"
         }
       ],
       "editor/context": [
@@ -385,6 +468,13 @@
           "group": "saropaUtils@2"
         }
       ]
-    }
-  }
+    },
+    "taskDefinitions": [
+      {
+        "type": "saropaUtils.pub",
+        "properties": {}
+      }
+    ]
+  },
+  "scannerVersion": "0.1.0"
 }

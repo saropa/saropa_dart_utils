@@ -3,6 +3,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
 
@@ -26,6 +27,10 @@ class UnsafePathException extends FileSystemException {
 /// (unless [allowSymlink]) and that the result cannot leave the real root.
 /// Missing trailing components are allowed (new files). Throws
 /// [UnsafePathException] otherwise.
+int _tmpCounter = 0;
+String _tmpSuffix() =>
+    '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${(_tmpCounter++).toRadixString(36)}${Random.secure().nextInt(1 << 30).toRadixString(36)}';
+
 String safeProjectPath(String root, String path, {bool allowSymlink = false}) {
   final String rootAbs = p.normalize(p.absolute(root));
   final String abs = p.normalize(p.isAbsolute(path) ? path : p.join(rootAbs, path));
@@ -76,7 +81,7 @@ void atomicWrite(String path, List<int> bytes, {String? root, bool allowSymlink 
     if (!allowSymlink) throw UnsafePathException('refusing to write through symlink', path);
     target = File(path).resolveSymbolicLinksSync();
   }
-  final File tmp = File('$target.saropa_tmp');
+  final File tmp = File('$target.${_tmpSuffix()}.saropa_tmp');
   try {
     // A pre-seeded temp symlink must not redirect the write: remove whatever
     // is there (deleting a link removes the link, not its target) and create

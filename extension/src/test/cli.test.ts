@@ -15,7 +15,7 @@ describe('cli helpers', () => {
   });
   it('builds args', () => {
     const a = buildScanArgs({ workspaceRoot: '/w', minConfidence: 0.7, exclude: [], changedSince: 'HEAD~1' });
-    expect(a).toEqual(['scan', '/w', '--format', 'json', '--progress', 'jsonl', '--min-confidence', '0.7', '--changed-since', 'HEAD~1']);
+    expect(a).toEqual(['scan', '/w', '--format', 'json', '--progress', 'jsonl', '--min-confidence', '0.7', '--changed-since=HEAD~1']);
     const one = buildScanArgs({ workspaceRoot: '/w', file: '/w/a.dart', minConfidence: 1, exclude: [], changedSince: 'x', noLog: true });
     expect(one).not.toContain('--changed-since');
     expect(one.slice(0, 2)).toEqual(['scan', '/w']); // root stays explicit even for one file
@@ -42,7 +42,7 @@ describe('cli args for contract v2', () => {
   const o = { workspaceRoot: '/w', minConfidence: 0.5, exclude: ['**/gen/**', 'a.dart'], jobs: 4, lowPriority: 'skip' as const };
   it('passes progress, excludes, jobs, low-priority', () => {
     const a = buildScanArgs(o);
-    expect(a).toContain('--progress'); expect(a.join(' ')).toContain('--exclude **/gen/** --exclude a.dart');
+    expect(a).toContain('--progress'); expect(a.join(' ')).toContain('--exclude=**/gen/** --exclude=a.dart');
     expect(a.join(' ')).toContain('--jobs 4 --low-priority skip');
   });
   it('omits jobs when 0', () => { expect(buildScanArgs({ ...o, jobs: 0 })).not.toContain('--jobs'); });

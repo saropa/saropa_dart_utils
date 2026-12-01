@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 
 import '../catalog/catalog.dart' show CatalogEntry;
 import '../fix/fix_types.dart';
+import '../fix/journal.dart' show atomicWrite, safeProjectPath;
 import '../fix/text_utils.dart';
 import 'comments.dart' show kProvenanceEditKey;
 import 'hashing.dart';
@@ -196,8 +197,11 @@ String manifestRelPath(String stepId) => '.saropa_scan/provenance/$stepId.json';
 /// Writes the sealed manifest; returns its root-relative path.
 String writeManifest(String root, Map<String, dynamic> sealed) {
   final String rel = manifestRelPath('${sealed['runId']}');
-  final File f = File(p.join(root, rel))..createSync(recursive: true);
-  f.writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(sealed)}\n', flush: true);
+  // `.saropa_scan` lives in the untrusted repo: refuse symlinked components
+  // (UnsafePathException) before creating directories or writing.
+  safeProjectPath(root, rel);
+  Directory(p.dirname(p.join(root, rel))).createSync(recursive: true);
+  atomicWrite(rel, utf8.encode('${const JsonEncoder.withIndent('  ').convert(sealed)}\n'), root: root);
   return rel;
 }
 

@@ -210,7 +210,7 @@ void main() {
       g.addEdge(GraphEdge(0, 1, 0.97, 3, 1));
       g.addEdge(GraphEdge(1, 2, 0.97, 3, 1));
       // a-c not similar: leader b takes both (b is the medoid)
-      final o = const CloneOptions(minOccurrences: 3, similarity: 0.9);
+      final o = const CloneOptions(minOccurrencesLarge: 3, minOccurrencesSmall: 3, similarity: 0.9);
       final cl = clustersFromGraph(g, o);
       expect(cl, hasLength(1));
       expect(cl.single.blocks[cl.single.medoidIndex].file, 'b.dart');

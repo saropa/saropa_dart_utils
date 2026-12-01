@@ -41,10 +41,10 @@ export function parseManifest(text: string): { version: string; assets: CliAsset
   try { o = JSON.parse(text); } catch { return undefined; }
   if (!isRec(o) || typeof o.version !== 'string') { return undefined; }
   const list = o.assets ?? o.platforms;
-  const assets: CliAsset[] = Array.isArray(list)
+  const raw = Array.isArray(list)
     ? list.map((a) => toAsset(o.version as string, undefined, a))
     : isRec(list) ? Object.entries(list).map(([k, a]) => toAsset(o.version as string, k, a)) : [];
-  return { version: o.version, assets: assets.filter((a): a is CliAsset => !!a) };
+  return { version: o.version, assets: raw.filter((a): a is CliAsset => !!a) };
 }
 
 export const pickAsset = (assets: CliAsset[], platformKey: string): CliAsset | undefined => assets.find((a) => a.platform === platformKey);

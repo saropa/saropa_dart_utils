@@ -1,6 +1,7 @@
 /** Scanner settings model: read from any getter (vscode config or a test stub), validate and clamp. Pure. */
 import { FixComment, FixCommitPer, LowPriorityMode } from './types';
 import { validateGlob } from '../exclude/exclude-glob';
+import { isSafeGitRef } from './cli';
 
 export const SETTINGS_PREFIX = 'saropaUtils';
 /** Pre-0.2 prefix (the extension was "Saropa Dart Scanner"); read as a fallback so existing settings keep working. */
@@ -39,6 +40,12 @@ export const DEFAULTS: ScannerSettings = {
   politeMode: true, scanOnSaveIncludeRepeated: false,
 };
 
+/**
+ * Settings whose values become CLI arguments or choose what runs. They are `scope: machine` in package.json (a repository's
+ * .vscode/settings.json cannot set them) and are read from user settings only, including the legacy `saropaScanner.*` keys.
+ */
+export const MACHINE_ONLY_KEYS: readonly string[] = ['command', 'scannerPath', 'cli.path', 'changedSince', 'fix.git', 'fix.commitPer', 'fix.comment'];
+
 /** Config keys (relative to the `saropaUtils` section) for each settings field. */
 export const KEYS: Record<keyof ScannerSettings, string> = {
   minConfidence: 'minConfidence', safetyLevel: 'safetyLevel', lowPriorityMode: 'lowPriority.mode',
@@ -69,7 +76,7 @@ export function sanitizeSettings(raw: Record<string, unknown>, base: ScannerSett
     maxFiles: Math.floor(clamp(raw.maxFiles, 100, 500000, base.maxFiles)),
     maxFindings: Math.floor(clamp(raw.maxFindings, 100, 100000, base.maxFindings)),
     minFreeMemoryMb: Math.floor(clamp(raw.minFreeMemoryMb, 0, 65536, base.minFreeMemoryMb)),
-    changedSince: typeof raw.changedSince === 'string' ? raw.changedSince.trim() : base.changedSince,
+    changedSince: typeof raw.changedSince === 'string' ? (isSafeGitRef(raw.changedSince.trim()) ? raw.changedSince.trim() : '') : base.changedSince,
     dupesComplexityWeight: typeof raw.dupesComplexityWeight === 'boolean' ? raw.dupesComplexityWeight : base.dupesComplexityWeight,
     fixComment: raw.fixComment === 'off' || raw.fixComment === 'brief' || raw.fixComment === 'full' ? raw.fixComment : base.fixComment,
     fixGit: typeof raw.fixGit === 'boolean' ? raw.fixGit : base.fixGit,

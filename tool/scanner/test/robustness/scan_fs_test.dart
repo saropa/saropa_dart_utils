@@ -460,7 +460,7 @@ void main() {
       final r = await fix(fs);
       expect(r.appliedCount, greaterThanOrEqualTo(1), reason: r.skipped.map((s) => s.reason).join('; '));
       expect(rd('lib/a.dart'), contains('s.capitalize()'));
-    }, skip: bug('BUG(medium): FixRunner validates parse per FILE and rolls back every fix in it when any single fix breaks syntax (collateral loss; combined with the paren bug)'));
+    });
   });
 }
 

@@ -26,17 +26,23 @@ interface Line { indent: number; text: string }
 
 const unquote = (s: string): string => s.trim().replace(/^(["'])(.*)\1$/, '$2');
 
-/** Drop comments (a `#` at line start or preceded by whitespace, outside quotes) and blank lines. */
+/** The text before a comment: a `#` at line start or after whitespace, outside quotes, begins one. */
+function stripComment(raw: string): string {
+  let q = '';
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (q) { q = ch === q ? '' : q; continue; }
+    if (ch === '"' || ch === "'") { q = ch; continue; }
+    if (ch === '#' && (i === 0 || /\s/.test(raw[i - 1]))) { return raw.slice(0, i); }
+  }
+  return raw;
+}
+
+/** Drop comments and blank lines. */
 function toLines(src: string): Line[] {
   const out: Line[] = [];
   for (const raw of src.split(/\r\n?|\n/)) {
-    let text = raw; let q = '';
-    for (let i = 0; i < raw.length; i++) {
-      const ch = raw[i];
-      if (q) { if (ch === q) { q = ''; } }
-      else if (ch === '"' || ch === "'") { q = ch; }
-      else if (ch === '#' && (i === 0 || /\s/.test(raw[i - 1]))) { text = raw.slice(0, i); break; }
-    }
+    const text = stripComment(raw);
     if (text.trim() === '' || text.trim() === '---') { continue; }
     out.push({ indent: text.length - text.trimStart().length, text: text.trim() });
   }

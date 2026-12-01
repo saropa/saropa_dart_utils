@@ -13,6 +13,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/ast/token.dart';
 
+import '../fix/journal.dart' show UnsafePathException, atomicWrite;
 import '../fix/text_utils.dart';
 import 'hashing.dart';
 import 'provenance_config.dart';
@@ -483,8 +484,14 @@ StripReport stripCommentsInTree(String root, {bool dryRun = false}) {
     removed += n;
     changed.add(rel.replaceAll(r'\', '/').replaceFirst(RegExp(r'^/'), ''));
     if (!dryRun) {
-      final File tmp = File('${e.path}.saropa_tmp')..writeAsBytesSync(sf.encode(out), flush: true);
-      tmp.renameSync(e.path);
+      // Symlink-safe: refuses links in the path or leaving the root, never
+      // follows a pre-planted temp file.
+      try {
+        atomicWrite(e.path, sf.encode(out), root: root);
+      } on UnsafePathException {
+        changed.removeLast();
+        removed -= n;
+      }
     }
   }
   changed.sort();

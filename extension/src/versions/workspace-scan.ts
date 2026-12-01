@@ -29,9 +29,7 @@ export async function findPubspecDirs(root: string, io: FsLike = nodeFs): Promis
     for (const dir of level) {
       const entries = await io.listDir(dir);
       if (entries.some((e) => !e.isDir && e.name === 'pubspec.yaml')) { found.push(dir); }
-      for (const e of entries) {
-        if (e.isDir && !e.name.startsWith('.') && !SKIP.has(e.name)) { next.push(path.join(dir, e.name)); }
-      }
+      next.push(...entries.filter((e) => e.isDir && !e.name.startsWith('.') && !SKIP.has(e.name)).map((e) => path.join(dir, e.name)));
     }
     level = next;
   }

@@ -63,7 +63,7 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
   void cli.describe().then((d) => { cliLine = d; reporter.idle(); }).catch(() => undefined);
 
   const publish = (): void => {
-    const withheld = publishDiagnostics(diags, store, workspaceRoot(), getSettings().maxFindings, installed);
+    const withheld = publishDiagnostics(diags, store, workspaceRoot(), { maxFindings: getSettings().maxFindings, installed });
     if (withheld > 0) { log(`${withheld} finding(s) not shown in Problems (saropaUtils.maxFindings); see the Report screen.`); }
     tree.refresh();
     reporter.idle();

@@ -16,3 +16,6 @@ export function explicitValue<T>(i: InspectLike<T> | undefined): T | undefined {
 export function readWithLegacy<T>(current: InspectLike<T> | undefined, legacy: InspectLike<T> | undefined, fallback: T): T {
   return explicitValue(current) ?? explicitValue(legacy) ?? fallback;
 }
+
+/** For machine-only keys: only the user-level (global) value counts, so a workspace file cannot smuggle a value in via either prefix. */
+export const userLevelOnly = <T>(i: InspectLike<T> | undefined): InspectLike<T> => ({ globalValue: i?.globalValue });
