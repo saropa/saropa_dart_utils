@@ -470,12 +470,14 @@
       "util": "NumMoreExtensions.clampNonNegative",
       "pattern": "$1 < 0 ? 0 : $1",
       "replacement": "$1.clampNonNegative()",
-      "receiverType": "num",
-      "confidence": 0.5,
+      "receiverType": "int",
+      "confidence": 0.4,
       "safety": "review",
+      "needsResolve": true,
+      "resolvedConfidence": 0.7,
       "matcher": "tokens",
       "message": "Consider num.clampNonNegative().",
-      "notes": "The util returns int via round(); not equivalent for double receivers.",
+      "notes": "The util returns int via round(); not equivalent for double receivers. Dogfood: clampNonNegative ROUNDS and returns int (3.6 becomes 4), so for double receivers (offsets, scales: nearly all real hits) it silently changes the value; only int receivers are a drop-in.",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
     {

@@ -1152,11 +1152,11 @@
       "pattern": "DateTime($1.year, $1.month, $1.day + $2)",
       "replacement": "$1.addDays($2)",
       "receiverType": "DateTime",
-      "confidence": 0.62,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.addDays(n); note the manual constructor drops the time of day, addDays keeps it.",
-      "notes": "",
+      "notes": "Dogfood: the DateTime(y, m, d + n) form also resets the time of day to midnight; addDays keeps it (equal only for date-only values).",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1165,11 +1165,11 @@
       "pattern": "DateTime($1.year, $1.month, $1.day - $2)",
       "replacement": "$1.subtractDays($2)",
       "receiverType": "DateTime",
-      "confidence": 0.6,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.subtractDays(n); note the manual constructor drops the time of day, subtractDays keeps it.",
-      "notes": "",
+      "notes": "Dogfood: the DateTime(y, m, d + n) form also resets the time of day to midnight; addDays keeps it (equal only for date-only values).",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
