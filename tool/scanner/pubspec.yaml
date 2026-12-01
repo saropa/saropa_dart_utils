@@ -7,6 +7,8 @@ environment:
   sdk: ">=3.5.0 <4.0.0"
 
 dependencies:
+  # Pinned: lib/src/match/lexer.dart uses its token scanner (internal API).
+  _fe_analyzer_shared: 85.0.0
   analyzer: ^7.0.0
   args: ^2.5.0
   crypto: ^3.0.3
