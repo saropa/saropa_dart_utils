@@ -19,9 +19,12 @@ export function exportReport(format: ExportFormat, m: ReportModel): string {
   }
   const s = m.summary;
   const lines = ['# Saropa Utils report', '',
+    `**${s.opportunities} opportunities to use saropa_dart_utils** and ${s.clusters} repeated-code cluster(s)`,
+    ...(m.meta?.versionLine ? ['', m.meta.versionLine] : []), ...(m.meta?.cliLine ? [m.meta.cliLine] : []), '',
     `- Findings: ${s.total} in ${s.files} file(s); ${s.fixable} fixable; ${s.lowPriority} low-priority; ${s.clusters} duplicate cluster(s)`, '',
+    '## By util', ...m.byUtil.map((g) => `- ${g.key}: ${g.count}`), '',
     '## By rule', ...m.byRule.map((g) => `- ${g.key}: ${g.count}`), '',
     '## By folder', ...m.byFolder.map((g) => `- ${g.key}: ${g.count}`), '',
-    '## Duplicate clusters', ...m.clusters.map((c) => `- ${c.count}x ${c.suggestedUtil}${c.importUri ? ` (${c.importUri})` : ''}`), ''];
+    '## Repeated code', ...m.clusters.map((c) => `- ${c.count}x ${c.suggestedUtil}${c.importUri ? ` (${c.importUri})` : ''}`), ''];
   return lines.join('\n');
 }

@@ -275,11 +275,12 @@ String _pkgName(String root) {
 }
 
 /// Writes [entries] to `<dir>/generated.json`.
-void writeGenerated(Directory dir, List<CatalogEntry> entries) {
+void writeGenerated(Directory dir, List<CatalogEntry> entries, {String? utilVersion}) {
   dir.createSync(recursive: true);
   const enc = JsonEncoder.withIndent('  ');
   File(p.join(dir.path, 'generated.json')).writeAsStringSync('${enc.convert(<String, dynamic>{
         'version': 1,
+        if (utilVersion != null) 'utilVersion': utilVersion,
         'source': 'generated from lib/ public extension members and top-level functions',
         'entries': entries.map((e) => e.toJson()).toList(),
       })}\n');

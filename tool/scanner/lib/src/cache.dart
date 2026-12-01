@@ -15,9 +15,12 @@ import 'package:path/path.dart' as p;
 
 import 'catalog/catalog.dart';
 import 'config.dart';
+import 'report/report.dart' show toolVersion;
 
 const int cacheFormatVersion = 1;
-const String scannerVersion = '0.2.0';
+/// Same constant as `--version` (single source: `toolVersion` in report.dart,
+/// checked against pubspec.yaml by test/bugsweep/version_test.dart).
+const String scannerVersion = toolVersion;
 
 /// SHA-1 hex of file [bytes].
 String contentHash(List<int> bytes) => sha1.convert(bytes).toString();

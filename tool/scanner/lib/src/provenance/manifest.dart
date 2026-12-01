@@ -11,6 +11,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../catalog/catalog.dart' show CatalogEntry;
 import '../fix/fix_types.dart';
 import '../fix/text_utils.dart';
 import 'comments.dart' show kProvenanceEditKey;
@@ -43,6 +44,13 @@ String catalogDigest(Directory dir) {
       ..write('\n');
   }
   return 'sha256:${sha256OfString(b.toString())}';
+}
+
+/// Order-independent `sha256:...` digest of the catalog entries actually
+/// loaded (works for the embedded catalog, where no directory exists).
+String catalogDigestOfEntries(Iterable<CatalogEntry> entries) {
+  final List<String> lines = entries.map((CatalogEntry e) => jsonEncode(e.toJson())).toList()..sort();
+  return 'sha256:${sha256OfString(lines.join('\n'))}';
 }
 
 /// Assurance label of a finding: `fix.assurance`, else `fix.safety`.

@@ -51,7 +51,15 @@ class CanonToken {
     required this.abstractText,
     required this.offset,
     required this.end,
-  });
+    String? hashText,
+  }) : _hashText = hashText;
+
+  final String? _hashText;
+
+  /// Text fed to exact hashing: [text], except that an interpolated string
+  /// also carries its (local-renamed) interpolation expressions, so `'v $a'`
+  /// and `'v $b'` do not collide. Matchers keep reading [text].
+  String get hashText => _hashText ?? text;
 
   /// Text used by exact hashing (significant literals keep their value).
   final String text;
@@ -272,12 +280,41 @@ NormalizedUnit normalizeSource(
       final exact = value != null && significantLiterals.contains(value)
           ? value
           : (simple ? 'STR' : 'STRI');
-      out.add(CanonToken(text: exact, abstractText: 'STR', offset: off, end: strEnd));
-      // Skip tokens inside the literal.
+      // Skip tokens inside the literal; for an interpolated one remember the
+      // interpolation expression tokens (renamed like code outside the string).
+      final inner = <String>[];
       var n = t.next;
+      Token? ip = t;
       while (n != null && !n.isEof && n.offset < strEnd) {
+        final nt = n.type;
+        if (!simple &&
+            nt != TokenType.STRING &&
+            nt != TokenType.STRING_INTERPOLATION_EXPRESSION &&
+            nt != TokenType.STRING_INTERPOLATION_IDENTIFIER &&
+            nt != TokenType.CLOSE_CURLY_BRACKET) {
+          var piece = n.lexeme;
+          if (options.renameLocals &&
+              scope != null &&
+              nt == TokenType.IDENTIFIER &&
+              scope.names.contains(piece) &&
+              !(ip != null &&
+                  (ip.type == TokenType.PERIOD ||
+                      ip.type == TokenType.QUESTION_PERIOD ||
+                      ip.type == TokenType.PERIOD_PERIOD))) {
+            piece = '\$${localIdx.putIfAbsent(piece, () => localIdx.length)}';
+          }
+          inner.add(piece);
+        }
+        ip = n;
         n = n.next;
       }
+      out.add(CanonToken(
+        text: exact,
+        abstractText: 'STR',
+        offset: off,
+        end: strEnd,
+        hashText: inner.isEmpty ? null : '$exact{${inner.join(' ')}}',
+      ));
       prev = t;
       t = n;
       continue;

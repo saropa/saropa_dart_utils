@@ -7,7 +7,7 @@ import { ScanService } from '../scan/scan-service';
 import { throttle } from '../scan/safeguards';
 import { ProgressState, describeProgress, percent, progressIncrement } from './progress-state';
 
-const TITLES = { scan: 'Saropa Utils: scanning', fix: 'Saropa Utils: fixing', dupes: 'Saropa Utils: finding duplicates' };
+const TITLES = { scan: 'Saropa Utils: finding opportunities', fix: 'Saropa Utils: fixing', dupes: 'Saropa Utils: finding repeated code' };
 
 export class ProgressReporter implements vscode.Disposable {
   private readonly status: vscode.StatusBarItem;
@@ -17,7 +17,11 @@ export class ProgressReporter implements vscode.Disposable {
   private readonly sub: () => void;
   private readonly update = throttle((s: ProgressState) => this.render(s), 100);
 
-  constructor(private readonly service: ScanService, private readonly findingCount: () => number) {
+  private hintText: string | undefined;
+
+  /** `counts`: utils opportunities and repeated-code clusters; `extra`: tooltip lines (CLI, versions). */
+  constructor(private readonly service: ScanService, private readonly counts: () => { utils: number; repeated: number },
+    private readonly extra: () => string = () => '') {
     this.status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
     this.status.command = 'saropaUtils.openReport';
     this.sub = service.onDidChange((s) => this.onState(s));
@@ -58,14 +62,24 @@ export class ProgressReporter implements vscode.Disposable {
     }
   }
 
-  /** Not running: show the finding count when there is any, otherwise hide the item. */
+  /** Shows (or clears) a waiting hint while a save-triggered scan yields to a busy machine. */
+  hint(text: string | undefined): void { this.hintText = text; if (!this.service.isRunning) { this.idle(); } }
+
+  /** Not running: headline with both counts (`12 utils · 5 repeated`), or the waiting hint, or hidden when clean. */
   idle(): void {
-    const n = this.findingCount();
-    if (n <= 0) { this.status.hide(); return; }
-    this.status.text = `$(search) Saropa: ${n}`;
+    const { utils, repeated } = this.counts();
+    const more = this.extra();
+    if (this.hintText) {
+      this.status.text = '$(watch) Saropa Utils: waiting';
+      this.status.tooltip = `${this.hintText}\n${more}`.trim();
+      this.status.show();
+      return;
+    }
+    if (utils + repeated <= 0) { this.status.hide(); return; }
+    this.status.text = `$(lightbulb) ${utils} utils \u00b7 ${repeated} repeated`;
     const hidden = this.service.progress.summary?.hidden;
     const note = typeof hidden === 'number' && hidden > 0 ? ` (${hidden} more hidden below the confidence threshold)` : '';
-    this.status.tooltip = `${n} finding(s)${note}. Click to open the Report.`;
+    this.status.tooltip = `${utils} opportunities to use saropa_dart_utils, ${repeated} repeated-code cluster(s)${note}. Click to open the Report.${more ? `\n${more}` : ''}`;
     this.status.show();
   }
 

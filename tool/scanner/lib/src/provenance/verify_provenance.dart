@@ -117,6 +117,10 @@ Future<VerifyReport> verifyProvenance(GitClient git, {String rev = 'HEAD', int? 
   ]);
   final List<VerifyIssue> issues = <VerifyIssue>[];
   int commits = 0, files = 0;
+  // The log is newest first: blobs the newer scan commits of this history
+  // recorded per path. A file whose current blob is the result of a newer scan
+  // commit was superseded by the tool itself (same run, later step), not edited.
+  final Map<String, Set<String>> newerScanBlobs = <String, Set<String>>{};
 
   Future<String?> blob(String ref, String path) async {
     final GitResult r = await git.run(<String>['rev-parse', '--verify', '-q', '$ref:$prefix$path']);
@@ -169,6 +173,7 @@ Future<VerifyReport> verifyProvenance(GitClient git, {String rev = 'HEAD', int? 
         // notes are advisory
       }
     }
+    final List<MapEntry<String, String>> thisCommitBlobs = <MapEntry<String, String>>[];
     for (final Object? fe in (manifest['files'] as List<dynamic>? ?? <dynamic>[])) {
       final Map<String, dynamic> f = fe as Map<String, dynamic>;
       final String path = '${f['path']}';
@@ -191,12 +196,19 @@ Future<VerifyReport> verifyProvenance(GitClient git, {String rev = 'HEAD', int? 
                 'content in the scan commit ($atCommit) differs from the manifest ($want)', file: path));
         continue;
       }
+      thisCommitBlobs.add(MapEntry<String, String>(path, want));
       final String? atRev = await blob(rev, path);
+      if (atRev != null && atRev != want && (newerScanBlobs[path]?.contains(atRev) ?? false)) {
+        continue; // superseded by a later scan commit; that commit is verified on its own
+      }
       if (atRev == null) {
         issues.add(VerifyIssue(sha, step, VerifyStatus.drifted, 'file no longer exists at $rev', file: path));
       } else if (atRev != want) {
         issues.add(VerifyIssue(sha, step, VerifyStatus.drifted, 'modified after the scan commit', file: path));
       }
+    }
+    for (final MapEntry<String, String> b in thisCommitBlobs) {
+      newerScanBlobs.putIfAbsent(b.key, () => <String>{}).add(b.value);
     }
   }
   return VerifyReport(rev, commits, files, issues);

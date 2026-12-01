@@ -1,5 +1,5 @@
 /** Real ScannerClient: async-spawns the Dart CLI (never blocks the extension host) and parses stderr progress. */
-import { spawn } from 'child_process';
+import { ChildProcess, spawn } from 'child_process';
 import * as path from 'path';
 import {
   buildDoctorArgs, buildDupesArgs, buildExcludeArgs, buildExplainArgs, buildFixArgs, buildScanArgs, classifyExit,
@@ -8,11 +8,23 @@ import {
 import { planSpawn, validateScannerPath } from './spawn-safety';
 import { assertTrusted } from './trust';
 import { ProgressLineBuffer } from '../progress/progress-events';
+import { CliResolution } from '../cli/cli-discovery';
+import { killTree, probeHelp } from '../cli/cli-node';
+import { CliCapabilities, EXIT_BUSY, MAX_BUSY_ATTEMPTS, NO_CAPABILITIES, parseCapabilities, politeArgs, retryWhileBusy } from '../cli/policy';
 import {
   CancelToken, FixOptions, FixResult, ProgressSink, ScanCancelledError, ScanOptions, ScanResult, ScannerClient,
 } from './types';
 
-export interface CliConfig { command: string; scannerPath: string; isTrusted?: () => boolean }
+export interface CliConfig {
+  command: string; scannerPath: string; isTrusted?: () => boolean;
+  /** Discovery result (bundled/PATH/download/setting); when absent or `dart-run`, `command` + `scannerPath` are used. */
+  resolve?: () => Promise<CliResolution | undefined>;
+  /** Polite mode (default true when omitted): low priority, auto jobs, wait on the CLI lock. */
+  polite?: () => boolean;
+  jobs?: () => number;
+}
+const LONG_RUNNING = new Set(['scan', 'dupes', 'fix']);
+const sleep = (ms: number, token: CancelToken): Promise<void> => new Promise((r) => { const t = setTimeout(r, ms); token.onCancel(() => { clearTimeout(t); r(); }); });
 interface RunOut { stdout: string; stderr: string; code: number; done?: Record<string, unknown> }
 
 /** Cap on retained stdout/stderr text so a huge report cannot exhaust extension-host memory. */
@@ -21,24 +33,60 @@ const MAX_CAPTURE = 256 * 1024 * 1024;
 export class CliScannerClient implements ScannerClient {
   constructor(private readonly getConfig: () => CliConfig) {}
 
-  private run(args: string[], root: string, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
-    const cfg = this.getConfig();
-    try { assertTrusted(cfg.isTrusted); } catch (e) { return Promise.reject(e); }
+  private readonly live = new Set<ChildProcess>();
+  private readonly caps = new Map<string, Promise<CliCapabilities>>();
+
+  /** Kills every scanner process this client started (window close, extension deactivate). */
+  dispose(): void { for (const c of this.live) { killTree(c); } this.live.clear(); }
+
+  private capabilities(exe: string, lead: string[]): Promise<CliCapabilities> {
+    const key = [exe, ...lead].join(' ');
+    let p = this.caps.get(key);
+    if (!p) { p = probeHelp(exe, lead).then((h) => (h ? parseCapabilities(h) : NO_CAPABILITIES)); this.caps.set(key, p); }
+    return p;
+  }
+
+  private async plan(cfg: CliConfig, args: string[]): Promise<{ exe: string; args: string[]; cwd: string | undefined } | string> {
+    const r = await cfg.resolve?.();
+    if (r && r.source !== 'dart-run' && r.exe) {
+      const polite = LONG_RUNNING.has(args[0]) && (cfg.polite?.() ?? true) ? politeArgs(await this.capabilities(r.exe, r.args), true, cfg.jobs?.() ?? 0) : [];
+      return { exe: r.exe, args: [...r.args, ...args, ...polite], cwd: undefined };
+    }
     const plan = planSpawn(cfg.command, args);
-    if (!plan.ok) { return Promise.reject(new Error(plan.error)); }
+    if (!plan.ok) { return plan.error ?? 'invalid command'; }
     const pathError = validateScannerPath(cfg.scannerPath);
-    if (pathError) { return Promise.reject(new Error(pathError)); }
-    const cwd = cfg.scannerPath ? path.resolve(root, cfg.scannerPath) : root;
+    return pathError ?? { exe: plan.exe, args: plan.args, cwd: cfg.scannerPath };
+  }
+
+  private async run(args: string[], root: string, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
+    const cfg = this.getConfig();
+    assertTrusted(cfg.isTrusted);
+    const plan = await this.plan(cfg, args);
+    if (typeof plan === 'string') { throw new Error(plan); }
+    const cwd = plan.cwd ? path.resolve(root, plan.cwd) : root;
+    const r = await retryWhileBusy<RunOut>({
+      attempt: async () => { const o = await this.spawnOnce(plan.exe, plan.args, cwd, token, onProgress); return { code: o.code, value: o }; },
+      sleep: (ms) => sleep(ms, token), cancelled: () => token.cancelled,
+      onWait: () => onProgress?.({ event: 'lock', message: 'Another scan is already running (waiting...)' }),
+    });
+    if (token.cancelled) { throw new ScanCancelledError(); }
+    if (r.gaveUp) { throw new Error(`Another scan was still running after ${MAX_BUSY_ATTEMPTS} checks; try again when it has finished.`); }
+    return r.value;
+  }
+
+  private spawnOnce(exe: string, args: string[], cwd: string, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
     return new Promise((resolve, reject) => {
       // Never a shell: args stay an array so file names such as `a&calc.dart` are inert on every platform.
-      const child = spawn(plan.exe, plan.args, { cwd, shell: false, windowsHide: true });
+      // POSIX: own process group so the whole tree can be killed; the child never outlives its request (see dispose()).
+      const child = spawn(exe, args, { cwd, shell: false, windowsHide: true, detached: process.platform !== 'win32' });
+      this.live.add(child);
       let stdout = ''; let stderr = ''; let done: Record<string, unknown> | undefined;
       const lines = new ProgressLineBuffer((e) => { if (e.event === 'done') { done = e.summary; } onProgress?.(e); }, (l) => { stderr += `${l}\n`; });
       child.stdout.on('data', (d: Buffer) => { if (stdout.length < MAX_CAPTURE) { stdout += d.toString(); } });
       child.stderr.on('data', (d: Buffer) => lines.push(d.toString()));
-      token.onCancel(() => child.kill());
-      child.on('error', reject);
-      child.on('close', (code) => { lines.end(); resolve({ stdout, stderr, code: code ?? 2, done }); });
+      token.onCancel(() => killTree(child));
+      child.on('error', (e) => { this.live.delete(child); reject(e); });
+      child.on('close', (code) => { this.live.delete(child); lines.end(); resolve({ stdout, stderr, code: code ?? 2, done }); });
     });
   }
 
@@ -46,7 +94,7 @@ export class CliScannerClient implements ScannerClient {
   private check(r: RunOut, what: string): void {
     const kind = classifyExit(r.code);
     if (kind === 'cancelled') { throw new ScanCancelledError(); }
-    if (kind === 'error') { throw new Error(`${what} failed: ${r.stderr.trim() || `exit code ${r.code}`}`); }
+    if (kind === 'error') { throw new Error(`${what} failed: ${r.stderr.trim() || `exit code ${r.code}${r.code === EXIT_BUSY ? ' (another scan is running)' : ''}`}`); }
   }
 
   private async findings(args: string[], opts: ScanOptions, token: CancelToken, on?: ProgressSink): Promise<ScanResult> {

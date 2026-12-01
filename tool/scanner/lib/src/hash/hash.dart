@@ -9,7 +9,7 @@ import '../normalize/normalize.dart';
 
 /// SHA-1 hex of tokens `[from, to)` using exact token text.
 String exactHash(List<CanonToken> tokens, [int from = 0, int? to]) =>
-    _sha1(tokens, from, to, (t) => t.text);
+    _sha1(tokens, from, to, (t) => t.hashText);
 
 /// SHA-1 hex of tokens `[from, to)` with every literal abstracted.
 String structHash(List<CanonToken> tokens, [int from = 0, int? to]) =>
@@ -21,7 +21,9 @@ String _sha1(
   int? to,
   String Function(CanonToken) pick,
 ) {
-  final end = to ?? tokens.length;
+  // Clamp: out-of-range bounds hash what exists instead of throwing.
+  final end = (to ?? tokens.length).clamp(0, tokens.length);
+  from = from.clamp(0, end);
   final sb = StringBuffer();
   for (var i = from; i < end; i++) {
     if (i > from) sb.write(' ');
@@ -54,6 +56,8 @@ List<WinnowFingerprint> winnow(
   int k = 12,
   int w = 8,
 }) {
+  if (k < 1) k = 1;
+  if (w < 1) w = 1;
   if (tokens.length < k) return const <WinnowFingerprint>[];
   final tokenHashes = [for (final t in tokens) _fnv(t.abstractText)];
   final grams = <int>[];

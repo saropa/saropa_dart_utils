@@ -99,3 +99,18 @@ export function killTree(child: ChildProcess, platform: string = process.platfor
   const t = setTimeout(() => { if (child.exitCode === null && child.signalCode === null) { send('SIGKILL'); } }, 3000);
   t.unref();
 }
+
+/** `<exe> [args] scan --help`, once per executable; undefined when it cannot be run within 10s. */
+export function probeHelp(exe: string, args: string[]): Promise<string | undefined> {
+  return new Promise((resolve) => {
+    let out = '';
+    try {
+      const child = spawn(exe, [...args, 'scan', '--help'], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+      const t = setTimeout(() => { child.kill(); resolve(undefined); }, 10_000);
+      child.stdout.on('data', (d: Buffer) => { if (out.length < 100_000) { out += d.toString(); } });
+      child.stderr.on('data', (d: Buffer) => { if (out.length < 100_000) { out += d.toString(); } });
+      child.on('error', () => { clearTimeout(t); resolve(undefined); });
+      child.on('close', () => { clearTimeout(t); resolve(out || undefined); });
+    } catch { resolve(undefined); }
+  });
+}

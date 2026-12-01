@@ -4,12 +4,13 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 
+import '../report/report.dart' as rep;
 import 'common.dart';
 
 String _level(Finding f) => f['severity'] == 'warning' ? 'warning' : 'note';
 
 /// Converts findings to a SARIF 2.1.0 log (Map, ready for jsonEncode).
-Map<String, dynamic> toSarif(List<Finding> findings, {String toolVersion = '0.1.0'}) {
+Map<String, dynamic> toSarif(List<Finding> findings, {String? toolVersion}) {
   final Map<String, Map<String, dynamic>> rules = <String, Map<String, dynamic>>{};
   for (final Finding f in findings) {
     final String id = (f['ruleId'] as String?) ?? (f['kind'] as String? ?? 'unknown');
@@ -29,7 +30,7 @@ Map<String, dynamic> toSarif(List<Finding> findings, {String toolVersion = '0.1.
         'tool': <String, dynamic>{
           'driver': <String, dynamic>{
             'name': 'saropa_scan',
-            'version': toolVersion,
+            'version': toolVersion ?? rep.toolVersion,
             'informationUri': 'https://github.com/saropa/saropa_dart_utils',
             'rules': rules.values.toList(),
           },

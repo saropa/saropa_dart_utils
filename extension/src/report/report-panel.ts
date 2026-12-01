@@ -6,6 +6,7 @@ import { resolveInsideWorkspace } from '../core/safe-path';
 import { FindingStore } from '../core/store';
 import { getSettings, workspaceRoot } from '../core/vscode-settings';
 import { ScreenDef, ScreenPanel } from '../webview/screen-panel';
+import { needsUpgradeFor } from '../versions/version-info';
 import { readTrend } from './history';
 import { exportReport } from './report-export';
 import { ReportController, ReportOut } from './report-messages';
@@ -14,9 +15,17 @@ import { buildReport } from './report-model';
 
 export const REPORT_VIEW_TYPE = 'saropaUtils.report';
 
-export function openReportPanel(ctx: vscode.ExtensionContext, store: FindingStore, onChange: (cb: () => void) => () => void): void {
-  const model = async (filter: Parameters<typeof buildReport>[1]): Promise<ReturnType<typeof buildReport>> =>
-    buildReport(store.all(), filter, getSettings().lowPriorityGlobs, await readTrend(workspaceRoot()));
+export type ReportMeta = NonNullable<ReturnType<typeof buildReport>['meta']>;
+
+/** `meta` supplies the version and CLI lines; rows whose util needs a newer package than `meta.installed` get a note. */
+export function openReportPanel(ctx: vscode.ExtensionContext, store: FindingStore, onChange: (cb: () => void) => () => void,
+  meta: () => Promise<ReportMeta>): void {
+  const model = async (filter: Parameters<typeof buildReport>[1]): Promise<ReturnType<typeof buildReport>> => {
+    const m = buildReport(store.all(), filter, getSettings().lowPriorityGlobs, await readTrend(workspaceRoot()));
+    const info = await meta();
+    m.rows = m.rows.map((r) => (needsUpgradeFor(r.minVersion, info.installed) ? { ...r, note: `needs upgrade to >= ${r.minVersion}` } : r));
+    return { ...m, meta: info };
+  };
   const controller = new ReportController({
     model,
     open: async (file, line, col) => {

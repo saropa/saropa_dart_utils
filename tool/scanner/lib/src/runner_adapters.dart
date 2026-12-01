@@ -59,6 +59,10 @@ class FixCommand implements SubcommandRunner {
       ..addOption('low-priority',
           allowed: <String>['skip', 'low', 'normal'],
           help: 'How to treat tests/examples/tooling (default from config)')
+      ..addFlag('fail-on-unfixed',
+          negatable: false,
+          help: 'Exit 1 when findings remain unfixed after this run (default: exit 0 '
+              'whenever the run itself succeeded, whether or not it applied anything)')
       ..addFlag('undo',
           negatable: false,
           help: 'Undo the most recent fix run (or the one named by --run-id)')
@@ -134,12 +138,9 @@ class FixCommand implements SubcommandRunner {
     }
     c.progress.beginPhase('apply', total: 1);
 
-    String catalogHash = 'sha256:unknown';
-    try {
-      catalogHash = catalogDigest(await defaultCatalogDir());
-    } on Object {
-      // Provenance still works, the catalog digest is just not recorded.
-    }
+    // Digest of the catalog that produced the findings (not of a directory
+    // that may not exist, e.g. the embedded catalog of a compiled exe).
+    final String catalogHash = catalogDigestOfEntries(c.catalog);
     final bool multiStep = prov.git.enabled && prov.git.commitPer != CommitPer.run;
     final ProvenanceFixReport rep;
     try {
@@ -205,6 +206,9 @@ class FixCommand implements SubcommandRunner {
       'skipped': skipped,
       'dryRun': dryRun,
     });
+    // Exit codes: 0 = applied, or nothing to do (default, backwards compatible);
+    // 1 only with --fail-on-unfixed and findings remain; 2 = error; 130/143 = signal.
+    if (args['fail-on-unfixed'] == true && scan.findings.length > rep.applied) return 1;
     return 0;
   }
 }

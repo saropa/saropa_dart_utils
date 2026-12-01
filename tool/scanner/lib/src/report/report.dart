@@ -188,6 +188,12 @@ String renderText(List<Finding> findings,
   return sb.toString();
 }
 
+/// SARIF `artifactLocation.uri` is a URI reference: forward slashes, with
+/// spaces and other reserved characters percent-encoded (Windows paths often
+/// contain spaces); `/` and unreserved characters are kept.
+String _sarifUri(String file) =>
+    file.replaceAll('\\', '/').split('/').map(Uri.encodeComponent).join('/');
+
 /// SARIF 2.1.0.
 String renderSarif(List<Finding> findings) {
   final rules = <String, Finding>{};
@@ -224,7 +230,7 @@ String renderSarif(List<Finding> findings) {
               'locations': [
                 <String, dynamic>{
                   'physicalLocation': <String, dynamic>{
-                    'artifactLocation': <String, dynamic>{'uri': f.file},
+                    'artifactLocation': <String, dynamic>{'uri': _sarifUri(f.file)},
                     'region': <String, dynamic>{
                       'startLine': f.range.startLine,
                       'startColumn': f.range.startCol,
@@ -242,7 +248,7 @@ String renderSarif(List<Finding> findings) {
                     'artifactChanges': [
                       for (final e in f.fix!.edits)
                         <String, dynamic>{
-                          'artifactLocation': <String, dynamic>{'uri': e.file},
+                          'artifactLocation': <String, dynamic>{'uri': _sarifUri(e.file)},
                           'replacements': [
                             <String, dynamic>{
                               'deletedRegion': <String, dynamic>{

@@ -1,9 +1,12 @@
 /**
- * Release manifest (`saropa_scan-manifest.json`) parsing and download verification (pure; fs/http are injected).
- * Assumed shape (tolerant): { "version": "0.2.0", "assets": [ { "platform": "linux-x64", "url": "https://...", "sha256": "<64 hex>", "size": 123 } ] }
+ * Release manifest (`saropa_scan-manifest.json`, see plans/scanner/RELEASE_PIPELINE.md) parsing and download verification (pure; fs/http are injected).
+ * Shape: { version, tag, urlPattern, assets: { "<os>-<arch>": { file, url, sha256, size } } } (os = linux/macos/windows).
+ * Also tolerated: { "version": "0.2.0", "assets": [ { "platform": "linux-x64", "url": "https://...", "sha256": "<64 hex>", "size": 123 } ] }
  * or "assets"/"platforms" as an object keyed by platform key.
  */
-export const MANIFEST_URL = 'https://github.com/saropa/saropa_dart_utils/releases/latest/download/saropa_scan-manifest.json';
+/** Scanner releases are tagged `scanner-vX.Y.Z`; `releases/latest` could point at another kind of release, so pin the bundled version's tag. */
+export const manifestUrl = (scannerVersion: string): string =>
+  `https://github.com/saropa/saropa_dart_utils/releases/download/scanner-v${scannerVersion}/saropa_scan-manifest.json`;
 export const MAX_MANIFEST_BYTES = 256 * 1024;
 export const MAX_BINARY_BYTES = 200 * 1024 * 1024;
 
@@ -64,7 +67,7 @@ export type DownloadResult =
   | { ok: false; reason: 'declined' | 'no-asset' | 'bad-manifest' | 'hash-mismatch' | 'failed'; message: string };
 
 /** manifest -> asset -> consent -> download -> verify SHA-256 -> install. An unverified file is deleted and never installed. */
-export async function downloadCli(d: DownloadDeps, platformKey: string, manifestUrl = MANIFEST_URL): Promise<DownloadResult> {
+export async function downloadCli(d: DownloadDeps, platformKey: string, manifestUrl: string): Promise<DownloadResult> {
   try {
     const m = parseManifest(await d.fetchText(manifestUrl, MAX_MANIFEST_BYTES));
     if (!m) { return { ok: false, reason: 'bad-manifest', message: 'The release manifest could not be read.' }; }

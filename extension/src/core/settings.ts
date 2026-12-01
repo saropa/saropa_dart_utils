@@ -25,6 +25,10 @@ export interface ScannerSettings {
   fixComment: FixComment;
   fixGit: boolean;
   fixCommitPer: FixCommitPer;
+  /** Low priority, auto jobs and waiting on the CLI lock (default on; matters when Saropa Lints shares the machine). */
+  politeMode: boolean;
+  /** Also run the whole-project repeated-code analysis after a save-triggered scan (off: it costs a full scan). */
+  scanOnSaveIncludeRepeated: boolean;
 }
 
 export const DEFAULTS: ScannerSettings = {
@@ -32,6 +36,7 @@ export const DEFAULTS: ScannerSettings = {
   jobs: 0, scanOnSave: true, scanOnSaveDebounceMs: 800, maxFiles: 20000, maxFindings: 5000,
   minFreeMemoryMb: 256, changedSince: '',
   dupesComplexityWeight: true, fixComment: 'brief', fixGit: false, fixCommitPer: 'run',
+  politeMode: true, scanOnSaveIncludeRepeated: false,
 };
 
 /** Config keys (relative to the `saropaUtils` section) for each settings field. */
@@ -41,6 +46,7 @@ export const KEYS: Record<keyof ScannerSettings, string> = {
   scanOnSaveDebounceMs: 'scanOnSaveDebounceMs', maxFiles: 'maxFiles', maxFindings: 'maxFindings',
   minFreeMemoryMb: 'minFreeMemoryMb', changedSince: 'changedSince',
   dupesComplexityWeight: 'dupes.complexityWeight', fixComment: 'fix.comment', fixGit: 'fix.git', fixCommitPer: 'fix.commitPer',
+  politeMode: 'politeMode', scanOnSaveIncludeRepeated: 'scanOnSave.includeRepeatedCode',
 };
 
 const clamp = (v: unknown, lo: number, hi: number, d: number): number =>
@@ -67,6 +73,8 @@ export function sanitizeSettings(raw: Record<string, unknown>, base: ScannerSett
     dupesComplexityWeight: typeof raw.dupesComplexityWeight === 'boolean' ? raw.dupesComplexityWeight : base.dupesComplexityWeight,
     fixComment: raw.fixComment === 'off' || raw.fixComment === 'brief' || raw.fixComment === 'full' ? raw.fixComment : base.fixComment,
     fixGit: typeof raw.fixGit === 'boolean' ? raw.fixGit : base.fixGit,
+    politeMode: typeof raw.politeMode === 'boolean' ? raw.politeMode : base.politeMode,
+    scanOnSaveIncludeRepeated: typeof raw.scanOnSaveIncludeRepeated === 'boolean' ? raw.scanOnSaveIncludeRepeated : base.scanOnSaveIncludeRepeated,
     fixCommitPer: raw.fixCommitPer === 'rule' || raw.fixCommitPer === 'cluster' || raw.fixCommitPer === 'run' ? raw.fixCommitPer : base.fixCommitPer,
   };
 }

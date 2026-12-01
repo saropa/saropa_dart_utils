@@ -2,10 +2,10 @@
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { getSetting } from '../core/vscode-settings';
-import { CliResolution, DiscoveryDeps, discoverCli, platformKey } from './cli-discovery';
-import { describeAsset, downloadCli } from './cli-manifest';
+import { CliResolution, DiscoveryDeps, assetKey, discoverCli } from './cli-discovery';
+import { describeAsset, downloadCli, manifestUrl } from './cli-manifest';
 import { nodeDiscoveryFs, nodeDownloadIo } from './cli-node';
-import { cliCompatible, describeCli } from './policy';
+import { cliCompatible, describeCli, rangeFromScannerVersion } from './policy';
 
 const DECLINED_KEY = 'saropaUtils.cli.downloadDeclined';
 const DOWNLOAD = 'Download';
@@ -17,8 +17,10 @@ export class CliManager {
 
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly log: (l: string) => void) {}
 
-  /** The range this extension was tested against (package.json `saropaUtils.cliVersionRange`). */
-  get range(): string | undefined { return (this.ctx.extension.packageJSON as { saropaUtils?: { cliVersionRange?: string } })?.saropaUtils?.cliVersionRange; }
+  /** The range this extension was tested against (derived from package.json `scannerVersion`). */
+  get range(): string | undefined { return rangeFromScannerVersion((this.ctx.extension.packageJSON as { scannerVersion?: string })?.scannerVersion); }
+
+  private scannerVersion(): string { return (this.ctx.extension.packageJSON as { scannerVersion?: string })?.scannerVersion ?? '0.1.0'; }
 
   /** Forget the cached resolution (settings changed or a download finished). */
   reset(): void { this.resolved = undefined; }
@@ -50,7 +52,7 @@ export class CliManager {
       const pick = await vscode.window.showInformationMessage('Saropa Utils needs the saropa_scan scanner. Download it? It is verified against this SHA-256 before it is ever run.',
         { modal: true, detail: describeAsset(asset) }, DOWNLOAD);
       return pick === DOWNLOAD;
-    } }, platformKey(process.platform, process.arch));
+    } }, assetKey(process.platform, process.arch), manifestUrl(this.scannerVersion()));
     if (res.ok) { void vscode.window.showInformationMessage(`Saropa Utils: scanner ${res.version} downloaded and verified.`); return discoverCli(this.deps()); }
     if (res.reason === 'declined') { await this.ctx.globalState.update(DECLINED_KEY, true); }
     else { void vscode.window.showWarningMessage(`Saropa Utils: scanner download failed: ${res.message}`); }

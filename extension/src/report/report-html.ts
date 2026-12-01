@@ -26,7 +26,7 @@ function groupTable(id, list) {
 }
 function clusters(list) {
   const box = $('clusters'); clear(box);
-  if (!list.length) { box.append(el('div', { class: 'muted', text: 'No duplicate clusters. Run "Saropa Utils: Find repeated code".' })); }
+  if (!list.length) { box.append(el('div', { class: 'muted', text: 'No repeated-code clusters. Run "Saropa Utils: Find repeated code" (also useful when saropa_dart_utils is not a dependency).' })); }
   for (const c of list) {
     const occ = c.occurrences.map((o) => el('div', {}, [link(o.file + ':' + o.line, o.file, o.line)]));
     box.append(el('details', {}, [
@@ -37,10 +37,10 @@ function clusters(list) {
 }
 function rows(list, truncated) {
   const t = $('rows'); clear(t);
-  for (const r of list) {
+  for (const r of list.filter((x) => x.kind !== 'duplicate' && x.kind !== 'near-duplicate')) {
     t.append(el('tr', { class: r.low ? 'low' : '' }, [
       el('td', { class: r.severity === 'warning' ? 'warn' : '', text: r.severity }), el('td', { text: r.ruleId }),
-      el('td', {}, [link(r.file + ':' + r.line, r.file, r.line, r.col)]), el('td', { text: r.message + (r.low ? ' [low priority]' : '') }),
+      el('td', {}, [link(r.file + ':' + r.line, r.file, r.line, r.col)]), el('td', { text: r.message + (r.note ? ' (' + r.note + ')' : '') + (r.low ? ' [low priority]' : '') }),
     ]));
   }
   $('trunc').textContent = truncated ? 'Showing the first ' + list.length + ' findings; use Export for all.' : '';
@@ -59,9 +59,12 @@ function render(m) {
   model = m; const s = m.summary;
   sev.value = m.filter.severity; low.checked = m.filter.includeLowPriority;
   const c = $('cards'); clear(c);
-  [['Findings', s.total], ['Files', s.files], ['Fixable', s.fixable], ['Warnings', s.warnings], ['Low priority', s.lowPriority], ['Duplicate clusters', s.clusters]]
+  [['saropa_dart_utils opportunities', s.opportunities], ['Repeated-code clusters', s.clusters], ['Files', s.files], ['Fixable', s.fixable], ['Warnings', s.warnings], ['Low priority', s.lowPriority]]
     .forEach(([l, n]) => c.append(card(l, n)));
-  groupTable('byRule', m.byRule); groupTable('byFolder', m.byFolder); groupTable('byKind', m.byKind);
+  $('headline').textContent = 'Saropa Utils: ' + s.opportunities + ' opportunit' + (s.opportunities === 1 ? 'y' : 'ies') + ' to use saropa_dart_utils, ' + s.clusters + ' repeated-code cluster' + (s.clusters === 1 ? '' : 's');
+  $('versionLine').textContent = (m.meta && m.meta.versionLine) || '';
+  $('cliLine').textContent = (m.meta && m.meta.cliLine) || '';
+  groupTable('byUtil', m.byUtil); groupTable('byRule', m.byRule); groupTable('byFolder', m.byFolder); groupTable('byKind', m.byKind);
   clusters(m.clusters); rows(m.rows, m.rowsTruncated); trend(m.trend);
 }
 window.addEventListener('message', (ev) => {
@@ -75,7 +78,8 @@ send('ready');
 
 export function buildReportHtml(nonce: string, cspSource: string): string {
   const body = `
-<h1>Saropa Utils: Report</h1>
+<h1 id="headline">Saropa Utils: Report</h1>
+<div id="versionLine" class="muted"></div><div id="cliLine" class="muted"></div>
 <div class="row">
   <label for="sev">Severity</label><select id="sev"><option value="all">all</option><option value="warning">warning</option><option value="info">info</option></select>
   <label><input id="low" type="checkbox" checked> include low-priority (tests/examples)</label>
@@ -84,12 +88,14 @@ export function buildReportHtml(nonce: string, cspSource: string): string {
 </div>
 <div id="notice" class="muted" role="status"></div>
 <div id="cards" class="cards"></div>
+<h2>saropa_dart_utils opportunities</h2>
+<table class="tbl" id="byUtil"></table>
+<div id="trunc" class="muted"></div>
+<table class="tbl"><thead><tr><th>Severity</th><th>Util</th><th>Location</th><th>Message</th></tr></thead><tbody id="rows"></tbody></table>
+<h2>Repeated code</h2><div id="clusters"></div>
 <h2>By rule</h2><table class="tbl" id="byRule"></table>
 <h2>By folder</h2><table class="tbl" id="byFolder"></table>
 <h2>By kind</h2><table class="tbl" id="byKind"></table>
-<h2>Duplicate clusters</h2><div id="clusters"></div>
-<h2>Adoption trend</h2><svg id="trend" viewBox="0 0 620 120" role="img" aria-label="Findings over time"></svg><div id="trendNote" class="muted"></div>
-<h2>Findings</h2><div id="trunc" class="muted"></div>
-<table class="tbl"><thead><tr><th>Severity</th><th>Rule</th><th>Location</th><th>Message</th></tr></thead><tbody id="rows"></tbody></table>`;
+<h2>Adoption trend</h2><svg id="trend" viewBox="0 0 620 120" role="img" aria-label="Findings over time"></svg><div id="trendNote" class="muted"></div>`;
   return buildShell({ title: 'Saropa Utils Report', nonce, cspSource, css: CSS, body, script: SCRIPT });
 }

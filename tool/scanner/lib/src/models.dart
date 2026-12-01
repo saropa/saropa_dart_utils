@@ -237,3 +237,31 @@ class Finding {
   /// Stable identity used by baselines: independent of line numbers.
   String get fingerprint => '$ruleId|$file|${hash.isEmpty ? snippet : hash}';
 }
+
+/// Baseline keys of [findings] that keep identical-shape occurrences apart.
+///
+/// `fingerprint` ignores positions, so two identical snippets in one file share
+/// it. The n-th occurrence (by file position) of a fingerprint gets the key
+/// `fingerprint#n` for n >= 2; the first keeps the plain fingerprint, so
+/// baselines written before this change stay valid. Result is parallel to
+/// [findings] (any order in, same order out).
+List<String> occurrenceFingerprints(List<Finding> findings) {
+  final order = List<int>.generate(findings.length, (i) => i)
+    ..sort((a, b) {
+      final x = findings[a], y = findings[b];
+      final c = x.file.compareTo(y.file);
+      if (c != 0) return c;
+      final l = x.range.startLine.compareTo(y.range.startLine);
+      return l != 0 ? l : x.range.startCol.compareTo(y.range.startCol);
+    });
+  final seen = <String, int>{};
+  final out = List<String>.filled(findings.length, '');
+  for (final i in order) {
+    final fp = findings[i].fingerprint;
+    final n = (seen[fp] ?? 0) + 1;
+    seen[fp] = n;
+    out[i] = n == 1 ? fp : '$fp#$n';
+  }
+  return out;
+}
+

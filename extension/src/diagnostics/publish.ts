@@ -2,10 +2,11 @@
 import * as vscode from 'vscode';
 import { findingToDiagnostic } from '../core/mapping';
 import { FindingStore } from '../core/store';
+import { upgradeNote } from '../versions/needs-upgrade';
 import { fileUri, toVsRange } from './actions';
 
 /** Returns how many findings were withheld because of `maxFindings`. */
-export function publishDiagnostics(diags: vscode.DiagnosticCollection, store: FindingStore, root: string, maxFindings: number): number {
+export function publishDiagnostics(diags: vscode.DiagnosticCollection, store: FindingStore, root: string, maxFindings: number, installed: () => string | undefined = () => undefined): number {
   diags.clear();
   let budget = maxFindings;
   let withheld = 0;
@@ -16,7 +17,8 @@ export function publishDiagnostics(diags: vscode.DiagnosticCollection, store: Fi
     withheld += all.length - list.length;
     diags.set(fileUri(root, file), list.map((f) => {
       const m = findingToDiagnostic(f);
-      const d = new vscode.Diagnostic(toVsRange(m.range), m.message,
+      const note = upgradeNote(f, installed());
+      const d = new vscode.Diagnostic(toVsRange(m.range), note ? `${m.message} (${note})` : m.message,
         m.severity === 'Warning' ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Information);
       d.code = m.code; d.source = m.source;
       d.relatedInformation = m.related.map((r) =>

@@ -1,5 +1,6 @@
 /** Pure report aggregation: summary cards, groupings, clusters, filtering. No vscode, no fs. */
-import { clusterKey, isCluster } from '../core/mapping';
+import { clusterKey, isCluster, utilMember } from '../core/mapping';
+import { findingMinVersion } from '../versions/needs-upgrade';
 import { Finding } from '../core/types';
 import { matchesAny } from '../exclude/exclude-glob';
 
@@ -8,7 +9,9 @@ export interface ReportFilter { severity: SeverityFilter; includeLowPriority: bo
 export const DEFAULT_FILTER: ReportFilter = { severity: 'all', includeLowPriority: true };
 
 export interface Group { key: string; count: number }
-export interface ReportRow { ruleId: string; file: string; line: number; col: number; severity: string; kind: string; low: boolean; message: string }
+export interface ReportRow { ruleId: string; file: string; line: number; col: number; severity: string; kind: string; low: boolean; message: string;
+  /** Minimum saropa_dart_utils version this finding needs (when the scanner says so). */
+  minVersion?: string; /** Set by the panel: `needs upgrade to >= x`. */ note?: string }
 export interface ClusterModel {
   key: string; count: number; message: string; suggestedUtil: string; importUri?: string;
   occurrences: { file: string; line: number }[];
@@ -16,7 +19,12 @@ export interface ClusterModel {
 export interface TrendPoint { t: string; total: number; replaceable: number; duplicate: number }
 export interface ReportModel {
   filter: ReportFilter;
-  summary: { total: number; files: number; fixable: number; lowPriority: number; warnings: number; infos: number; clusters: number };
+  summary: { total: number; files: number; fixable: number; lowPriority: number; warnings: number; infos: number; clusters: number;
+    /** Findings a saropa_dart_utils member would replace (everything that is not a duplicate cluster member). */ opportunities: number };
+  /** Opportunities per util member, largest first. */
+  byUtil: Group[];
+  /** Version/CLI lines filled in by the panel (kept out of the pure model). */
+  meta?: { versionLine?: string; cliLine?: string; installed?: string };
   byRule: Group[]; byFolder: Group[]; byKind: Group[];
   rows: ReportRow[]; rowsTruncated: boolean;
   clusters: ClusterModel[];
@@ -61,12 +69,14 @@ export function buildReport(all: Finding[], filter: ReportFilter, lowGlobs: stri
   const kept = applyFilter(all, filter, lowGlobs);
   const fs = kept.map((k) => k.f);
   const rows = kept.slice(0, MAX_ROWS).map(({ f, low }) => ({ ruleId: f.ruleId, file: f.file, line: f.range.startLine,
-    col: f.range.startCol, severity: f.severity, kind: f.kind, low, message: f.message }));
+    col: f.range.startCol, severity: f.severity, kind: f.kind, low, message: f.message, minVersion: findingMinVersion(f) }));
   return {
     filter,
     summary: { total: fs.length, files: new Set(fs.map((f) => f.file)).size, fixable: fs.filter((f) => f.fix).length,
       lowPriority: kept.filter((k) => k.low).length, warnings: fs.filter((f) => f.severity === 'warning').length,
-      infos: fs.filter((f) => f.severity === 'info').length, clusters: new Set(fs.filter(isCluster).map(clusterKey)).size },
+      infos: fs.filter((f) => f.severity === 'info').length, clusters: new Set(fs.filter(isCluster).map(clusterKey)).size,
+      opportunities: fs.filter((f) => !isCluster(f)).length },
+    byUtil: count(fs.filter((f) => !isCluster(f)).map((f) => utilMember(f.ruleId))).slice(0, 50),
     byRule: count(fs.map((f) => f.ruleId)).slice(0, 50),
     byFolder: count(fs.map((f) => folderOf(f.file))).slice(0, 50),
     byKind: count(fs.map((f) => f.kind)),

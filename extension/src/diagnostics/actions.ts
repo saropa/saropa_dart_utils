@@ -3,6 +3,8 @@ import * as vscode from 'vscode';
 import { isSafeRelativePath } from '../core/safe-path';
 import { FindingStore } from '../core/store';
 import { Finding, Range0, Safety } from '../core/types';
+import { upgradeNote } from '../versions/needs-upgrade';
+import { findingId } from '../core/ids';
 import { IGNORE_PREFIX, planFixEdits, planIgnoreEdit, replacementTitle, safetyAllowed } from '../core/mapping';
 
 export const toVsRange = (r: Range0): vscode.Range => new vscode.Range(r.startLine, r.startChar, r.endLine, r.endChar);
@@ -59,7 +61,7 @@ export async function buildWorkspaceEdit(root: string, findings: Finding[]): Pro
 export class ScanCodeActions implements vscode.CodeActionProvider {
   static readonly kinds = [vscode.CodeActionKind.QuickFix];
   constructor(private readonly store: FindingStore, private readonly root: () => string,
-    private readonly maxSafety: () => Safety) {}
+    private readonly maxSafety: () => Safety, private readonly installed: () => string | undefined = () => undefined) {}
 
   async provideCodeActions(doc: vscode.TextDocument, _r: vscode.Range, ctx: vscode.CodeActionContext): Promise<vscode.CodeAction[]> {
     const root = this.root();
@@ -71,7 +73,14 @@ export class ScanCodeActions implements vscode.CodeActionProvider {
       const f = this.store.forFile(rel).find((x) => x.ruleId === ruleId &&
         x.range.startLine - 1 === d.range.start.line && x.range.startCol - 1 === d.range.start.character);
       if (!f) {continue;}
-      if (f.fix) {
+      const note = f.fix ? upgradeNote(f, this.installed()) : undefined;
+      if (f.fix && note) {
+        // The replacement would not compile against the installed version: upgrade first, then apply the fix.
+        const up = new vscode.CodeAction(`Upgrade package then replace (${note})`, vscode.CodeActionKind.QuickFix);
+        up.diagnostics = [d];
+        up.command = { command: 'saropaUtils.upgradeThenFix', title: 'Upgrade package then replace', arguments: [{ id: findingId(f) }] };
+        out.push(up);
+      } else if (f.fix) {
         const a = new vscode.CodeAction(replacementTitle(f), vscode.CodeActionKind.QuickFix);
         a.diagnostics = [d]; a.isPreferred = safetyAllowed(f.fix.safety, this.maxSafety()) && f.fix.safety === "safe";
         a.edit = await buildWorkspaceEdit(root, [f]);

@@ -11,7 +11,10 @@ import 'package:yaml/yaml.dart';
 
 import '../cache.dart';
 import '../catalog/catalog.dart';
+import '../catalog/util_version.dart';
 import '../config.dart';
+import '../libmatch/libmatch.dart' show installedUtilsLib, prebuiltIndexName;
+import '../libmatch/util_index_builder.dart' show libIndexVersion;
 import '../discovery.dart';
 import '../explain/explain.dart';
 import '../runner_api.dart';
@@ -73,6 +76,15 @@ class DoctorCommand implements SubcommandRunner {
     checks.add(_cache(root, c, cfg));
     checks.add(_lastRun(root));
     checks.add(_versions(root));
+    final libIdx = await _libindex(root);
+    checks.add(libIdx.check);
+    final projectUtil = detectProjectUtilVersion(root);
+    final catalogUtil = await catalogUtilVersion();
+    final libUtil = libIdx.utilVersion;
+    // Suggestions come from the catalog / index built for these util versions; the
+    // project is compatible when it is at least as new (null = cannot tell).
+    final newest = <String?>[catalogUtil, libUtil].whereType<String>().fold<String?>(null, (a, b) => a == null || (compareVersions(b, a) ?? 0) > 0 ? b : a);
+    final bool? compatible = projectUtil.version == null || newest == null ? null : (compareVersions(projectUtil.version, newest) ?? 0) >= 0;
     checks.add(_environment(root, c));
     final why = args['why-skipped'] as String?;
     if (why != null) checks.add(_whySkipped(root, cfg, why, c.useGitignore));
@@ -87,6 +99,11 @@ class DoctorCommand implements SubcommandRunner {
         'ok': blockers == 0,
         'blockers': blockers,
         'warnings': warns,
+        'projectUtilVersion': projectUtil.version,
+        'projectUtilSource': projectUtil.source,
+        'catalogUtilVersion': catalogUtil,
+        'libindexUtilVersion': libUtil,
+        'compatible': compatible,
         'checks': <Map<String, dynamic>>[for (final k in checks) k.toJson()],
       });
     } else {
@@ -98,6 +115,9 @@ class DoctorCommand implements SubcommandRunner {
         }
         if (k.hint != null && k.status != 'ok') c.out.writeln('         fix: ${k.hint}');
       }
+      c.out.writeln('saropa_dart_utils: project ${projectUtil.version ?? 'none'} (${projectUtil.source}), catalog built for '
+          '${catalogUtil ?? 'unknown'}, library index built for ${libUtil ?? 'unknown'}; '
+          'compatible: ${compatible ?? 'unknown'}');
       c.out.writeln('$blockers blocker(s), $warns warning(s)');
     }
     return blockers == 0 ? 0 : 2;
@@ -280,6 +300,59 @@ Future<DoctorCheck> _catalog(RunContext c, ScanConfig cfg, String root) async {
         'formatVersions': versions.toList(),
         'lines': lines,
       });
+}
+
+// --- library index ----------------------------------------------------------------
+
+class _LibIndexInfo {
+  _LibIndexInfo(this.check, this.utilVersion);
+  final DoctorCheck check;
+  final String? utilVersion;
+}
+
+Future<_LibIndexInfo> _libindex(String root) async {
+  String? where;
+  String? text;
+  try {
+    final f = File(p.join((await defaultCatalogDir()).path, prebuiltIndexName));
+    if (f.existsSync()) {
+      where = f.path;
+      text = f.readAsStringSync();
+    }
+  } on Object {
+    // fall through to the embedded copy
+  }
+  if (text == null) {
+    text = builtinCatalogTexts()[prebuiltIndexName];
+    if (text != null) where = 'embedded in the executable';
+  }
+  if (text == null) {
+    final installed = installedUtilsLib(root);
+    return _LibIndexInfo(
+        DoctorCheck('libindex', 'warn', 'no prebuilt library index',
+            hint: installed == null
+                ? 'run `saropa_scan catalog --refresh` (writes assets/catalog/$prebuiltIndexName) or add saropa_dart_utils to the project'
+                : 'it will be built on the fly from $installed on every cold start; run `saropa_scan catalog --refresh` to prebuild it',
+            data: <String, dynamic>{'present': false, 'installedLib': installed}),
+        null);
+  }
+  try {
+    final j = jsonDecode(text) as Map<String, dynamic>;
+    final v = j['utilVersion'] as String?;
+    final n = (j['members'] as List<dynamic>? ?? const <dynamic>[]).length;
+    final fmt = j['version'];
+    final stale = fmt != libIndexVersion;
+    return _LibIndexInfo(
+        DoctorCheck('libindex', stale ? 'warn' : 'ok', '$n members, built for saropa_dart_utils ${v ?? 'unknown'} ($where)',
+            hint: stale ? 'index format $fmt is not $libIndexVersion: run `saropa_scan catalog --refresh`' : null,
+            data: <String, dynamic>{'present': true, 'path': where, 'members': n, 'format': fmt, 'utilVersion': v}),
+        v);
+  } on Object catch (e) {
+    return _LibIndexInfo(
+        DoctorCheck('libindex', 'warn', 'library index unreadable: $e',
+            hint: 'run `saropa_scan catalog --refresh`', data: <String, dynamic>{'present': true, 'path': where}),
+        null);
+  }
 }
 
 // --- merged config ---------------------------------------------------------------

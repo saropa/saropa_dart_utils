@@ -10,6 +10,8 @@ import 'package:path/path.dart' as p;
 
 import 'catalog/catalog.dart';
 import 'catalog/embed_gen.dart';
+import 'catalog/util_version.dart';
+import 'libmatch/libmatch.dart' show prebuiltIndexName, writeLibIndexFile;
 import 'config.dart';
 import 'config_edit.dart';
 import 'discovery.dart' show readExcludeFile;
@@ -24,14 +26,17 @@ import 'scan.dart';
 import 'verify/apply_verification.dart';
 import 'verify/verify_cli.dart' show runVerifyCatalog;
 
-const String _usage = '''saropa_scan - find code that duplicates saropa_dart_utils
+const String _usage = '''saropa_scan - finds where your code could use saropa_dart_utils, and finds repeated
+code worth extracting into shared helpers (useful with or without the package)
 
 Usage: saropa_scan <command> [options]
 
 Commands:
-  scan      Scan a path for code replaceable by saropa_dart_utils
+  scan      Find opportunities to use saropa_dart_utils (catalog rules + library match);
+            add --repeated to also report repeated code worth extracting
   fix       Apply suggested fixes (use --dry-run to preview)
-  dupes     Find repeated code that should become a shared util
+  dupes     Find repeated code worth extracting into shared helpers (no package needed)
+  libmatch  Find code that copies a saropa_dart_utils implementation
   catalog   Inspect or refresh the util catalog
   init      Write a starter saropa_scan.yaml
   exclude   list | add <glob> | remove <glob>: edit `exclude:` in saropa_scan.yaml
@@ -82,6 +87,11 @@ class CommonOptions {
   final bool useGitignore;
   final List<String> excludes;
 }
+
+/// `--lenient-verification`: keep unverifiable `safe` catalog rules `safe`.
+void addLenientFlag(ArgParser parser) => parser.addFlag('lenient-verification',
+    negatable: false,
+    help: 'Keep `safe` catalog rules that verification could not prove (default: strict, they are downgraded to review)');
 
 int _interruptCode(CancelToken c) => c.reason == 'SIGINT' ? 130 : (c.reason == 'SIGTERM' ? 143 : 2);
 
@@ -239,29 +249,36 @@ int _distance(String a, String b) {
 /// Result of [_loadCatalog]: the catalog plus how many `safe` rules the
 /// verification report downgraded.
 class _CatalogLoad {
-  _CatalogLoad(this.loaded, this.downgraded, this.verifiedCount);
+  _CatalogLoad(this.loaded, this.downgraded, this.verifiedCount, {this.unprovenDowngraded = 0});
   final LoadedCatalog loaded;
   final int downgraded;
   final int verifiedCount;
+
+  /// `safe` rules downgraded to `review` because their safety was not proven.
+  final int unprovenDowngraded;
   List<CatalogEntry> get entries => loaded.entries;
 }
 
 /// Loads the catalog (`--catalog-dir` > `SAROPA_SCAN_CATALOG` > disk > built-in),
 /// applies `verification.json` when present, and layers config `catalog:` dirs.
-Future<_CatalogLoad> _loadCatalog(ScanConfig cfg, String root, String? override) async {
+Future<_CatalogLoad> _loadCatalog(ScanConfig cfg, String root, String? override, {bool lenient = false}) async {
   var down = 0;
   var ok = 0;
+  var unproven = 0;
+  // Strict by default: the CLI flag only ever relaxes, the config key may too.
+  final strict = !lenient && cfg.strictVerification;
   final loaded = await resolveCatalog(
     override: override,
     overlayDirs: <Directory>[for (final d in cfg.catalogDirs) Directory(p.isAbsolute(d) ? d : p.join(root, d))],
     applyReport: (entries, report) {
-      final r = applyVerificationDetailed(entries, report);
+      final r = applyVerificationDetailed(entries, report, strict: strict);
       down = r.downgraded.length;
       ok = r.verified.length;
+      unproven = r.safeUnprovenDowngraded;
       return r.entries;
     },
   );
-  return _CatalogLoad(loaded, down, ok);
+  return _CatalogLoad(loaded, down, ok, unprovenDowngraded: unproven);
 }
 
 String _emptyCatalogMessage(LoadedCatalog c) =>
@@ -274,6 +291,7 @@ Future<int> _dispatch(SubcommandRunner r, List<String> rest, StringSink o, Strin
   final parser = ArgParser();
   r.configure(parser);
   if (!parser.options.containsKey('progress')) addCommonFlags(parser);
+  if (!parser.options.containsKey('lenient-verification')) addLenientFlag(parser);
   final res = parser.parse(rest);
   if (res['help'] == true) {
     o.writeln('saropa_scan ${r.name} - ${cleanHelp(r.description)}\n${parser.usage}');
@@ -284,7 +302,8 @@ Future<int> _dispatch(SubcommandRunner r, List<String> rest, StringSink o, Strin
   final common = CommonOptions.from(res);
   final cfg0 = ScanConfig.load(root);
   final cfg = cfg0.copyWith(exclude: <String>[...cfg0.exclude, ...common.excludes]);
-  final load = await _loadCatalog(cfg, root, parser.options.containsKey('catalog-dir') ? res['catalog-dir'] as String? : null);
+  final load = await _loadCatalog(cfg, root, parser.options.containsKey('catalog-dir') ? res['catalog-dir'] as String? : null,
+      lenient: res['lenient-verification'] == true);
   for (final w in load.loaded.warnings) {
     e.writeln('warning: $w');
   }
@@ -332,11 +351,25 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
         allowed: <String>['skip', 'low', 'normal'],
         help: 'How to treat tests/examples/tooling (default from config: low)')
     ..addOption('catalog-dir', help: 'Use this catalog directory instead of the built-in rules')
+    ..addFlag('no-lib-match',
+        negatable: false,
+        help: 'Skip the library-match stage (on by default: finds code that copies a saropa_dart_utils member; '
+            'config `libMatch: false` does the same)')
+    ..addFlag('lib-match', negatable: false, hide: true, help: 'Accepted for compatibility: library match is on by default')
+    ..addFlag('repeated',
+        aliases: <String>['dupes'],
+        negatable: false,
+        help: 'Also report repeated code worth extracting into shared helpers (config `scan.repeatedCode: true`); '
+            'tune with the `dupes` command options or the `dupes:` config section')
     ..addFlag('no-log', negatable: false, help: 'Do not write .saropa_scan/ project log');
   addCommonFlags(parser);
+  addLenientFlag(parser);
   final res = parser.parse(rest);
   if (res['help'] == true) {
-    o.writeln('Usage: saropa_scan scan [path] [options]\n${parser.usage}');
+    o.writeln('Usage: saropa_scan scan [path] [options]\n'
+        'Finds where your code could use saropa_dart_utils: catalog rules plus a library match that spots copies of\n'
+        'util implementations. With --repeated it also finds repeated code worth extracting into shared helpers.\n'
+        '${parser.usage}');
     return 0;
   }
   final wall = Stopwatch()..start();
@@ -353,7 +386,7 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
     lowPriorityMode: res['low-priority'] as String?,
     exclude: <String>[...cfg0.exclude, ...common.excludes],
   );
-  final load = await _loadCatalog(cfg, root, res['catalog-dir'] as String?);
+  final load = await _loadCatalog(cfg, root, res['catalog-dir'] as String?, lenient: res['lenient-verification'] == true);
   for (final w in load.loaded.warnings) {
     e.writeln('warning: $w');
   }
@@ -378,6 +411,8 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
   }
   final format = res['format'] as String;
   final progress = progressFor(res['progress'] as String?, e);
+  final libMatch = res['no-lib-match'] != true && cfg.libMatch;
+  final repeated = res['repeated'] == true || cfg.repeatedCode;
   progress.start(<String>['discover', 'scan']);
   final PipelineResult pr;
   try {
@@ -399,6 +434,7 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
       files: files,
       resolve: res['resolve'] == true,
       showAll: res['all'] == true,
+      libMatch: libMatch,
     );
   } on Object catch (ex) {
     progress.error('$ex');
@@ -421,7 +457,46 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
   for (final err in result.errors) {
     e.writeln('warning: $err');
   }
-  final text = render(format, pr.findings, root: root, filesScanned: result.filesScanned, textFooter: false);
+  // Repeated code (opt-in): a peer section of the same report.
+  var findings = pr.findings;
+  var repeatedCount = 0;
+  if (repeated) {
+    final rc = RunContext(
+      root: root,
+      config: cfg,
+      catalog: catalog,
+      out: o,
+      err: e,
+      progress: progress,
+      cancel: cancel,
+      jobs: common.jobs,
+      useCache: common.useCache,
+      useGitignore: common.useGitignore,
+    );
+    final rr = await runRepeatedCode(
+      target: absTarget,
+      c: rc,
+      options: buildCloneOptions(null, cfg),
+      lowPriorityMode: cfg.lowPriorityMode,
+      writeState: res['no-log'] != true,
+      onProgress: (phase, done, total, file) => progress.advance(phase, done, total, file: file),
+    );
+    if (rr.cancelled) return _interruptCode(cancel);
+    final mc = minConf;
+    final extra = mc == null ? rr.findings : rr.findings.where((f) => f.confidence >= mc).toList();
+    repeatedCount = extra.length;
+    findings = <Finding>[...findings, ...extra];
+  }
+  final meta = <String, dynamic>{
+    'saropaDartUtils': <String, dynamic>{
+      'project': pr.projectUtil.toJson(),
+      'libMatch': pr.libMatch?.toJson() ?? <String, dynamic>{'ran': false, 'disabled': true},
+    },
+    'strictVerification': !(res['lenient-verification'] == true) && cfg.strictVerification,
+    'safeRulesDowngradedUnverified': load.unprovenDowngraded,
+  };
+  final text = render(format, findings,
+      root: root, filesScanned: result.filesScanned, textFooter: false, sections: repeated, meta: meta);
   final outFile = res['output'] as String?;
   if (outFile != null) {
     File(outFile)
@@ -434,24 +509,36 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
   if (wb != null) writeBaseline(wb, pr.all);
 
   final failOn = (res['fail-on'] as String?) ?? cfg.failOn;
-  final code = _exitCode(result, pr.findings, failOn);
+  final code = _exitCode(result, findings, failOn);
   // Footer on stderr so stdout stays a clean list of findings. Skipped under
   // `--progress jsonl`: stderr is then pure JSON lines and `done` has the totals.
   if (format == 'text' && progress.mode != ProgressMode.jsonl) {
     e.writeln('${renderFooter(
-      pr.findings,
+      findings,
       filesScanned: result.filesScanned,
       hidden: pr.hidden.length,
       elapsed: wall.elapsed,
       catalogVersion: load.loaded.version,
+      utilsHeadline: true,
     )}.');
-    if (pr.findings.any((f) => f.fix != null && f.fix!.edits.isNotEmpty)) {
+    final lm = pr.libMatch;
+    e.writeln(lm != null ? '${lm.footer}.' : 'library match: off (${res['no-lib-match'] == true ? '--no-lib-match' : 'libMatch: false'}).');
+    final pu = pr.projectUtil;
+    e.writeln(pu.version == null
+        ? 'saropa_dart_utils: not a dependency of this project (suggestions assume you adopt it).'
+        : 'saropa_dart_utils ${pu.version} (${pu.source})${lm?.indexUtilVersion == null ? '' : '; library index built for ${lm!.indexUtilVersion}'}.');
+    if (load.unprovenDowngraded > 0) {
+      e.writeln('${load.unprovenDowngraded} safe rules downgraded (unverified); use --lenient-verification to keep them safe.');
+    }
+    if (findings.any((f) => f.fix != null && f.fix!.edits.isNotEmpty)) {
       e.writeln('Preview fixes: saropa_scan fix --dry-run${scanPaths.isEmpty ? '' : ' ${scanPaths.first}'}');
     }
   }
   progress.done(<String, dynamic>{
     'files': result.filesScanned,
-    'findings': pr.findings.length,
+    'findings': findings.length,
+    'utilsOpportunities': findings.where(isUtilsOpportunity).length,
+    'repeatedCode': repeatedCount,
     'hidden': pr.hidden.length,
     'cached': result.cachedFiles,
     'prefiltered': result.prefilteredFiles,
@@ -461,7 +548,7 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
   if (res['no-log'] != true) {
     ProjectLog(root).record(
       command: 'scan',
-      findings: pr.findings,
+      findings: findings,
       filesScanned: result.filesScanned,
       exitCode: code,
       elapsed: result.elapsed,
@@ -506,6 +593,7 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
     ..addFlag('trust-repo-package-config',
         negatable: false, help: '--verify: resolve packages from the repo .dart_tool/package_config.json')
     ..addOption('dart', help: '--verify: dart executable to run harnesses with');
+  addLenientFlag(parser);
   final res = parser.parse(rest);
   if (res['help'] == true) {
     o.writeln('Usage: saropa_scan catalog [--list] [--refresh] [--embed] [--verify --allow-exec]\n${parser.usage}');
@@ -567,20 +655,30 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
       return 2;
     }
     final entries = generateCatalog(Directory(libPath));
-    writeGenerated(dir, entries);
+    final pkgRoot = utilPackageRootOfLib(libPath);
+    writeGenerated(dir, entries, utilVersion: pkgRoot == null ? null : readPubspecVersion(pkgRoot));
     o.writeln('Wrote ${entries.length} entries to ${p.join(dir.path, 'generated.json')}');
+    writeCatalogMeta(dir, pkgRoot);
+    o.writeln('Wrote ${p.join(dir.path, catalogMetaName)} (utilVersion ${pkgRoot == null ? 'unknown' : readPubspecVersion(pkgRoot)})');
+    // Library index (libmatch corpus): every public util member with its template and `since`.
+    final idx = writeLibIndexFile(libPath, p.join(dir.path, prebuiltIndexName));
+    o.writeln('Wrote ${p.join(dir.path, prebuiltIndexName)}: ${idx.members.length} members '
+        '(${idx.members.where((m) => m.matchable).length} matchable), util ${idx.utilVersion ?? 'unknown'}');
     final regen = _regenEmbedded(dir);
     if (regen != null) o.writeln('Updated $regen');
     return 0;
   }
   var down = 0;
   var ok = 0;
+  var unproven = 0;
+  final strictCat = res['lenient-verification'] != true && ScanConfig.load(findProjectRoot(Directory.current.path)).strictVerification;
   final loaded = await resolveCatalog(
     override: explicit,
     applyReport: (entries, report) {
-      final r = applyVerificationDetailed(entries, report);
+      final r = applyVerificationDetailed(entries, report, strict: strictCat);
       down = r.downgraded.length;
       ok = r.verified.length;
+      unproven = r.safeUnprovenDowngraded;
       return r.entries;
     },
   );
@@ -589,7 +687,10 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
   o.writeln('${all.length} entries (${matchable.length} matchable rules) from ${loaded.origin}; catalog ${loaded.version}');
   if (loaded.verification != null) {
     o.writeln('verification: $ok safe rules verified, $down downgraded to review');
+    if (unproven > 0) o.writeln('$unproven safe rules downgraded (unverified)');
   }
+  final catUtil = await catalogUtilVersion(catalogDir: explicit);
+  o.writeln('catalog built for saropa_dart_utils ${catUtil ?? 'unknown version'}');
   if (res['list'] == true) {
     for (final x in matchable) {
       o.writeln('  ${x.id}  [${x.matcher}, ${x.safety}, ${x.confidence}]');

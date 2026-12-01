@@ -122,7 +122,8 @@ Result _score(Entry e, List<Finding> inFile) {
 
 String _pct(num n, num d) => d == 0 ? '   - ' : '${(100 * n / d).toStringAsFixed(0).padLeft(3)}%';
 
-Map<String, dynamic> _evaluate(String name, RunResult run, List<Entry> entries, String dir, bool quiet) {
+Map<String, dynamic> _evaluate(String name, RunResult run, List<Entry> entries, String dir, bool quiet,
+    {String? label}) {
   final byFile = <String, List<Finding>>{};
   for (final f in run.findings) {
     byFile.putIfAbsent(f.file, () => []).add(f);
@@ -272,6 +273,35 @@ Map<String, dynamic> _evaluate(String name, RunResult run, List<Entry> entries, 
       'diverge': div.length,
       'decoys': decoys.length,
     };
+  // Per-entry detail for `compare_lib.dart` (recall by util area, never-found work queue).
+  File('$dir/detail_${label ?? name}.json').writeAsStringSync(jsonEncode(<String, dynamic>{
+    'detector': label ?? name,
+    'seconds': run.seconds,
+    'entries': [
+      for (final r in results)
+        <String, dynamic>{
+          'id': r.entry.id,
+          'op': r.entry.op,
+          'type': r.entry.type,
+          'expect': r.entry.expect,
+          'member': r.entry.memberId,
+          'category': r.entry.member['category'],
+          'file': r.entry.file,
+          'start': r.entry.start,
+          'end': r.entry.end,
+          'located': r.located,
+          'memberOk': r.memberOk,
+          'callOk': r.callOk,
+          'safety': r.best?.safety,
+          'rule': r.best?.ruleId,
+          'tier': (r.best?.raw['libmatch'] as Map?)?['tier'],
+          'critical': r.critical,
+          'criticalWhy': r.criticalWhy,
+          'decoy': r.entry.isDecoy,
+          'hitRules': [for (final f in r.hits) '${f.ruleId}:${f.safety}'],
+        },
+    ],
+  }));
   File('$dir/misses_lib_$name.txt').writeAsStringSync([
     for (final r in dups.where((r) => !r.memberOk))
       '${r.entry.id} ${r.entry.op.padRight(16)} ${r.located ? 'wrong-member' : 'miss'} '
@@ -289,6 +319,7 @@ Future<void> main(List<String> argv) async {
     ..addOption('exe', help: 'compiled saropa_scan executable')
     ..addOption('gate', help: 'e.g. recall=0.5,call=0.8,decoy-precision=0.95,critical=0,time=120')
     ..addOption('json')
+    ..addOption('label', help: 'name used for the detail file (detail_<label>.json)')
     ..addFlag('quiet', abbr: 'q', negatable: false);
   final a = p.parse(argv);
   final dir = a['dir'] as String;
@@ -321,7 +352,8 @@ Future<void> main(List<String> argv) async {
       continue;
     }
     primary ??= k;
-    (report['detectors'] as Map)[k] = _evaluate(k, r, entries, dir, a['quiet'] as bool);
+    (report['detectors'] as Map)[k] =
+        _evaluate(k, r, entries, dir, a['quiet'] as bool, label: a['label'] as String? ?? k);
   }
   if (a['json'] != null) {
     File(a['json'] as String).writeAsStringSync(const JsonEncoder.withIndent(' ').convert(report));

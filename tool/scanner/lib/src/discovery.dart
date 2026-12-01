@@ -61,6 +61,8 @@ class GitignoreFile {
   /// Parses [text]; [base] is the directory the file lives in.
   factory GitignoreFile.parse(String text, {String base = ''}) {
     final rules = <_GitRule>[];
+    // A UTF-8 BOM (Windows editors) would otherwise glue itself to the first pattern.
+    if (text.startsWith('\uFEFF')) text = text.substring(1);
     for (var line in text.split('\n')) {
       if (line.endsWith('\r')) line = line.substring(0, line.length - 1);
       // Trailing spaces are ignored unless escaped.
@@ -133,7 +135,19 @@ bool _ignored(List<GitignoreFile> stack, String rel, bool isDir) {
   return res;
 }
 
-String relPosix(String root, String abs) => p.posix.joinAll(p.split(p.relative(abs, from: root)));
+/// Root-relative `/` path of [abs]. [context] is injectable so Windows/POSIX
+/// behaviour can be simulated. A path on another drive/share (no relative form
+/// exists) yields `../<...>` so callers' `startsWith('..')` guard rejects it.
+String relPosix(String root, String abs, {p.Context? context}) {
+  final c = context ?? p.context;
+  final rel = c.relative(abs, from: root);
+  if (c.isAbsolute(rel)) {
+    final prefix = c.rootPrefix(rel);
+    final tail = c.split(rel.substring(prefix.length)).where((s) => s.isNotEmpty);
+    return p.posix.joinAll(<String>['..', prefix.replaceAll(RegExp(r'[\\/:]+'), '_'), ...tail]);
+  }
+  return p.posix.joinAll(c.split(rel));
+}
 
 /// Walks [starts] (absolute files or directories under [root]) and returns
 /// the sorted, de-duplicated relative paths of `.dart` files that pass the
@@ -236,7 +250,7 @@ List<String> readExcludeFile(String path) {
   if (!f.existsSync()) throw FormatException('--exclude-from file not found: $path');
   return f
       .readAsLinesSync()
-      .map((l) => l.trim())
+      .map((l) => l.replaceFirst('\uFEFF', '').trim())
       .where((l) => l.isNotEmpty && !l.startsWith('#'))
       .toList();
 }

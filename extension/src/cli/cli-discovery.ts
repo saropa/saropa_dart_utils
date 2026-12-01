@@ -41,6 +41,8 @@ export interface DiscoveryDeps {
 }
 
 export const platformKey = (platform: string, arch: string): string => `${platform}-${arch}`;
+/** Manifest asset key (`<os>-<arch>` with os in linux/macos/windows), per plans/scanner/RELEASE_PIPELINE.md. */
+export const assetKey = (platform: string, arch: string): string => `${platform === 'darwin' ? 'macos' : platform === 'win32' ? 'windows' : platform}-${arch}`;
 export const exeName = (platform: string): string => (platform === 'win32' ? 'saropa_scan.exe' : 'saropa_scan');
 
 /** Highest-versioned cache directory containing the binary, or undefined. */

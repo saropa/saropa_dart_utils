@@ -160,3 +160,6 @@ export function replacementTitle(f: Finding): string {
   const one = t.split(/\r?\n/)[0];
   return one ? `Replace with ${one.length > 50 ? one.slice(0, 47) + '...' : one}` : `Apply fix for ${f.ruleId}`;
 }
+
+/** `string.nullIfEmpty` -> `nullIfEmpty`: the util member name a developer recognises. */
+export const utilMember = (ruleId: string): string => ruleId.slice(ruleId.lastIndexOf('.') + 1) || ruleId;

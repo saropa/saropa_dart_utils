@@ -1,0 +1,327 @@
+// Hand-written, human-style re-implementations of saropa_dart_utils members.
+// Header: `// @@ <id> | <Container.name or name> | <expected call> | <style tags>`
+// Each case is the top-level declaration(s) up to the next header. They deliberately differ
+// from the util in structure (early return vs ternary, helper locals, loop form, other library
+// idioms); they were NOT produced by the mutation operators, so they share no normaliser path
+// with the generator.
+
+// @@ H01 | DateTimeComparisonExtensions.isSameDayMonth | a.isSameDayMonth(b) | early-return
+bool hSameDayMonth(DateTime a, DateTime b) {
+  if (a.month != b.month) return false;
+  return a.day == b.day;
+}
+
+// @@ H02 | DateTimeComparisonExtensions.isSameDayMonth | x.isSameDayMonth(y) | ternary
+bool hSameMD(DateTime x, DateTime y) => x.month == y.month ? x.day == y.day : false;
+
+// @@ H03 | DateTimeComparisonExtensions.isSameDayMonth | a.isSameDayMonth(b) | helper-locals
+bool hBirthdayMatch(DateTime a, DateTime b) {
+  final bool sameMonth = a.month == b.month;
+  final bool sameDay = a.day == b.day;
+  return sameMonth && sameDay;
+}
+
+// @@ H04 | DateTimeComparisonExtensions.isBetween | t.isBetween(from, to, isInclusive: inclusive) | helper-locals,reordered-branches
+bool hInWindow(DateTime t, DateTime from, DateTime to, bool inclusive) {
+  final bool afterFrom = t.isAfter(from);
+  final bool beforeTo = t.isBefore(to);
+  if (!inclusive) return afterFrom && beforeTo;
+  final bool atFrom = t.isAtSameMomentAs(from);
+  final bool atTo = t.isAtSameMomentAs(to);
+  return (afterFrom || atFrom) && (beforeTo || atTo);
+}
+
+// @@ H05 | ListLowerExtensions.getOrNull | xs.getOrNull(i) | early-return,split-guard
+T? hSafeAt<T>(List<T> xs, int i) {
+  if (i < 0) return null;
+  if (i >= xs.length) return null;
+  return xs[i];
+}
+
+// @@ H06 | ListExtensions.containsAny | a.containsAny(b) | any-with-tearoff
+bool hSharesAny<T>(List<T> a, List<T>? b) {
+  if (b == null || b.isEmpty || a.isEmpty) return false;
+  final Set<T> s = b.toSet();
+  return a.any(s.contains);
+}
+
+// @@ H07 | ListExtensions.containsAny | mine.containsAny(other) | index-loop,list-contains
+bool hOverlaps<T>(List<T> mine, List<T>? other) {
+  if (other == null) return false;
+  for (int i = 0; i < mine.length; i++) {
+    if (other.contains(mine[i])) return true;
+  }
+  return false;
+}
+
+// @@ H08 | GeneralIterableExtensions.partition | items.partition(test) | forEach-ternary-statement
+(List<T>, List<T>) hSplitBy<T>(Iterable<T> items, bool Function(T) test) {
+  final List<T> yes = <T>[];
+  final List<T> no = <T>[];
+  items.forEach((T e) {
+    test(e) ? yes.add(e) : no.add(e);
+  });
+  return (yes, no);
+}
+
+// @@ H09 | IterableTakeDropLast.dropLast | src.dropLast(count) | nested-ternary
+List<T> hWithoutLast<T>(Iterable<T> src, int count) {
+  final List<T> all = src.toList();
+  return count <= 0 ? all : (count >= all.length ? <T>[] : all.sublist(0, all.length - count));
+}
+
+// @@ H10 | IterableTakeDropLast.dropLast | src.dropLast(k) | take-based
+List<T> hTrimTail<T>(Iterable<T> src, int k) {
+  final List<T> l = List<T>.of(src);
+  if (k <= 0) return l;
+  return l.length > k ? l.take(l.length - k).toList() : <T>[];
+}
+
+// @@ H11 | IterableSplitExtensions.splitAtFirstWhere | src.splitAtFirstWhere(p) | indexWhere
+(List<T>, List<T>) hCutAtFirst<T>(Iterable<T> src, bool Function(T) p) {
+  final List<T> l = src.toList();
+  final int idx = l.indexWhere(p);
+  if (idx < 0) return (l, <T>[]);
+  return (l.sublist(0, idx), l.sublist(idx));
+}
+
+// @@ H12 | NumIterableSumExtensions.average | xs.average | accumulate-loop
+double? hMean(Iterable<num> xs) {
+  if (xs.isEmpty) return null;
+  double total = 0;
+  for (final num x in xs) {
+    total += x;
+  }
+  return total / xs.length;
+}
+
+// @@ H13 | minOfMany | minOfMany(xs) | first-skip-loop
+num? hSmallest(Iterable<num> xs) {
+  if (xs.isEmpty) return null;
+  num best = xs.first;
+  for (final num x in xs.skip(1)) {
+    if (x < best) best = x;
+  }
+  return best;
+}
+
+// @@ H14 | isqrt | isqrt(v) | while-true
+int hIntSqrt(int v) {
+  if (v <= 0) return 0;
+  int guess = v;
+  while (true) {
+    final int next = (guess + v ~/ guess) >> 1;
+    if (next >= guess) return guess;
+    guess = next;
+  }
+}
+
+// @@ H15 | NumUtils.generateIntList | NumUtils.generateIntList(from, to) | collection-for
+List<int>? hRange(int from, int to) {
+  if (from > to) return null;
+  return <int>[for (int i = from; i <= to; i++) i];
+}
+
+// @@ H16 | StringAnalysisExtensions.secondIndex | text.secondIndex(ch) | nested-if-single-exit
+int hSecondHit(String text, String ch) {
+  if (text.isNotEmpty && ch.isNotEmpty) {
+    final int first = text.indexOf(ch);
+    if (first >= 0) return text.indexOf(ch, first + 1);
+  }
+  return -1;
+}
+
+// @@ H17 | StringCaseExtensions.upperCaseFirstChar | s.upperCaseFirstChar() | early-return,substring-vs-substringSafe
+String hCapFirst(String s) {
+  if (s.isEmpty) return '';
+  return s[0].toUpperCase() + s.substring(1);
+}
+
+// @@ H18 | StringExtensions.encloseInParentheses | s.encloseInParentheses(wrapEmpty: wrapEmpty) | inverted-guard
+String? hParen(String s, bool wrapEmpty) {
+  if (s.isNotEmpty) return '($s)';
+  return wrapEmpty ? '()' : null;
+}
+
+// @@ H19 | StringExtensions.wrapWith | s.wrapWith(before: pre, after: post) | concat-vs-interpolation,helper-locals
+String? hSurround(String s, String? pre, String? post) {
+  if (s.isEmpty) return null;
+  final String a = pre ?? '';
+  final String b = post ?? '';
+  return a + s + b;
+}
+
+// @@ H20 | StringManipulationExtensions.getEverythingAfterLast | s.getEverythingAfterLast(sep) | split-ternary,substring-vs-substringSafe
+String hAfterLast(String s, String sep) {
+  if (sep.isEmpty) return s;
+  final int pos = s.lastIndexOf(sep);
+  if (pos == -1) return s;
+  return s.substring(pos + sep.length);
+}
+
+// @@ H21 | StringManipulationExtensions.repeat | s.repeat(times) | list-filled-join
+String hRepeat(String s, int times) {
+  if (s.isEmpty || times <= 0) return '';
+  return List<String>.filled(times, s).join();
+}
+
+// @@ H22 | StringManipulationExtensions.repeat | s.repeat(n) | while-countdown
+String hRepeatLoop(String s, int n) {
+  if (n <= 0 || s.isEmpty) return '';
+  final StringBuffer sb = StringBuffer();
+  int left = n;
+  while (left-- > 0) {
+    sb.write(s);
+  }
+  return sb.toString();
+}
+
+// @@ H23 | StringMoreExtensions.lastNWords | s.lastNWords(n) | clamp-start-index
+String hTailWords(String s, int n) {
+  if (n <= 0) return '';
+  final List<String> parts = s.trim().split(RegExp(r'\s+'));
+  final int from = parts.length > n ? parts.length - n : 0;
+  return parts.sublist(from).join(' ');
+}
+
+// @@ H24 | StringSearchExtensions.isContainsConditional | s.isContainsConditional(needle, condition: wanted) | helper-local
+bool hContainsIf(String s, String? needle, bool wanted) {
+  if (s.isEmpty) return false;
+  if (needle == null || needle.isEmpty) return false;
+  final bool has = s.contains(needle);
+  return wanted ? has : !has;
+}
+
+// @@ H25 | StringSearchExtensions.isStartsWithAny | s.isStartsWithAny(prefixes, isCaseSensitive: caseSensitive) | for-loop-instead-of-any
+bool hStartsAny(String s, List<String>? prefixes, bool caseSensitive) {
+  if (s.isEmpty || prefixes == null || prefixes.isEmpty) return false;
+  final String subject = caseSensitive ? s : s.toLowerCase();
+  for (final String p in prefixes) {
+    if (subject.startsWith(caseSensitive ? p : p.toLowerCase())) return true;
+  }
+  return false;
+}
+
+// @@ H26 | substituteTemplate | substituteTemplate(tpl, values) | block-lambda,helper-locals
+String hFill(String tpl, Map<String, String> values) {
+  final RegExp token = RegExp(r'\{\{(\w+)\}\}');
+  return tpl.replaceAllMapped(token, (Match m) {
+    final String key = m.group(1) ?? '';
+    return values[key] ?? '';
+  });
+}
+
+// @@ H27 | MapTransformExtensions.mapKeys | m.mapKeys(f) | forEach-fill
+Map<U, V> hRekey<K, V, U>(Map<K, V> m, U Function(K) f) {
+  final Map<U, V> out = <U, V>{};
+  m.forEach((K k, V v) {
+    out[f(k)] = v;
+  });
+  return out;
+}
+
+// @@ H28 | mapFromEntries | mapFromEntries(pairs) | map-literal-for
+Map<K, V> hPairsToMap<K, V>(Iterable<(K, V)> pairs) => <K, V>{for (final (K k, V v) in pairs) k: v};
+
+// @@ H29 | ListOfListExtension.getChildListLengths | rows.getChildListLengths() | collection-for
+List<int> hLens<T>(List<List<T>> rows) => <int>[for (final List<T> r in rows) r.length];
+
+// @@ H30 | UniqueIterableExtensions.toUnique | xs.toUnique(ignoreNulls: skipNull) | set-add-loop
+List<T> hDistinct<T>(Iterable<T> xs, bool skipNull) {
+  final Set<T> seen = <T>{};
+  for (final T x in xs) {
+    if (skipNull && x == null) continue;
+    seen.add(x);
+  }
+  return seen.toList();
+}
+
+// @@ H31 | IterableListOpsExtensions.union | a.union(b) | addAll-calls
+List<T> hMerge<T>(Iterable<T> a, Iterable<T> b) {
+  final Set<T> s = <T>{};
+  s.addAll(a);
+  s.addAll(b);
+  return s.toList();
+}
+
+// @@ H32 | IterableConsecutive.consecutivePairs | xs.consecutivePairs() | for-add-loop
+List<(T, T)> hAdjacent<T>(List<T> xs) {
+  final List<(T, T)> out = <(T, T)>[];
+  for (int i = 0; i + 1 < xs.length; i++) {
+    out.add((xs[i], xs[i + 1]));
+  }
+  return out;
+}
+
+// @@ H33 | DoubleIterableExtensions.biggestOccurrence | xs.biggestOccurrence() | loop-instead-of-reduce
+double? hMax(Iterable<double> xs) {
+  if (xs.isEmpty) return null;
+  double best = xs.first;
+  for (final double x in xs) {
+    if (x.compareTo(best) > 0) best = x;
+  }
+  return best;
+}
+
+// @@ H34 | DateTimeBoundsExtensions.sameTimeOn | day.sameTimeOn(clock) | helper-locals
+DateTime hCopyClock(DateTime day, DateTime clock) {
+  final int h = clock.hour;
+  final int mi = clock.minute;
+  final int s = clock.second;
+  final int ms = clock.millisecond;
+  final int us = clock.microsecond;
+  return DateTime(day.year, day.month, day.day, h, mi, s, ms, us);
+}
+
+// @@ H35 | DateTimeMoreExtensions.isWithinLastDays | t.isWithinLastDays(days, now) | early-return,demorgan
+bool hRecent(DateTime t, int days, DateTime now) {
+  final DateTime floor = DateTime(now.year, now.month, now.day - days);
+  if (t.isBefore(floor)) return false;
+  return !t.isAfter(now);
+}
+
+// @@ H36 | IterableFirstLastWhereExtensions.lastWhereOrElse | xs.lastWhereOrElse(test, fallback) | reverse-index-loop
+T hLastMatch<T>(Iterable<T> xs, bool Function(T) test, T fallback) {
+  final List<T> l = xs.toList();
+  for (int i = l.length - 1; i >= 0; i--) {
+    if (test(l[i])) return l[i];
+  }
+  return fallback;
+}
+
+// @@ H37 | forwardFill | forwardFill(xs) | indexed-loop,preallocated-list
+List<num?> hCarryForward(List<num?> xs) {
+  final List<num?> res = List<num?>.filled(xs.length, null);
+  num? carry;
+  for (int i = 0; i < xs.length; i++) {
+    final num? v = xs[i];
+    if (v != null) carry = v;
+    res[i] = v ?? carry;
+  }
+  return res;
+}
+
+// @@ H38 | DateTimeTimezoneOffsetExtensions.timeZoneOffsetString | d.timeZoneOffsetString | restructured-arithmetic
+String hOffsetText(DateTime d) {
+  final int mins = d.timeZoneOffset.inMinutes;
+  final String sign = mins < 0 ? '-' : '+';
+  final int absMins = mins.abs();
+  final String hh = (absMins ~/ 60).toString().padLeft(2, '0');
+  final String mm = (absMins % 60).toString().padLeft(2, '0');
+  return '$sign$hh:$mm';
+}
+
+// @@ H39 | StringNumberExtensions.getTrailingInt | s.getTrailingInt() | private-regex-const-in-util
+int? hTrailingNumber(String s) {
+  if (s.isEmpty) return null;
+  final RegExpMatch? m = RegExp(r'\d+$').firstMatch(s);
+  if (m == null) return null;
+  return int.tryParse(m.group(0)!);
+}
+
+// @@ H40 | ListExtensions.exclude | base.exclude(drop) | merged-guards,Set.of
+List<T> hWithout<T>(List<T> base, List<T> drop) {
+  if (base.isEmpty || drop.isEmpty) return base;
+  final Set<T> banned = Set<T>.of(drop);
+  return base.where((T e) => !banned.contains(e)).toList();
+}

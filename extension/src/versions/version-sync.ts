@@ -18,7 +18,8 @@ export class VersionSync implements vscode.Disposable {
   private readonly watcher: vscode.FileSystemWatcher[];
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly ctx: vscode.ExtensionContext, private readonly client: ScannerClient, private readonly log: (l: string) => void) {
+  constructor(private readonly ctx: vscode.ExtensionContext, private readonly client: ScannerClient, private readonly log: (l: string) => void,
+    private readonly onCliVersion?: (v: string | undefined) => void) {
     const reload = (): void => { if (this.timer) { clearTimeout(this.timer); } this.timer = setTimeout(() => { void this.refresh(); }, 1500); };
     this.watcher = ['**/pubspec.yaml', '**/pubspec.lock'].map((g) => {
       const w = vscode.workspace.createFileSystemWatcher(g);
@@ -47,7 +48,10 @@ export class VersionSync implements vscode.Disposable {
     let catalogTarget: string | undefined;
     // doctor spawns the scanner, so it is trust-gated; untrusted workspaces still get the pubspec facts.
     if (vscode.workspace.isTrusted && folders.length > 0) {
-      try { catalogTarget = parseDoctorVersions(await this.client.doctor(folders[0].uri.fsPath, new Token())).catalogTarget; }
+      try {
+        const dv = parseDoctorVersions(await this.client.doctor(folders[0].uri.fsPath, new Token()));
+        catalogTarget = dv.catalogTarget; this.onCliVersion?.(dv.scanner);
+      }
       catch { /* scanner not configured yet: the version line just says the catalog version is unknown */ }
     }
     const info: UtilsVersionInfo = { projects, catalogTarget, latest: this.cachedLatest(), installedVersion: oldestResolved(projects.filter((p) => p.installed)) };

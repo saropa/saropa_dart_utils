@@ -48,10 +48,41 @@ export function politeArgs(c: CliCapabilities, polite: boolean, userJobs: number
   return out;
 }
 
-/** The extension's tested range for the CLI (package.json `saropaUtils.cliVersionRange`). Unknown version or range counts as compatible. */
+/** `scannerVersion` X.Y.Z -> `>=X.Y.Z <X.(Y+1).0` (0.x minors may break) or `<(X+1).0.0` from 1.0 on. */
+export function rangeFromScannerVersion(v: string | undefined): string | undefined {
+  const m = v ? /^(\d+)\.(\d+)\.(\d+)/.exec(v) : null;
+  if (!m) { return undefined; }
+  const [, a, b] = m;
+  return `>=${m[0]} <${a === '0' ? `0.${Number(b) + 1}.0` : `${Number(a) + 1}.0.0`}`;
+}
+
+/** The extension's tested range for the CLI (see rangeFromScannerVersion). Unknown version or range counts as compatible. */
 export function cliCompatible(version: string | undefined, range: string | undefined): boolean {
   if (!version || !range) { return true; }
   return constraintAllows(range, version) !== false;
 }
 
 export const describeCli = (source: CliSource, display: string, version?: string): string => `${display}${version ? `, version ${version}` : ''}`;
+
+export interface BusyRetryDeps<T> {
+  /** One attempt; `code` 75 means "another scan holds the lock". */
+  attempt(): Promise<{ code: number; value: T }>;
+  /** Resolves after `ms`, or immediately when cancelled. */
+  sleep(ms: number): Promise<void>;
+  cancelled(): boolean;
+  onWait(attempt: number, delayMs: number): void;
+  random?: () => number;
+}
+
+/** Retries while the CLI answers 75, with growing delays; stops on cancel or after MAX_BUSY_ATTEMPTS and returns the last result. Never a hot loop. */
+export async function retryWhileBusy<T>(d: BusyRetryDeps<T>): Promise<{ code: number; value: T; gaveUp: boolean }> {
+  for (let n = 0; ; n++) {
+    const r = await d.attempt();
+    if (r.code !== EXIT_BUSY || d.cancelled()) { return { ...r, gaveUp: false }; }
+    if (n >= MAX_BUSY_ATTEMPTS) { return { ...r, gaveUp: true }; }
+    const delay = backoffDelayMs(n, d.random);
+    d.onWait(n, delay);
+    await d.sleep(delay);
+    if (d.cancelled()) { return { ...r, gaveUp: false }; }
+  }
+}
