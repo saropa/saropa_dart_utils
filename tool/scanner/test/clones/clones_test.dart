@@ -319,10 +319,12 @@ int $n(List<int> xs) {
           final o = ops[rnd.nextInt(ops.length)];
           sb.writeln('  xs.$c(xs.length $o ${rnd.nextInt(97)} $o '
               'xs.first $o ${rnd.nextInt(5)});');
-          if (rnd.nextInt(3) == 0)
+          if (rnd.nextInt(3) == 0) {
             sb.writeln('  if (xs.isEmpty) { xs.clear(); }');
-          if (rnd.nextInt(4) == 0)
+          }
+          if (rnd.nextInt(4) == 0) {
             sb.writeln('  for (final q in xs) { q.abs(); }');
+          }
         }
         sb.writeln('  return xs.length;\n}');
         if (i % 10 == 0) {
@@ -337,12 +339,22 @@ String shared$i(String s, int n) {
   return q;
 }''');
         }
+        if (i % 25 == 3) {
+          // Type-3 family: same 24-statement body, one random extra line.
+          sb.writeln('int fam$i(List<int> xs) {');
+          for (var j = 0; j < 24; j++) {
+            sb.writeln('  xs.add(xs.length * $j + xs.first - $i);');
+            sb.writeln('  if (xs.length > $j) { xs.removeLast(); }');
+            if (j == i % 24) sb.writeln('  xs.extra$i();');
+          }
+          sb.writeln('  return xs.length;\n}');
+        }
         _w(d, 'pkg${i % 50}/f$i.dart', sb.toString());
       }
       final jobs = int.tryParse(Platform.environment['CLONE_BENCH_JOBS'] ?? '');
       final runner = CloneRunner(jobs: jobs ?? 2);
       final sw = Stopwatch()..start();
-      final f = await runner.run(root: d.path);
+      final f = await runner.run(root: d.path, similarity: 0.6);
       sw.stop();
       final st = runner.stats;
       // ignore: avoid_print
@@ -356,6 +368,8 @@ String shared$i(String s, int n) {
       final big =
           f.where((m) => (m['cluster'] as Map)['occurrences'] == files ~/ 10);
       expect(big, isNotEmpty);
+      expect(f.where((m) => m['kind'] == 'near-duplicate'), isNotEmpty);
+      expect(st.candidatePairs, greaterThan(0));
       // Candidate pairs stay far below n^2 / 2.
       expect(st.candidatePairs, lessThan(files * files ~/ 20));
       expect(sw.elapsed, lessThan(const Duration(minutes: 4)));

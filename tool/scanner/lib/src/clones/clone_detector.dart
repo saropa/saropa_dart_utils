@@ -14,6 +14,8 @@ class CloneDetector {
     this.k = 12,
     this.w = 8,
     this.postingCap = 40,
+    this.maxPosting = 1500,
+    this.neighbourWindow = 4,
   });
 
   final int minOccurrences;
@@ -24,6 +26,12 @@ class CloneDetector {
   /// Fingerprints present in more than this many blocks are ignored when
   /// generating candidate pairs (keeps the index linear-ish).
   final int postingCap;
+
+  /// Fingerprints in more than this many blocks (boilerplate) are skipped.
+  final int maxPosting;
+
+  /// Neighbour window used for postings larger than [postingCap].
+  final int neighbourWindow;
 
   /// Candidate pair count of the last near-miss pass (for benchmarks).
   int lastCandidatePairs = 0;
@@ -231,11 +239,25 @@ class CloneDetector {
     }
     final counts = <int, int>{};
     for (final post in index.values) {
-      if (post.length < 2 || post.length > postingCap) continue;
-      for (var a = 0; a < post.length; a++) {
-        for (var b = a + 1; b < post.length; b++) {
-          final key = post[a] * n + post[b];
-          counts[key] = (counts[key] ?? 0) + 1;
+      if (post.length < 2 || post.length > maxPosting) continue;
+      if (post.length <= postingCap) {
+        for (var a = 0; a < post.length; a++) {
+          for (var b = a + 1; b < post.length; b++) {
+            final key = post[a] * n + post[b];
+            counts[key] = (counts[key] ?? 0) + 1;
+          }
+        }
+      } else {
+        // Large clone families: compare each block only with its next few
+        // neighbours in the (ascending) posting list. Members of one family
+        // appear in the same order across their shared fingerprints, so the
+        // adjacent pairs repeat and accumulate, keeping the work linear.
+        for (var a = 0; a < post.length; a++) {
+          final end = a + 1 + neighbourWindow;
+          for (var b = a + 1; b < end && b < post.length; b++) {
+            final key = post[a] * n + post[b];
+            counts[key] = (counts[key] ?? 0) + 1;
+          }
         }
       }
     }
