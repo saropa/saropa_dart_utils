@@ -1,4 +1,4 @@
-import 'dart:async'; // ignore: saropa_lints/require_ios_deployment_target_consistency
+import 'dart:async';
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:saropa_dart_utils/async/async_semaphore_utils.dart' show AsyncAction;
@@ -21,7 +21,7 @@ Future<List<Object?>> allSettled<T>(
 
       results[i] = value;
     } on Object catch (e, st) {
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_unguarded_debug -- intentional diagnostic logging, left unguarded so it also prints in release builds. Error + stack are also returned to the caller in results.
+      // ignore: saropa_lints/avoid_print_error -- intentional diagnostic logging, left unguarded so it also prints in release builds. Error + stack are also returned to the caller in results.
       debugPrint('allSettled: $e\n$st');
       results[i] = <Object>[e, st];
     }
@@ -48,7 +48,7 @@ Future<T> retryTimes<T>(
     } on Object catch (e, st) {
       attempts++;
       if (attempts >= maxAttempts) {
-        // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_unguarded_debug -- intentional diagnostic logging, left unguarded so it also prints in release builds. The error is rethrown to the caller below.
+        // ignore: saropa_lints/avoid_print_error -- intentional diagnostic logging, left unguarded so it also prints in release builds. The error is rethrown to the caller below.
         debugPrint(
           'retryTimes failed after $times: $e\n$st',
         );

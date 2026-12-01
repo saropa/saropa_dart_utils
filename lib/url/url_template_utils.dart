@@ -95,7 +95,6 @@ String _expandExpression(String expression, Map<String, Object?> variables) {
   final _Op op = expression.isEmpty ? _defaultOp : (_operators[expression[0]] ?? _defaultOp);
   // Strip the operator char only when one was actually matched (its symbol is
   // non-empty); the default operator has no leading char to drop.
-  // ignore: saropa_lints/avoid_string_substring -- symbol is non-empty only when expression starts with the operator char
   final String body = op.symbol.isEmpty ? expression : expression.substring(1);
   final List<String> parts = <String>[];
   // Expand each comma-separated varspec independently; undefined variables
@@ -141,7 +140,6 @@ String _expandString(String name, String raw, _Op op, String? maxLength) {
   String value = raw;
   final int? limit = maxLength == null ? null : int.tryParse(maxLength);
   if (limit != null && limit < raw.length) {
-    // ignore: saropa_lints/avoid_string_substring -- limit is a parsed \d+ and guarded < raw.length, so [0, limit) is in bounds
     value = raw.substring(0, limit);
   }
   final String encoded = _pctEncode(value, allowReserved: op.allowReserved);

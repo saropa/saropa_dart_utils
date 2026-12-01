@@ -41,7 +41,6 @@ enum DiffOutputFormat {
 String renderUnifiedDiff(
   List<DiffOp> ops, {
   DiffOutputFormat format = DiffOutputFormat.plain,
-  // ignore: saropa_lints/avoid_unused_parameters -- reserved for context hunk size
   int contextLines = 3,
 }) {
   final StringBuffer out = StringBuffer();
@@ -53,9 +52,7 @@ String renderUnifiedDiff(
               .replaceRange(raw.length - 1, raw.length, '')
               .split('\n')
               .map((String l) => '$l\n')
-              // ignore: saropa_lints/avoid_large_list_copy -- needs an independent mutable copy to rewrite the last line below
               .toList()
-        // ignore: saropa_lints/avoid_large_list_copy -- needs an independent mutable copy to rewrite the last line below
         : raw.split('\n').map((String l) => '$l\n').toList();
     if (!raw.endsWith('\n') && lines.isNotEmpty) {
       lines[lines.length - 1] = lines.last.replaceFirst(RegExp(r'\n$'), '');

@@ -119,7 +119,6 @@ class _PendingTask {
 
   final int priority;
   final int sequence;
-  // ignore: saropa_lints/prefer_correct_callback_field_name -- start is an execution thunk, not an event callback; an "on" prefix would invert its meaning
   final void Function() start;
 
   /// Whether this task should stay ahead of [other] in the queue: strictly

@@ -72,7 +72,6 @@ class _FilterParser {
   RowPredicate _or() {
     RowPredicate left = _and();
     while (_matchKeyword('OR')) {
-      // ignore: saropa_lints/prefer_reusing_assigned_local -- _and() consumes tokens; re-invocation is required, not a redundant recompute
       final RowPredicate right = _and();
       final RowPredicate previous = left;
       left = (Map<String, Object?> row) => previous(row) || right(row);
@@ -83,7 +82,6 @@ class _FilterParser {
   RowPredicate _and() {
     RowPredicate left = _not();
     while (_matchKeyword('AND')) {
-      // ignore: saropa_lints/prefer_reusing_assigned_local -- _not() consumes tokens; re-invocation is required, not a redundant recompute
       final RowPredicate right = _not();
       final RowPredicate previous = left;
       left = (Map<String, Object?> row) => previous(row) && right(row);
@@ -312,5 +310,4 @@ RegExp _likeToRegExp(String pattern) {
 /// by the str token regex).
 /// Audited: 2026-06-12 11:26 EDT
 String _unquote(String literal) =>
-    // ignore: saropa_lints/avoid_string_substring -- the str token regex guarantees surrounding quotes (length >= 2)
     literal.substring(1, literal.length - 1);

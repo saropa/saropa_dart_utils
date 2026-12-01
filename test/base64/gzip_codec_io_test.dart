@@ -1,4 +1,3 @@
-// ignore_for_file: saropa_lints/prefer_setup_teardown -- per-test arrange kept explicit for readability; a shared setUp would hide each test's inputs
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';

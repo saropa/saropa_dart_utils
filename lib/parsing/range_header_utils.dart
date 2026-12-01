@@ -54,13 +54,11 @@ List<ByteRange>? parseRangeHeader(String header) {
   }
   // eq is an in-range index from indexOf, so both substrings below are bounded:
   // [0, eq) for the unit and [eq + 1, length) for the spec.
-  // ignore: saropa_lints/avoid_string_substring -- eq provably within length (indexOf + guard)
   final String unit = header.substring(0, eq).trim().toLowerCase();
   if (unit != 'bytes') {
     return null;
   }
 
-  // ignore: saropa_lints/avoid_string_substring -- eq + 1 <= length (eq is a valid index)
   final String spec = header.substring(eq + 1).trim();
   if (spec.isEmpty) {
     return null;

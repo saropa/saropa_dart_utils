@@ -75,12 +75,10 @@ abstract final class HtmlUtils {
     while (offset < length) {
       final int ampIndex = text.indexOf('&', offset);
       if (ampIndex == -1) {
-        // ignore: saropa_lints/avoid_string_substring -- offset is always ≤ length (while-loop guard above), so substring is in bounds
         buffer.write(text.substring(offset));
         break;
       }
       if (ampIndex > offset) {
-        // ignore: saropa_lints/avoid_string_substring -- offset < ampIndex (guarded by the ampIndex > offset check), so both indices are in bounds
         buffer.write(text.substring(offset, ampIndex));
       }
       // Decode the entity at ampIndex, advance past it
@@ -142,7 +140,6 @@ abstract final class HtmlUtils {
     if (digitStart >= semiIndex) return null;
 
     // Parse digits and validate as a Unicode scalar value
-    // ignore: saropa_lints/avoid_string_substring -- digitStart < semiIndex (guarded above) and semiIndex < length (indexOf result bounded), so both indices are in bounds
     final String digits = text.substring(digitStart, semiIndex);
     final int? codePoint = int.tryParse(digits, radix: isHex ? 16 : 10);
     if (codePoint == null || !_isValidScalarValue(codePoint)) return null;
@@ -176,7 +173,6 @@ abstract final class HtmlUtils {
     final int searchBound = min(text.length, offset + htmlEntityMaxKeyLength);
     final int semiIndex = text.indexOf(';', offset + 2);
     if (semiIndex > 0 && semiIndex < searchBound) {
-      // ignore: saropa_lints/avoid_string_substring -- indexOf found ';' so offset < semiIndex+1 ≤ length, making both indices in bounds
       final String candidate = text.substring(offset, semiIndex + 1);
       final String? value = htmlNamedEntities[candidate];
       if (value != null) {
@@ -196,7 +192,6 @@ abstract final class HtmlUtils {
   ) {
     final int legacyBound = min(text.length, offset + htmlEntityMaxLegacyLength);
     for (int end = legacyBound; end >= offset + 3; end--) {
-      // ignore: saropa_lints/avoid_string_substring -- loop invariant offset+3 ≤ end ≤ legacyBound ≤ length keeps both indices in bounds
       final String candidate = text.substring(offset, end);
       final String? value = htmlNamedEntities[candidate];
       if (value != null) {

@@ -45,7 +45,6 @@ extension UniqueListExtensionsUniqueBy<T> on List<T> {
 
       // Since we iterate backwards, the first time we see a key, it's the
       // last occurrence in the list. putIfAbsent ensures we only store it once.
-      // ignore: saropa_lints/avoid_uncaught_future_errors -- putIfAbsent is synchronous; no future to handle
       lastIndices.putIfAbsent(key, () => i);
     }
 
@@ -76,7 +75,6 @@ extension UniqueListExtensionsUniqueBy<T> on List<T> {
 
     // Replace the content of the current list.
     clear();
-    // ignore: saropa_lints/prefer_spread_over_addall -- mutates this list in place after clear(); there is no literal to spread
     addAll(uniqueItems);
   }
 }

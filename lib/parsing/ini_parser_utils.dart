@@ -88,7 +88,6 @@ String? _sectionName(String line) {
   if (!line.startsWith('[') || !line.endsWith(']')) {
     return null;
   }
-  // ignore: saropa_lints/avoid_string_substring -- both brackets confirmed present, so length ≥ 2 and [1, length-1) is in bounds (empty for `[]`)
   return line.substring(1, line.length - 1).trim();
 }
 
@@ -127,7 +126,6 @@ String _unquote(String value) {
   if (value[value.length - 1] != quote) {
     return value;
   }
-  // ignore: saropa_lints/avoid_string_substring -- length ≥ 2 checked above and first/last are the matched quotes, so [1, length-1) is in bounds
   final String inner = value.substring(1, value.length - 1);
   return quote == '"' ? _unescapeDouble(inner) : inner;
 }

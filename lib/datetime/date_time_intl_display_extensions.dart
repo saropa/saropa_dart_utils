@@ -39,7 +39,6 @@ part 'date_time_intl_time_display_extensions.dart';
 // shown separately via getUtcOffset. Requiring a tz token in every clock
 // pattern here would corrupt the locale-correct skeleton output this module
 // exists to produce.
-// ignore_for_file: saropa_lints/require_timezone_display -- wall-clock display; tz shown via getUtcOffset
 
 /// Locale-correct `DateTime` display: UTC offset and explicit-pattern
 /// formatting. [locale] throughout is an intl locale string (e.g. `'en_US'`,

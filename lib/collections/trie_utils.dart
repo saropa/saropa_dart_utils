@@ -50,7 +50,7 @@ class TrieUtils {
     if (child == null) return false;
     final bool shouldRemove = _delete(child, key, depth + 1);
     if (shouldRemove) {
-      node.removeChild(c); // ignore: saropa_lints/avoid_parameter_mutation
+      node.removeChild(c);
       return node.hasNoChildren && !node.isEnd;
     }
     return false;
@@ -94,7 +94,6 @@ class _TrieNode {
   bool _isEnd = false;
 
   bool get isEnd => _isEnd;
-  // ignore: saropa_lints/avoid_positional_boolean_parameters_with_fix -- setters have a single positional parameter
   // ignore: saropa_lints/prefer_correct_setter_parameter_name -- positional setter param; 'value' not required
   set isEnd(bool isEndValue) => _isEnd = isEndValue;
 

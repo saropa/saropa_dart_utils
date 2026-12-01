@@ -129,10 +129,7 @@ void main() {
       // but tests below seed different inputs, so this is per-group arrange, not a
       // hoistable shared fixture. Kept explicit per the project's clarity-over-DRY
       // testing rule (.claude/rules/testing.md): hoisting these per-test locals to
-      // the file-level setUp would force unrelated tests to share state. The rule
-      // still flags it under saropa_lints 13.12.7 (the bump the old plan expected
-      // to silence this did not), so the suppression stays.
-      // ignore: saropa_lints/prefer_setup_teardown
+      // the file-level setUp would force unrelated tests to share state.
       test('should lighten a color by the given amount', () {
         final HSLColor lightened = HSLColor.fromColor(opaqueBlue.lighten(0.2));
         expect(lightened.lightness, greaterThan(original.lightness));

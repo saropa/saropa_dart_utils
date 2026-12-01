@@ -52,7 +52,7 @@ abstract final class Base64Utils {
       return base64.encode(gzipJson);
     } on FormatException catch (e, stackTrace) {
       // debugPrint is appropriate for utility packages (also prints in release builds, no external dependencies)
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_unguarded_debug, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging via debugPrint, left unguarded so it also prints in release builds
+      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging via debugPrint, left unguarded so it also prints in release builds
       debugPrint('Base64Utils.compressText failed: $e\n$stackTrace');
 
       return null;
@@ -97,7 +97,7 @@ abstract final class Base64Utils {
       return utf8.decode(decodedGzip);
     } on FormatException catch (e, stackTrace) {
       // debugPrint is appropriate for utility packages (also prints in release builds, no external dependencies)
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_unguarded_debug, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging via debugPrint, left unguarded so it also prints in release builds
+      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging via debugPrint, left unguarded so it also prints in release builds
       debugPrint('Base64Utils.decompressText failed: $e\n$stackTrace');
 
       return null;

@@ -18,8 +18,6 @@
 /// the key space is unbounded.
 library;
 
-// ignore_for_file: saropa_lints/require_cache_expiration -- these wrap a backing store; data freshness (TTL) is the loader's / caller's concern, and unbounded growth is bounded by pairing with a size-limited map as documented above, not by this primitive's contract.
-
 /// Loads the value for a key from the backing store (null = absent).
 typedef CacheLoader<K, V> = Future<V?> Function(K key);
 

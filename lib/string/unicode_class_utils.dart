@@ -90,7 +90,7 @@ UnicodeClassType? findUnicodeClassType(
   // pathological string; the documented fallback for every failure mode is the
   // same null an empty/unmatched string returns. No security or data-integrity
   // path runs through here, so there is nothing to log or rethrow.
-  // ignore: saropa_lints/avoid_swallowing_exceptions, saropa_lints/require_catch_logging -- documented no-throw contract; null is the universal fallback
+  // ignore: saropa_lints/require_catch_logging -- documented no-throw contract; null is the universal fallback
   on Object catch (_) {
     return null;
   }
