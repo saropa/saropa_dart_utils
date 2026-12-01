@@ -12,6 +12,8 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/source/line_info.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 
+import '../canon/canon.dart';
+
 /// Literal values kept verbatim in the exact stream (catalog significant).
 const Set<String> significantLiterals = <String>{
   '0', '1', '2', '3', '4', '7', '10', '12', '24', '60', '100', '1000', //
@@ -20,7 +22,22 @@ const Set<String> significantLiterals = <String>{
 
 /// Options controlling normalisation.
 class NormalizeOptions {
-  const NormalizeOptions({this.renameLocals = true});
+  const NormalizeOptions({
+    this.renameLocals = true,
+    this.canon = CanonLevel.cl0,
+    this.typeMode = TypeMode.declared,
+    this.extensions = const <String, Set<String>>{},
+  });
+
+  /// Canonicalisation level (see lib/src/canon). [CanonLevel.cl0] (default)
+  /// leaves the token stream, hashes and baselines exactly as before.
+  final CanonLevel canon;
+
+  /// Type facts available to typed canon rules.
+  final TypeMode typeMode;
+
+  /// Extra extension name -> member names for the extension/static rule.
+  final Map<String, Set<String>> extensions;
 
   /// Rename locals/params to `$0..`. Disable for catalog matching so that
   /// captured text can be copied back into replacements.
@@ -197,9 +214,27 @@ NormalizedUnit normalizeSource(
   Token? prev;
   final merged = _merge(info.skipRanges);
   var rangeIdx = 0;
+  // CL1+: members are canonicalised up front; their original tokens are
+  // skipped in the loop below and the canonical ones inserted in their place.
+  final segs = options.canon == CanonLevel.cl0 ? const <_CanonSeg>[] : _canonSegments(unit, options);
+  var segIdx = 0;
+  final canonSpans = <StatementSpan>[];
 
   while (t != null && !t.isEof) {
     final off = t.offset;
+    if (segIdx < segs.length && off >= segs[segIdx].start) {
+      final sg = segs[segIdx++];
+      final base = out.length;
+      out.addAll(sg.tokens);
+      for (final sp in sg.spans) {
+        canonSpans.add(StatementSpan(base + sp.$1, base + sp.$2));
+      }
+      while (t != null && !t.isEof && t.offset < sg.end) {
+        prev = t;
+        t = t.next;
+      }
+      continue;
+    }
     // Scope switching.
     if (scope != null && off >= scope.end) {
       scope = null;
@@ -301,11 +336,17 @@ NormalizedUnit normalizeSource(
 
   // Re-resolve statement spans after the swap (indexes only move within a
   // statement, so token counts are unchanged).
-  final spans = <StatementSpan>[];
+  var spans = <StatementSpan>[];
   for (final s in info.statements) {
     final a = stmtStartIdx[s.$1];
     final b = stmtEndOffsets[s.$2];
     if (a != null && b != null && b > a) spans.add(StatementSpan(a, b));
+  }
+  if (canonSpans.isNotEmpty) {
+    spans = <StatementSpan>[...spans, ...canonSpans]..sort((x, y) {
+        final c = x.start.compareTo(y.start);
+        return c != 0 ? c : y.end.compareTo(x.end);
+      });
   }
 
   return NormalizedUnit(
@@ -528,4 +569,97 @@ class _Collector extends RecursiveAstVisitor<void> {
   void _skipType(TypeAnnotation? t) {
     if (t != null) skipRanges.add((t.offset, t.end));
   }
+}
+
+
+// ---------------------------------------------------------------- canon (CL1+)
+class _MemberFinder extends RecursiveAstVisitor<void> {
+  final List<AstNode> members = <AstNode>[];
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    if (node.parent is CompilationUnit) {
+      members.add(node);
+      return;
+    }
+    super.visitFunctionDeclaration(node);
+  }
+
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) => members.add(node);
+
+  @override
+  void visitConstructorDeclaration(ConstructorDeclaration node) => members.add(node);
+}
+
+class _CanonSeg {
+  _CanonSeg(this.start, this.end, this.tokens, this.spans);
+  final int start;
+  final int end;
+  final List<CanonToken> tokens;
+  final List<(int, int)> spans;
+}
+
+/// Canonicalises every function / method / constructor (rules of
+/// lib/src/canon). Members that fail keep their plain tokens (no segment).
+List<_CanonSeg> _canonSegments(CompilationUnit unit, NormalizeOptions options) {
+  final finder = _MemberFinder();
+  unit.accept(finder);
+  final copts = CanonOptions(
+    level: options.canon,
+    typeMode: options.typeMode,
+    extensions: options.extensions,
+    includeMetadata: true,
+  );
+  final out = <_CanonSeg>[];
+  var lastEnd = -1;
+  for (final m in finder.members) {
+    if (m.offset < lastEnd) continue;
+    try {
+      final r = canonicalizeMember(m, options: copts);
+      out.add(_CanonSeg(m.offset, m.end, _canonTokens(r, options.renameLocals), r.spans));
+      lastEnd = m.end;
+    } on Object {
+      continue;
+    }
+  }
+  return out;
+}
+
+List<CanonToken> _canonTokens(CanonResult r, bool rename) {
+  final out = <CanonToken>[];
+  final localIdx = <String, int>{};
+  var lastOff = 0;
+  var lastEnd = 0;
+  PTok? prev;
+  for (final t in r.toks) {
+    final off = t.off < lastOff ? lastOff : t.off;
+    var end = t.end < lastEnd ? lastEnd : t.end;
+    if (end < off) end = off;
+    lastOff = off;
+    lastEnd = end;
+    var text = t.lex;
+    var abs = t.lex;
+    if (t.kind == kInt) {
+      abs = 'INT';
+      text = significantLiterals.contains(t.lex) ? t.lex : 'INT';
+    } else if (t.kind == kDouble) {
+      abs = 'DBL';
+      text = significantLiterals.contains(t.lex) ? t.lex : 'DBL';
+    } else if (t.kind == kStr) {
+      abs = 'STR';
+      text = (t.lex == "''" || t.lex == '""') ? "''" : 'STR';
+    } else if (t.member) {
+      text = abs = r'$fn';
+    } else if (t.kind == kIdent && rename && !t.label && r.locals.contains(t.lex)) {
+      final pl = prev?.lex;
+      if (!(pl == '.' || pl == '?.' || pl == '..' || pl == '?..')) {
+        final idx = localIdx.putIfAbsent(t.lex, () => localIdx.length);
+        text = abs = '\$$idx';
+      }
+    }
+    out.add(CanonToken(text: text, abstractText: abs, offset: off, end: end));
+    prev = t;
+  }
+  return out;
 }

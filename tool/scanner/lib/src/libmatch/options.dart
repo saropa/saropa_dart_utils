@@ -1,0 +1,117 @@
+/// Tunable thresholds for library clone matching.
+library;
+
+/// Named bundles of thresholds (see plans/scanner/dupes/03_fuzzy_tuning.md).
+enum LibMatchPreset { strict, balanced, loose }
+
+class LibMatchOptions {
+  const LibMatchOptions({
+    this.similarity = 0.85,
+    this.sizeC = 1.0,
+    this.minBodyTokens = 12,
+    this.minLiteralTokens = 20,
+    this.minNearTokens = 32,
+    this.minMatchedTokens = 20,
+    this.maxDiffRuns = 4,
+    this.gramK = 4,
+    this.anchorHitRatio = 0.55,
+    this.maxPosting = 40,
+    this.maxRunStatements = 10,
+    this.includeUnproven = false,
+    this.includeDiverges = true,
+    this.includeLiteralChanged = true,
+    this.allowFlutter = false,
+    this.allowDeprecated = false,
+    this.proveSafe = true,
+  });
+
+  factory LibMatchOptions.preset(LibMatchPreset p) => switch (p) {
+        LibMatchPreset.strict => const LibMatchOptions(
+            similarity: 0.95,
+            minBodyTokens: 16,
+            minLiteralTokens: 30,
+            minNearTokens: 48,
+            minMatchedTokens: 36,
+            maxDiffRuns: 2,
+          ),
+        LibMatchPreset.balanced => const LibMatchOptions(),
+        LibMatchPreset.loose => const LibMatchOptions(
+            similarity: 0.75,
+            minBodyTokens: 10,
+            minLiteralTokens: 14,
+            minNearTokens: 20,
+            minMatchedTokens: 12,
+            maxDiffRuns: 6,
+            anchorHitRatio: 0.45,
+          ),
+      };
+
+  /// Minimum token-LCS ratio for a near-miss (before the size correction).
+  final double similarity;
+
+  /// `c` of `S + (1 - S) * c / sqrt(n)`.
+  final double sizeC;
+
+  /// Util bodies shorter than this many canonical tokens are never matched
+  /// (the hand-written catalog covers idioms of that size).
+  final int minBodyTokens;
+  final int minLiteralTokens;
+  final int minNearTokens;
+  final int minMatchedTokens;
+  final int maxDiffRuns;
+  final int gramK;
+
+  /// Fraction of a util's anchor k-grams that must occur in a region.
+  final double anchorHitRatio;
+  final int maxPosting;
+  final int maxRunStatements;
+
+  /// Also report exact matches whose round-trip proof was inconclusive.
+  final bool includeUnproven;
+
+  /// Report near-misses (`lib.<...>.diverges`).
+  final bool includeDiverges;
+
+  /// Report copies that differ only in literals (review tier).
+  final bool includeLiteralChanged;
+
+  /// Suggest Flutter-dependent utils (false for pure-Dart projects).
+  final bool allowFlutter;
+  final bool allowDeprecated;
+
+  /// Run the inline round-trip check (needed for the `safe` tier).
+  final bool proveSafe;
+
+  LibMatchOptions copyWith({
+    double? similarity,
+    bool? includeUnproven,
+    bool? allowFlutter,
+    bool? includeDiverges,
+    bool? includeLiteralChanged,
+  }) =>
+      LibMatchOptions(
+        similarity: similarity ?? this.similarity,
+        sizeC: sizeC,
+        minBodyTokens: minBodyTokens,
+        minLiteralTokens: minLiteralTokens,
+        minNearTokens: minNearTokens,
+        minMatchedTokens: minMatchedTokens,
+        maxDiffRuns: maxDiffRuns,
+        gramK: gramK,
+        anchorHitRatio: anchorHitRatio,
+        maxPosting: maxPosting,
+        maxRunStatements: maxRunStatements,
+        includeUnproven: includeUnproven ?? this.includeUnproven,
+        includeDiverges: includeDiverges ?? this.includeDiverges,
+        includeLiteralChanged: includeLiteralChanged ?? this.includeLiteralChanged,
+        allowFlutter: allowFlutter ?? this.allowFlutter,
+        allowDeprecated: allowDeprecated,
+        proveSafe: proveSafe,
+      );
+
+  /// Part of the per-file cache key.
+  String get cacheKey =>
+      '$similarity|$sizeC|$minBodyTokens|$minLiteralTokens|$minNearTokens|$minMatchedTokens|$maxDiffRuns|$gramK|$anchorHitRatio|'
+      '$maxPosting|$maxRunStatements|$includeUnproven|$includeDiverges|$includeLiteralChanged|$allowFlutter|'
+      '$allowDeprecated|$proveSafe';
+}
