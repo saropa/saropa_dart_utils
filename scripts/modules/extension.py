@@ -79,13 +79,23 @@ def _npx() -> str | None:
     return shutil.which("npx") or shutil.which("npx.cmd")
 
 
+def vsce_argv() -> list[str] | None:
+    """Command line for `npx vsce publish`, or None when npx is missing.
+
+    Single source for the command so the blocking and background runners cannot
+    drift apart. vscode:prepublish re-runs sync-docs and the production build, so
+    no separate build step is needed.
+    """
+    npx = _npx()
+    return [npx, "vsce", "publish"] if npx else None
+
+
 def run_vsce_publish(project_dir: Path) -> int:
     """Run `npx vsce publish` in extension/ and return its exit code.
 
-    vscode:prepublish re-runs sync-docs and the production build, so no separate
-    build step is needed here. Returns -1 when npx is missing (nothing was run).
+    Returns -1 when npx is missing (nothing was run).
     """
-    npx = _npx()
-    if not npx:
+    argv = vsce_argv()
+    if not argv:
         return -1
-    return subprocess.call([npx, "vsce", "publish"], cwd=project_dir / "extension")
+    return subprocess.call(argv, cwd=project_dir / "extension")

@@ -62,13 +62,20 @@ This script automates the complete release workflow for a Dart/Flutter package.
         only exits 0 once pub.dev serves the new version; a workflow that reports
         success while pub.dev got nothing exits PUBLISH_FAILED.
     16. Publishes the Saropa Utils VS Code extension (extension/) with
-        `npx vsce publish`, after a y/N confirmation. The extension shares the
-        package version: extension/package.json must equal pubspec.yaml (hard
-        fail, checked BEFORE anything irreversible). Root README.md/CHANGELOG.md
-        are copied into extension/ by vscode:prepublish (scripts/modules/
-        extension.py). A failure here exits EXTENSION_FAILED and is reported
-        separately: pub.dev is already live. Needs Node/npx and a Marketplace
-        token (VSCE_PAT or a prior `npx vsce login saropa`).
+        `npx vsce publish`. ORDER: the y/N confirmation is asked UP FRONT (right
+        after the version-lockstep check, before the tag push), so nothing ever
+        prompts mid-poll. The upload then starts in the background immediately
+        after the tag push triggers the pub.dev workflow and runs IN PARALLEL with
+        steps 13-15; its output is prefixed `[ext]` with elapsed time. Before the
+        script exits both results are joined and reported separately (pub.dev
+        and extension fail independently; neither stops the other). TRADEOFF: the
+        extension may go live on the Marketplace before pub.dev finishes, or even
+        if pub.dev later fails. The extension shares the package version:
+        extension/package.json must equal pubspec.yaml (hard fail, checked BEFORE
+        anything irreversible). Root README.md/CHANGELOG.md are copied into
+        extension/ by vscode:prepublish (scripts/modules/extension.py, parallel
+        logic in scripts/modules/parallel_extension.py). Needs Node/npx and a
+        Marketplace token (VSCE_PAT or a prior `npx vsce login saropa`).
 
 Version:   3.0
 Author:    Saropa
@@ -81,7 +88,8 @@ Usage:
 Flags:
     --skip-extension   Publish the Dart package only; do not offer the extension.
     --extension-only   Skip all pub.dev steps; validate version lockstep and
-                       publish just the extension (use to retry after exit 11).
+                       publish just the extension (no parallelism needed; use to
+                       retry after exit 11).
     --full-tests       Step 6 runs the whole suite. Default is delta-only: tests
                        mapped from files changed since the latest v* tag (plus
                        uncommitted), falling back to the full suite when
@@ -102,12 +110,12 @@ Exit Codes:
     4 - Analysis failed
     5 - Changelog validation failed
     6 - Pre-publish validation failed
-    7 - Publish failed
+    7 - Publish failed (pub.dev; wins when the extension failed too)
     8 - Git operations failed
     9 - User cancelled
     10 - Audit had errors/warnings and user chose not to continue
-    11 - Extension publish failed or was not possible (pub.dev may already be
-         live; re-run with --extension-only)
+    11 - Extension publish failed or was not possible while pub.dev succeeded
+         (re-run with --extension-only)
 """
 
 from __future__ import annotations
@@ -122,6 +130,7 @@ from pathlib import Path
 from modules import audit
 from modules import constants
 from modules import extension
+from modules import parallel_extension
 from modules import platform as platform_mod
 from modules import ui
 from modules import version_changelog as vc
@@ -303,46 +312,30 @@ def regenerate_capabilities(project_dir: Path) -> None:
 
 
 def publish_extension_step(project_dir: Path, version: str) -> int:
-    """Confirm, then publish the VS Code extension; return an ExitCode value.
+    """--extension-only path: confirm, publish (no pub.dev to overlap), report.
 
-    Runs after pub.dev is confirmed live (or alone via --extension-only). Kept
-    separate from the pub.dev exit path so an extension failure is reported
-    distinctly and never masks the already-completed package release.
+    Reuses the same job/report code as the parallel release so output and exit
+    codes are identical; the only difference is that nothing runs alongside it.
     """
-    retry = "python scripts/publish.py --extension-only"
     print()
     ui.print_header("SAROPA UTILS VS CODE EXTENSION")
-    # Re-check lockstep here too: --extension-only reaches this without the early check.
-    problem = extension.check_version_lockstep(project_dir, version)
-    if problem:
-        ui.print_error(problem)
-        return ExitCode.EXTENSION_FAILED.value
-    ui.print_info(f"Will run `npx vsce publish` in extension/ for v{version}.")
-    # Default No: a Marketplace publish cannot be unpublished-and-reused for the
-    # same version, so an empty Enter must not trigger it.
-    if input("  Publish the extension now? [y/N]: ").strip().lower() != "y":
-        ui.print_warning(f"Extension NOT published. Publish later: {retry}")
-        return ExitCode.SUCCESS.value
-    code = extension.run_vsce_publish(project_dir)
-    if code == 0:
-        ui.print_success(f"Extension v{version} published.")
-        return ExitCode.SUCCESS.value
-    if code == -1:
-        ui.print_error("npx not found on PATH; install Node.js to publish the extension.")
-    else:
-        ui.print_error(f"vsce publish failed (exit {code}).")
-        ui.print_info(
-            "Check the Marketplace token: set VSCE_PAT or run `npx vsce login saropa` "
-            "in extension/."
-        )
-    ui.print_warning(f"The Dart package release is unaffected. Retry only the extension: {retry}")
-    return ExitCode.EXTENSION_FAILED.value
+    if not parallel_extension.confirm_extension(project_dir, version):
+        # Declined or lockstep drift: nothing ran. Drift is a failure, decline is not.
+        drift = extension.check_version_lockstep(project_dir, version)
+        return ExitCode.EXTENSION_FAILED.value if drift else ExitCode.SUCCESS.value
+    job = parallel_extension.start_extension(project_dir)
+    return parallel_extension.finish_release(job, ExitCode.SUCCESS.value, version)
 
 
 def parse_args() -> argparse.Namespace:
     """Parse CLI flags (the mode menu itself stays interactive)."""
     parser = argparse.ArgumentParser(
-        description="Publish saropa_dart_utils to pub.dev and the Saropa Utils extension."
+        description=(
+            "Publish saropa_dart_utils to pub.dev and the Saropa Utils extension. "
+            "The extension upload (confirmed up front) runs in parallel with the "
+            "pub.dev wait, so it may go live before pub.dev finishes; both "
+            "outcomes are reported separately."
+        )
     )
     parser.add_argument(
         "--skip-extension",
@@ -529,6 +522,13 @@ def main() -> int:
         if problem:
             ui.exit_with_error(problem, ExitCode.EXTENSION_FAILED)
 
+    # Ask NOW (before the tag push) whether to publish the extension. It then runs
+    # in the background alongside the pub.dev wait, so no prompt can appear
+    # mid-poll. False when skipped, declined or version-drifted.
+    ext_confirmed = False
+    if not args.skip_extension:
+        ext_confirmed = parallel_extension.confirm_extension(project_dir, version)
+
     tag_name = f"v{version}"
     res = subprocess.run(
         ["git", "ls-remote", "--tags", "origin", f"refs/tags/{tag_name}"],
@@ -631,6 +631,13 @@ def main() -> int:
             "Failed to trigger GitHub Actions publish", ExitCode.PUBLISH_FAILED
         )
 
+    # The tag push triggered the pub.dev workflow; the Marketplace upload is
+    # independent of it, so start it now and let it overlap the release creation
+    # and the STEP 14 poll. Its failure never stops the poll, and vice versa.
+    ext_job = (
+        parallel_extension.start_extension(project_dir) if ext_confirmed else None
+    )
+
     gh_success, gh_error = workflow.create_github_release(
         project_dir, version, release_notes
     )
@@ -673,7 +680,11 @@ def main() -> int:
             webbrowser.open(f"https://github.com/{repo_path}/actions")
         except Exception:
             pass
-        return ExitCode.PUBLISH_FAILED.value
+        # Still join the extension upload: it must finish and be reported even
+        # though pub.dev failed.
+        return parallel_extension.finish_release(
+            ext_job, ExitCode.PUBLISH_FAILED.value, version
+        )
 
     ui.print_colored("=" * 70, ui.Color.GREEN)
     ui.print_colored(f"  RELEASE v{version} PUBLISHED!", ui.Color.GREEN)
@@ -708,10 +719,11 @@ def main() -> int:
         )
     print()
 
-    # pub.dev is live; the extension step runs last so its failure cannot mask it.
-    if args.skip_extension:
-        return ExitCode.SUCCESS.value
-    return publish_extension_step(project_dir, version)
+    # pub.dev is live; wait for the (already running) extension upload and report
+    # both outcomes. No job when skipped or declined up front.
+    return parallel_extension.finish_release(
+        ext_job, ExitCode.SUCCESS.value, version
+    )
 
 
 if __name__ == "__main__":
