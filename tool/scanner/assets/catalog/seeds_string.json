@@ -876,11 +876,15 @@
       "pattern": "$1.split($2).first",
       "replacement": "$1.getEverythingBefore($2)",
       "receiverType": "String",
+      "guards": {
+        "holeIsSideEffectFree": ["$2"]
+      },
       "confidence": 0.65,
       "safety": "review",
+      "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider string.getEverythingBefore(find) instead of split(...).first.",
-      "notes": "Differs only when the separator is empty; getEverythingBefore is grapheme-indexed.",
+      "notes": "Differs only when the separator is empty; getEverythingBefore is grapheme-indexed. Dogfood: receiver may be a path context (`p.split(path).last` is List.last of path segments, not String.split); the separator must be a String (RegExp separators are excluded by guard).",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
     {
@@ -889,11 +893,15 @@
       "pattern": "$1.split($2).last",
       "replacement": "$1.getEverythingAfterLast($2)",
       "receiverType": "String",
+      "guards": {
+        "holeIsSideEffectFree": ["$2"]
+      },
       "confidence": 0.7,
       "safety": "review",
+      "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider string.getEverythingAfterLast(find) instead of split(...).last.",
-      "notes": "Differs only when the separator is empty; getEverythingAfterLast is grapheme-indexed.",
+      "notes": "Differs only when the separator is empty; getEverythingAfterLast is grapheme-indexed. Dogfood: receiver may be a path context (`p.split(path).last` is List.last of path segments, not String.split); the separator must be a String (RegExp separators are excluded by guard).",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
     {

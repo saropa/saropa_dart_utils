@@ -35,9 +35,13 @@ bool isLowPriorityPath(String path) {
   final p = path.replaceAll(r'\', '/');
   if (p.endsWith('_test.dart')) return true;
   final segs = p.split('/');
+  // Inside `lib/` or `src/` a folder called `test` or `example` is a feature
+  // of the package (e.g. lint fixes for test code), not test code itself.
+  var production = false;
   for (var i = 0; i < segs.length - 1; i++) {
     final s = segs[i];
-    if (_anySegment.contains(s)) return true;
+    if (s == 'lib' || s == 'src') production = true;
+    if (!production && _anySegment.contains(s)) return true;
     if (i == 0 && _topSegment.contains(s)) return true;
   }
   return false;
