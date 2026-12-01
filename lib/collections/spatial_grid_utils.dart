@@ -92,14 +92,12 @@ class SpatialGrid<T> {
     final int maxX = _cell(x + radius);
     final int minY = _cell(y - radius);
     final int maxY = _cell(y + radius);
-    final List<_Entry<T>> out = <_Entry<T>>[];
-    for (int cx = minX; cx <= maxX; cx++) {
-      for (int cy = minY; cy <= maxY; cy++) {
-        // ignore: saropa_lints/prefer_spread_over_addall -- accumulates across cells into a reused buffer
-        out.addAll(_cells[(cx, cy)] ?? const <Never>[]);
-      }
-    }
-    return out;
+    // Collection-for with a null-aware spread replaces the addAll buffer;
+    // empty cells (no map entry) contribute nothing.
+    return <_Entry<T>>[
+      for (int cx = minX; cx <= maxX; cx++)
+        for (int cy = minY; cy <= maxY; cy++) ...?_cells[(cx, cy)],
+    ];
   }
 
   @override

@@ -1,6 +1,8 @@
 import 'dart:convert' as dc;
+// dart:developer log replaces debugPrint: it passes the error and stack trace
+// as structured fields instead of printing them as text to stdout.
+import 'dart:developer' show log;
 
-import 'package:flutter/foundation.dart';
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/map/map_extensions.dart';
 import 'package:saropa_dart_utils/string/string_extensions.dart';
@@ -32,8 +34,9 @@ abstract final class JsonUtils {
     try {
       return dc.jsonDecode(trimmed);
     } on FormatException catch (e, stackTrace) {
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging, left unguarded so it also prints in release builds
-      debugPrint('JsonUtils.jsonDecodeSafe failed: $e\n$stackTrace');
+      // Structured log instead of debugPrint, so the stack trace is not printed
+      // to stdout; the caller still gets null as the failure signal.
+      log('JsonUtils.jsonDecodeSafe failed', error: e, stackTrace: stackTrace);
 
       return null;
     }
@@ -89,8 +92,9 @@ abstract final class JsonUtils {
     try {
       return dc.jsonDecode(value) != null;
     } on FormatException catch (e, stackTrace) {
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging, left unguarded so it also prints in release builds
-      debugPrint('JsonUtils.isJson testDecode failed: $e\n$stackTrace');
+      // Structured log instead of debugPrint, so the stack trace is not printed
+      // to stdout; the caller still gets false as the failure signal.
+      log('JsonUtils.isJson testDecode failed', error: e, stackTrace: stackTrace);
 
       return false;
     }
@@ -157,8 +161,9 @@ abstract final class JsonUtils {
 
     try {
       final Object? data = dc.json.decode(value);
-      // ignore: saropa_lints/prefer_list_first -- index access is clearer alongside the adjacent data.isEmpty short-circuit guard
-      if (data is! List || data.isEmpty || data[0] is! Map<String, dynamic>) {
+      // firstOrNull replaces the old data[0] index access: it never throws, and
+      // the isEmpty check before it already returns null for an empty list.
+      if (data is! List || data.isEmpty || data.firstOrNull is! Map<String, dynamic>) {
         return null;
       }
 
@@ -168,8 +173,9 @@ abstract final class JsonUtils {
 
       return data.cast<Map<String, dynamic>>().toList();
     } on FormatException catch (e, stackTrace) {
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging, left unguarded so it also prints in release builds
-      debugPrint('JsonUtils.tryJsonDecodeListMap failed: $e\n$stackTrace');
+      // Structured log instead of debugPrint, so the stack trace is not printed
+      // to stdout; the caller still gets null as the failure signal.
+      log('JsonUtils.tryJsonDecodeListMap failed', error: e, stackTrace: stackTrace);
 
       return null;
     }
@@ -191,8 +197,9 @@ abstract final class JsonUtils {
 
       return data.cast<String>().toList();
     } on FormatException catch (e, stackTrace) {
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging, left unguarded so it also prints in release builds
-      debugPrint('JsonUtils.tryJsonDecodeList failed: $e\n$stackTrace');
+      // Structured log instead of debugPrint, so the stack trace is not printed
+      // to stdout; the caller still gets null as the failure signal.
+      log('JsonUtils.tryJsonDecodeList failed', error: e, stackTrace: stackTrace);
 
       return null;
     }

@@ -1,6 +1,8 @@
 import 'dart:async';
+// dart:developer log replaces debugPrint: it passes the error and stack trace
+// as structured fields instead of printing them as text to stdout.
+import 'dart:developer' show log;
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:saropa_dart_utils/async/async_semaphore_utils.dart' show AsyncAction;
 
 /// Async More: race, allSettled, retry N times. Roadmap #346-348.
@@ -21,8 +23,9 @@ Future<List<Object?>> allSettled<T>(
 
       results[i] = value;
     } on Object catch (e, st) {
-      // ignore: saropa_lints/avoid_print_error -- intentional diagnostic logging, left unguarded so it also prints in release builds. Error + stack are also returned to the caller in results.
-      debugPrint('allSettled: $e\n$st');
+      // Structured log instead of debugPrint, so the stack trace is not printed
+      // to stdout. Error + stack are also returned to the caller in results.
+      log('allSettled: future $i failed', error: e, stackTrace: st);
       results[i] = <Object>[e, st];
     }
   }
@@ -48,10 +51,9 @@ Future<T> retryTimes<T>(
     } on Object catch (e, st) {
       attempts++;
       if (attempts >= maxAttempts) {
-        // ignore: saropa_lints/avoid_print_error -- intentional diagnostic logging, left unguarded so it also prints in release builds. The error is rethrown to the caller below.
-        debugPrint(
-          'retryTimes failed after $times: $e\n$st',
-        );
+        // Structured log instead of debugPrint, so the stack trace is not printed
+        // to stdout. The error is rethrown to the caller below.
+        log('retryTimes failed after $times', error: e, stackTrace: st);
         rethrow;
       }
     }

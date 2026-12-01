@@ -1,4 +1,7 @@
 import 'dart:convert';
+// dart:developer log replaces debugPrint: it passes the error and stack trace
+// as structured fields instead of printing them as text to stdout.
+import 'dart:developer' show log;
 
 import 'package:flutter/foundation.dart';
 import 'package:meta/meta.dart';
@@ -51,9 +54,9 @@ abstract final class Base64Utils {
 
       return base64.encode(gzipJson);
     } on FormatException catch (e, stackTrace) {
-      // debugPrint is appropriate for utility packages (also prints in release builds, no external dependencies)
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging via debugPrint, left unguarded so it also prints in release builds
-      debugPrint('Base64Utils.compressText failed: $e\n$stackTrace');
+      // Structured log instead of debugPrint, so the stack trace is not printed
+      // to stdout; the caller still gets null as the failure signal.
+      log('Base64Utils.compressText failed', error: e, stackTrace: stackTrace);
 
       return null;
     }
@@ -96,9 +99,9 @@ abstract final class Base64Utils {
 
       return utf8.decode(decodedGzip);
     } on FormatException catch (e, stackTrace) {
-      // debugPrint is appropriate for utility packages (also prints in release builds, no external dependencies)
-      // ignore: saropa_lints/avoid_print_error, saropa_lints/avoid_stack_trace_in_production -- intentional diagnostic logging via debugPrint, left unguarded so it also prints in release builds
-      debugPrint('Base64Utils.decompressText failed: $e\n$stackTrace');
+      // Structured log instead of debugPrint, so the stack trace is not printed
+      // to stdout; the caller still gets null as the failure signal.
+      log('Base64Utils.decompressText failed', error: e, stackTrace: stackTrace);
 
       return null;
     }

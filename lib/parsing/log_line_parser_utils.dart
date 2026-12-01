@@ -80,10 +80,12 @@ final RegExp _placeholder = RegExp(r'\{(\w+)(?::([^}]+))?\}');
     buffer.write('(?<$name>$pattern)');
     last = m.end;
   }
-  // Two consecutive buffer writes kept as statements; cascading them would push
-  // the substring call off the line its avoid_string_substring ignore guards.
-  // ignore: saropa_lints/prefer_cascade_over_chained -- last <= template.length, a valid index; cascade conflicts with this line-scoped ignore
-  buffer.write(RegExp.escape(template.substring(last)));
-  buffer.write(r'$');
+  // Cascade the two trailing writes: the literal tail after the last
+  // placeholder (last <= template.length, a valid index), then the end anchor.
+  // The old reason for separate statements (a line-scoped avoid_string_substring
+  // ignore) is gone because that rule is disabled in the project config.
+  buffer
+    ..write(RegExp.escape(template.substring(last)))
+    ..write(r'$');
   return (RegExp(buffer.toString()), fields);
 }

@@ -46,6 +46,7 @@ Changelog links and the package homepage now point to saropa.com. [log](https://
 
 - Release `[log]` links in `CHANGELOG.md` and `CHANGELOG_HISTORY.md` open the saropa.com changelog pages instead of GitHub, and `CHANGELOG.md` links to the full release history
 - Package homepage is now `https://saropa.com/developers/`
+- `allSettled`, `retryTimes`, `Base64Utils.compressText` / `decompressText` and the `JsonUtils` decode helpers report failures through `dart:developer` `log()` with the error and stack trace attached, instead of printing them with `debugPrint`
 - README shows code-card screenshots for String, DateTime, List, Number, Map and Async, and its examples use the real `toUnique()` and `AsyncSemaphoreUtils` names
 - README examples use real API names (`addNotNull`, `isCaseSensitive`, `intToHex()`, `firstCharacter()`, `CommonRandom`) and correct output comments; every README code block was compiled and run
 
@@ -59,6 +60,7 @@ Changelog links and the package homepage now point to saropa.com. [log](https://
 - `DateConstants.unixEpochDate` is built with `DateTime.fromMillisecondsSinceEpoch(0, isUtc: true)`; the value is the same UTC instant as before
 - Lint cleanup: indexed loops rewritten, redundant ignores removed, and `saropa_lints` false positives documented on their ignores
 - Re-enabled two skipped `timebox` tests
+- Replaced `addAll` accumulators with collection literals (`mapBatched`, `SpatialGrid`, `TrieUtils`), made the trie delete helper return void, removed a try/catch that could never fire in `findUnicodeClassType`, and fixed other code behind lint ignores so the ignores could be deleted
 
 - The publish script writes saropa.com `[log]` links and, on a major bump, retargets the previous major's links to its `N.x/` page
 - Upgraded the `saropa_lints` dev dependency to 17.10.0 or later, reused an already-built month start in the nth-weekday range check, and added date-arithmetic comments

@@ -101,6 +101,28 @@ void main() {
       expect(order, equals(<String>['r1', 'r2', 'w']));
     });
 
+    // Covers the reader-preference fallback in _wakeNext: with no reader queued,
+    // the lock must still hand off to the waiting writer.
+    test('reader-preference: a lone waiting writer runs once readers release', () async {
+      final ReadWriteLock lock = ReadWriteLock(writerPreferred: false);
+      final List<String> order = <String>[];
+      final Completer<void> gate = Completer<void>();
+
+      final Future<void> r1 = lock.read(() async {
+        order.add('r1');
+        await gate.future;
+      });
+      await Future<void>.delayed(Duration.zero);
+
+      final Future<void> w = lock.write(() async => order.add('w'));
+      await Future<void>.delayed(Duration.zero);
+      expect(order, equals(<String>['r1'])); // writer blocked by the reader
+
+      gate.complete();
+      await Future.wait(<Future<void>>[r1, w]);
+      expect(order, equals(<String>['r1', 'w']));
+    });
+
     test('should return the action result and release on throw', () async {
       final ReadWriteLock lock = ReadWriteLock();
 

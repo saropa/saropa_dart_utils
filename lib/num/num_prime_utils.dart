@@ -9,7 +9,7 @@ bool isPrime(int n) {
   // A composite n has a factor <= sqrt(n), so testing odd divisors up to the
   // integer square root is sufficient (and far cheaper than testing to n).
   final int limit = _isqrt(n);
-  // ignore: saropa_lints/prefer_correct_for_loop_increment -- steps by 2 to skip even candidates
+  // Stride 2: skip even candidates.
   for (int d = 3; d <= limit; d += 2) {
     if (n % d == 0) return false;
   }
