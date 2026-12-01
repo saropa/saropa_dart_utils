@@ -168,7 +168,8 @@ class LibMatchCommand implements SubcommandRunner {
     if (format == 'json') {
       // Keep the extra `libmatch` evidence and `importSymbols` keys (the shared
       // Finding model has no slot for them).
-      final doc = toJsonDocument(findings, root: root, filesScanned: res.files);
+      final doc = toJsonDocument(findings,
+          root: root, filesScanned: res.files, resolve: resolveSummary(), libmatch: _tierSummary(lib, res));
       doc['findings'] = lib;
       doc['libmatch'] = <String, dynamic>{
         'index': index.origin,
@@ -178,6 +179,8 @@ class LibMatchCommand implements SubcommandRunner {
         'corroboratedCatalogFindings': corroborated,
         'flutterOnlyUtilsSuppressed': res.flutterSuppressed,
         'cachedFiles': res.cachedFiles,
+        'hiddenNear': res.hiddenNear.length,
+        'ownDefinitionsSkipped': res.selfSkipped,
       };
       c.out.writeln(_pretty.convert(doc));
     } else if (format == 'jsonl') {
@@ -196,12 +199,21 @@ class LibMatchCommand implements SubcommandRunner {
           '${res.flutterSuppressed > 0 ? '; ${res.flutterSuppressed} Flutter-only util(s) not suggested for this pure-Dart project' : ''}'
           '${res.cachedFiles > 0 ? ' [${res.cachedFiles} cached]' : ''} (index: ${index.origin})');
     }
+    if (format == 'text' && res.hiddenNear.isNotEmpty) {
+      c.out.writeln('${res.hiddenNear.length} near matches hidden: use --preset loose');
+    }
     if (args['explain'] == true) {
       for (final r in res.rejects) {
         c.err.writeln('rejected ${r.rel}:${r.line} ${r.memberId}: ${r.reason}');
       }
     }
     return findings.isEmpty ? 0 : 1;
+  }
+
+  /// `summary.libmatch` for [lib] (the shown findings) of [res].
+  Map<String, dynamic> _tierSummary(List<Map<String, dynamic>> lib, LibMatchRun res) {
+    final near = lib.where((f) => (f['libmatch'] as Map?)?['tier'] == 'near').length;
+    return libmatchSummary(exact: lib.length - near, near: near, dropped: res.hiddenNear.length + res.selfSkipped);
   }
 
   Future<int> _buildIndex(ArgResults args, RunContext c, String root) async {

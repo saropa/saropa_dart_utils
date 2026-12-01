@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'clones/clone_runner.dart';
 import 'clones/finding_builder.dart' show buildFindings;
 import 'clones/lib_hint.dart';
+import 'clones/noise/noise_stats.dart';
 import 'clones/similarity/graph.dart' show formatSweep;
 import 'clones/similarity/options.dart';
 import 'config.dart';
@@ -85,14 +86,22 @@ CloneOptions buildCloneOptions(ArgResults? args, ScanConfig config) {
     crossFileOnly: flag('cross-file-only') ? true : null,
     includeTests: flag('include-tests') ? true : null,
     excludeBoilerplate: flag('no-boilerplate-filter') ? false : null,
+    noiseFilters: flag('no-noise-filter') ? false : null,
+    excludeGenerated: flag('include-generated') ? false : null,
+    // `--low-priority normal` and `--include-tests` both mean "test/example code takes part".
+    excludeLowPriority: (flag('include-tests') || str('low-priority') == 'normal') ? false : null,
   );
   return o;
 }
 
 /// What [runRepeatedCode] produced.
 class RepeatedCodeRun {
-  RepeatedCodeRun(this.findings, this.files, this.errors, {this.cancelled = false});
+  RepeatedCodeRun(this.findings, this.files, this.errors, {this.cancelled = false, NoiseStats? noise})
+      : noise = noise ?? NoiseStats();
   final List<Finding> findings;
+
+  /// What the noise filters removed (`--why-filtered`).
+  final NoiseStats noise;
   final int files;
   final List<String> errors;
   final bool cancelled;
@@ -108,15 +117,20 @@ Future<RepeatedCodeRun> runRepeatedCode({
   bool writeState = true,
   bool showNested = false,
   bool libraryHints = true,
+  bool includeTests = false,
   void Function(String phase, int done, int total, String? file)? onProgress,
 }) async {
   final errs = <String>[];
   final lowMode = lowPriorityMode ?? c.config.lowPriorityMode;
+  // `--low-priority normal` / `--include-tests`: the CLI exclude set AND the noise filter's
+  // low-priority path filter must both let test/example code through.
+  final lowIn = lowMode == 'normal' || includeTests;
+  if (lowIn) options = options.copyWith(excludeLowPriority: false);
   final excludes = <String>[
     ...defaultCloneExcludes,
     ...c.config.exclude,
     // Tests/examples are repetitive by nature; don't cluster them unless asked.
-    if (lowMode != 'normal') ...c.config.lowPriority,
+    if (!lowIn) ...c.config.lowPriority,
   ];
   final files = walkDartFiles(
     root: target,
@@ -144,7 +158,7 @@ Future<RepeatedCodeRun> runRepeatedCode({
     if (load.index != null) applyLibraryHints(raw, load.index!, target);
   }
   final findings = raw.map((m) => Finding.fromJson(jsonDecode(jsonEncode(m)) as Map<String, dynamic>)).toList();
-  return RepeatedCodeRun(findings, files.length, errs);
+  return RepeatedCodeRun(findings, files.length, errs, noise: runner.stats.noise);
 }
 
 class CoreDupesCommand implements SubcommandRunner {
@@ -187,6 +201,12 @@ class CoreDupesCommand implements SubcommandRunner {
       ..addFlag('cross-file-only', negatable: false, help: 'Only report repeats that span more than one file')
       ..addFlag('include-tests', negatable: false, help: 'Include test code in clusters')
       ..addFlag('no-boilerplate-filter', negatable: false, help: 'Do not drop boilerplate (equals, toString, copyWith, ...)')
+      ..addFlag('no-noise-filter',
+          negatable: false, help: 'Turn the noise filters off (generated code, data tables, test/example paths, tiny clusters)')
+      ..addFlag('include-generated',
+          negatable: false, help: 'Cluster generated code too (generated headers, .g/.freezed/.pb files, l10n, FFI bindings)')
+      ..addFlag('why-filtered',
+          negatable: false, help: 'Say how many files and clusters each noise filter removed (text: stderr; json: meta.noise)')
       ..addOption('sweep',
           valueHelp: 'FROM:TO:STEP',
           help: 'Print cluster counts per similarity threshold (e.g. 0.6:0.95:0.05) instead of findings; re-uses the saved graph')
@@ -237,7 +257,8 @@ class CoreDupesCommand implements SubcommandRunner {
     final state = noLog || ensureStateDir(target) == null ? null : p.join(target, '.saropa_scan');
 
     final sweepSpec = args['sweep'] as String?;
-    if (sweepSpec != null) return _sweep(sweepSpec, target, options, state, c);
+    if (sweepSpec != null) return _sweep(sweepSpec, target, options, state, c,
+        lowIn: args['include-tests'] == true || (args['low-priority'] ?? c.config.lowPriorityMode) == 'normal');
     final pair = args['explain-pair'] as String?;
     if (pair != null) return _explain(pair, args, target, options, c);
 
@@ -253,6 +274,7 @@ class CoreDupesCommand implements SubcommandRunner {
         complexityWeight: args['no-complexity-weight'] != true,
         writeState: !noLog,
         showNested: args['show-nested'] == true,
+        includeTests: args['include-tests'] == true,
       );
     } on Object catch (e) {
       c.progress.error('$e');
@@ -268,7 +290,15 @@ class CoreDupesCommand implements SubcommandRunner {
       c.err.writeln('warning: $e');
     }
     final format = args['format'] as String;
-    c.out.write(render(format, findings, root: target, filesScanned: run.files, textFooter: false));
+    final whyFiltered = args['why-filtered'] == true;
+    c.out.write(render(format, findings,
+        root: target,
+        filesScanned: run.files,
+        textFooter: false,
+        resolve: resolveSummary(),
+        libmatch: libmatchSummary(),
+        meta: whyFiltered ? <String, dynamic>{'noise': run.noise.toJson()} : null));
+    if (whyFiltered && format != 'json') c.err.writeln(run.noise.describe());
     // With `--progress jsonl` stderr must stay pure JSON lines; the `done` event carries the totals.
     if (format == 'text' && c.progress.mode != ProgressMode.jsonl) {
       c.err.writeln('${renderFooter(findings, filesScanned: run.files, elapsed: sw.elapsed)} [${options.describe()}: '
@@ -292,7 +322,7 @@ class CoreDupesCommand implements SubcommandRunner {
 
   bool _isPairArg(ArgResults args) => args['explain-pair'] != null && !(args['explain-pair'] as String).contains(',') && args.rest.length == 1;
 
-  Future<int> _sweep(String spec, String target, CloneOptions options, String? state, RunContext c) async {
+  Future<int> _sweep(String spec, String target, CloneOptions options, String? state, RunContext c, {bool lowIn = false}) async {
     final parts = spec.split(':');
     final nums = parts.map(double.tryParse).toList();
     if (parts.length != 3 || nums.any((x) => x == null) || nums[2]! <= 0 || nums[0]! > nums[1]! || nums[0]! < 0 || nums[1]! > 1) {
@@ -302,7 +332,11 @@ class CoreDupesCommand implements SubcommandRunner {
     final files = walkDartFiles(
       root: target,
       starts: <String>[target],
-      excludes: GlobSet(<String>[...defaultCloneExcludes, ...c.config.exclude, ...c.config.lowPriority]),
+      excludes: GlobSet(<String>[
+        ...defaultCloneExcludes,
+        ...c.config.exclude,
+        if (!lowIn) ...c.config.lowPriority,
+      ]),
       useGitignore: c.useGitignore,
       errors: errs,
     );

@@ -27,7 +27,16 @@ class LibMatchRun {
     required this.flutterSuppressed,
     required this.cancelled,
     required this.pureDart,
+    this.hiddenNear = const <Map<String, dynamic>>[],
+    this.selfSkipped = 0,
   });
+
+  /// Near copies below the default similarity gate (`LibMatchOptions.nearMinSimilarity`): not in
+  /// [findings]; shown by `--include-unproven` / `--preset loose` (the footer says how many).
+  final List<Map<String, dynamic>> hiddenNear;
+
+  /// Candidates dropped because the code defines the util itself (own helper / own package).
+  final int selfSkipped;
 
   /// Contract Finding JSON maps (kind `replaceable`, plus `libmatch` evidence).
   final List<Map<String, dynamic>> findings;
@@ -59,6 +68,17 @@ bool isUtilPackage(String root) {
     return f.existsSync() && RegExp(r'^name:\s*saropa_dart_utils\s*$', multiLine: true).hasMatch(f.readAsStringSync());
   } on Object {
     return false;
+  }
+}
+
+/// The `name:` of [root]'s pubspec, or null.
+String? packageNameOf(String root) {
+  try {
+    final f = File(p.join(root, 'pubspec.yaml'));
+    if (!f.existsSync()) return null;
+    return RegExp(r'^name:\s*([A-Za-z0-9_]+)\s*$', multiLine: true).firstMatch(f.readAsStringSync())?.group(1);
+  } on Object {
+    return null;
   }
 }
 
@@ -115,8 +135,8 @@ class LibMatchRunner {
     final rootN = p.normalize(p.absolute(root));
     final pure = !isFlutterProject(rootN);
     final effective = pure ? options : options.copyWith(allowFlutter: true);
-    final cacheKey = '$libIndexVersion|${index.data.libHash}|${effective.cacheKey}';
-    final matcher = LibMatcher(index, options: effective);
+    final cacheKey = '$libIndexVersion|${index.data.libHash}|${effective.cacheKey}|pkg:${packageNameOf(rootN)}';
+    final matcher = LibMatcher(index, options: effective, projectPackage: packageNameOf(rootN));
     progress.start(<String>['discover', 'libmatch']);
     final files = discover(paths);
     progress.beginPhase('libmatch', total: files.length);
@@ -206,9 +226,20 @@ class LibMatchRunner {
         };
       }
     }
-    progress.done(<String, dynamic>{'files': done, 'findings': findings.length, 'cached': cached});
+    // Default view: near copies under the similarity gate are held back (see LibMatchOptions.nearMinSimilarity).
+    final hiddenNear = <Map<String, dynamic>>[];
+    final shown = <Map<String, dynamic>>[];
+    for (final f in findings) {
+      final ev = f['libmatch'];
+      final isNear = ev is Map && ev['tier'] == 'near';
+      final sim = isNear ? ((ev['similarity'] as num?) ?? 0).toDouble() : 1.0;
+      (isNear && !effective.showsNear(sim) ? hiddenNear : shown).add(f);
+    }
+    progress.done(<String, dynamic>{'files': done, 'findings': shown.length, 'hiddenNear': hiddenNear.length, 'cached': cached});
     return LibMatchRun(
-      findings: findings,
+      findings: shown,
+      hiddenNear: hiddenNear,
+      selfSkipped: matcher.stats.selfSkipped,
       rejects: rejects,
       files: done,
       cachedFiles: cached,

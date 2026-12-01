@@ -12,8 +12,36 @@ import '../state_dir.dart';
 const String toolVersion = '0.1.0';
 const JsonEncoder _pretty = JsonEncoder.withIndent('  ');
 
+/// `summary.resolve`: outcome of receiver-type verification.
+///
+/// `hiddenTypeAmbiguous` counts type-ambiguous findings hidden by the default confidence
+/// threshold; it is always 0 with `--all` (or `--min-confidence`) because nothing is hidden then.
+Map<String, dynamic> resolveSummary({int confirmed = 0, int dropped = 0, int unresolved = 0, int hiddenTypeAmbiguous = 0}) =>
+    <String, dynamic>{
+      'confirmed': confirmed,
+      'dropped': dropped,
+      'unresolved': unresolved,
+      'hiddenTypeAmbiguous': hiddenTypeAmbiguous,
+    };
+
+/// `summary.libmatch`: library-match findings shown by tier (`exact` = proven/exact/literal copies,
+/// `near` = near copies shown) and `dropped` = candidates removed (own helpers, hidden near matches).
+Map<String, dynamic> libmatchSummary({int exact = 0, int near = 0, int dropped = 0}) =>
+    <String, dynamic>{'exact': exact, 'near': near, 'dropped': dropped};
+
+/// The text-footer clause for [resolveSummary] (null when there is nothing to say); keeps the
+/// text footer and the JSON counts on one source.
+String? renderResolveLine(Map<String, dynamic> r) {
+  final dropped = r['dropped'] as int? ?? 0;
+  final unresolved = r['unresolved'] as int? ?? 0;
+  if (dropped == 0 && unresolved == 0) return null;
+  return 'type check: ${r['confirmed']} confirmed, $dropped dropped (wrong receiver type)'
+      '${unresolved > 0 ? ', $unresolved unresolved (confidence lowered, fixes need review; run `dart pub get` in the project for exact types)' : ''}.';
+}
+
 /// Summary counters shared by all formats.
-Map<String, dynamic> summarize(List<Finding> findings, {int filesScanned = 0}) {
+Map<String, dynamic> summarize(List<Finding> findings,
+    {int filesScanned = 0, Map<String, dynamic>? resolve, Map<String, dynamic>? libmatch}) {
   final byRule = <String, int>{};
   final bySeverity = <String, int>{};
   var fixable = 0;
@@ -46,6 +74,8 @@ Map<String, dynamic> summarize(List<Finding> findings, {int filesScanned = 0}) {
     'byUtil': byUtil,
     'needsUpgrade': needsUpgrade,
     'repeatedCodeClusters': clusters.length,
+    if (resolve != null) 'resolve': resolve,
+    if (libmatch != null) 'libmatch': libmatch,
   };
 }
 
@@ -83,19 +113,29 @@ String renderHeadline(List<Finding> findings) {
 
 /// Machine-readable document: `{version, tool, root, summary, findings}`.
 Map<String, dynamic> toJsonDocument(List<Finding> findings,
-        {String root = '', int filesScanned = 0, Map<String, dynamic>? meta}) =>
+        {String root = '',
+        int filesScanned = 0,
+        Map<String, dynamic>? meta,
+        Map<String, dynamic>? resolve,
+        Map<String, dynamic>? libmatch}) =>
     <String, dynamic>{
       'version': 1,
       'tool': 'saropa_scan',
       'toolVersion': toolVersion,
       'root': root,
-      'summary': summarize(findings, filesScanned: filesScanned),
+      'summary': summarize(findings, filesScanned: filesScanned, resolve: resolve, libmatch: libmatch),
       'findings': findings.map((f) => f.toJson()).toList(),
       ...?meta,
     };
 
-String renderJson(List<Finding> findings, {String root = '', int filesScanned = 0, Map<String, dynamic>? meta}) =>
-    _pretty.convert(toJsonDocument(findings, root: root, filesScanned: filesScanned, meta: meta));
+String renderJson(List<Finding> findings,
+        {String root = '',
+        int filesScanned = 0,
+        Map<String, dynamic>? meta,
+        Map<String, dynamic>? resolve,
+        Map<String, dynamic>? libmatch}) =>
+    _pretty.convert(
+        toJsonDocument(findings, root: root, filesScanned: filesScanned, meta: meta, resolve: resolve, libmatch: libmatch));
 
 /// One Finding JSON object per line.
 String renderJsonl(List<Finding> findings) =>
@@ -405,10 +445,16 @@ String renderHtml(List<Finding> findings, {int filesScanned = 0, bool sections =
 
 /// Renders [findings] in [format] (`text|json|jsonl|sarif|md|html`).
 String render(String format, List<Finding> findings,
-    {String root = '', int filesScanned = 0, bool textFooter = true, bool sections = false, Map<String, dynamic>? meta}) {
+    {String root = '',
+    int filesScanned = 0,
+    bool textFooter = true,
+    bool sections = false,
+    Map<String, dynamic>? meta,
+    Map<String, dynamic>? resolve,
+    Map<String, dynamic>? libmatch}) {
   switch (format) {
     case 'json':
-      return '${renderJson(findings, root: root, filesScanned: filesScanned, meta: meta)}\n';
+      return '${renderJson(findings, root: root, filesScanned: filesScanned, meta: meta, resolve: resolve, libmatch: libmatch)}\n';
     case 'jsonl':
       return renderJsonl(findings);
     case 'sarif':

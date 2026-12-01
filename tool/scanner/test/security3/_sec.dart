@@ -19,11 +19,26 @@ Future<List<String>> scannerBase() async {
   if (_base != null) return _base!;
   final String? env = Platform.environment['SEC3_EXE'];
   if (env != null && env.isNotEmpty && File(env).existsSync()) return _base = <String>[env];
-  final Directory out = Directory.systemTemp.createTempSync('sec3_exe_');
-  final String exe = p.join(out.path, 'saropa_scan');
-  final ProcessResult r = await Process.run(dartBin, <String>['compile', 'exe', p.join(Directory.current.path, 'bin', 'saropa_scan.dart'), '-o', exe],
+  // One shared build per source state (the four test files run in separate isolates): reuse it while it is newer than lib/ and bin/.
+  final Directory shared = Directory(p.join(Directory.systemTemp.path, 'sec3_exe_shared'))..createSync(recursive: true);
+  final File exe = File(p.join(shared.path, 'saropa_scan'));
+  DateTime newest = DateTime.fromMillisecondsSinceEpoch(0);
+  for (final String d in <String>['lib', 'bin']) {
+    for (final FileSystemEntity e in Directory(p.join(Directory.current.path, d)).listSync(recursive: true, followLinks: false)) {
+      if (e is File && e.path.endsWith('.dart')) {
+        final DateTime m = e.lastModifiedSync();
+        if (m.isAfter(newest)) newest = m;
+      }
+    }
+  }
+  if (exe.existsSync() && exe.lastModifiedSync().isAfter(newest)) return _base = <String>[exe.path];
+  final String tmpExe = p.join(shared.path, 'build_${pid}_${DateTime.now().microsecondsSinceEpoch}');
+  final ProcessResult r = await Process.run(dartBin, <String>['compile', 'exe', p.join(Directory.current.path, 'bin', 'saropa_scan.dart'), '-o', tmpExe],
       workingDirectory: Directory.current.path);
-  if (r.exitCode == 0 && File(exe).existsSync()) return _base = <String>[exe];
+  if (r.exitCode == 0 && File(tmpExe).existsSync()) {
+    File(tmpExe).renameSync(exe.path);
+    return _base = <String>[exe.path];
+  }
   return _base = <String>[dartBin, p.join(Directory.current.path, 'bin', 'saropa_scan.dart')];
 }
 

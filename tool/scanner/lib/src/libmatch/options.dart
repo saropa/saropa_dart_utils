@@ -25,6 +25,7 @@ class LibMatchOptions {
     this.maxPosting = 40,
     this.maxRunStatements = 10,
     this.includeUnproven = false,
+    this.nearMinSimilarity = 0.95,
     this.includeDiverges = true,
     this.includeLiteralChanged = true,
     this.allowFlutter = false,
@@ -52,6 +53,7 @@ class LibMatchOptions {
             minMatchedTokens: 12,
             maxDiffRuns: 6,
             anchorHitRatio: 0.45,
+            nearMinSimilarity: 0,
           ),
       };
 
@@ -78,6 +80,15 @@ class LibMatchOptions {
   /// Also report exact matches whose round-trip proof was inconclusive.
   final bool includeUnproven;
 
+  /// Near copies (`.diverges`) below this similarity are marked hidden in the default view
+  /// (the near tier is ~10% precise on real code). `--include-unproven` and `--preset loose` show all.
+  /// A reporting filter only: it never changes what is matched, so benchmarks that read the
+  /// hidden list see the same findings.
+  final double nearMinSimilarity;
+
+  /// Whether a finding of [tier] / [similarity] is shown in the default view.
+  bool showsNear(double sim) => includeUnproven || sim >= nearMinSimilarity;
+
   /// Report near-misses (`lib.<...>.diverges`).
   final bool includeDiverges;
 
@@ -100,6 +111,7 @@ class LibMatchOptions {
   LibMatchOptions copyWith({
     double? similarity,
     bool? includeUnproven,
+    double? nearMinSimilarity,
     bool? allowFlutter,
     CandidateMode? candidates,
     int? ulfLevels,
@@ -119,6 +131,7 @@ class LibMatchOptions {
         maxPosting: maxPosting,
         maxRunStatements: maxRunStatements,
         includeUnproven: includeUnproven ?? this.includeUnproven,
+        nearMinSimilarity: nearMinSimilarity ?? this.nearMinSimilarity,
         includeDiverges: includeDiverges ?? this.includeDiverges,
         includeLiteralChanged: includeLiteralChanged ?? this.includeLiteralChanged,
         allowFlutter: allowFlutter ?? this.allowFlutter,

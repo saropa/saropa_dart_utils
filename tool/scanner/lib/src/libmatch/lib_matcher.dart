@@ -148,6 +148,9 @@ class LibMatchStats {
   int unifyCalls = 0;
   int ulfRegions = 0;
   int flutterSuppressed = 0;
+
+  /// Candidates dropped because the code defines the util (own helper / own package).
+  int selfSkipped = 0;
   final Map<String, int> rejected = <String, int>{};
 }
 
@@ -184,7 +187,12 @@ bool _holeLike(String t) {
 }
 
 class LibMatcher {
-  LibMatcher(this.index, {this.options = const LibMatchOptions(), this.unifier = const SimpleUnifier()});
+  LibMatcher(this.index,
+      {this.options = const LibMatchOptions(), this.unifier = const SimpleUnifier(), this.projectPackage});
+
+  /// `name:` of the scanned project's pubspec. A project must not be told to use a util that its own
+  /// `lib/` defines (the util package itself, or a package that ships the same member).
+  final String? projectPackage;
 
   final UtilIndex index;
   final LibMatchOptions options;
@@ -496,6 +504,24 @@ class LibMatcher {
     }
 
     final member = w.memberIdx >= 0 ? pu.members[w.memberIdx] : null;
+    // The code is (part of) the definition of a util, not a use site that should call one.
+    final pkg = projectPackage;
+    if (pkg != null && pu.rel.startsWith('lib/') && m.importUri.startsWith('package:$pkg/')) {
+      stats.selfSkipped++;
+      reject('own-package: this file belongs to $pkg, which defines the util');
+      return null;
+    }
+    if (member != null && member.name == m.name && member.name.isNotEmpty) {
+      stats.selfSkipped++;
+      reject('own-definition: the enclosing member is the util itself');
+      return null;
+    }
+    if (member != null && member.inExtension && member.name.isNotEmpty && (member.e - member.s) - (w.e - w.s) <= 16) {
+      // An extension member that consists of nothing but the util's body is the project's own helper.
+      stats.selfSkipped++;
+      reject('own-helper: the enclosing extension member only wraps this code');
+      return null;
+    }
     final windowText = pu.source.substring(startOff, endOff);
     final snippet = windowText.length <= 400 ? windowText : '${windowText.substring(0, 400)}...';
     final hash = sha1.convert(utf8.encode('${m.id}|${pu.text.sublist(w.s, w.e).join(' ')}')).toString().substring(0, 16);

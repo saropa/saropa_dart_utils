@@ -30,8 +30,11 @@ class Win {
 
 /// Enclosing function-like member of the project file.
 class MemberInfo {
-  MemberInfo(this.name, this.s, this.e, this.isAsync, this.isStaticOrTop);
+  MemberInfo(this.name, this.s, this.e, this.isAsync, this.isStaticOrTop, {this.inExtension = false});
   final String name;
+
+  /// True for a member declared inside an `extension` (a project-defined util, not call-site code).
+  final bool inExtension;
   final int s;
   final int e;
   final bool isAsync;
@@ -168,7 +171,7 @@ class _Collector extends UnifyingAstVisitor<void> {
         name = node.name?.lexeme ?? '';
         isAsync = false;
       }
-      u.members.add(MemberInfo(name, s, e, isAsync, top));
+      u.members.add(MemberInfo(name, s, e, isAsync, top, inExtension: node is MethodDeclaration && node.parent is ExtensionDeclaration));
       _member = u.members.length - 1;
     }
     if (node is Expression) _expr(node);
