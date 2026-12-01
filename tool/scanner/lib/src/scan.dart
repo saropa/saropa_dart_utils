@@ -214,11 +214,14 @@ ScanResult _assemble(
   var result = findings;
   if (o.baselinePath != null) {
     final base = loadBaseline(o.baselinePath!);
-    result = findings.where((f) {
-      final hit = base.contains(f.fingerprint);
-      if (hit) suppressed++;
-      return !hit;
-    }).toList();
+    // Occurrence-aware keys (computed over ALL findings before filtering): a later
+    // identical-shape occurrence is not hidden by the baselined first one.
+    final keys = occurrenceFingerprints(findings);
+    result = <Finding>[
+      for (var i = 0; i < findings.length; i++)
+        if (base.contains(keys[i])) ...const <Finding>[] else findings[i],
+    ];
+    suppressed = findings.length - result.length;
   }
   sw.stop();
   return ScanResult(
@@ -464,14 +467,20 @@ List<String> discoverFiles(ScanOptions o, List<String> errors) {
 /// relative to [root] with `/` separators; null when git fails.
 Set<String>? gitChangedFiles(String root, String ref, List<String> errors) {
   List<String> run(List<String> args) {
-    final r = Process.runSync('git', args, workingDirectory: root);
+    final r = Process.runSync(
+        'git', <String>['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'diff.external=', ...args],
+        workingDirectory: root);
     if (r.exitCode != 0) throw StateError('git ${args.join(' ')}: ${(r.stderr as String).trim()}');
     return (r.stdout as String).split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
   }
 
   try {
+    // The ref must never be read by git as an option (`--output=FILE` would overwrite files).
+    if (ref.isEmpty || ref.startsWith('-') || ref.contains('\n') || ref.contains('\u0000')) {
+      throw StateError('invalid ref "$ref"');
+    }
     final names = <String>{
-      ...run(<String>['diff', '--name-only', '--relative', ref]),
+      ...run(<String>['diff', '--name-only', '--relative', '--end-of-options', ref, '--']),
       ...run(<String>['ls-files', '--others', '--exclude-standard']),
     };
     return names;
@@ -492,7 +501,7 @@ Set<String> loadBaseline(String path) {
 
 /// Writes a baseline of [findings].
 void writeBaseline(String path, List<Finding> findings) {
-  final fps = findings.map((f) => f.fingerprint).toSet().toList()..sort();
+  final fps = occurrenceFingerprints(findings).toSet().toList()..sort();
   File(path)
     ..parent.createSync(recursive: true)
     ..writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{

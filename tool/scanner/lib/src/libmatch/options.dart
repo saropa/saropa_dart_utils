@@ -30,7 +30,7 @@ class LibMatchOptions {
     this.allowFlutter = false,
     this.allowDeprecated = false,
     this.proveSafe = true,
-    this.candidates = CandidateMode.kgram,
+    this.candidates = CandidateMode.both,
     this.ulfLevels = 2,
   });
 

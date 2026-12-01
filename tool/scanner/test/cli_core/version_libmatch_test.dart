@@ -218,6 +218,25 @@ void main() {
     });
   });
 
+  group('help and safety', () {
+    test('top-level --help lists every command, grouped', () async {
+      final h = (await cli(['--help'])).$2;
+      for (final g in ['Core:', 'Fix & undo:', 'Diagnostics:', 'Extras:']) {
+        expect(h, contains(g));
+      }
+      for (final c in ['scan', 'dupes', 'libmatch', 'doctor', 'fix', 'heatmap', 'upstream']) {
+        expect(h, matches(RegExp('^  $c ', multiLine: true)), reason: c);
+      }
+      expect(h, contains('75 another scan holds'));
+    });
+
+    test('--changed-since never lets the ref act as a git option', () async {
+      final victim = File(p.join(proj.path, 'victim.txt'))..writeAsStringSync('PRECIOUS');
+      await cli(['scan', proj.path, '--no-log', '--changed-since', '--output=${victim.path}']);
+      expect(victim.readAsStringSync(), 'PRECIOUS');
+    });
+  });
+
   group('doctor', () {
     test('--json exposes project/catalog/libindex versions and compatibility', () async {
       File(p.join(proj.path, 'pubspec.lock')).writeAsStringSync(

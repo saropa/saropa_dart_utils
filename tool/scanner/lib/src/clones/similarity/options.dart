@@ -31,6 +31,18 @@ class CloneOptions {
     this.minInterest = 0.0,
     this.sizeCoefficient = 3.0,
     this.chanceMargin = 0.25,
+    this.noiseFilters = true,
+    this.excludeGenerated = true,
+    this.excludeLowPriority = true,
+    this.excludeDataTables = true,
+    this.dataLiteralRatio = 0.6,
+    this.excludeDeclarative = true,
+    this.declarativeRatio = 0.55,
+    this.declarativeMinStatements = 15,
+    this.minExpressionTokens = 30,
+    this.hugeClusterMembers = 25,
+    this.hugeClusterMaxTokens = 40,
+    this.singleFileMinTokens = 100,
   });
 
   /// Preset name this option set started from ("custom" when none).
@@ -99,6 +111,57 @@ class CloneOptions {
   /// Largest allowed gap between token similarity and statement-level
   /// similarity of a fuzzy pair (0 disables the cross-check).
   final double chanceMargin;
+
+  // ---- noise filters (see lib/src/clones/noise/) --------------------------
+
+  /// Master switch for every noise filter below (`--no-noise-filter`).
+  final bool noiseFilters;
+
+  /// Drop generated files (header comment / well-known generator suffixes).
+  final bool excludeGenerated;
+
+  /// Drop test, example, fixture, docs and translation paths unless the caller
+  /// asks for them (`--low-priority normal` maps to `false`).
+  final bool excludeLowPriority;
+
+  /// Drop files and clusters dominated by literals (translations, data tables).
+  final bool excludeDataTables;
+
+  /// Share of literal tokens (of all non-punctuation tokens) above which a
+  /// file or block counts as a data table.
+  final double dataLiteralRatio;
+
+  /// Drop declaration-only shapes: nested constructor-call (widget) trees,
+  /// const-heavy builders and enum-like bodies without real logic.
+  final bool excludeDeclarative;
+
+  /// Share of constructor-call / named-argument / literal tokens above which a
+  /// block is declaration-shaped.
+  final double declarativeRatio;
+
+  /// A declaration-shaped block is still kept when it has at least this many
+  /// statements (a long block is real code even when it is mostly calls).
+  final int declarativeMinStatements;
+
+  /// Expression-level clusters whose members average fewer tokens are dropped.
+  final int minExpressionTokens;
+
+  /// A cluster with at least this many members whose average size is below
+  /// [hugeClusterMaxTokens] is boilerplate (generated-looking repetition).
+  final int hugeClusterMembers;
+  final int hugeClusterMaxTokens;
+
+  /// Clusters confined to ONE file whose members average fewer tokens than
+  /// this are local idioms (unrolled rounds, style constants), not extractable
+  /// shared code. 0 disables.
+  final int singleFileMinTokens;
+
+  /// Part of [buildKey]: the file-level filters change which blocks enter the
+  /// graph.
+  String get noiseKey => noiseFilters
+      ? 'nz${excludeGenerated ? 1 : 0}${excludeLowPriority ? 1 : 0}'
+          '${excludeDataTables ? 1 : 0}_${dataLiteralRatio.toStringAsFixed(2)}'
+      : 'nz0';
 
   static const List<String> presetNames = <String>[
     'strict',
@@ -236,6 +299,18 @@ class CloneOptions {
     double? minInterest,
     double? sizeCoefficient,
     double? chanceMargin,
+    bool? noiseFilters,
+    bool? excludeGenerated,
+    bool? excludeLowPriority,
+    bool? excludeDataTables,
+    double? dataLiteralRatio,
+    bool? excludeDeclarative,
+    double? declarativeRatio,
+    int? declarativeMinStatements,
+    int? minExpressionTokens,
+    int? hugeClusterMembers,
+    int? hugeClusterMaxTokens,
+    int? singleFileMinTokens,
   }) =>
       CloneOptions(
         preset: preset ?? this.preset,
@@ -263,6 +338,19 @@ class CloneOptions {
         minInterest: minInterest ?? this.minInterest,
         sizeCoefficient: sizeCoefficient ?? this.sizeCoefficient,
         chanceMargin: chanceMargin ?? this.chanceMargin,
+        noiseFilters: noiseFilters ?? this.noiseFilters,
+        excludeGenerated: excludeGenerated ?? this.excludeGenerated,
+        excludeLowPriority: excludeLowPriority ?? this.excludeLowPriority,
+        excludeDataTables: excludeDataTables ?? this.excludeDataTables,
+        dataLiteralRatio: dataLiteralRatio ?? this.dataLiteralRatio,
+        excludeDeclarative: excludeDeclarative ?? this.excludeDeclarative,
+        declarativeRatio: declarativeRatio ?? this.declarativeRatio,
+        declarativeMinStatements:
+            declarativeMinStatements ?? this.declarativeMinStatements,
+        minExpressionTokens: minExpressionTokens ?? this.minExpressionTokens,
+        hugeClusterMembers: hugeClusterMembers ?? this.hugeClusterMembers,
+        hugeClusterMaxTokens: hugeClusterMaxTokens ?? this.hugeClusterMaxTokens,
+        singleFileMinTokens: singleFileMinTokens ?? this.singleFileMinTokens,
       );
 
   /// Knobs that decide which pairs enter the persisted graph; a stored graph
@@ -270,7 +358,7 @@ class CloneOptions {
   String get buildKey =>
       'ms$minStatements|l$effectiveLevel|lit${ignoreLiterals ? 1 : 0}|'
       'id${ignoreIdentifiers ? 1 : 0}|co${callOrderSignificant ? 1 : 0}|'
-      'sg$maxStmtGap';
+      'sg$maxStmtGap|$noiseKey';
 
   /// Short label like `balanced +2` (preset plus number of overrides).
   String describe() {
@@ -289,6 +377,7 @@ class CloneOptions {
     if (ignoreIdentifiers != base.ignoreIdentifiers) n++;
     if (crossFileOnly != base.crossFileOnly) n++;
     if (includeTests != base.includeTests) n++;
+    if (noiseFilters != base.noiseFilters) n++;
     return n == 0 ? preset : '$preset +$n';
   }
 }

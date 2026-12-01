@@ -27,6 +27,60 @@
           "endLine": 24,
           "endCol": 2
         }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 19,
+          "startCol": 5,
+          "endLine": 19,
+          "endCol": 65
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 19,
+          "startCol": 5,
+          "endLine": 19,
+          "endCol": 65
+        }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 22,
+          "startCol": 3,
+          "endLine": 22,
+          "endCol": 53
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 22,
+          "startCol": 3,
+          "endLine": 22,
+          "endCol": 53
+        }
       }
     ]
   },
@@ -58,6 +112,60 @@
           "endLine": 24,
           "endCol": 2
         }
+      },
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 19,
+          "startCol": 5,
+          "endLine": 19,
+          "endCol": 65
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 19,
+          "startCol": 5,
+          "endLine": 19,
+          "endCol": 65
+        }
+      },
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 22,
+          "startCol": 3,
+          "endLine": 22,
+          "endCol": 53
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 22,
+          "startCol": 3,
+          "endLine": 22,
+          "endCol": 53
+        }
       }
     ]
   },
@@ -88,6 +196,60 @@
           "startCol": 1,
           "endLine": 24,
           "endCol": 2
+        }
+      },
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 19,
+          "startCol": 5,
+          "endLine": 19,
+          "endCol": 65
+        }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 19,
+          "startCol": 5,
+          "endLine": 19,
+          "endCol": 65
+        }
+      },
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 22,
+          "startCol": 3,
+          "endLine": 22,
+          "endCol": 53
+        }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 22,
+          "startCol": 3,
+          "endLine": 22,
+          "endCol": 53
         }
       }
     ]

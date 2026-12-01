@@ -5,7 +5,7 @@
     "line": 7,
     "col": 17,
     "severity": "info",
-    "confidence": 0.4,
+    "confidence": 0.45,
     "fixSafety": "review"
   },
   {
@@ -14,7 +14,7 @@
     "line": 9,
     "col": 17,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {
@@ -23,7 +23,7 @@
     "line": 7,
     "col": 10,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {
@@ -32,7 +32,7 @@
     "line": 13,
     "col": 10,
     "severity": "info",
-    "confidence": 0.85,
+    "confidence": 0.9,
     "fixSafety": "review"
   },
   {
@@ -41,7 +41,7 @@
     "line": 19,
     "col": 10,
     "severity": "info",
-    "confidence": 0.6,
+    "confidence": 0.65,
     "fixSafety": "review"
   },
   {
@@ -50,16 +50,7 @@
     "line": 25,
     "col": 10,
     "severity": "info",
-    "confidence": 0.7,
-    "fixSafety": "review"
-  },
-  {
-    "ruleId": "list.addNotNull",
-    "file": "lib/collections/list_tools.dart",
-    "line": 33,
-    "col": 5,
-    "severity": "info",
-    "confidence": 0.3,
+    "confidence": 0.75,
     "fixSafety": "review"
   },
   {
@@ -68,7 +59,7 @@
     "line": 7,
     "col": 10,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "review"
   },
   {
@@ -77,16 +68,7 @@
     "line": 13,
     "col": 10,
     "severity": "info",
-    "confidence": 0.7,
-    "fixSafety": "review"
-  },
-  {
-    "ruleId": "list.addNotNull",
-    "file": "lib/data/user_repository.dart",
-    "line": 12,
-    "col": 5,
-    "severity": "info",
-    "confidence": 0.3,
+    "confidence": 0.75,
     "fixSafety": "review"
   },
   {
@@ -95,7 +77,7 @@
     "line": 18,
     "col": 12,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {
@@ -104,7 +86,7 @@
     "line": 24,
     "col": 12,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {
@@ -113,7 +95,7 @@
     "line": 32,
     "col": 12,
     "severity": "info",
-    "confidence": 0.85,
+    "confidence": 0.9,
     "fixSafety": "review"
   },
   {
@@ -122,7 +104,7 @@
     "line": 38,
     "col": 12,
     "severity": "info",
-    "confidence": 0.8,
+    "confidence": 0.8500000000000001,
     "fixSafety": "review"
   },
   {
@@ -131,8 +113,8 @@
     "line": 7,
     "col": 10,
     "severity": "info",
-    "confidence": 0.9,
-    "fixSafety": "review"
+    "confidence": 0.93,
+    "fixSafety": "safe"
   },
   {
     "ruleId": "datetime.isWeekend",
@@ -140,8 +122,8 @@
     "line": 13,
     "col": 10,
     "severity": "info",
-    "confidence": 0.9,
-    "fixSafety": "review"
+    "confidence": 0.93,
+    "fixSafety": "safe"
   },
   {
     "ruleId": "datetime.addDays",
@@ -176,7 +158,7 @@
     "line": 7,
     "col": 10,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "review"
   },
   {
@@ -185,7 +167,7 @@
     "line": 13,
     "col": 10,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {
@@ -194,7 +176,7 @@
     "line": 19,
     "col": 10,
     "severity": "info",
-    "confidence": 0.95,
+    "confidence": 0.99,
     "fixSafety": "safe"
   },
   {
@@ -203,7 +185,7 @@
     "line": 25,
     "col": 10,
     "severity": "info",
-    "confidence": 0.95,
+    "confidence": 0.99,
     "fixSafety": "safe"
   },
   {
@@ -212,7 +194,7 @@
     "line": 31,
     "col": 10,
     "severity": "info",
-    "confidence": 0.8,
+    "confidence": 0.8500000000000001,
     "fixSafety": "review"
   },
   {
@@ -221,7 +203,7 @@
     "line": 37,
     "col": 10,
     "severity": "info",
-    "confidence": 0.5,
+    "confidence": 0.55,
     "fixSafety": "review"
   },
   {
@@ -230,7 +212,7 @@
     "line": 22,
     "col": 19,
     "severity": "info",
-    "confidence": 0.4,
+    "confidence": 0.45,
     "fixSafety": "review"
   },
   {
@@ -239,7 +221,7 @@
     "line": 29,
     "col": 12,
     "severity": "info",
-    "confidence": 0.7,
+    "confidence": 0.75,
     "fixSafety": "review"
   },
   {
@@ -257,7 +239,7 @@
     "line": 42,
     "col": 12,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {
@@ -288,12 +270,30 @@
     "fixSafety": "review"
   },
   {
+    "ruleId": "string.removeAll",
+    "file": "lib/utils/copied_utils.dart",
+    "line": 6,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.8500000000000001,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "lib.iterable.distinctBy",
+    "file": "lib/utils/copied_utils.dart",
+    "line": 11,
+    "col": 3,
+    "severity": "info",
+    "confidence": 0.97,
+    "fixSafety": "safe"
+  },
+  {
     "ruleId": "string.capitalize",
     "file": "lib/utils/local_helpers.dart",
     "line": 10,
     "col": 10,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "review"
   },
   {
@@ -311,7 +311,7 @@
     "line": 7,
     "col": 10,
     "severity": "info",
-    "confidence": 0.6,
+    "confidence": 0.65,
     "fixSafety": "review"
   },
   {
@@ -320,16 +320,7 @@
     "line": 13,
     "col": 10,
     "severity": "info",
-    "confidence": 0.8,
-    "fixSafety": "review"
-  },
-  {
-    "ruleId": "list.nullIfEmpty",
-    "file": "lib/validation/validators.dart",
-    "line": 19,
-    "col": 10,
-    "severity": "info",
-    "confidence": 0.7,
+    "confidence": 0.8500000000000001,
     "fixSafety": "review"
   },
   {
@@ -338,7 +329,7 @@
     "line": 7,
     "col": 20,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {
@@ -347,7 +338,7 @@
     "line": 9,
     "col": 15,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.9500000000000001,
     "fixSafety": "safe"
   },
   {

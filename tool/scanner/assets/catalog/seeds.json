@@ -308,6 +308,7 @@
       "receiverType": "List<T>",
       "confidence": 0.9,
       "safety": "safe",
+      "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider list.lastOrNull.",
       "notes": "",
@@ -386,9 +387,11 @@
       "receiverType": "List<T>",
       "confidence": 0.2,
       "safety": "review",
+      "needsResolve": true,
+      "resolvedConfidence": 0.6,
       "matcher": "reference",
       "message": "Consider list/map.nullIfEmpty().",
-      "notes": "Disabled: `$1.isEmpty ? null : $1` also matches String and Set, which this extension does not cover. Re-enable once receiver types are resolved.",
+      "notes": "Disabled: `$1.isEmpty ? null : $1` also matches String and Set, which this extension does not cover. Re-enable once receiver types are resolved. Type-ambiguous (String/Map/Set share the shape).",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
     {

@@ -17,6 +17,7 @@ import '../libmatch/libmatch.dart' show installedUtilsLib, prebuiltIndexName;
 import '../libmatch/util_index_builder.dart' show libIndexVersion;
 import '../discovery.dart';
 import '../explain/explain.dart';
+import '../governor/governor.dart';
 import '../runner_api.dart';
 import 'diag_common.dart';
 
@@ -86,6 +87,7 @@ class DoctorCommand implements SubcommandRunner {
     final newest = <String?>[catalogUtil, libUtil].whereType<String>().fold<String?>(null, (a, b) => a == null || (compareVersions(b, a) ?? 0) > 0 ? b : a);
     final bool? compatible = projectUtil.version == null || newest == null ? null : (compareVersions(projectUtil.version, newest) ?? 0) >= 0;
     checks.add(_environment(root, c));
+    checks.add(await _governance(root));
     final why = args['why-skipped'] as String?;
     if (why != null) checks.add(_whySkipped(root, cfg, why, c.useGitignore));
 
@@ -310,6 +312,24 @@ Future<DoctorCheck> _catalog(RunContext c, ScanConfig cfg, String root) async {
         'formatVersions': versions.toList(),
         'lines': lines,
       });
+}
+
+// --- resource governance ------------------------------------------------------
+
+Future<DoctorCheck> _governance(String root) async {
+  try {
+    final g = await Governor().describe(root);
+    final plan = g['plan'];
+    final reasons = plan is Map && plan['reasons'] is List ? (plan['reasons'] as List).map((e) => '$e').toList() : const <String>[];
+    final analyzers = g['analyzers'];
+    final busy = analyzers is Map && analyzers['busy'] == true;
+    return DoctorCheck('governance', busy || reasons.isNotEmpty ? 'warn' : 'ok',
+        busy || reasons.isNotEmpty ? 'scans will be throttled: ${reasons.join('; ')}' : 'no other scan or analyzer is competing for the machine',
+        hint: busy ? 'a Dart analysis or saropa_lints run is busy: scans run at a reduced rate (or use --defer-if-busy N)' : null,
+        data: <String, dynamic>{...g, 'lines': <String>[for (final r in reasons) r]});
+  } on Object catch (e) {
+    return DoctorCheck('governance', 'warn', 'could not sample the machine: $e');
+  }
 }
 
 // --- library index ----------------------------------------------------------------

@@ -36,3 +36,14 @@ dart run bench/bin/calibrate.dart  /tmp/ws1.json [more.md ...] --target 0.9     
 `src/libmembers.dart` extracts members and holds the mutation operators; `src/detector_io.dart` runs a
 detector command and parses its JSON; `src/lib_denylist.txt` lists members that cannot be re-implemented
 standalone (refresh with `inject_lib.dart --verify --update-denylist`).
+
+### ULF / candidate-provider benchmark (see `plans/scanner/unified/07_ulf_benchmark.md`)
+
+```
+dart run bench/bin/inject_lib.dart --out /tmp/lball --seed 1 --lib ../../lib --members 500 --per-op 500   # every usable member
+dart run bench/bin/inject_human.dart --out /tmp/hb --lib ../../lib        # 40 hand-written re-implementations (bench/human/cases.dart.txt)
+dart run bench/bin/score_lib.dart --dir D --detector libmatch --label ulf --cmd 'build/saropa_scan libmatch --format json --lib ../../lib --candidates ulf --no-cache --no-catalog-dedupe {root}'
+dart run bench/bin/score_lib.dart --dir D --detector scan --label catalog --scan-args '--no-lib-match' --exe build/saropa_scan
+dart run bench/bin/compare_lib.dart --dir D --engines kgram,ulf,both,catalog --index libindex.json [--explain stderr.txt]   # recall by area/operator, triage, never-found queue
+dart run bench/bin/score.dart --dir /tmp/bench1 --engine classic|ulf1|ulf2 [--ulf-min-tokens 20]       # clone injection with the ULF detector glue
+```

@@ -1,4 +1,6 @@
-/// ULF candidate provider for libmatch (`candidates: kgram|ulf|both`).
+/// ULF candidate provider for libmatch (kgram, ulf or both).
+library;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -21,6 +23,26 @@ extension TextExt on String {
     if (isEmpty) return this;
     if (length <= max) return this;
     return substring(0, max - ellipsis.length) + ellipsis;
+  }
+
+  /// Greedy word wrap.
+  List<String> wrapWords(int width) {
+    if (isEmpty) return <String>[];
+    final List<String> words = split(' ');
+    final List<String> lines = <String>[];
+    String current = '';
+    for (final String w in words) {
+      if (current.isEmpty) {
+        current = w;
+      } else if (current.length + 1 + w.length <= width) {
+        current = current + ' ' + w;
+      } else {
+        lines.add(current);
+        current = w;
+      }
+    }
+    if (current.isNotEmpty) lines.add(current);
+    return lines;
   }
 
   /// Masks the middle.
@@ -55,17 +77,39 @@ String abbrev(String phrase) {
 ''';
 
 const String _wrappedClip = '''
-String shorten(String text, int limit) {
+String shorten(String text, int limit, String ell) {
+  if (text.isEmpty) return text;
+  if (text.length <= limit) return text;
+  return text.substring(0, limit - ell.length) + ell;
+}
+''';
+
+/// The util parameter `ellipsis` is bound to a literal: a variable hole cannot hash equal to it.
+const String _wrappedClipLiteral = '''
+String shorten3(String text, int limit) {
   if (text.isEmpty) return text;
   if (text.length <= limit) return text;
   return text.substring(0, limit - '...'.length) + '...';
 }
 ''';
 
-const String _noGuardClip = '''
-String shorten2(String text, int limit) {
-  if (text.length <= limit) return text;
-  return text.substring(0, limit - '...'.length) + '...';
+const String _noGuardWrap = '''
+List<String> lines(String text, int w) {
+  final List<String> words = text.split(' ');
+  final List<String> out = <String>[];
+  String cur = '';
+  for (final String word in words) {
+    if (cur.isEmpty) {
+      cur = word;
+    } else if (cur.length + 1 + word.length <= w) {
+      cur = cur + ' ' + word;
+    } else {
+      out.add(cur);
+      cur = word;
+    }
+  }
+  if (cur.isNotEmpty) out.add(cur);
+  return out;
 }
 ''';
 
@@ -98,8 +142,8 @@ void main() {
   tearDownAll(() => tmp.deleteSync(recursive: true));
 
   group('options', () {
-    test('mode is part of the cache key and the default is kgram until the gate decision', () {
-      expect(const LibMatchOptions().candidates, CandidateMode.kgram);
+    test('mode is part of the cache key; the default is both (benchmark gate passed)', () {
+      expect(const LibMatchOptions().candidates, CandidateMode.both);
       expect(opts(CandidateMode.ulf).cacheKey, isNot(opts(CandidateMode.kgram).cacheKey));
       expect(opts(CandidateMode.both, ulfLevels: 3).cacheKey, isNot(opts(CandidateMode.both).cacheKey));
       expect(const LibMatchOptions().copyWith(candidates: CandidateMode.ulf).candidates, CandidateMode.ulf);
@@ -122,7 +166,7 @@ void main() {
         expect(f, hasLength(1));
         expect(f.single.ruleId, 'lib.string.clip');
         expect(f.single.safety, 'safe');
-        expect(f.single.replacement, 'return text.clip(limit);');
+        expect(f.single.replacement, 'return text.clip(limit, ellipsis: ell);');
       });
 
       test('unrelated code -> nothing (${mode.name})', () {
@@ -130,8 +174,7 @@ void main() {
       });
     }
 
-    test('ULF recovers a copy the k-gram index cannot retrieve (tiny, anchor-poor body)', () {
-      // `meanOrNull` style bodies exist in both; the point here is parity of the proven result.
+    test('ULF returns at least what k-gram returns for a loop-bodied top-level util', () {
       const src = '''
 double? avg(List<num> xs) {
   if (xs.isEmpty) return null;
@@ -160,17 +203,27 @@ double? avg(List<num> xs) {
       expect(scan(_literalMask, CandidateMode.ulf, ulfLevels: 1), isEmpty);
     });
 
+    test('util parameter bound to a literal: hash lookup misses it (a hole is a variable), k-gram and both find it', () {
+      expect(scan(_wrappedClipLiteral, CandidateMode.ulf), isEmpty);
+      for (final m in <CandidateMode>[CandidateMode.kgram, CandidateMode.both]) {
+        final f = scan(_wrappedClipLiteral, m);
+        expect(f, hasLength(1), reason: m.name);
+        expect(f.single.safety, 'safe');
+        expect(f.single.replacement, 'return text.clip(limit);');
+      }
+    });
+
     test('near copy (guard removed): hash lookup cannot see it, k-gram and both can', () {
-      expect(scan(_noGuardClip, CandidateMode.ulf).where((f) => f.diverges), isEmpty);
-      final k = scan(_noGuardClip, CandidateMode.kgram);
-      final b = scan(_noGuardClip, CandidateMode.both);
-      expect(k.map((f) => f.ruleId), contains('lib.string.clip.diverges'));
+      expect(scan(_noGuardWrap, CandidateMode.ulf).where((f) => f.diverges), isEmpty);
+      final k = scan(_noGuardWrap, CandidateMode.kgram);
+      final b = scan(_noGuardWrap, CandidateMode.both);
+      expect(k.map((f) => f.ruleId), contains('lib.string.wrapWords.diverges'));
       expect(b.map((f) => f.ruleId), k.map((f) => f.ruleId));
       expect(b.every((f) => f.safety != 'safe'), isTrue);
     });
 
     test('both is a superset of each provider on the fixtures', () {
-      for (final src in <String>[_renamedInitials, _wrappedClip, _noGuardClip, _literalMask, _unrelated]) {
+      for (final src in <String>[_renamedInitials, _wrappedClip, _wrappedClipLiteral, _noGuardWrap, _literalMask, _unrelated]) {
         final b = scan(src, CandidateMode.both).map((f) => '${f.ruleId}:${f.safety}').toSet();
         for (final m in <CandidateMode>[CandidateMode.kgram, CandidateMode.ulf]) {
           expect(b, containsAll(scan(src, m).map((f) => '${f.ruleId}:${f.safety}')), reason: m.name);

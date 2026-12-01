@@ -248,7 +248,7 @@ void main() {
       final d = copyDemo();
       final r = await cli(<String>['scan', d.path, '-f', 'jsonl', '--no-log', '--all']);
       final lines = r.out.trim().split('\n');
-      expect(lines.length, findingsOf(await scanJson(d)).length);
+      expect(lines.length, findingsOf(await scanJsonLib(d)).length);
       for (final l in lines) {
         expect((jsonDecode(l) as Map).keys, containsAll(<String>['ruleId', 'file', 'range']));
       }
@@ -263,7 +263,7 @@ void main() {
       final run = (doc['runs'] as List).single as Map<String, dynamic>;
       expect(((run['tool'] as Map)['driver'] as Map)['name'], 'saropa_scan');
       final results = (run['results'] as List).cast<Map<String, dynamic>>();
-      expect(results.length, findingsOf(await scanJson(d)).length);
+      expect(results.length, findingsOf(await scanJsonLib(d)).length);
       final ruleIds = (((run['tool'] as Map)['driver'] as Map)['rules'] as List).map((r) => (r as Map)['id']).toSet();
       for (final res in results) {
         expect(ruleIds, contains(res['ruleId']));
@@ -276,7 +276,7 @@ void main() {
 
     test('md has heading, counts and a table', () async {
       final d = copyDemo();
-      final total = findingsOf(await scanJson(d)).length;
+      final total = findingsOf(await scanJsonLib(d)).length;
       final md = (await cli(<String>['scan', d.path, '-f', 'md', '--no-log', '--all'])).out;
       expect(md, startsWith('# saropa_scan report'));
       expect(md, contains('Findings: **$total**'));

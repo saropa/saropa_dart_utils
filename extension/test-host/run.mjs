@@ -94,7 +94,7 @@ const dom = {};
 if (fs.existsSync(out)) {
   await sleep(1500);
   dom.statusBar = await page.$$eval('.statusbar-item', (els) => els.map((e) => e.textContent.trim()).filter(Boolean));
-  dom.notifications = await page.$$eval('.notification-toast, .notifications-list-container .notification-list-item', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
+  dom.notifications = await page.$$eval('.notification-toast .notification-list-item-message', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
   dom.activityBarHasSaropa = await page.$$eval('.activitybar .action-item', (els) => els.map((e) => e.getAttribute('aria-label') || '')).then((l) => l.filter((x) => /saropa/i.test(x)));
   dom.paneHeaders = await page.$$eval('.pane-header', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
   const hdr = page.locator('.pane-header', { hasText: /^Saropa Utils$/ }).first();

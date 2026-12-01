@@ -34,6 +34,14 @@ through the barrel's export closure (honours `show`/`hide`), else the specific f
 `fix.importSymbols` = extension/class name (or function name). Confidence: exact+proof 0.93-0.97,
 literal 0.55-0.75, near 0.4-0.85 (x0.9 without a fix). Near copies are never `safe`.
 
+## Candidate providers (`--candidates kgram|ulf|both`, default `both`)
+
+Retrieval (step 4 below) can come from the k-gram vote, from ULF structural hashes (`ulf_candidates.dart`, see
+`plans/scanner/unified/07_ulf_benchmark.md`), or both. Everything after retrieval (windows, unify, call builder, effect check,
+round-trip proof, emission) is shared. `--ulf-levels 1|2|3` (default 2) bounds the hash level used for candidates.
+`libindex.json` carries an optional `ulf` key (hashes of every matchable member body); files without it still load and the hashes
+are computed on first use. `LibMatchOptions.candidates` is part of the per-file cache key.
+
 ## Pipeline
 
 1. `util_index_builder.dart` parses `lib/` (analyzer `parseString`): signature (receiver/`on` type,

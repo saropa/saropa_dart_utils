@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/args.dart';
+import 'package:crypto/crypto.dart' show sha1;
 import 'package:path/path.dart' as p;
 
 import 'catalog/catalog.dart';
@@ -16,6 +17,7 @@ import 'config.dart';
 import 'config_edit.dart';
 import 'discovery.dart' show readExcludeFile;
 import 'dupes_command.dart';
+import 'governor/governor.dart';
 import 'models.dart';
 import 'pipeline.dart';
 import 'progress.dart';
@@ -26,24 +28,61 @@ import 'scan.dart';
 import 'verify/apply_verification.dart';
 import 'verify/verify_cli.dart' show runVerifyCatalog;
 
-const String _usage = '''saropa_scan - finds where your code could use saropa_dart_utils, and finds repeated
+const String _usageHead = '''saropa_scan - finds where your code could use saropa_dart_utils, and finds repeated
 code worth extracting into shared helpers (useful with or without the package)
 
 Usage: saropa_scan <command> [options]
+''';
 
-Commands:
-  scan      Find opportunities to use saropa_dart_utils (catalog rules + library match);
-            add --repeated to also report repeated code worth extracting
-  fix       Apply suggested fixes (use --dry-run to preview)
-  dupes     Find repeated code worth extracting into shared helpers (no package needed)
-  libmatch  Find code that copies a saropa_dart_utils implementation
-  catalog   Inspect or refresh the util catalog
-  init      Write a starter saropa_scan.yaml
-  exclude   list | add <glob> | remove <glob>: edit `exclude:` in saropa_scan.yaml
-
+const String _usageTail = '''
 Exit codes: 0 clean, 1 findings at/above --fail-on, 2 tool error,
+75 another scan holds the project lock or machine slot (retry later),
 130/143 interrupted (SIGINT/SIGTERM; cache flushed, final progress event emitted).
 Run `saropa_scan <command> --help` for options; `saropa_scan --version` prints the version.''';
+
+const Map<String, List<String>> _usageGroups = <String, List<String>>{
+  'Core': <String>['scan', 'dupes', 'libmatch', 'catalog', 'init', 'exclude'],
+  'Fix & undo': <String>['fix', 'comments', 'revert', 'verify-provenance', 'verify-equivalence'],
+  'Duplicates & helpers': <String>['explain-cluster', 'helpers', 'share'],
+  'Diagnostics': <String>['doctor', 'explain', 'why-not', 'stats', 'tests'],
+  'Extras': <String>['heatmap', 'ci', 'hooks', 'search', 'pr-description', 'watch', 'upstream', 'ulf'],
+};
+
+const Map<String, String> _builtinDescriptions = <String, String>{
+  'scan': 'Find opportunities to use saropa_dart_utils (catalog rules + library match); --repeated also reports repeated code',
+  'catalog': 'Inspect, refresh (--refresh) or verify (--verify) the util catalog and library index',
+  'init': 'Write a starter saropa_scan.yaml',
+  'exclude': 'list | add <glob> | remove <glob>: edit `exclude:` in saropa_scan.yaml',
+};
+
+/// Top-level help: every registered command, grouped (core, fix & undo, duplicates, diagnostics, extras).
+String buildUsage() {
+  final all = <String, String>{
+    ..._builtinDescriptions,
+    for (final e in _runners().entries) e.key: cleanHelp(e.value.description),
+  };
+  final shown = <String>{};
+  final b = StringBuffer(_usageHead);
+  for (final g in _usageGroups.entries) {
+    final names = <String>[for (final n in g.value) if (all.containsKey(n) && !shown.contains(n)) n];
+    if (names.isEmpty) continue;
+    b.writeln('\n${g.key}:');
+    for (final n in names) {
+      b.writeln('  ${n.padRight(19)} ${all[n]}');
+      shown.add(n);
+    }
+  }
+  final rest = <String>[for (final n in all.keys) if (!shown.contains(n)) n];
+  if (rest.isNotEmpty) {
+    b.writeln('\nOther:');
+    for (final n in rest) {
+      b.writeln('  ${n.padRight(19)} ${all[n]}');
+    }
+  }
+  b.writeln();
+  b.write(_usageTail);
+  return b.toString();
+}
 
 /// Removes internal workstream tags such as "(WS-C FixRunner)" from help text.
 String cleanHelp(String s) => s.replaceAll(RegExp(r'\s*\(?\bWS-[A-Z]\b[^)\n]*\)?'), '').trim();
@@ -55,37 +94,73 @@ void addCommonFlags(ArgParser parser) {
         allowed: <String>['auto', 'jsonl', 'bar', 'none'],
         defaultsTo: 'auto',
         help: 'jsonl = events on stderr; auto = single-line bar on a TTY, silent otherwise')
-    ..addOption('jobs', abbr: 'j', help: 'Parallel worker isolates (default: cores - 1)')
+    ..addOption('jobs', abbr: 'j', help: 'Parallel worker isolates: auto (default, adapts to machine load) or a fixed number')
     ..addFlag('no-cache', negatable: false, help: 'Ignore and do not write .saropa_scan/cache/')
     ..addFlag('no-gitignore', negatable: false, help: 'Do not honour .gitignore files')
     ..addMultiOption('exclude', help: 'Extra exclude glob (repeatable)')
     ..addOption('exclude-from', help: 'File with one exclude glob per line');
+  GovernorOptions.addFlags(parser);
 }
 
 /// Parsed [addCommonFlags] values.
 class CommonOptions {
-  CommonOptions({required this.jobs, required this.useCache, required this.useGitignore, required this.excludes});
+  CommonOptions(
+      {required this.jobs,
+      required this.useCache,
+      required this.useGitignore,
+      required this.excludes,
+      this.governor = const GovernorOptions()});
 
   factory CommonOptions.from(ArgResults res) {
-    final j = res['jobs'] as String?;
-    int? jobs;
-    if (j != null) {
-      jobs = int.tryParse(j);
-      if (jobs == null || jobs < 1) throw FormatException('--jobs must be a positive integer, got "$j"');
-    }
+    final int? jobs = parseJobs(res['jobs'] as String?);
     final from = res['exclude-from'] as String?;
     return CommonOptions(
       jobs: jobs,
       useCache: res['no-cache'] != true,
       useGitignore: res['no-gitignore'] != true,
       excludes: <String>[...(res['exclude'] as List<String>), if (from != null) ...readExcludeFile(from)],
+      governor: res.options.contains('lock') ? GovernorOptions.fromArgs(res) : const GovernorOptions(),
     );
   }
+
+  /// Resource governance (lock, machine slots, priority, adaptive jobs).
+  final GovernorOptions governor;
 
   final int? jobs;
   final bool useCache;
   final bool useGitignore;
   final List<String> excludes;
+}
+
+/// Result of [_acquireGovernor]: a session to release, or an exit code to return.
+class _Gov {
+  _Gov(this.session, this.exit);
+  final GovernorSession? session;
+  final int? exit;
+}
+
+/// Takes the project lock / machine slot for a heavy command. Returns an exit
+/// code (75) when another scan holds them; the session must be released.
+Future<_Gov> _acquireGovernor(String command, String root, CommonOptions common, StringSink e, ProgressReporter progress,
+    List<String> fingerprintParts) async {
+  final gov = Governor(options: common.governor.copyWith(fixedJobs: common.jobs));
+  final session = await gov.session(root, command: command, err: e, progress: progress,
+      fingerprint: sha1.convert(utf8.encode(fingerprintParts.join('\u0000'))).toString());
+  final acq = await session.acquire();
+  if (acq.attached) {
+    // The other scan finished: fall through to a normal scan, the cache is warm.
+    final again = await session.acquire();
+    if (!again.mayScan && !again.attached) {
+      e.writeln('saropa_scan: ${again.message}');
+      session.release();
+      return _Gov(null, again.exitCode);
+    }
+  } else if (!acq.mayScan) {
+    e.writeln('saropa_scan: ${acq.message}');
+    session.release();
+    return _Gov(null, acq.exitCode);
+  }
+  return _Gov(session, null);
 }
 
 /// `--lenient-verification`: keep unverifiable `safe` catalog rules `safe`.
@@ -107,11 +182,11 @@ Future<int> runCli(List<String> args, {StringSink? out, StringSink? err, CancelT
     return 0;
   }
   if (args.isEmpty) {
-    e.writeln(_usage); // an error: usage goes to stderr
+    e.writeln(buildUsage()); // an error: usage goes to stderr
     return 2;
   }
   if (args.first == '--help' || args.first == '-h' || args.first == 'help') {
-    o.writeln(_usage);
+    o.writeln(buildUsage());
     return 0;
   }
   final cmd = args.first;
@@ -141,7 +216,7 @@ Future<int> runCli(List<String> args, {StringSink? out, StringSink? err, CancelT
         final runner = _runners()[cmd];
         if (runner == null) {
           final near = _nearest(cmd, <String>['scan', 'fix', 'dupes', 'catalog', 'init', 'exclude', ...optionalRunners().keys]);
-          e.writeln('Unknown command: $cmd${near == null ? '' : ' (did you mean "$near"?)'}\n\n$_usage');
+          e.writeln('Unknown command: $cmd${near == null ? '' : ' (did you mean "$near"?)'}\n\n${buildUsage()}');
           return 2;
         }
         return await _dispatch(runner, rest, o, e, token);
@@ -312,6 +387,21 @@ Future<int> _dispatch(SubcommandRunner r, List<String> rest, StringSink o, Strin
     return 2;
   }
   final catalog = load.entries;
+  final progress0 = progressFor(res['progress'] as String?, e);
+  _Gov? gov;
+  if (r.name == 'dupes') {
+    gov = await _acquireGovernor('dupes', root, common, e, progress0, <String>[...rest.where((a) => !a.startsWith('--format') && !a.startsWith('--progress'))]);
+    if (gov.exit != null) return gov.exit!;
+  }
+  try {
+    return await _runRunner(r, res, root, cfg, catalog, o, e, cancel, common, progress0, parser);
+  } finally {
+    gov?.session?.release();
+  }
+}
+
+Future<int> _runRunner(SubcommandRunner r, ArgResults res, String root, ScanConfig cfg, List<CatalogEntry> catalog, StringSink o, StringSink e,
+    CancelToken cancel, CommonOptions common, ProgressReporter progress0, ArgParser parser) {
   return r.run(
     res,
     RunContext(
@@ -320,7 +410,7 @@ Future<int> _dispatch(SubcommandRunner r, List<String> rest, StringSink o, Strin
       catalog: catalog,
       out: o,
       err: e,
-      progress: progressFor(res['progress'] as String?, e),
+      progress: progress0,
       cancel: cancel,
       jobs: common.jobs,
       useCache: common.useCache,
@@ -338,7 +428,11 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
     ..addFlag('all', negatable: false, help: 'Also show low-confidence findings (below 0.5), which are hidden by default')
     ..addFlag('resolve',
         negatable: false,
-        help: 'Verify receiver types with the Dart analyzer (needs `dart pub get` in the target; slower, fewer false positives)')
+        help: 'Verify receiver types of every typed rule with the Dart analyzer (needs `dart pub get` in the target)')
+    ..addFlag('no-resolve',
+        negatable: false,
+        help: 'Skip the default receiver-type check of ambiguous rules (list./iterable./map./string.); '
+            'it runs lazily on files with candidates and, when types cannot be resolved, lowers confidence and keeps fixes at review')
     ..addMultiOption('files',
         splitCommas: false, valueHelp: 'path', help: 'Scan only these files (repeatable); e.g. the staged files in a pre-commit hook')
     ..addOption('files-from', valueHelp: 'file', help: 'Scan only the files listed in this file, one per line ("-" = stdin)')
@@ -381,6 +475,18 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
   }
   final root = findProjectRoot(target);
   final common = CommonOptions.from(res);
+  final govProgress = progressFor(res['progress'] as String?, e);
+  final gov = await _acquireGovernor('scan', root, common, e, govProgress, <String>[...rest.where((a) => !a.startsWith('--format') && !a.startsWith('--progress') && !a.startsWith('-j') && !a.startsWith('--jobs'))]);
+  if (gov.exit != null) return gov.exit!;
+  try {
+    return await _scanBody(res, root, target, common, wall, o, e, cancel, gov.session);
+  } finally {
+    gov.session?.release();
+  }
+}
+
+Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions common, Stopwatch wall, StringSink o, StringSink e,
+    CancelToken cancel, GovernorSession? governor) async {
   final cfg0 = ScanConfig.load(root, path: res['config'] as String?);
   final cfg = cfg0.copyWith(
     lowPriorityMode: res['low-priority'] as String?,
@@ -435,6 +541,7 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
       resolve: res['resolve'] == true,
       showAll: res['all'] == true,
       libMatch: libMatch,
+      autoResolve: res['no-resolve'] != true,
     );
   } on Object catch (ex) {
     progress.error('$ex');
@@ -521,6 +628,11 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
       catalogVersion: load.loaded.version,
       utilsHeadline: true,
     )}.');
+    final rs = pr.resolveStats;
+    if (rs != null && (rs.unresolved > 0 || rs.dropped > 0)) {
+      e.writeln('type check: ${rs.confirmed} confirmed, ${rs.dropped} dropped (wrong receiver type)'
+          '${rs.unresolved > 0 ? ', ${rs.unresolved} unresolved (confidence lowered, fixes need review; run `dart pub get` in the project for exact types)' : ''}.');
+    }
     final lm = pr.libMatch;
     e.writeln(lm != null ? '${lm.footer}.' : 'library match: off (${res['no-lib-match'] == true ? '--no-lib-match' : 'libMatch: false'}).');
     final pu = pr.projectUtil;
@@ -529,6 +641,9 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
         : 'saropa_dart_utils ${pu.version} (${pu.source})${lm?.indexUtilVersion == null ? '' : '; library index built for ${lm!.indexUtilVersion}'}.');
     if (load.unprovenDowngraded > 0) {
       e.writeln('${load.unprovenDowngraded} safe rules downgraded (unverified); use --lenient-verification to keep them safe.');
+    }
+    for (final l in governor?.footerLines() ?? const <String>[]) {
+      e.writeln('note: $l');
     }
     if (findings.any((f) => f.fix != null && f.fix!.edits.isNotEmpty)) {
       e.writeln('Preview fixes: saropa_scan fix --dry-run${scanPaths.isEmpty ? '' : ' ${scanPaths.first}'}');
@@ -544,6 +659,7 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
     'prefiltered': result.prefilteredFiles,
     'errors': result.errors.length,
     'exitCode': code,
+    if (governor != null) 'governor': governor.summary(),
   });
   if (res['no-log'] != true) {
     ProjectLog(root).record(

@@ -1,0 +1,45 @@
+string/string_manipulation_extensions.dart#StringManipulationExtensions.appendNotEmpty [exact,comments,rename,wrap_helper,combo]: too small (9 tokens < minBodyTokens 12)
+niche/niche_more_utils.dart#stripControlChars [exact,rename,wrap_helper,combo,comments]: too small (11 tokens < minBodyTokens 12)
+string/string_manipulation_extensions.dart#StringManipulationExtensions.removeEnd [exact,rename,wrap_helper,combo,comments]: flagged as a different member / sub-idiom only
+url/url_encode_utils.dart#urlDecodeComponent [exact,rename,wrap_helper,combo,comments]: too small (6 tokens < minBodyTokens 12)
+string/string_number_extensions.dart#StringNumberExtensions.isNumber [exact,rename,wrap_helper,combo,comments]: too small (8 tokens < minBodyTokens 12)
+num/num_range_extensions.dart#NumRangeExtensions.isBetween [exact,rename,wrap_helper,combo,reformat,comments]: too small (7 tokens < minBodyTokens 12)
+url/url_extensions.dart#UriNullableExtensions.isNotUriNullOrEmpty [exact,comments,rename,wrap_helper,combo]: too small (7 tokens < minBodyTokens 12)
+num/num_range_inclusive_extensions.dart#NumRangeInclusiveExclusiveExtensions.isInRangeInclusive [exact,comments,rename,wrap_helper,combo]: too small (7 tokens < minBodyTokens 12)
+list/list_string_extensions.dart#ListStringExtensions.joinWithFinal [exact,comments,rename,wrap_helper,combo,reformat]: no candidate retrieved (no anchor k-grams / ULF hash agreement)
+map/map_more_extensions.dart#MapUpsert.upsert [comments,rename,wrap_helper,combo,exact,reformat]: not matchable: void
+datetime/month_weekday_named_extensions.dart#DayInMonthCalculations.lastDay [comments,exact,rename,wrap_helper,combo]: too small (10 tokens < minBodyTokens 12)
+string/icu_message_utils.dart#icuSelect [comments,rename,wrap_helper,combo,exact,reformat]: too small (6 tokens < minBodyTokens 12)
+object/cast_utils.dart#castOrNull [comments,rename,wrap_helper,combo,exact,reformat]: no candidate retrieved (no anchor k-grams / ULF hash agreement)
+iterable/iterable_list_ops_extensions.dart#IterableListOpsExtensions.union [comments,rename,wrap_helper,combo,exact,reformat]: no candidate retrieved (no anchor k-grams / ULF hash agreement)
+bool/bool_iterable_extensions.dart#BoolIterableExtensions.countFalse [exact,comments,rename,wrap_helper,combo]: flagged as a different member / sub-idiom only
+list/list_mutate_during_iteration_extensions.dart#ListMutateDuringIterationExtensions.forEachSnapshot [comments,rename,wrap_helper,combo,exact,reformat]: not matchable: void
+map/map_nested_extensions.dart#setNested [comments,exact,rename,wrap_helper,combo,reformat]: not matchable: void
+url/url_encode_utils.dart#urlEncodeComponent [comments,rename,wrap_helper,exact,combo]: too small (6 tokens < minBodyTokens 12)
+map/map_nullable_extensions.dart#MapNullableExtensions.isNotMapNullOrEmpty [exact,rename,wrap_helper,combo,comments]: too small (5 tokens < minBodyTokens 12)
+json/json_type_utils.dart#JsonTypeUtils.toListDynamic [comments,rename,exact,wrap_helper,combo]: too small (7 tokens < minBodyTokens 12)
+url/url_extensions.dart#UriNullableExtensions.isUriNullOrEmpty [comments,rename,wrap_helper,exact,combo,reformat]: too small (7 tokens < minBodyTokens 12)
+datetime/hebrew_date_converter.dart#HebrewDateConverter.isHebrewLeapYear [comments,rename,wrap_helper,combo,exact,reformat]: too small (11 tokens < minBodyTokens 12)
+stats/retention_utils.dart#retentionByDay [comments,rename,wrap_helper,combo,exact,reformat]: rejected: near-miss differs only in operands
+parsing/phone_normalize_utils.dart#normalizePhoneDigits [comments,exact,rename,wrap_helper,combo,reformat]: too small (11 tokens < minBodyTokens 12)
+num/num_safe_division_extensions.dart#NumSafeDivisionExtensions.divideSafe [comments,rename,wrap_helper,combo,exact,reformat]: no candidate retrieved (no anchor k-grams / ULF hash agreement)
+map/map_extensions.dart#MapExtensions.mapRemoveValue [exact,rename,wrap_helper,combo,reformat,comments]: not matchable: void
+datetime/date_time_comparison_extensions.dart#DateTimeComparisonExtensions.toDateOnly [rename,wrap_helper,combo,exact,reformat,comments]: flagged as a different member / sub-idiom only
+num/num_safe_division_extensions.dart#safeDivide [rename,exact,wrap_helper,combo,comments]: no candidate retrieved (no anchor k-grams / ULF hash agreement)
+datetime/month_weekday_named_extensions.dart#DayInMonthCalculations.daysInFebruary [exact,rename,wrap_helper,combo,comments]: too small (10 tokens < minBodyTokens 12)
+string/string_extensions.dart#StringExtensions.wrapWith [rename,wrap_helper,exact,combo,reformat,comments]: no candidate retrieved (no anchor k-grams / ULF hash agreement)
+testing/debug_utils.dart#repeatValue [rename,wrap_helper,exact,combo,comments]: too small (11 tokens < minBodyTokens 12)
+regex/regex_match_utils.dart#replaceAllWithCallback [rename,wrap_helper,combo,exact,comments]: too small (8 tokens < minBodyTokens 12)
+async/observability_utils.dart#observeSync [rename,wrap_helper,exact,combo,reformat,comments]: not matchable: no-final-return
+string/string_csv_extensions.dart#StringCsvExtensions.wrapCsvQuotes [rename,wrap_helper,combo,exact,reformat,comments]: no candidate retrieved (no anchor k-grams / ULF hash agreement)
+string/string_more_extensions.dart#StringMoreExtensions.stripHtmlComments [rename,wrap_helper,combo,exact,comments]: too small (11 tokens < minBodyTokens 12)
+testing/debug_utils.dart#assertEqualsWithTolerance [rename,wrap_helper,exact,combo,reformat,comments]: not matchable: void
+async/delay_utils.dart#delay [rename,wrap_helper,combo,exact,comments]: not matchable: void
+string/text_similarity_utils.dart#termFrequencies [rename,wrap_helper,combo,exact,reformat,comments]: flagged as a different member / sub-idiom only
+object/nullable_more_extensions.dart#asTypeOr [rename,wrap_helper,exact,combo,comments]: too small (7 tokens < minBodyTokens 12)
+string/string_extensions.dart#StringExtensions.wrap [rename,exact,wrap_helper,combo,reformat,comments]: flagged as a different member / sub-idiom only
+bool/bool_iterable_extensions.dart#BoolIterableExtensions.countTrue [rename,wrap_helper,combo,exact,comments]: flagged as a different member / sub-idiom only
+object/pipe_utils.dart#also [rename,wrap_helper,combo,exact,comments]: too small (8 tokens < minBodyTokens 12)
+url/path_more_utils.dart#pathCollapseSeparators [exact,rename,wrap_helper,combo,comments]: too small (11 tokens < minBodyTokens 12)
+string/string_nullable_extensions.dart#StringNullableExtensions.isNotNullOrEmpty [rename,wrap_helper,combo,exact,reformat,comments]: too small (5 tokens < minBodyTokens 12)
+map/map_extensions.dart#MapExtensions.mapAddValue [rename,wrap_helper,combo,exact,reformat,comments]: not matchable: void

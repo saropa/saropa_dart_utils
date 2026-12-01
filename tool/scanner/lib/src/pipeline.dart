@@ -31,7 +31,11 @@ class PipelineResult {
     this.resolved = false,
     this.libMatch,
     this.projectUtil = const ProjectUtilInfo(null, 'none'),
+    this.resolveStats,
   });
+
+  /// Outcome of receiver-type verification (null when it did not run).
+  final ResolveStats? resolveStats;
 
   /// Outcome of the library-match stage (null when it was turned off).
   final LibMatchSummary? libMatch;
@@ -203,6 +207,15 @@ Finding annotateUtilVersion(Finding f, {required String? since, required Project
       );
     }
   }
+  // Imports a catalog / index entry asks us to insert must name this package only.
+  if (fix != null && fix.addImports.any((i) => !i.startsWith('package:saropa_dart_utils/'))) {
+    fix = Fix(
+      safety: fix.safety,
+      edits: fix.edits,
+      addImports: <String>[for (final i in fix.addImports) if (i.startsWith('package:saropa_dart_utils/')) i],
+      extra: fix.extra,
+    );
+  }
   return f.copyWith(fix: fix, extra: extra);
 }
 
@@ -308,6 +321,7 @@ Future<PipelineResult> runPipeline(
   double displayConfidence = defaultDisplayConfidence,
   bool showAll = false,
   bool libMatch = true,
+  bool autoResolve = true,
 }) async {
   final projectUtil = detectProjectUtilVersion(options.root);
   final warnings = <String>[];
@@ -368,8 +382,13 @@ Future<PipelineResult> runPipeline(
     );
     found = full.findings;
   }
+  final rstats = ResolveStats();
   if (resolve) {
-    found = await resolveFindings(found, options.root, catalog, onWarning: warnings.add, cancel: options.cancel);
+    found = await resolveFindings(found, options.root, catalog, onWarning: warnings.add, cancel: options.cancel, stats: rstats);
+  } else if (autoResolve) {
+    // Default: ambiguous rules (list./iterable./map./string.) are verified lazily, only for files with candidates.
+    found = await resolveFindings(found, options.root, catalog,
+        onWarning: warnings.add, cancel: options.cancel, ambiguousOnly: true, stats: rstats);
   }
   LibMatchSummary? libSummary;
   if (libMatch) {
@@ -382,9 +401,10 @@ Future<PipelineResult> runPipeline(
       onWarning: warnings.add,
     );
     final base = options.baselinePath == null ? const <String>{} : loadBaseline(options.baselinePath!);
+    final keys = occurrenceFingerprints(merged);
     found = <Finding>[
-      for (final f in merged)
-        if ((options.minConfidence == null || f.confidence >= options.minConfidence!) && !base.contains(f.fingerprint)) f,
+      for (var i = 0; i < merged.length; i++)
+        if ((options.minConfidence == null || merged[i].confidence >= options.minConfidence!) && !base.contains(keys[i])) merged[i],
     ];
     libSummary = summary;
   } else {
@@ -397,7 +417,14 @@ Future<PipelineResult> runPipeline(
     (hide && f.confidence < displayConfidence ? hidden : shown).add(f);
   }
   return PipelineResult(
-      scan: scan, findings: shown, hidden: hidden, warnings: warnings, resolved: resolve, libMatch: libSummary, projectUtil: projectUtil);
+      scan: scan, findings: shown, hidden: hidden, warnings: warnings, resolved: resolve, libMatch: libSummary, projectUtil: projectUtil, resolveStats: rstats);
+}
+
+/// Counters of one [resolveFindings] run (for the footer).
+class ResolveStats {
+  int confirmed = 0;
+  int dropped = 0;
+  int unresolved = 0;
 }
 
 /// Receiver-type verification of replaceable findings whose rule declares a
@@ -411,10 +438,12 @@ Future<List<Finding>> resolveFindings(
   void Function(String message)? onWarning,
   CancelToken? cancel,
   TypeVerifier? verifier,
+  bool ambiguousOnly = false,
+  ResolveStats? stats,
 }) async {
   final typed = <String, CatalogEntry>{
     for (final e in catalog)
-      if (e.receiverType.isNotEmpty && e.isMatchable) e.id: e,
+      if (e.receiverType.isNotEmpty && e.isMatchable && (!ambiguousOnly || e.isTypeAmbiguous)) e.id: e,
   };
   if (typed.isEmpty) return findings;
   final byFile = <String, List<int>>{};
@@ -456,13 +485,20 @@ Future<List<Finding>> resolveFindings(
         }
         if (ok == false) {
           replaced[i] = null;
+          stats?.dropped++;
         } else if (ok == true) {
           replaced[i] = _copy(f, confidence: f.confidence + 0.05 > 0.99 ? 0.99 : f.confidence + 0.05);
+          stats?.confirmed++;
         } else {
           final fix = f.fix;
-          replaced[i] = fix == null || fix.safety != 'safe'
-              ? f
-              : _copy(f, fix: Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports));
+          stats?.unresolved++;
+          // Unproven receiver type: lower the confidence (the finding may be hidden) and never `safe`.
+          final lowered = f.confidence - 0.15 < 0.05 ? 0.05 : f.confidence - 0.15;
+          replaced[i] = _copy(f,
+              confidence: ambiguousOnly ? lowered : null,
+              fix: fix == null || fix.safety != 'safe'
+                  ? null
+                  : Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports, extra: fix.extra));
         }
       }
     }

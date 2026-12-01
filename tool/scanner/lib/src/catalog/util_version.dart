@@ -37,12 +37,23 @@ int? compareVersions(String? a, String? b) {
   return 0;
 }
 
+/// Largest YAML/text file read here (pubspec, lock, changelog): bigger ones are ignored.
+const int _maxReadBytes = 2 * 1024 * 1024;
+
+String? _readCapped(File f) {
+  try {
+    return f.existsSync() && f.lengthSync() <= _maxReadBytes ? f.readAsStringSync() : null;
+  } on Object {
+    return null;
+  }
+}
+
 /// `version:` of the pubspec in [dir], or null.
 String? readPubspecVersion(String dir) {
   try {
-    final f = File(p.join(dir, 'pubspec.yaml'));
-    if (!f.existsSync()) return null;
-    final m = RegExp(r'^version:\s*([^\s#]+)', multiLine: true).firstMatch(f.readAsStringSync());
+    final text = _readCapped(File(p.join(dir, 'pubspec.yaml')));
+    if (text == null) return null;
+    final m = RegExp(r'^version:\s*([^\s#]+)', multiLine: true).firstMatch(text);
     return normalizeVersion(m?.group(1));
   } on Object {
     return null;
@@ -123,7 +134,9 @@ bool _isWorkspaceMember(String root) {
 }
 
 ProjectUtilInfo? _fromLock(File lock, String lockDir, {bool viaWorkspace = false}) {
-  final doc = loadYaml(lock.readAsStringSync());
+  final text = _readCapped(lock);
+  if (text == null) return null;
+  final doc = loadYaml(text);
   if (doc is! YamlMap) return null;
   final pk = (doc['packages'] as YamlMap?)?['saropa_dart_utils'];
   if (pk is! YamlMap) return null;
@@ -147,7 +160,7 @@ ProjectUtilInfo? _fromOverrides(String root) {
   for (var i = 0; i < 4; i++) {
     final f = File(p.join(dir, 'pubspec_overrides.yaml'));
     if (f.existsSync()) {
-      final doc = loadYaml(f.readAsStringSync());
+      final doc = loadYaml(_readCapped(f) ?? '');
       final overrides = doc is YamlMap ? doc['dependency_overrides'] : null;
       final dep = overrides is YamlMap ? overrides['saropa_dart_utils'] : null;
       if (dep is YamlMap && dep['path'] != null) {
@@ -240,7 +253,7 @@ class SinceResolver {
     try {
       final f = File(p.join(pkgRoot, 'CHANGELOG.md'));
       if (!f.existsSync()) return;
-      final text = f.readAsStringSync();
+      final text = _readCapped(f) ?? '';
       final heads = RegExp(r'^##\s+\[?v?(\d+\.\d+\.\d+)[^\n]*$', multiLine: true).allMatches(text).toList();
       for (var i = 0; i < heads.length; i++) {
         final end = i + 1 < heads.length ? heads[i + 1].start : text.length;
@@ -267,7 +280,11 @@ class SinceResolver {
 
   String? _git(List<String> args) {
     try {
-      final r = Process.runSync('git', args, workingDirectory: pkgRoot);
+      // The checkout may be untrusted: no fsmonitor / external diff / hooks from its config.
+      final r = Process.runSync(
+          'git',
+          <String>['-c', 'core.fsmonitor=false', '-c', 'core.hooksPath=/dev/null', '-c', 'diff.external=', ...args],
+          workingDirectory: pkgRoot);
       return r.exitCode == 0 ? (r.stdout as String).trim() : null;
     } on Object {
       return null;

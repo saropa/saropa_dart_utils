@@ -72,7 +72,9 @@ bool _memberMatches(Finding f, Entry e) {
     }
     return false;
   }
-  return f.imports.contains(e.import);
+  // No member id (catalog findings): the rule id must end with the member name. The import alone is
+  // not evidence (every barrel-exported member shares the same import).
+  return f.ruleId.split('.').last.replaceAll(RegExp(r'\(.*$'), '') == e.memberName;
 }
 
 Result _score(Entry e, List<Finding> inFile) {
@@ -319,6 +321,7 @@ Future<void> main(List<String> argv) async {
     ..addOption('exe', help: 'compiled saropa_scan executable')
     ..addOption('gate', help: 'e.g. recall=0.5,call=0.8,decoy-precision=0.95,critical=0,time=120')
     ..addOption('json')
+    ..addOption('scan-args', help: 'extra scan flags, e.g. --no-lib-match for the catalog-only baseline')
     ..addOption('label', help: 'name used for the detail file (detail_<label>.json)')
     ..addFlag('quiet', abbr: 'q', negatable: false);
   final a = p.parse(argv);
@@ -339,7 +342,17 @@ Future<void> main(List<String> argv) async {
   }
   if (det != 'libmatch') {
     runs['scan'] = await runDetector(
-        [...sc.prefix, 'scan', '--format', 'json', '--no-log', '--no-cache', '--all'], root,
+        [
+          ...sc.prefix,
+          'scan',
+          '--format',
+          'json',
+          '--no-log',
+          '--no-cache',
+          '--all',
+          ...splitCommand((a['scan-args'] as String?) ?? ''),
+        ],
+        root,
         workDir: sc.workDir);
   }
   final report = <String, dynamic>{'dir': dir, 'detectors': <String, dynamic>{}};

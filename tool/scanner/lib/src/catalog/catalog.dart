@@ -28,6 +28,7 @@ class CatalogEntry {
     this.matcher = 'reference',
     this.message = '',
     this.guards = const <String, dynamic>{},
+    this.needsResolve = false,
   });
 
   factory CatalogEntry.fromJson(Map<String, dynamic> j) => CatalogEntry(
@@ -43,6 +44,7 @@ class CatalogEntry {
         matcher: (j['matcher'] as String?) ?? 'reference',
         message: (j['message'] as String?) ?? '',
         guards: (j['guards'] as Map<String, dynamic>?) ?? const <String, dynamic>{},
+        needsResolve: (j['needsResolve'] as bool?) ?? false,
       );
 
   final String id;
@@ -67,6 +69,12 @@ class CatalogEntry {
   /// Optional matcher guards (see `match/guards.dart`); empty = none.
   final Map<String, dynamic> guards;
 
+  /// The pattern fits several receiver types: verify with the resolved-type layer by default.
+  final bool needsResolve;
+
+  /// True for rules the default type check applies to (`needsResolve`, or notes flagging the type ambiguity).
+  bool get isTypeAmbiguous => needsResolve || notes.contains('Type-ambiguous');
+
   bool get isMatchable => (matcher == 'tokens' || matcher == 'regex') && pattern.isNotEmpty;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -82,6 +90,7 @@ class CatalogEntry {
         'matcher': matcher,
         'message': message,
         if (guards.isNotEmpty) 'guards': guards,
+        if (needsResolve) 'needsResolve': true,
       };
 }
 

@@ -249,6 +249,16 @@ void _processFunction(AstNode fn, FileUnit unit, int minStatements,
             unit.tokens, base + lo, base + hi, kind == BlockKind.expression)) {
       return;
     }
+    // The whole-function span starts at the first normalized token; on
+    // error-recovered ASTs (e.g. unsupported primary-constructor syntax) the
+    // name token can lie before that, which would give the util suggester a
+    // negative edit range. A name outside the block span is not renameable.
+    final nameOk = isFunction &&
+        nameOffset >= off &&
+        nameEnd <= end &&
+        nameEnd >= nameOffset &&
+        body!.offset >= off &&
+        body.offset <= end;
     final b = CloneBlock(
       file: unit.path,
       kind: kind,
@@ -261,9 +271,9 @@ void _processFunction(AstNode fn, FileUnit unit, int minStatements,
       blockId: blockId,
       windowStart: windowStart,
       enclosingName: name,
-      nameOffset: isFunction ? nameOffset : -1,
-      nameEnd: isFunction ? nameEnd : -1,
-      bodyOffset: isFunction ? body!.offset : -1,
+      nameOffset: nameOk ? nameOffset : -1,
+      nameEnd: nameOk ? nameEnd : -1,
+      bodyOffset: isFunction ? (body!.offset < off ? off : body.offset) : -1,
     );
     final h = hashSlice(unit.tokens, b.tokStart, b.tokEnd);
     b.exactHash = h.exact;

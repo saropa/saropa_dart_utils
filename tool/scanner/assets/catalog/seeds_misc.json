@@ -606,11 +606,11 @@
       "pattern": "$1.reduce((a, b) => a + b) / $1.length",
       "replacement": "$1.average",
       "receiverType": "Iterable<num>",
-      "confidence": 0.6,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider Iterable<num>.average (null for empty input instead of throwing).",
-      "notes": "reduce throws on empty input; average returns null, so the result type becomes double?.",
+      "notes": "reduce throws on empty input; average returns null, so the result type becomes double?. Dogfood: result type becomes double? (null when empty).",
       "import": "package:saropa_dart_utils/num/num_iterable_extensions.dart"
     },
     {
@@ -619,11 +619,11 @@
       "pattern": "$1.sum / $1.length",
       "replacement": "$1.average",
       "receiverType": "Iterable<num>",
-      "confidence": 0.55,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider Iterable<num>.average (null for empty input).",
-      "notes": "An empty list gives NaN here but null from average, so the result type becomes double?.",
+      "notes": "An empty list gives NaN here but null from average, so the result type becomes double?. Dogfood: result type becomes double? (null when empty).",
       "import": "package:saropa_dart_utils/num/num_iterable_extensions.dart"
     },
     {
@@ -788,11 +788,13 @@
       "pattern": "($1 - $2).abs() < $3",
       "replacement": "$1.isCloseTo($2, absoluteTolerance: $3)",
       "receiverType": "double",
-      "confidence": 0.5,
+      "confidence": 0.3,
       "safety": "review",
+      "needsResolve": true,
+      "resolvedConfidence": 0.35,
       "matcher": "tokens",
       "message": "Consider double.isCloseTo(other) (combined absolute/relative tolerance, NaN-safe).",
-      "notes": "isCloseTo also applies a relative tolerance (default 1e-9), so results can differ for large magnitudes; the strict < vs <= boundary is not preserved.",
+      "notes": "isCloseTo also applies a relative tolerance (default 1e-9), so results can differ for large magnitudes; the strict < vs <= boundary is not preserved. Dogfood: generic thresholds are mostly proximity/hit-test radii, not float equality (thumbnail.dart hitRegion); the named-tolerance variants in seeds_dogfood.json cover the real equality idiom.",
       "import": "package:saropa_dart_utils/double/double_close_to_extensions.dart"
     },
     {
@@ -801,11 +803,13 @@
       "pattern": "($1 - $2).abs() <= $3",
       "replacement": "$1.isCloseTo($2, absoluteTolerance: $3)",
       "receiverType": "double",
-      "confidence": 0.5,
+      "confidence": 0.3,
       "safety": "review",
+      "needsResolve": true,
+      "resolvedConfidence": 0.35,
       "matcher": "tokens",
       "message": "Consider double.isCloseTo(other) (combined absolute/relative tolerance, NaN-safe).",
-      "notes": "isCloseTo also applies a relative tolerance (default 1e-9), so results can differ for large magnitudes; the strict < vs <= boundary is not preserved.",
+      "notes": "isCloseTo also applies a relative tolerance (default 1e-9), so results can differ for large magnitudes; the strict < vs <= boundary is not preserved. Dogfood: generic thresholds are mostly proximity/hit-test radii, not float equality (thumbnail.dart hitRegion); the named-tolerance variants in seeds_dogfood.json cover the real equality idiom.",
       "import": "package:saropa_dart_utils/double/double_close_to_extensions.dart"
     },
     {

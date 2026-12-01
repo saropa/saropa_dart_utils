@@ -62,16 +62,31 @@
    /// All non-null nicknames.
 --- a/lib/dates/date_helpers.dart
 +++ b/lib/dates/date_helpers.dart
-@@ -1,6 +1,8 @@
+@@ -1,16 +1,21 @@
  /// Date helpers.
  library;
  
++import 'package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart';
 +import 'package:saropa_dart_utils/datetime/date_time_more_extensions.dart';
 +
  /// Midnight of [d].
  DateTime midnight(DateTime d) {
    // DEMO: expect datetime.startOfDay
-@@ -28,7 +30,8 @@
+-  return DateTime(d.year, d.month, d.day);
++  // saropa_scan: datetime.startOfDay (was: DateTime(d.year, d.month, d.day)) [fc491ab]
++  return d.startOfDay;
+ }
+ 
+ /// Saturday or Sunday.
+ bool onWeekend(DateTime d) {
+   // DEMO: expect datetime.isWeekend
+-  return d.weekday == DateTime.saturday || d.weekday == DateTime.sunday;
++  // saropa_scan: datetime.isWeekend (was: d.weekday == DateTime.saturday || d.weekday == DateTime.sun…) [41fd791]
++  return d.isWeekend;
+ }
+ 
+ /// Tomorrow at the same time.
+@@ -28,7 +33,8 @@
  /// The same day, regardless of time.
  bool sameDay(DateTime a, DateTime b) {
    // DEMO: expect datetime.isSameDay
@@ -189,4 +204,4 @@
    // DEMO: expect datetime.addDays
    final tomorrow = DateTime.now().add(Duration(days: 1));
    print('$withMail $hit $tomorrow');
-Would apply 13 fix(es) in 8 file(s); 27 skipped.
+Would apply 15 fix(es) in 8 file(s); 26 skipped.

@@ -47,7 +47,7 @@ class LibMatchCommand implements SubcommandRunner {
           help: 'Suggest Flutter-dependent utils (auto = only when the project depends on Flutter)')
       ..addOption('candidates',
           allowed: <String>['kgram', 'ulf', 'both'],
-          defaultsTo: 'kgram',
+          defaultsTo: 'both',
           help: 'Candidate provider: kgram (anchor k-gram voting), ulf (structural hash), both (union)')
       ..addOption('ulf-levels', defaultsTo: '2', help: 'Highest ULF level used for candidates (1 alpha, 2 +literals, 3 shape)')
       ..addOption('lib', help: 'saropa_dart_utils lib/ directory to index (default: prebuilt index or installed package)')

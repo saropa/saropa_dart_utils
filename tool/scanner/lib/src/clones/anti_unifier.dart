@@ -69,6 +69,16 @@ List<String> _words(String name) {
 /// converted to the legacy shape when it is not refused. The rich result is
 /// available via [proposeForCluster] (see `finding_builder.dart`).
 UtilSuggestion? suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
+  // A suggestion is a nicety: a malformed span in one cluster must never
+  // abort the whole run (see the aves / rustdesk RangeError regression).
+  try {
+    return _suggestUtil(cluster, files);
+  } on Object {
+    return null;
+  }
+}
+
+UtilSuggestion? _suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
   final legacy = _suggestUtilTokens(cluster, files);
   final aligned = _isAligned(cluster, files);
   if (aligned) return legacy;

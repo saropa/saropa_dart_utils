@@ -151,7 +151,7 @@ class CoreDupesCommand implements SubcommandRunner {
   String get name => 'dupes';
 
   @override
-  String get description => 'Find repeated code that should become a shared util';
+  String get description => 'Find repeated code worth extracting into shared helpers (useful with or without saropa_dart_utils)';
 
   @override
   void configure(ArgParser parser) {

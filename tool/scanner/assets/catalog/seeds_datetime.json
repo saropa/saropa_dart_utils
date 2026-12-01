@@ -1022,11 +1022,11 @@
       "pattern": "$1.add(const Duration(days: $2))",
       "replacement": "$1.addDays($2)",
       "receiverType": "DateTime",
-      "confidence": 0.68,
+      "confidence": 0.5,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.addDays(n) (calendar days; add(Duration) adds a fixed 24h and drifts across DST).",
-      "notes": "Identical outside DST transitions; across one, Duration(days) shifts the wall-clock time by an hour.",
+      "notes": "Identical outside DST transitions; across one, Duration(days) shifts the wall-clock time by an hour. Dogfood: calendar days (wall clock) vs 24h: not equivalent for expiry/timeout arithmetic across a DST change; skip those.",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1035,11 +1035,11 @@
       "pattern": "$1.add(Duration(days: $A))",
       "replacement": "$1.addDays($A)",
       "receiverType": "DateTime",
-      "confidence": 0.65,
+      "confidence": 0.5,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.addDays(n) (calendar days; add(Duration) adds a fixed 24h and drifts across DST).",
-      "notes": "",
+      "notes": "Dogfood: calendar days (wall clock) vs 24h: not equivalent for expiry/timeout arithmetic across a DST change; skip those.",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1048,11 +1048,11 @@
       "pattern": "$1.subtract(Duration(days: $A))",
       "replacement": "$1.subtractDays($A)",
       "receiverType": "DateTime",
-      "confidence": 0.65,
+      "confidence": 0.5,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.subtractDays(n) (calendar days; subtract(Duration) removes a fixed 24h and drifts across DST).",
-      "notes": "",
+      "notes": "Dogfood: calendar days (wall clock) vs 24h: not equivalent for expiry/timeout arithmetic across a DST change; skip those.",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1061,11 +1061,11 @@
       "pattern": "$1.subtract(const Duration(days: $2))",
       "replacement": "$1.subtractDays($2)",
       "receiverType": "DateTime",
-      "confidence": 0.68,
+      "confidence": 0.5,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.subtractDays(n) (calendar days; subtract(Duration) removes a fixed 24h and drifts across DST).",
-      "notes": "",
+      "notes": "Dogfood: calendar days (wall clock) vs 24h: not equivalent for expiry/timeout arithmetic across a DST change; skip those.",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
