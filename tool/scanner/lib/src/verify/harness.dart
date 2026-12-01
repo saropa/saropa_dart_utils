@@ -42,7 +42,7 @@ String show(Object? Function() f) {
 
 String _copyOf(HoleSpec h, bool statement) {
   final String t = h.type;
-  if (statement && (t.startsWith('List<') || t.startsWith('Map<')) && !t.endsWith('?')) {
+  if (statement && (t.startsWith('List<') || t.startsWith('Map<') || t.startsWith('Set<')) && !t.endsWith('?')) {
     return '$t.of(${h.variable})';
   }
   return h.variable;
@@ -54,12 +54,27 @@ String generateEntrySource({
   required String pattern,
   required List<String> imports,
   required Synthesis s,
+  List<String> extraImports = const <String>[],
+  Set<String> packages = const <String>{},
+  List<String> localLibs = const <String>[],
 }) {
   final StringBuffer b = StringBuffer()
     ..writeln('// GENERATED for ${commentSafe(id)}: ${commentSafe(pattern)}')
     ..writeln("import 'shared.dart';");
+  final Set<String> seen = <String>{};
   for (final String i in imports) {
-    b.writeln("import '${requireAllowedImport(i)}';");
+    if (seen.add(i)) b.writeln("import '${requireAllowedImport(i)}';");
+  }
+  for (final String l in localLibs) {
+    if (!isLocalHarnessLib(l)) throw ArgumentError.value(l, 'localLibs');
+    b.writeln("import '$l';");
+  }
+  for (final String raw in extraImports) {
+    final List<String> parts = raw.split(' as ');
+    final String uri = parts.first;
+    final String? prefix = parts.length > 1 ? parts[1] : null;
+    if (prefix != null && !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,30}$').hasMatch(prefix)) throw ArgumentError.value(raw, 'extraImports');
+    if (seen.add(raw)) b.writeln("import '${requireAllowedImport(uri, packages: packages)}'${prefix == null ? '' : ' as $prefix'};");
   }
   final String sig = s.params.map((HoleSpec h) => '${h.type} ${h.variable}').join(', ');
   final String args = s.params.map((HoleSpec h) => _copyOf(h, s.statement)).join(', ');

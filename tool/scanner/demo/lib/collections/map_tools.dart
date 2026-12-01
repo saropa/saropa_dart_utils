@@ -13,8 +13,8 @@ Map<String, String> stringify(Map<String, int> m) {
   return m.map((k, v) => MapEntry(k, '$v'));
 }
 
-/// NEGATIVE: transforms the keys (and keeps values): neither invert nor mapValues.
-Map<String, int> shoutKeys(Map<String, int> m) {
+/// NEGATIVE: transforms keys and values together: neither invert, mapKeys nor mapValues.
+Map<String, int> shiftAll(Map<String, int> m) {
   // DEMO: negative
-  return m.map((k, v) => MapEntry('$k!', v));
+  return m.map((k, v) => MapEntry('$k!', v + 1));
 }

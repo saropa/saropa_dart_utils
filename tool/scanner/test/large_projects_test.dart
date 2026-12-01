@@ -33,8 +33,7 @@ Future<(int, String, String)> cli(List<String> args,
 
 List<Map<String, dynamic>> events(String stderrText) => [
       for (final l in const LineSplitter().convert(stderrText))
-        // The human run summary / hints share stderr; only `{...}` lines are events.
-        if (l.trimLeft().startsWith('{')) jsonDecode(l) as Map<String, dynamic>,
+        if (l.trim().isNotEmpty) jsonDecode(l) as Map<String, dynamic>,
     ];
 
 Future<ScanResult> scan({
@@ -455,11 +454,21 @@ severities:
       expect(f.last['event'], 'done');
     });
 
-    test('non-TTY without flag emits no progress events (only the human summary)', () async {
+    test('non-TTY without flag prints no progress output (no JSON, no bar/escape codes)', () async {
       put('lib/a.dart', _hit);
       final err = (await cli(['scan', proj.path, '--no-log'])).$3;
-      expect(events(err), isEmpty);
       expect(err, isNot(contains('"event"')));
+      expect(err, isNot(contains('\x1b')));
+      expect(err, isNot(contains('\r')));
+      expect(err.split('\n').where((l) => l.trimLeft().startsWith('{')), isEmpty);
+    });
+
+    test('text footer is on stderr without the flag, and absent under --progress jsonl', () async {
+      put('lib/a.dart', _hit);
+      final plain = (await cli(['scan', proj.path, '--no-log'])).$3;
+      expect(plain, contains('1 finding in 1 file'));
+      final j = (await cli(['scan', proj.path, '--no-log', '--progress', 'jsonl'])).$3;
+      expect(events(j).last['event'], 'done');
     });
   });
 

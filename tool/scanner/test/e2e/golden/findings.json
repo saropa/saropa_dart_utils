@@ -5,7 +5,7 @@
     "line": 7,
     "col": 17,
     "severity": "info",
-    "confidence": 0.7,
+    "confidence": 0.4,
     "fixSafety": "review"
   },
   {
@@ -59,7 +59,7 @@
     "line": 33,
     "col": 5,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.3,
     "fixSafety": "review"
   },
   {
@@ -72,12 +72,21 @@
     "fixSafety": "review"
   },
   {
+    "ruleId": "map.mapValues",
+    "file": "lib/collections/map_tools.dart",
+    "line": 13,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.7,
+    "fixSafety": "review"
+  },
+  {
     "ruleId": "list.addNotNull",
     "file": "lib/data/user_repository.dart",
     "line": 12,
     "col": 5,
     "severity": "info",
-    "confidence": 0.9,
+    "confidence": 0.3,
     "fixSafety": "review"
   },
   {
@@ -123,7 +132,7 @@
     "col": 10,
     "severity": "info",
     "confidence": 0.9,
-    "fixSafety": "safe"
+    "fixSafety": "review"
   },
   {
     "ruleId": "datetime.isWeekend",
@@ -132,7 +141,7 @@
     "col": 10,
     "severity": "info",
     "confidence": 0.9,
-    "fixSafety": "safe"
+    "fixSafety": "review"
   },
   {
     "ruleId": "datetime.addDays",
@@ -221,7 +230,7 @@
     "line": 22,
     "col": 19,
     "severity": "info",
-    "confidence": 0.7,
+    "confidence": 0.4,
     "fixSafety": "review"
   },
   {

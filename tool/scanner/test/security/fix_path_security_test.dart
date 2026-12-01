@@ -166,7 +166,7 @@ void main() {
 
   group('glob / config DoS (F4/F5)', () {
     test('repeated ** segments are linear', () {
-      final String glob = List<String>.filled(40, '**').join('/') + '/x';
+      final String glob = '${List<String>.filled(40, '**').join('/')}/x';
       final String path = '${List<String>.filled(300, 'a').join('/')}/y';
       final Stopwatch sw = Stopwatch()..start();
       expect(globToRegExp(glob).hasMatch(path), isFalse);

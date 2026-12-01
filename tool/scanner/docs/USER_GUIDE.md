@@ -1,108 +1,152 @@
 # saropa_scan user guide
 
-`saropa_scan` finds code that re-implements `saropa_dart_utils`, can rewrite it, and reports repeated code worth extracting.
+`saropa_scan` finds code that re-implements `saropa_dart_utils`, can rewrite it (with undo), and reports repeated code worth extracting. The README has the overview, the command table and the safety model; this guide covers day-to-day use. Exact options are always available with `saropa_scan <command> --help`.
 
 ## Install
 
-From a checkout of this repo:
+From a checkout of this repository:
 
 ```
 cd tool/scanner
 dart pub get
-dart run saropa_scan:saropa_scan --help
+dart run bin/saropa_scan.dart --help
 ```
 
-Or compile a binary: `dart compile exe bin/saropa_scan.dart -o saropa_scan`. The catalog is found relative to the package; for a copied binary set `SAROPA_SCAN_CATALOG=<dir>` or pass `--catalog-dir`. (Global activation / release binaries: see `plans/scanner/ROLLOUT.md`.)
+Or compile a single executable: `dart compile exe bin/saropa_scan.dart -o saropa_scan`. The executable embeds the rule catalog, so it works from any folder. To use a different catalog set `SAROPA_SCAN_CATALOG=<dir>` or pass `--catalog-dir <dir>` (lookup order: flag, environment variable, `assets/catalog` next to the package, embedded copy). If you changed `assets/catalog`, re-embed before compiling (`catalog --embed`). `scan --resolve` needs `dart` on `PATH` (or `DART_SDK`). Release binaries and global activation are planned (`plans/scanner/ROLLOUT.md`).
 
 ## Quick start
 
 ```
-saropa_scan init                 # writes saropa_scan.yaml, tip: gitignore .saropa_scan/
+saropa_scan init                           # writes saropa_scan.yaml
 saropa_scan scan path/to/project
-saropa_scan fix path/to/project --dry-run
-saropa_scan fix path/to/project  # applies safe fixes
+saropa_scan fix path/to/project --dry-run  # prints the diff
+saropa_scan fix path/to/project            # applies the safe tier
 ```
 
-The project root is the nearest ancestor of the target containing `saropa_scan.yaml` or `pubspec.yaml`.
+The project root is the nearest ancestor of the target that contains `saropa_scan.yaml` or `pubspec.yaml`. Add `.saropa_scan/` to `.gitignore`.
 
-## CLI reference
+Exit codes for every command: `0` clean, `1` findings at or above `--fail-on`, `2` error (bad option, path not found, empty catalog), `130` / `143` interrupted.
 
-`saropa_scan <command> [options]`. Every command accepts `-h/--help`. Exit codes: 0 clean, 1 findings at/above `--fail-on`, 2 tool error.
+## scan [path]
 
-### scan [path]
 | Option | Meaning |
-|---|---|
+| --- | --- |
 | `-f, --format` | `text` (default), `json`, `jsonl`, `sarif`, `md`, `html` |
-| `-o, --output` | write report to a file |
-| `--min-confidence` | hide findings below 0-1 |
-| `--changed-since <ref>` | only files changed since a git ref |
-| `--baseline <file>` | ignore findings recorded in the baseline |
-| `--write-baseline <file>` | record current findings |
-| `--fail-on` | `info`, `warning`, `none` (default from config) |
-| `--config <file>` | path to `saropa_scan.yaml` |
-| `--low-priority` | `skip`, `low`, `normal` |
-| `--catalog-dir <dir>` | override the catalog directory |
-| `--no-log` | do not write `.saropa_scan/` |
+| `-o, --output` | Write the report to a file |
+| `--min-confidence N` | Only report findings at or above N (0-1); replaces the default 0.5 display threshold |
+| `--all` | Also show findings below 0.5, which are hidden by default (the summary says how many) |
+| `--resolve` | Check receiver types with the Dart analyzer (needs `dart pub get` in the target; slower, fewer false positives) |
+| `--files <path>` (repeatable), `--files-from <file>` | Scan only these files (`-` reads stdin); used by the pre-commit hook |
+| `--changed-since <ref>` | Only files changed since a git ref |
+| `--baseline <file>`, `--write-baseline <file>` | Ignore recorded findings / record the current ones |
+| `--fail-on info\|warning\|none` | Severity that gives exit code 1 (default: config `failOn`) |
+| `--config <file>` | Path to `saropa_scan.yaml` |
+| `--low-priority skip\|low\|normal` | Treatment of tests, examples and tooling (default: config) |
+| `--catalog-dir <dir>` | Use this catalog instead of the built-in rules |
+| `--no-log` | Do not write the `.saropa_scan/` project log |
 
-### fix [path]
-`--safety safe|review` (default `safe`), `--dry-run` (print diff only), `--rule <id>` (repeatable), `--undo`, `--run-id <id>`.
+Shared by `scan`, `fix` and `dupes`: `--progress jsonl|bar|none|auto`, `-j/--jobs`, `--no-cache`, `--no-gitignore`, `--exclude <glob>`, `--exclude-from <file>`.
 
-### dupes [path]
-`--min-statements` (6), `--min-occurrences` (3), `--similarity` (0.85), `-f/--format` as for scan.
+Output: text lines `file:line:col: severity: message (ruleId) [fix:tier]`, then a summary line (findings, files, hidden low-confidence, fixable, time, catalog hash). `--format json` writes `{version, tool, toolVersion, root, summary, findings}`; `jsonl` one finding per line; `sarif` for code-scanning upload.
 
-### catalog
-`--refresh` regenerates `generated.json` from the library `lib/` (`--lib <dir>` if not auto-found), `--list` lists matchable rules, `--catalog-dir <dir>`.
+### Progress events
 
-### init [dir]
-Writes `saropa_scan.yaml`; `--force` overwrites.
+`--progress jsonl` prints events to stderr while stdout stays the report: `start`, `progress`, `done`, `error`. Each `progress` event carries `phase`, `done`, `total`, `file`, `elapsedMs`, `etaMs` and `cached`; they are throttled to 10 per second and `done`/`elapsedMs` never decrease. Phases: scan = `discover, scan`; dupes = `discover, extract, clones`; fix = `discover, scan, apply`. On SIGINT/SIGTERM the cache is flushed and `done` is sent with `"cancelled": true` before exit code 130/143. This is what the VS Code extension consumes.
+
+### Speed: cache, jobs, gitignore, excludes
+
+- Cache: `.saropa_scan/cache/scan-v1-<key>.json` stores per-file findings keyed by path and SHA-1 of the content. `<key>` hashes the tool version, the catalog and the findings-relevant config (`severities`, `ignore`, `minConfidence`), so changing any of them starts a fresh cache and removes the stale one. `lowPriority*` settings are applied after the cache and never invalidate it. A pre-filter skips parsing files that cannot match any active rule. `dupes` is not cached.
+- `--jobs N` batches files over N isolates; output order is the same for every N.
+- `.gitignore` files (root, nested, `.git/info/exclude`) are honoured; ignored directories are never walked. `--no-gitignore` turns that off.
+- `--exclude` / `--exclude-from` add globs for one run; `saropa_scan exclude add <glob>` persists one in `saropa_scan.yaml`, `exclude list [--all] [--json]` shows them, `exclude remove <glob>` removes one. Only the `exclude:` list is edited; comments and other lines are kept.
+
+## fix [path]
+
+| Option | Meaning |
+| --- | --- |
+| `--dry-run` | Print the diff, change nothing |
+| `--safety safe\|review` | Highest tier to apply (default `safe`); `unsafe` is never applied |
+| `--rule <id>` | Only these rules (repeatable) |
+| `--limit N` | Apply at most N fixes |
+| `--low-priority ...` | As for `scan` |
+| `--undo [--run-id id]` | Undo the latest run, or a named one |
+| `--comment off\|brief\|full`, `--comment-placement above\|eol` | Comment left at each fixed site (default `brief`, above the line) |
+| `--[no-]provenance-manifest` | Write `.saropa_scan/provenance/<runId>.json` (default on) |
+| `--[no-]git`, `--branch [name\|auto]`, `--commit-per rule\|cluster\|run`, `--allow-dirty`, `--sign auto\|always\|never`, `--sign-key`, `--[no-]notes`, `--co-author "Name <email>"` | Commit the fixes with provenance trailers (see below) |
+
+1. `fix --dry-run` prints the unified diff. Imports are added automatically.
+2. `fix` applies fixes up to `--safety`. The run prints a run id and journals every touched file.
+3. `fix --undo` restores the latest run that has not been undone; `--run-id` selects one.
+4. Review the diff and run your tests. Findings that are `review` tier need a human look: they can differ on edge cases such as empty strings or null.
+
+Which tier a rule gets is decided by the verification policy: a `safe` rule stays `safe` only when its equivalence has been proven by `catalog --verify --allow-exec`; unverified `safe` rules are shown and applied as `review` ("safe not proven"). See README, Safety model.
+
+### Git commits and provenance
+
+```
+saropa_scan fix . --branch auto --commit-per rule     # one commit per rule on saropa-scan/<timestamp>
+saropa_scan verify-provenance --root .                # do the commits still match what was recorded?
+saropa_scan revert --rule string.ensureSuffix         # git revert (also --run <id>, --step <n>, --dry-run)
+saropa_scan comments strip lib --dry-run              # remove the "// saropa_scan:" comments again
+```
+
+Commits carry `Saropa-Scan-Rule/Run/Step/Assurance/Catalog/Manifest` trailers (and git notes under `refs/notes/saropa_scan`). `--git` is off unless asked for (`--git`, `--branch`, `--commit-per` or `provenance.git.enabled`); `--no-git` forces it off. Touched files must be unmodified unless `--allow-dirty` is given. `verify-provenance --strict` exits 1 on drift; drift means a recorded file was changed after the scan commit (including by a later scan commit touching the same file). Squashing or rebasing can remove the trailers, which `verify-provenance` then cannot see.
+
+## dupes [path]
+
+`--min-statements` (6), `--min-occurrences` (3), `--similarity` (0.85), `--min-confidence`, `--fail-on`, `-f/--format`, `--no-complexity-weight` (rank by size only), `--low-priority` (default: tests and examples are left out of clusters), `--no-log`. Reports clusters of repeated code with a suggested helper name and parameters. `explain-cluster clone-001` explains why blocks were grouped (ids are stable only for identical options). The matcher is structural; expect whole-function copies to be found far more reliably than partial blocks.
+
+## catalog
+
+`--list` lists matchable rules and the verification summary; `--refresh` regenerates `generated.json` (and the embedded copy) from the library (`--lib <dir>` if not auto-found); `--embed` regenerates `lib/src/catalog/builtin_catalog.g.dart` from the catalog directory; `--verify --allow-exec` runs every `safe` rule against its replacement and writes `verification.json` (`--repo-root`, `--batch-size`, `--dart`, `--trust-repo-package-config`). `--verify` executes generated code: see the security note in the README.
+
+## init, exclude, doctor, explain
+
+- `init [dir] [--force]` writes a starter `saropa_scan.yaml`.
+- `doctor [--json] [--why-skipped <relative path>]` checks SDK constraint, `package_config.json`, catalog source and size, config keys (and where each value came from), excludes, low-priority folders, cache, last run, git and `.gitignore`.
+- `explain <file>:<line>` shows the normalised code at a line and the closest rules; `explain <ruleId>` shows a rule's patterns, tier and notes; `why-not <ruleId> <file>:<line>` reports how far the pattern got and the first token that differed. All accept `--json`.
+
+## Reports and project health
+
+- `stats [--json] [--badge file.svg|file.json] [--top N] [--min-adoption PCT] [--history]` reports an adoption score (adopted vs still-replaceable), the lowest packages and files, an effort estimate, and records a trend in `.saropa_scan/history`.
+- `heatmap [-o file.html] [--json]` writes an HTML treemap (default `.saropa_scan/heatmap.html`).
+- `helpers [--json] [-o findings.json]` finds project-local helpers that re-implement a util (delete the helper, redirect callers).
+- `search <words> [-n N] [--capabilities CAPABILITIES.md]` finds utils by intent.
+- `pr-description [--changelog] [-o file]` drafts a PR description from the last run.
+- `share export [--preview]` / `share rank` write and combine anonymous hash-only summaries; nothing is uploaded.
+- `watch [--interval ms] [--max-cycles N] [--json]` rescans on change.
+- `verify-equivalence --allow-exec --rule <id>` or `--original <expr> --replacement <expr> [--type T --param x --sample lit ...]` checks one rule or snippet pair on sample inputs; it runs generated code (scrubbed environment, timeout, no network/filesystem isolation).
 
 ## Configuration: saropa_scan.yaml
 
-Paths are relative to the file. Globs: `*` (no `/`), `**` (any), `?`.
-
-| Key | Default | Meaning |
-|---|---|---|
-| `include` | all `.dart` under target | roots/globs to scan |
-| `exclude` | built-ins plus yours | built-ins: `.dart_tool`, `build`, `.saropa_scan`, `*.g.dart`, `*.freezed.dart`, `*.mocks.dart`; your entries are added |
-| `severities` | - | map `ruleId: info\|warning\|off` |
-| `ignore` | `[]` | rule ids to disable |
-| `minConfidence` | `0.0` | hide findings below |
-| `failOn` | `info` | `info`, `warning`, `none` |
-| `lowPriority` | tests, examples, benchmark, `tool/**` | globs for low-priority code |
-| `lowPriorityMode` | `low` | `skip`, `low`, `normal` |
-| `lowPriorityFactor` | `0.5` | confidence multiplier in `low` mode |
-| `catalog` | `[]` | extra catalog directories (same JSON format) |
+Paths are relative to the file. Globs: `*` (no `/`), `**` (any), `?`. The full key table (including the `provenance:` section) is in the README. Summary of defaults: `include` all `.dart`; built-in excludes (`.dart_tool`, `build`, `.saropa_scan`, generated `*.g.dart`, `*.freezed.dart`, `*.mocks.dart`); `minConfidence: 0.0`; `failOn: info`; `lowPriority` for tests, `integration_test`, `example`, `benchmark`, `tool`; `lowPriorityMode: low`; `lowPriorityFactor: 0.5`; `catalog: []`.
 
 ## Suppression
 
 - `// saropa_scan:ignore <ruleId>[, <ruleId>]` on the finding's line or the line before. With no ids it suppresses all rules.
-- `// saropa_scan:ignore-file <ruleId>` anywhere in a file suppresses for the whole file.
+- `// saropa_scan:ignore-file <ruleId>` anywhere in a file suppresses that rule for the whole file.
 
 ## Low-priority mode
 
-Code matching `lowPriority` globs: `skip` = not scanned; `low` = reported as info, confidence scaled by `lowPriorityFactor`, fixes downgraded to review; `normal` = treated like other code. Override per run with `--low-priority`.
+Code matching `lowPriority` globs: `skip` = not scanned; `low` = info severity, confidence multiplied by `lowPriorityFactor` (so with the default 0.5 most findings fall under the display threshold and are hidden unless `--all`), fixes downgraded to `review`; `normal` = like other code. Override per run with `--low-priority`. `dupes` leaves low-priority code out of clusters unless `--low-priority normal`.
 
-## Baselines
-
-```
-saropa_scan scan --write-baseline saropa_baseline.json   # adopt: record today's findings
-saropa_scan scan --baseline saropa_baseline.json --fail-on warning   # CI: only new findings fail
-```
-
-## CI usage
+## Baselines and CI
 
 ```
-- run: saropa_scan scan --format sarif -o saropa.sarif --baseline saropa_baseline.json --fail-on warning
-- uses: github/codeql-action/upload-sarif@v3
-  with: { sarif_file: saropa.sarif }
+saropa_scan scan --write-baseline saropa_baseline.json                       # adopt: record today's findings
+saropa_scan scan --baseline saropa_baseline.json --fail-on warning           # CI: only new findings fail
+saropa_scan ci init                                                          # write .github/workflows/saropa_scan.yml
+saropa_scan ci check --baseline .saropa_scan/baseline.json --annotations     # fail only on NEW findings
+saropa_scan ci check --write-baseline .saropa_scan/baseline.json            # accept everything, exit 0
+saropa_scan hooks install                                                    # pre-commit: scan staged files only
 ```
-Use `--changed-since origin/main` on pull requests to scan only touched files.
 
-## Fix and undo
+SARIF upload: `saropa_scan scan --format sarif -o saropa.sarif`, then `github/codeql-action/upload-sarif`. Use `--changed-since origin/main` or `--files-from` on pull requests to scan only touched files. `ci init --exe dart-run|compiled`, `--tool-dir`, `--dart-version`, `--dry-run` and `--force` control the generated workflow. `hooks install --command "<how to run saropa_scan>"` sets what the hook runs; `--force` replaces a foreign hook (the old one is kept as `pre-commit.bak`).
 
-1. `fix --dry-run` prints the unified diff and changes nothing.
-2. `fix` applies fixes up to `--safety` (default `safe`; `review` also applies fixes needing human checking; `unsafe` fixes are never applied). Imports are added automatically.
-3. The run prints a run id and files are journalled. `fix --undo` restores the latest run not yet undone; `fix --undo --run-id <id>` targets one.
-4. Review the diff and run your tests; undo if needed.
+## Project log
 
-Run artifacts live in `.saropa_scan/` (`last_run.json`, `run.log`, `history/<ts>.json`).
+Every run writes `.saropa_scan/`: `last_run.json`, `run.log`, `history/<timestamp>.json`, `cache/`, and for fixes `undo/` and `provenance/` (plus `heatmap.html`, `share.json`, `baseline.json` when those commands run). Use `--no-log` on `scan`/`dupes` to leave the directory untouched.
+
+## Troubleshooting
+
+See the FAQ in the README. Quick list: nothing found -> `--all`, `doctor --why-skipped`, `why-not`; exit 2 with "no matchable rules" -> catalog not found, set `SAROPA_SCAN_CATALOG`; wrong finding on your own class -> `--resolve` or `// saropa_scan:ignore`.

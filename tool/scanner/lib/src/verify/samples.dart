@@ -33,7 +33,11 @@ class Synthesis {
     required this.replacement,
     required this.statement,
     required this.resultVariable,
+    this.target,
   });
+
+  /// The util member the replacement calls (when found via the signature index).
+  final SigMember? target;
 
   final List<HoleSpec> params;
 
@@ -419,6 +423,7 @@ class _Hints {
   /// Receiver hole key when the replacement is `$K.member...`.
   String? recvKey;
   String? onType;
+  SigMember? member;
 }
 
 String _inst(String type, Map<String, String> vars) {
@@ -493,6 +498,7 @@ _Hints _deriveHints(CatalogEntry e, String repl, SigIndex sigs, Set<String> bind
     if (st.isEmpty) return h;
     m = st.first;
   }
+  h.member = m;
   final Map<String, String> vars = _varDefaults(m);
   if (recvKey != null) {
     String on = _inst(m.onType!, vars);
@@ -733,5 +739,6 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
     replacement: subst(repl.trim()),
     statement: statement,
     resultVariable: statement ? 'h$recvKey' : null,
+    target: hints.member,
   ));
 }

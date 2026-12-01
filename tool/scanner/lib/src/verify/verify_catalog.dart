@@ -11,9 +11,11 @@ import 'package:path/path.dart' as p;
 
 import '../catalog/catalog.dart';
 import 'exec_sandbox.dart';
+import 'extract.dart';
 import 'harness.dart';
 import 'imports.dart';
 import 'samples.dart';
+import 'signatures.dart';
 
 /// Per-pattern verification status.
 class VerifyOutcome {
@@ -30,8 +32,10 @@ class VerifyOutcome {
   final String ruleId;
   final String pattern;
 
-  /// `verified`, `diverged`, `unverifiable` (cannot be synthesised/run in plain
-  /// Dart) or `error` (harness failed unexpectedly).
+  /// `verified`, `verified-extracted` (executed against the util file's real
+  /// member text with Flutter-dependent members pruned away), `diverged`,
+  /// `unverifiable` (cannot be synthesised/run in plain Dart) or `error`
+  /// (harness failed unexpectedly).
   final String status;
   final int samples;
   final int divergedCount;
@@ -76,7 +80,7 @@ class VerificationReport {
       counts[st] = (counts[st] ?? 0) + 1;
       final List<VerifyOutcome> div = os.where((VerifyOutcome o) => o.status == 'diverged').toList();
       rules[id] = <String, dynamic>{
-        'verified': st == 'verified',
+        'verified': st == 'verified' || st == 'verified-extracted',
         'status': st,
         'samples': os.fold<int>(0, (int a, VerifyOutcome o) => a + o.samples),
         'divergences': <Map<String, dynamic>>[
@@ -99,17 +103,40 @@ class VerificationReport {
 String aggregateStatus(List<VerifyOutcome> os) {
   if (os.any((VerifyOutcome o) => o.status == 'diverged')) return 'diverged';
   if (os.any((VerifyOutcome o) => o.status == 'error')) return 'error';
+  if (os.any((VerifyOutcome o) => o.status == 'verified-extracted')) return 'verified-extracted';
   if (os.any((VerifyOutcome o) => o.status == 'verified')) return 'verified';
   return 'unverifiable';
 }
 
 class _Job {
-  _Job(this.entry, this.synthesis, this.imports);
+  _Job(this.entry, this.synthesis, this.imports, {this.extras = const <String>[], this.blockedBy});
   final CatalogEntry entry;
   final Synthesis synthesis;
   final List<String> imports;
+
+  /// Imports of the util file (minus Flutter-bound ones), added so patterns
+  /// that use e.g. `package:characters` compile.
+  final List<String> extras;
+
+  /// `x<N>.dart` (member-pruned copy of the util file) when extracted.
+  String? localLib;
+  final String? blockedBy;
+  bool useExtras = true;
   VerifyOutcome? outcome;
 }
+
+class _ExtractGroup {
+  _ExtractGroup(this.filePath, this.index);
+  final String filePath;
+  final int index;
+  final List<_Job> jobs = <_Job>[];
+  final Set<String> protected = <String>{};
+  ExtractedLibrary? lib;
+  final Map<String, String> failures = <String, String>{};
+  String get name => 'x$index.dart';
+}
+
+String _memberKey(SigMember m) => m.owner.isEmpty ? m.name : '${m.owner}.${m.name}';
 
 /// Finds the repo root (package `saropa_dart_utils`) by walking up from [from].
 String? findRepoRoot(String from) {
@@ -139,11 +166,19 @@ Future<VerificationReport> verifyEntries(
 }) async {
   final String pkg = packageName(repoRoot);
   final String exe = dartExe ?? Platform.resolvedExecutable;
+  final SigIndex sigs = SigIndex(repoRoot, pkg);
   final List<VerifyOutcome> outcomes = <VerifyOutcome>[];
   final List<_Job> jobs = <_Job>[];
+  final List<_Job> blockedJobs = <_Job>[];
   int skipped = 0;
   final Map<String, ImportClosure> closures = <String, ImportClosure>{};
+  final Map<String, PreparedLibrary?> prepared = <String, PreparedLibrary?>{};
   final Set<String> seenKeys = <String>{};
+
+  PreparedLibrary? prep(String importUri) => prepared.putIfAbsent(importUri, () {
+        final String? path = sigs.pathOf(importUri);
+        return path == null || !File(path).existsSync() ? null : prepareLibrary(path, repoRoot, pkg);
+      });
 
   for (final CatalogEntry e in catalog) {
     if (e.matcher == 'reference' || e.pattern.isEmpty) {
@@ -160,36 +195,59 @@ Future<VerificationReport> verifyEntries(
       ));
       continue;
     }
-    final SynthesisResult sr = synthesise(e);
+    final SynthesisResult sr = synthesise(e, sigs: sigs);
     if (sr.synthesis == null) {
       outcomes.add(VerifyOutcome(ruleId: e.id, pattern: e.pattern, status: 'unverifiable', reason: sr.unsupported));
       continue;
     }
     final ImportClosure c = closures.putIfAbsent(e.import, () => scanClosure(e.import, repoRoot, pkg));
+    final PreparedLibrary? pl = prep(e.import);
+    final List<String> extras = <String>[
+      if (pl != null) ...pl.imports.where((String u) => u.split(' as ').first != e.import),
+      'dart:typed_data',
+    ];
     if (c.blockedBy != null) {
-      outcomes.add(VerifyOutcome(
-        ruleId: e.id,
-        pattern: e.pattern,
-        status: 'unverifiable',
-        reason: 'util library needs Flutter/web (${c.blockedBy}); cannot run on the plain Dart VM',
-      ));
+      final SigMember? t = sr.synthesis!.target;
+      if (t == null || pl == null) {
+        outcomes.add(VerifyOutcome(
+          ruleId: e.id,
+          pattern: e.pattern,
+          status: 'unverifiable',
+          reason: 'util library needs Flutter/web (${c.blockedBy}); cannot run on the plain Dart VM${t == null ? ' (replacement member not located for extraction)' : ''}',
+        ));
+        continue;
+      }
+      blockedJobs.add(_Job(e, sr.synthesis!, <String>[], extras: extras, blockedBy: c.blockedBy));
       continue;
     }
-    jobs.add(_Job(e, sr.synthesis!, <String>[e.import]));
+    jobs.add(_Job(e, sr.synthesis!, <String>[e.import], extras: extras));
   }
 
   if (!allowExec) {
     // Verification runs generated code: refuse unless explicitly allowed.
-    for (final _Job j in jobs) {
+    for (final _Job j in <_Job>[...jobs, ...blockedJobs]) {
       outcomes.add(VerifyOutcome(ruleId: j.entry.id, pattern: j.entry.pattern, status: 'unverifiable', reason: 'execution disabled (pass allowExec / --allow-exec)'));
     }
     return VerificationReport(outcomes, 'not run', skipped);
   }
 
+  // Group Flutter-bound jobs by util file for member-pruned extraction.
+  final Map<String, _ExtractGroup> groups = <String, _ExtractGroup>{};
+  for (final _Job j in blockedJobs) {
+    final String path = sigs.pathOf(j.entry.import)!;
+    final _ExtractGroup g = groups.putIfAbsent(path, () => _ExtractGroup(path, groups.length));
+    g.jobs.add(j);
+    g.protected.add(_memberKey(j.synthesis.target!));
+  }
+
   // Resolve third-party packages for all jobs once.
-  final Set<String> needed = <String>{for (final _Job j in jobs) ...closures[j.entry.import]!.packages};
+  final Set<String> needed = <String>{
+    for (final _Job j in jobs) ...closures[j.entry.import]!.packages,
+    for (final _ExtractGroup g in groups.values) ...(prep(g.jobs.first.entry.import)?.packages ?? <String>{}),
+  };
   final ({Map<String, Map<String, String>> found, Set<String> missing}) pk =
       await resolvePackages(needed, repoRoot, fetch: fetchPackages, dartExe: exe, trustRepoPackageConfig: trustRepoPackageConfig);
+  final Set<String> allowedPkgs = <String>{...pk.found.keys};
   final List<_Job> runnable = <_Job>[];
   for (final _Job j in jobs) {
     final Set<String> miss = closures[j.entry.import]!.packages.intersection(pk.missing);
@@ -206,10 +264,50 @@ Future<VerificationReport> verifyEntries(
   }
 
   final String version = _dartVersion(exe);
+  final Map<String, String> libSources = <String, String>{};
+  if (groups.isNotEmpty) {
+    await _extractAll(groups.values.toList(), prep, repoRoot, pkg, pk, exe, version, timeZone, batchTimeout, log);
+    for (final _ExtractGroup g in groups.values) {
+      final String why = 'util library needs Flutter/web (${g.jobs.first.blockedBy})';
+      for (final _Job j in g.jobs) {
+        final String key = _memberKey(j.synthesis.target!);
+        final Set<String> miss = (prep(j.entry.import)?.packages ?? <String>{}).intersection(pk.missing);
+        if (miss.isNotEmpty) {
+          outcomes.add(VerifyOutcome(ruleId: j.entry.id, pattern: j.entry.pattern, status: 'unverifiable', reason: '$why; package(s) not resolvable: ${miss.join(', ')}'));
+        } else if (g.lib == null || g.lib!.source == null) {
+          outcomes.add(VerifyOutcome(ruleId: j.entry.id, pattern: j.entry.pattern, status: 'unverifiable', reason: '$why; member extraction failed: ${g.lib?.failure ?? 'not attempted'}'));
+        } else if (g.failures.containsKey(key)) {
+          outcomes.add(VerifyOutcome(ruleId: j.entry.id, pattern: j.entry.pattern, status: 'unverifiable', reason: '$why; the member itself depends on Flutter: ${g.failures[key]}'));
+        } else {
+          j.localLib = g.name;
+          libSources[g.name] = g.lib!.source!;
+          runnable.add(j);
+        }
+      }
+    }
+  }
+
   for (int i = 0; i < runnable.length; i += batchSize) {
     final List<_Job> batch = runnable.sublist(i, i + batchSize > runnable.length ? runnable.length : i + batchSize);
     log?.call('verify batch ${i ~/ batchSize + 1}: ${batch.length} entries');
-    await _runBatch(batch, repoRoot, pkg, pk.found, exe, timeZone, batchTimeout, version);
+    await _runBatch(batch, repoRoot, pkg, pk.found, exe, timeZone, batchTimeout, version, allowedPkgs, libSources);
+    // Extra imports from the util file can clash with the pattern's names:
+    // retry compile failures without them and keep the better result.
+    final List<_Job> retry = <_Job>[
+      for (final _Job j in batch)
+        if (j.outcome != null && j.outcome!.status == 'error' && (j.outcome!.reason ?? '').startsWith('harness does not compile') && j.extras.isNotEmpty) j,
+    ];
+    if (retry.isNotEmpty) {
+      final Map<_Job, VerifyOutcome> first = <_Job, VerifyOutcome>{for (final _Job j in retry) j: j.outcome!};
+      for (final _Job j in retry) {
+        j.useExtras = false;
+        j.outcome = null;
+      }
+      await _runBatch(retry, repoRoot, pkg, pk.found, exe, timeZone, batchTimeout, version, allowedPkgs, libSources);
+      for (final _Job j in retry) {
+        if (j.outcome == null || j.outcome!.status == 'error') j.outcome = first[j];
+      }
+    }
     for (final _Job j in batch) {
       outcomes.add(j.outcome ?? VerifyOutcome(ruleId: j.entry.id, pattern: j.entry.pattern, status: 'error', reason: 'no result'));
     }
@@ -239,6 +337,8 @@ Future<void> _runBatch(
   String? timeZone,
   Duration timeout,
   String dartVersion,
+  Set<String> allowedPkgs,
+  Map<String, String> libSources,
 ) async {
   final Directory dir = freshTempDir('saropa_verify_');
   try {
@@ -265,7 +365,11 @@ Future<void> _runBatch(
         pattern: j.entry.pattern,
         imports: j.imports,
         s: j.synthesis,
+        extraImports: j.useExtras ? j.extras : const <String>[],
+        packages: allowedPkgs,
+        localLibs: <String>[if (j.localLib != null) j.localLib!],
       ));
+      if (j.localLib != null) File(p.join(dir.path, j.localLib!)).writeAsStringSync(libSources[j.localLib!]!);
     }
     await _execute(batch, List<int>.generate(batch.length, (int i) => i), dir, cfgFile, exe, timeZone, timeout, 0);
   } finally {
@@ -326,7 +430,8 @@ Future<void> _execute(
       j.outcome = VerifyOutcome(
         ruleId: j.entry.id,
         pattern: j.entry.pattern,
-        status: bad == 0 ? 'verified' : 'diverged',
+        status: bad == 0 ? (j.localLib != null ? 'verified-extracted' : 'verified') : 'diverged',
+        reason: j.localLib != null ? 'executed against the real text of the util file with Flutter-dependent members removed' : null,
         samples: m['samples'] as int,
         divergedCount: bad,
         divergences: <Map<String, dynamic>>[
@@ -366,6 +471,70 @@ Future<void> _execute(
   final int mid = indices.length ~/ 2;
   await _execute(batch, indices.sublist(0, mid), dir, cfgFile, exe, timeZone, timeout, depth + 1);
   await _execute(batch, indices.sublist(mid), dir, cfgFile, exe, timeZone, timeout, depth + 1);
+}
+
+Future<void> _extractAll(
+  List<_ExtractGroup> groups,
+  PreparedLibrary? Function(String) prep,
+  String repoRoot,
+  String pkg,
+  ({Map<String, Map<String, String>> found, Set<String> missing}) pk,
+  String exe,
+  String dartVersion,
+  String? timeZone,
+  Duration timeout,
+  void Function(String)? log,
+) async {
+  final Directory dir = freshTempDir('saropa_extract_');
+  try {
+    final RegExpMatch? vm = RegExp(r'(\d+)\.(\d+)\.\d+').firstMatch(dartVersion);
+    final String langVersion = vm == null ? '3.5' : '${vm.group(1)}.${vm.group(2)}';
+    final File cfgFile = File(p.join(dir.path, 'package_config.json'))
+      ..writeAsStringSync(jsonEncode(<String, dynamic>{
+        'configVersion': 2,
+        'packages': <Map<String, String>>[
+          <String, String>{'name': pkg, 'rootUri': Uri.directory(repoRoot).toString(), 'packageUri': 'lib/', 'languageVersion': langVersion},
+          for (final MapEntry<String, Map<String, String>> e in pk.found.entries) <String, String>{'name': e.key, ...e.value},
+        ],
+      }));
+    for (final _ExtractGroup g in groups) {
+      log?.call('extract ${p.relative(g.filePath, from: repoRoot)}');
+      final RegExp errRe = RegExp('x${g.index}\\.dart:(\\d+):(\\d+): Error: ([^\\n]*)');
+      Future<List<CheckError>> check(String src) async {
+        File(p.join(dir.path, g.name)).writeAsStringSync(src);
+        File(p.join(dir.path, 'x${g.index}_check.dart')).writeAsStringSync("import '${g.name}';\nvoid main() {}\n");
+        try {
+          final SandboxResult r = await runSandboxed(
+            exe,
+            <String>['--packages=${cfgFile.path}', p.join(dir.path, 'x${g.index}_check.dart')],
+            workingDirectory: dir.path,
+            extraEnv: <String, String>{if (timeZone != null) 'TZ': timeZone},
+            timeout: timeout,
+          );
+          return <CheckError>[
+            for (final RegExpMatch m in errRe.allMatches('${r.stdout}\n${r.stderr}')) CheckError(int.parse(m.group(1)!), int.parse(m.group(2)!), m.group(3)!),
+          ];
+        } on Object {
+          return <CheckError>[];
+        }
+      }
+
+      g.lib = await extractLibrary(
+        filePath: g.filePath,
+        repoRoot: repoRoot,
+        pkg: pkg,
+        protected: g.protected,
+        check: check,
+        protectedFailures: g.failures,
+      );
+    }
+  } finally {
+    try {
+      dir.deleteSync(recursive: true);
+    } on Object {
+      // best effort
+    }
+  }
 }
 
 /// Convenience: loads the catalog from [catalogDir], verifies it, and writes
@@ -410,6 +579,8 @@ String renderMarkdown(VerificationReport report, [List<CatalogEntry> entries = c
   b
     ..writeln('replacement on synthesised edge-case inputs against the real util package.')
     ..writeln()
+    ..writeln(_coverageSummary(report, entries))
+    ..writeln()
     ..writeln('| Rule | Declared | Result | Samples | Notes |')
     ..writeln('| --- | --- | --- | ---: | --- |');
   for (final String id in ids) {
@@ -426,6 +597,31 @@ String renderMarkdown(VerificationReport report, [List<CatalogEntry> entries = c
     b.writeln('| `$id` | ${safety[id] ?? ''} | $st | ${os.fold<int>(0, (int a, VerifyOutcome o) => a + o.samples)} | $note |');
   }
   return '$b\n';
+}
+
+/// Coverage of declared-`safe` patterns by verification status, plus the load
+/// policy in force (unproven `safe` is downgraded to `review` unless lenient).
+String _coverageSummary(VerificationReport report, List<CatalogEntry> entries) {
+  final Map<String, String> status = <String, String>{for (final VerifyOutcome o in report.outcomes) '${o.ruleId}|${o.pattern}': o.status};
+  final Map<String, int> counts = <String, int>{};
+  final Set<String> seen = <String>{};
+  for (final CatalogEntry e in entries) {
+    if (e.safety != 'safe' || e.matcher == 'reference' || e.pattern.isEmpty) continue;
+    final String k = '${e.id}|${e.pattern}';
+    if (!seen.add(k)) continue;
+    final String st = status[k] ?? 'absent';
+    counts[st] = (counts[st] ?? 0) + 1;
+  }
+  final int total = seen.length;
+  final int proven = (counts['verified'] ?? 0) + (counts['verified-extracted'] ?? 0);
+  final String parts = <String>[
+    for (final String k in <String>['verified', 'verified-extracted', 'diverged', 'error', 'unverifiable', 'absent'])
+      if ((counts[k] ?? 0) > 0) '$k ${counts[k]}',
+  ].join(', ');
+  return '**Declared-`safe` patterns: $total; proven $proven ($parts).** '
+      'Policy: `safe` is only kept for `verified` / `verified-extracted` patterns; the other '
+      '${total - proven} are downgraded to `review` at load time unless `strictVerification: false` / `--lenient-verification` is set. '
+      '`verified-extracted` means the member under test ran from the real text of the util file with Flutter-dependent members removed.';
 }
 
 String _md(String s) => s.replaceAll('|', r'\|').replaceAll('\n', ' ');

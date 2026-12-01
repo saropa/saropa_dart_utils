@@ -385,6 +385,20 @@ void main() {
       expect(text, contains("return haystack.toLowerCase().contains(needle);"));
     });
 
+    test('fix --comment full: provenance comment text never produces findings on rescan', () async {
+      final d = copyDemo();
+      final r = await cli(<String>['fix', d.path, '--safety', 'review', '--comment', 'full']);
+      expect(r.code, 0, reason: r.err);
+      expectParses(d);
+      final commented = snapshot(d).entries.where((e) => e.key.endsWith('.dart') && e.value.contains('// saropa_scan:'));
+      expect(commented, isNotEmpty, reason: 'expected provenance comments to be written');
+      // Comments quote the replaced code (`was: ...`); that text must not be re-matched.
+      final post = await scanJson(d);
+      expect(findingsOf(post), isEmpty, reason: findingsOf(post).map(key).join(', '));
+      final again = await cli(<String>['fix', d.path, '--safety', 'review', '--comment', 'full']);
+      expect(again.out, contains('Applied 0 fix(es) in 0 file(s)'));
+    });
+
     test('fix is idempotent: a second run is a byte-for-byte no-op', () async {
       final d = copyDemo();
       expect((await cli(<String>['fix', d.path, '--safety', 'review'])).code, 0);
@@ -444,7 +458,15 @@ void main() {
       final d = copyDemo();
       final r = await cli(<String>['dupes', d.path, '--format', 'json']);
       expect(r.code, 1, reason: r.err);
-      final fs = findingsOf(jsonDecode(r.out) as Map<String, dynamic>);
+      final all = findingsOf(jsonDecode(r.out) as Map<String, dynamic>);
+      // The demo also holds one small, genuine expression-level cluster: the
+      // `a.year == b.year && ...` day/month comparison copied into
+      // lib/utils/local_helpers.dart (the DEMO redundant-helper). It is not the
+      // planted cluster; assert it is exactly that and nothing else.
+      final fs = all.where((f) => (f['message'] as String).startsWith('Duplicate function')).toList();
+      final extra = all.where((f) => !(f['message'] as String).startsWith('Duplicate function'));
+      expect(extra.every((f) => (f['message'] as String).startsWith('Duplicate expression')), isTrue, reason: '${extra.map(key)}');
+      expect(extra.map((f) => f['file']).toSet(), <String>{'lib/dates/date_helpers.dart', 'lib/utils/local_helpers.dart'});
       expect(fs, hasLength(3));
       final files = <String>{'lib/reports/report_orders.dart', 'lib/reports/report_invoices.dart', 'lib/reports/report_refunds.dart'};
       expect(fs.map((f) => f['file']).toSet(), files);

@@ -166,7 +166,7 @@ extension U on String {
   String badTrunc(int n) => length <= n ? this : substring(0, n);
 }
 ''');
-      File(p.join(root.path, 'lib', 'fl.dart')).writeAsStringSync("import 'package:flutter/widgets.dart';\nextension F on String { String f() => this; }\n");
+      File(p.join(root.path, 'lib', 'fl.dart')).writeAsStringSync("import 'package:flutter/widgets.dart';\nextension F on String {\n  String f() => trim();\n  String g() { final Widget? w = null; return trim(); }\n  Widget h() => throw 1;\n}\n");
     });
     tearDown(() => root.deleteSync(recursive: true));
 
@@ -176,10 +176,11 @@ extension U on String {
         entry('s.bad', r'$1.substring(0, $2)', r'$1.badTrunc($2)', 'String'),
         entry('s.fl', r'$1.trim()', r'$1.f()', 'String', import: 'package:saropa_dart_utils/fl.dart'),
         entry('s.broken', r'$1.trim()', r'$1.doesNotExist()', 'String'),
+        entry('s.flbad', r'$1.trim()', r'$1.g()', 'String', import: 'package:saropa_dart_utils/fl.dart'),
       ];
       final VerificationReport rep = await verifyEntries(es, repoRoot: root.path, fetchPackages: false, batchSize: 10, allowExec: true);
       final Map<String, String> st = <String, String>{for (final VerifyOutcome o in rep.outcomes) o.ruleId: o.status};
-      expect(st, <String, String>{'s.ok': 'verified', 's.bad': 'diverged', 's.fl': 'unverifiable', 's.broken': 'error'});
+      expect(st, <String, String>{'s.ok': 'verified', 's.bad': 'diverged', 's.fl': 'verified-extracted', 's.broken': 'error', 's.flbad': 'unverifiable'});
       final Map<String, dynamic> j = rep.toJson();
       expect((j['rules'] as Map)['s.ok']['verified'], isTrue);
       expect(((j['rules'] as Map)['s.bad']['divergences'] as List).first['kind'], 'original-throws');
@@ -190,9 +191,10 @@ extension U on String {
       expect(safety['s.ok'], 'safe');
       expect(safety['s.bad'], 'review');
       expect(safety['s.broken'], 'review');
-      expect(safety['s.fl'], 'review'); // strict by default: unproven safe is downgraded
+      expect(safety['s.fl'], 'safe'); // verified-extracted counts as proven
+      expect(safety['s.flbad'], 'review'); // strict by default: unproven safe is downgraded
       final List<CatalogEntry> lenient = applyVerification(es, jsonDecode(jsonEncode(j)) as Map<String, dynamic>, strict: false);
-      expect(lenient.firstWhere((CatalogEntry x) => x.id == 's.fl').safety, 'safe');
+      expect(lenient.firstWhere((CatalogEntry x) => x.id == 's.flbad').safety, 'safe');
     });
   });
 }

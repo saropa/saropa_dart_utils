@@ -1,27 +1,31 @@
 # Writing a catalog rule
 
-Rules are JSON entries in `assets/catalog/*.json` (hand-written: `seeds.json`; generated: `generated.json`, never edit by hand, regenerate with `saropa_scan catalog --refresh`). Projects can add their own directories via `catalog:` in `saropa_scan.yaml`.
+Rules are JSON entries in `assets/catalog/*.json`. Hand-written rules live in the `seeds*.json` files (`seeds.json`, `seeds_string.json`, `seeds_datetime.json`, `seeds_collections.json`, `seeds_misc.json`). `generated.json` holds reference entries derived from the library; never edit it by hand, regenerate it with `saropa_scan catalog --refresh`. `verification.json` is produced by `catalog --verify` (see below). Projects can add their own rules through `catalog:` in `saropa_scan.yaml`; a project entry with the same id and pattern replaces the built-in one.
 
-File shape: `{"version": 1, "entries": [ ... ]}`. Several entries may share an `id` (one per code shape).
+File shape: `{"version": 1, "entries": [ ... ]}` (a bare list also loads). Several entries may share an `id`, one per code shape. Files are loaded in name order; a later entry with the same id and pattern replaces an earlier one.
 
 ## Entry fields
 
 | Field | Meaning |
-|---|---|
-| `id` | `area.name`, used in config, suppression, baselines |
+| --- | --- |
+| `id` | `area.name`, used in config, suppression comments, baselines and `--rule` |
 | `util` | the saropa member that replaces the code |
-| `import` | `package:saropa_dart_utils/...` file to import on fix |
-| `matcher` | `tokens`, `regex`, or `reference` (docs only, never matched) |
+| `import` | `package:saropa_dart_utils/...` file added by `fix` |
+| `matcher` | `tokens`, `regex`, or `reference` (documentation only, never matched) |
 | `pattern` | see below; empty for `reference` |
 | `replacement` | replacement text with the same holes; omit for report-only rules |
-| `receiverType` | expected type of `$1`, e.g. `String` |
+| `receiverType` | expected static type of `$1`, e.g. `String` (used by `--resolve` and by verification) |
 | `confidence` | 0-1 likelihood the match is a true duplicate |
 | `safety` | `safe`, `review`, `unsafe` |
 | `message`, `notes` | user-facing text; caveats |
+| `guards` | optional extra conditions on the match, see below |
 
 ## Template syntax (`tokens`)
 
-`pattern` is Dart source. Matching ignores spacing, comments, and local names. Holes: `$1`..`$9` match operand expressions (the same hole repeated must match the same expression); `$A`..`$F` match argument holes. Example:
+`pattern` is Dart source, parsed as an expression (or as a statement when it ends in `;` or starts with a statement keyword). Matching works on a canonical token stream: spacing, comments and the names of local variables do not matter. Holes:
+
+- `$1` ... `$9`: operand expressions. The same hole repeated must match the same code each time.
+- `$A` ... `$F`: argument holes (for example a lambda parameter or a call argument).
 
 ```json
 {"id": "string.capitalize", "matcher": "tokens",
@@ -32,21 +36,45 @@ File shape: `{"version": 1, "entries": [ ... ]}`. Several entries may share an `
  "message": "Consider string.capitalize() ..."}
 ```
 
-For `regex`, `pattern` is a Dart RegExp source; use only when the token form cannot express it.
+Matches are non-overlapping, must start and end at a sensible boundary (a match is not cut out of the middle of a larger operator chain) and must have balanced brackets. Patterns whose top operator binds loosely (`?:`, `??`, `||`) are never cut out of a `&&` chain.
+
+For `regex`, `pattern` is a Dart RegExp source matched against the source text; use it only when the token form cannot express the idea. Regexes that are too long, have nested quantifiers or do not compile are rejected at load time. Regex rules cannot be verified (no template) and are therefore never proven `safe`.
+
+## Guards
+
+`guards` is an object; every key is optional, unknown keys are ignored, and a match is kept only if all guards pass. Hole names are written `"$1"`.
+
+| Guard | Value | Rejects the match when |
+| --- | --- | --- |
+| `noNullAwareInReceiver` | `true` (hole `$1`) or a list of holes | the hole's text contains `?.`, `?[` or `?..` (the replacement would not be null-aware) |
+| `receiverIsPlainIdentifier` | `true` (hole `$1`) or a list of holes | the hole is not a single identifier (`a.b`, `f()` and `x[0]` are rejected) |
+| `holeIsSideEffectFree` | list of holes | the hole contains a call, `++`/`--`, an assignment, `await` or a cascade (the pattern repeats the hole, so evaluating it twice would change behaviour) |
+| `sameTextHoles` | `[["$1","$2"]]` or `["$1","$2"]` | the listed holes are not textually equal (ignoring whitespace) |
+| `matchInStrings` | `true` / `false` | (regex rules only) forces or forbids matching inside string literals; by default a regex that contains a quote, `#` or an escaped `[` may match inside strings |
+
+Example: `{"id": "string.orEmpty", "pattern": "$1 ?? ''", ..., "guards": {"noNullAwareInReceiver": true}}` does not flag `a?.name ?? ''`.
 
 ## Safety tiers
 
-- `safe`: behaviour-identical for all inputs of `receiverType`; applied by default `fix`.
+- `safe`: behaviour-identical to the original for all inputs of `receiverType`. Applied by default `fix`.
 - `review`: equivalent in normal use but differs on edge cases (empty string, null, exceptions); applied only with `--safety review`.
-- `unsafe`: report only, never auto-applied.
+- `unsafe`: report only, never applied.
 
-When in doubt choose the lower tier and state the difference in `notes`. Confidence below ~0.6 should be report-only (omit `replacement`).
+When in doubt choose the lower tier and state the difference in `notes`. Confidence below about 0.6 should be report-only (omit `replacement`); findings under 0.5 are hidden from default reports.
 
-## Tests and verification
+Declaring a rule `safe` is a claim that must be proven. The loader applies the verification policy to every `safe` entry using `verification.json`: it stays `safe` only when the report says `verified` (or `verified-extracted`, checked against the extracted member source); `diverged`, `error`, `unverifiable` and "not in the report" all become `review` with a note ("safe not proven: ..."). This is the default (strict) policy; the code also supports a lenient mode that keeps unverifiable rules `safe`, but it is not yet reachable from the config file or the command line (see `plans/scanner/STATUS.md`). A rule is never upgraded by verification. Typical reasons a `safe` rule cannot be proven: a regex matcher, no sampler for the receiver type, or a util library that needs Flutter and cannot run on the plain Dart VM. Declare those `review` honestly.
 
-1. Add a fixture under `tool/scanner/test/fixtures/` with positive and near-miss negative cases.
-2. Add/extend a test in `tool/scanner/test/catalog_match_test.dart` asserting matches, non-matches, and the replacement text.
-3. Run `dart test` in `tool/scanner`.
-4. Dry run against a real project: `saropa_scan fix <project> --dry-run --rule <id>`; read every hunk, then analyze/test the result.
-5. Check the replacement semantics against the util's implementation in `lib/`; document differences in `notes`.
-6. After library changes, `saropa_scan catalog --refresh` and review the generated diff.
+## Verification
+
+`saropa_scan catalog --verify --allow-exec` (from the library checkout, or with `--repo-root`) synthesises typed inputs for each hole (edge cases such as empty, whitespace, null, negative, unicode), runs the original expression and the replacement side by side in a generated Dart program, and records `verified`, `diverged` (with example inputs), `error` or `unverifiable` per pattern in `verification.json`; `assets/catalog/VERIFICATION.md` is the readable table. This executes generated code in a scrubbed child process with a timeout, but with no network or filesystem isolation, so run it only on a checkout you trust. For one rule or an ad-hoc pair use `verify-equivalence --allow-exec --rule <id>` or `--original <expr> --replacement <expr> --type String --param s`.
+
+After changing `verification.json` or any rule, re-embed the catalog (`saropa_scan catalog --embed`, or `dart run tool/gen_embed.dart`) so compiled executables see the same rules; a test (`test/cli_core/catalog_embed_test.dart`) compares the embedded copy with `assets/catalog`.
+
+## Fixtures and tests
+
+1. Add a fixture to the area's rule test: `test/catalog/string_rules_test.dart`, `datetime_rules_test.dart`, `collections_rules_test.dart` or `misc_rules_test.dart`. Each rule pattern needs exactly one case: `_Case(id, pattern, pos, expected, neg)` where `pos` must produce a finding whose fix text is exactly `expected`, and `neg` is a near-miss that must not trigger that entry. The tests also check metadata (matcher, tier, confidence range, non-empty message, import path) and that the util and import exist in `lib/`.
+2. For precision problems add a case to `test/catalog/precision_regression_test.dart`; for matcher behaviour use `test/catalog_match_test.dart`.
+3. Run `dart test` in `tool/scanner` (the whole suite takes a few minutes).
+4. Dry run against a real project: `saropa_scan fix <project> --dry-run --rule <id>`; read every hunk, then analyze and test the result.
+5. Use `saropa_scan why-not <id> <file>:<line>` to see where a pattern stops matching and `explain <id>` to print the rule as loaded (including a downgraded tier and its notes).
+6. After library changes run `saropa_scan catalog --refresh` and review the generated diff.

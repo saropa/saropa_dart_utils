@@ -60,8 +60,6 @@ class ExtractedLibrary {
   final String? failure;
 }
 
-({String uri, bool isDirective})? _dummy;
-
 /// Names (as `owner.name`) of members that must survive pruning.
 typedef Protected = Set<String>;
 
@@ -108,11 +106,24 @@ String _blank(String src, int start, int end) {
 /// Rewrites directives of the util file at [filePath]: drops Flutter-bound
 /// imports/exports, makes relative URIs `package:` URIs. Null when the file
 /// uses `part`/`part of` (not supported).
-({String text, Set<String> packages, List<String> dropped})? _prepare(String filePath, String repoRoot, String pkg) {
+/// Directive-rewritten source of a util file plus what it kept.
+class PreparedLibrary {
+  PreparedLibrary(this.text, this.packages, this.dropped, this.imports);
+  final String text;
+  final Set<String> packages;
+  final List<String> dropped;
+
+  /// Kept import URIs, each `uri` or `uri as prefix`.
+  final List<String> imports;
+}
+
+/// Directive analysis of [filePath] (no execution); null when it uses `part`.
+PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg) {
   final String src = File(filePath).readAsStringSync();
   final unit = parseString(content: src, throwIfDiagnostics: false).unit;
   final Set<String> packages = <String>{};
   final List<String> dropped = <String>[];
+  final List<String> kept = <String>[];
   String out = src;
   final List<({int start, int end, String? replacement})> edits = <({int start, int end, String? replacement})>[];
   final String libDir = p.join(repoRoot, 'lib');
@@ -144,6 +155,10 @@ String _blank(String src, int start, int end) {
       continue;
     }
     packages.addAll(c.packages);
+    if (d is ImportDirective) {
+      final String? pre = d.prefix?.name;
+      kept.add(pre == null ? pkgUri : '$pkgUri as $pre');
+    }
     if (pkgUri != uri) {
       final String quoted = src.substring(d.uri.offset, d.uri.end);
       final String q = quoted.isNotEmpty ? quoted[0] : "'";
@@ -154,7 +169,7 @@ String _blank(String src, int start, int end) {
   for (final e in edits) {
     out = e.replacement == null ? _blank(out, e.start, e.end) : out.replaceRange(e.start, e.end, e.replacement!);
   }
-  return (text: out, packages: packages, dropped: dropped);
+  return PreparedLibrary(out, packages, dropped, kept);
 }
 
 /// Builds the pruned copy of [filePath]. [check] compiles a candidate source
@@ -170,16 +185,13 @@ Future<ExtractedLibrary> extractLibrary({
   Map<String, String>? protectedFailures,
   int maxRounds = 8,
 }) async {
-  final prep = _prepare(filePath, repoRoot, pkg);
+  final prep = prepareLibrary(filePath, repoRoot, pkg);
   if (prep == null) return ExtractedLibrary.failed('library uses part directives');
   String text = prep.text;
   final List<String> removed = <String>[];
   for (int round = 0; round < maxRounds; round++) {
     final List<CheckError> errs = await check(text);
     if (errs.isEmpty) {
-      for (final String pr in protected) {
-        if (protectedFailures != null && protectedFailures.containsKey(pr)) continue;
-      }
       return ExtractedLibrary.ok(text, prep.packages, removed);
     }
     final List<_Span> spans = _spans(text);

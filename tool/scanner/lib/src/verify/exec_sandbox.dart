@@ -121,15 +121,25 @@ const Set<String> _allowedCoreLibs = <String>{'core', 'async', 'convert', 'math'
 final RegExp _pkgImport = RegExp(r'^package:saropa_dart_utils/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*\.dart$');
 
 /// True when [uri] may be interpolated into harness source.
-bool isAllowedImportUri(String uri) {
+///
+/// [packages] names additional third-party packages (resolved by pub for this
+/// run) whose plain `package:<name>/<path>.dart` URIs are also allowed.
+bool isAllowedImportUri(String uri, {Set<String> packages = const <String>{}}) {
   if (uri.length > 200) return false;
   if (uri.startsWith('dart:')) return _allowedCoreLibs.contains(uri.substring(5));
-  return _pkgImport.hasMatch(uri);
+  if (_pkgImport.hasMatch(uri)) return true;
+  final RegExpMatch? m = _anyPkgImport.firstMatch(uri);
+  return m != null && packages.contains(m.group(1));
 }
 
+final RegExp _anyPkgImport = RegExp(r'^package:([a-z_][a-z0-9_]{0,63})/[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*\.dart$');
+
+/// Generated sibling library written by the verifier (`x<N>.dart`).
+bool isLocalHarnessLib(String name) => RegExp(r'^x\d{1,6}\.dart$').hasMatch(name);
+
 /// Returns [uri] unchanged or throws [ArgumentError].
-String requireAllowedImport(String uri) {
-  if (!isAllowedImportUri(uri)) throw ArgumentError.value(uri, 'import', 'import URI not on the allow-list');
+String requireAllowedImport(String uri, {Set<String> packages = const <String>{}}) {
+  if (!isAllowedImportUri(uri, packages: packages)) throw ArgumentError.value(uri, 'import', 'import URI not on the allow-list');
   return uri;
 }
 

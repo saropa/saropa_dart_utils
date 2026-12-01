@@ -435,8 +435,9 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e, CancelToken can
 
   final failOn = (res['fail-on'] as String?) ?? cfg.failOn;
   final code = _exitCode(result, pr.findings, failOn);
-  if (format == 'text') {
-    // Footer on stderr so stdout stays a clean list of findings.
+  // Footer on stderr so stdout stays a clean list of findings. Skipped under
+  // `--progress jsonl`: stderr is then pure JSON lines and `done` has the totals.
+  if (format == 'text' && progress.mode != ProgressMode.jsonl) {
     e.writeln('${renderFooter(
       pr.findings,
       filesScanned: result.filesScanned,

@@ -37,10 +37,10 @@ bool sameMonth(DateTime a, DateTime b) {
   return a.year == b.year && a.month == b.month;
 }
 
-/// NEGATIVE: first of the next month, not startOfDay (nor addDays).
-DateTime firstOfNextMonth(DateTime d) {
+/// NEGATIVE: noon of the same day, not startOfDay.
+DateTime noonOf(DateTime d) {
   // DEMO: negative
-  return DateTime(d.year, d.month + 1, 1);
+  return DateTime(d.year, d.month, d.day, 12);
 }
 
 /// NEGATIVE: friday/saturday weekend (a regional rule), not isWeekend.

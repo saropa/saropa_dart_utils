@@ -4,7 +4,6 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:saropa_scan/saropa_scan.dart';
 import 'package:saropa_scan/src/pipeline.dart';
-import 'package:saropa_scan/src/report/report.dart';
 import 'package:saropa_scan/src/verify/apply_verification.dart';
 import 'package:test/test.dart';
 

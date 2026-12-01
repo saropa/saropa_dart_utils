@@ -5,7 +5,6 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:saropa_scan/saropa_scan.dart';
-import 'package:saropa_scan/src/discovery.dart';
 import 'package:saropa_scan/src/fix/fix_runner.dart';
 import 'package:test/test.dart';
 

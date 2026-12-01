@@ -18,7 +18,7 @@ String fnv64(List<int> bytes) {
 
 /// Thrown when a path would escape the project root or traverse a symlink.
 class UnsafePathException extends FileSystemException {
-  UnsafePathException(String message, String path) : super(message, path);
+  UnsafePathException(super.message, String super.path);
 }
 
 /// Resolves [path] (absolute, or relative to [root]) to a real path under

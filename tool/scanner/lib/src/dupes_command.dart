@@ -14,6 +14,7 @@ import 'clones/clone_runner.dart';
 import 'discovery.dart';
 import 'models.dart';
 import 'pipeline.dart' show exitCodeFor;
+import 'progress.dart' show ProgressMode;
 import 'report/report.dart';
 import 'runner_api.dart';
 
@@ -112,7 +113,8 @@ class CoreDupesCommand implements SubcommandRunner {
     }
     final format = args['format'] as String;
     c.out.write(render(format, findings, root: target, filesScanned: files.length, textFooter: false));
-    if (format == 'text') {
+    // With `--progress jsonl` stderr must stay pure JSON lines; the `done` event carries the totals.
+    if (format == 'text' && c.progress.mode != ProgressMode.jsonl) {
       c.err.writeln('${renderFooter(findings, filesScanned: files.length, elapsed: sw.elapsed)}.');
     }
     final failOn = (args['fail-on'] as String?) ?? c.config.failOn;
@@ -127,7 +129,7 @@ class CoreDupesCommand implements SubcommandRunner {
         errors: errs,
       );
     }
-    c.progress.done(<String, dynamic>{'files': files.length, 'findings': findings.length, 'exitCode': code});
+    c.progress.done(<String, dynamic>{'files': files.length, 'findings': findings.length, 'hidden': 0, 'exitCode': code});
     return code;
   }
 }
