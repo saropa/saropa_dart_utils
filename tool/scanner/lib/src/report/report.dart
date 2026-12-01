@@ -81,7 +81,8 @@ String renderHeadline(List<Finding> findings) {
 }
 
 /// Machine-readable document: `{version, tool, root, summary, findings}`.
-Map<String, dynamic> toJsonDocument(List<Finding> findings, {String root = '', int filesScanned = 0}) =>
+Map<String, dynamic> toJsonDocument(List<Finding> findings,
+        {String root = '', int filesScanned = 0, Map<String, dynamic>? meta}) =>
     <String, dynamic>{
       'version': 1,
       'tool': 'saropa_scan',
@@ -89,10 +90,11 @@ Map<String, dynamic> toJsonDocument(List<Finding> findings, {String root = '', i
       'root': root,
       'summary': summarize(findings, filesScanned: filesScanned),
       'findings': findings.map((f) => f.toJson()).toList(),
+      ...?meta,
     };
 
-String renderJson(List<Finding> findings, {String root = '', int filesScanned = 0}) =>
-    _pretty.convert(toJsonDocument(findings, root: root, filesScanned: filesScanned));
+String renderJson(List<Finding> findings, {String root = '', int filesScanned = 0, Map<String, dynamic>? meta}) =>
+    _pretty.convert(toJsonDocument(findings, root: root, filesScanned: filesScanned, meta: meta));
 
 /// One Finding JSON object per line.
 String renderJsonl(List<Finding> findings) =>
@@ -395,10 +397,10 @@ String renderHtml(List<Finding> findings, {int filesScanned = 0, bool sections =
 
 /// Renders [findings] in [format] (`text|json|jsonl|sarif|md|html`).
 String render(String format, List<Finding> findings,
-    {String root = '', int filesScanned = 0, bool textFooter = true, bool sections = false}) {
+    {String root = '', int filesScanned = 0, bool textFooter = true, bool sections = false, Map<String, dynamic>? meta}) {
   switch (format) {
     case 'json':
-      return '${renderJson(findings, root: root, filesScanned: filesScanned)}\n';
+      return '${renderJson(findings, root: root, filesScanned: filesScanned, meta: meta)}\n';
     case 'jsonl':
       return renderJsonl(findings);
     case 'sarif':
