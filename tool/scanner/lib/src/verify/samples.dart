@@ -335,16 +335,6 @@ List<String>? samplesFor(String type, {bool receiver = true}) {
       s = _uris;
     case 'Object' || 'dynamic':
       s = _objects.where((String x) => x != 'null').toList();
-    case 'List<int>':
-      s = _intLists;
-    case 'List<String>':
-      s = _stringLists;
-    case 'List<int?>':
-      s = _nullableIntLists;
-    case 'List<List<int>>':
-      s = _nestedLists;
-    case 'Map<String, int>':
-      s = _maps;
     default:
       s = _generic(base);
   }
@@ -463,6 +453,13 @@ String _expandTypedefs(String type, SigIndex sigs) {
   return out;
 }
 
+/// Function types lose their parameter names: `bool Function(int e)?` -> `bool Function(int)?`.
+String _canonFn(String t) {
+  final ({String ret, List<String> args, bool nullable})? f = parseFunctionType(t);
+  if (f == null) return t;
+  return '${f.ret} Function(${f.args.join(', ')})${f.nullable ? '?' : ''}';
+}
+
 String _inst(String type, Map<String, String> vars) {
   String out = type;
   vars.forEach((String k, String v) {
@@ -562,7 +559,7 @@ _Hints _deriveHints(CatalogEntry e, String repl, SigIndex sigs, Set<String> bind
       sp = positional[pi++];
     }
     if (sp == null) continue;
-    final String pt = _inst(_expandTypedefs(sp.type, sigs), vars);
+    final String pt = _canonFn(_inst(_expandTypedefs(sp.type, sigs), vars));
     final RegExpMatch? hm = RegExp(r'^\$([1-9A-F])$').firstMatch(a);
     if (hm != null) {
       String t = pt;
