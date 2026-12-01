@@ -89,25 +89,68 @@ void main() {
     };
     CatalogEntry e(String id, String safety) => entry(id, 'p', 'r', 'String', safety: safety);
 
-    test('downgrades diverged and unreported, keeps verified, never upgrades', () {
-      final AppliedVerification r = applyVerificationDetailed(
-        <CatalogEntry>[e('ok', 'safe'), e('bad', 'safe'), e('new', 'safe'), e('flutter', 'safe'), e('ok2', 'review')],
-        report,
-      );
-      final Map<String, CatalogEntry> by = <String, CatalogEntry>{for (final CatalogEntry x in r.entries) x.id: x};
-      expect(by['ok']!.safety, 'safe');
-      expect(by['ok']!.notes, contains('12 synthesised samples'));
-      expect(by['bad']!.safety, 'review');
-      expect(by['bad']!.notes, contains('Downgraded from safe'));
-      expect(by['new']!.safety, 'review');
-      expect(by['flutter']!.safety, 'safe');
-      expect(by['ok2']!.safety, 'review');
-      expect(r.downgraded.keys, containsAll(<String>['bad|p', 'new|p']));
+    final Map<String, dynamic> report2 = <String, dynamic>{
+      'rules': <String, dynamic>{
+        ...(report['rules'] as Map<String, dynamic>),
+        'ext': <String, dynamic>{
+          'patterns': <Map<String, dynamic>>[
+            <String, dynamic>{'pattern': 'p', 'status': 'verified-extracted', 'samples': 7},
+          ],
+        },
+        'err': <String, dynamic>{
+          'patterns': <Map<String, dynamic>>[
+            <String, dynamic>{'pattern': 'p', 'status': 'error', 'reason': 'boom'},
+          ],
+        },
+      },
+    };
+    Map<String, CatalogEntry> by(AppliedVerification r) => <String, CatalogEntry>{for (final CatalogEntry x in r.entries) x.id: x};
+    final List<CatalogEntry> all = <CatalogEntry>[
+      e('ok', 'safe'), e('bad', 'safe'), e('new', 'safe'), e('flutter', 'safe'), e('ext', 'safe'), e('err', 'safe'), e('ok2', 'review'), //
+    ];
+
+    test('default is strict: only proven safe rules stay safe, never upgrades', () {
+      final AppliedVerification r = applyVerificationDetailed(all, report2);
+      final Map<String, CatalogEntry> m = by(r);
+      expect(m['ok']!.safety, 'safe');
+      expect(m['ok']!.notes, contains('12 synthesised samples'));
+      expect(m['ext']!.safety, 'safe');
+      expect(m['ext']!.notes, contains('extracted'));
+      expect(m['bad']!.safety, 'review');
+      expect(m['bad']!.notes, contains('Downgraded from safe'));
+      expect(m['new']!.safety, 'review');
+      expect(m['new']!.notes, contains('safe not proven'));
+      expect(m['flutter']!.safety, 'review');
+      expect(m['flutter']!.notes, contains('safe not proven: needs Flutter'));
+      expect(m['err']!.safety, 'review');
+      expect(m['ok2']!.safety, 'review');
+      expect(r.safeProven, 2);
+      expect(r.safeUnprovenDowngraded, 3); // new, flutter, err ('bad' is a divergence)
+      expect(r.downgraded.keys, containsAll(<String>['bad|p', 'new|p', 'flutter|p', 'err|p']));
+      expect(r.summaryLine, contains('3 safe rule(s) downgraded to review (unverified)'));
     });
 
-    test('strict also downgrades unverifiable', () {
-      final List<CatalogEntry> out = applyVerification(<CatalogEntry>[e('flutter', 'safe')], report, strict: true);
-      expect(out.single.safety, 'review');
+    test('lenient opt-out keeps unverifiable safe but still downgrades diverged/error/absent', () {
+      final AppliedVerification r = applyVerificationDetailed(all, report2, strict: false);
+      final Map<String, CatalogEntry> m = by(r);
+      expect(m['flutter']!.safety, 'safe');
+      expect(m['ext']!.safety, 'safe');
+      expect(m['bad']!.safety, 'review');
+      expect(m['err']!.safety, 'review');
+      expect(m['new']!.safety, 'review');
+      expect(r.safeUnprovenKept, 1);
+      expect(r.summaryLine, contains('kept safe UNVERIFIED'));
+    });
+
+    test('diverged is review in both modes; policy function', () {
+      for (final bool strict in <bool>[true, false]) {
+        expect(applyVerification(<CatalogEntry>[e('bad', 'safe')], report, strict: strict).single.safety, 'review');
+      }
+      expect(safeDowngradeReason(status: 'verified-extracted', verifiable: true), isNull);
+      expect(safeDowngradeReason(status: 'unverifiable', reason: 'x', verifiable: true), contains('safe not proven: x'));
+      expect(safeDowngradeReason(status: 'unverifiable', reason: 'x', verifiable: true, strict: false), isNull);
+      expect(safeDowngradeReason(status: null, verifiable: false, strict: false), isNull);
+      expect(safeDowngradeReason(status: null, verifiable: true, strict: false), isNotNull);
     });
   });
 
@@ -147,7 +190,9 @@ extension U on String {
       expect(safety['s.ok'], 'safe');
       expect(safety['s.bad'], 'review');
       expect(safety['s.broken'], 'review');
-      expect(safety['s.fl'], 'safe');
+      expect(safety['s.fl'], 'review'); // strict by default: unproven safe is downgraded
+      final List<CatalogEntry> lenient = applyVerification(es, jsonDecode(jsonEncode(j)) as Map<String, dynamic>, strict: false);
+      expect(lenient.firstWhere((CatalogEntry x) => x.id == 's.fl').safety, 'safe');
     });
   });
 }

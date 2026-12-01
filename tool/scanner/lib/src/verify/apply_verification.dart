@@ -83,11 +83,11 @@ String _note(String existing, String add) => existing.isEmpty ? add : '$existing
 
 /// Returns [catalog] with safety adjusted per [report] (the decoded JSON).
 ///
-/// * `safe` + diverged/error -> `review`, notes say why.
+/// * `safe` + diverged/error -> `review`, notes say why (always).
 /// * `safe` + absent from the report (stale report, new rule) -> `review`.
-/// * `safe` + verified -> stays `safe`, notes record the sample count.
-/// * `safe` + unverifiable -> stays `safe` (cannot be checked) unless
-///   [strict], noted either way.
+/// * `safe` + verified / verified-extracted -> stays `safe`, notes record the sample count.
+/// * `safe` + unverifiable -> `review` ("safe not proven: <reason>") by default;
+///   stays `safe` only when `strict: false`, noted either way.
 /// * `review`/`unsafe` entries are never upgraded.
 List<CatalogEntry> applyVerification(List<CatalogEntry> catalog, Map<String, dynamic> report, {bool strict = true}) =>
     applyVerificationDetailed(catalog, report, strict: strict).entries;
