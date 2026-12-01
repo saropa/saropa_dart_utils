@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.0]
 
 Ten new utilities from the Roadmap-to-700 set: a forgiving JSON-to-model reader, a CSV writer, a path-template matcher, stream zip/combine operators, multi-key grouping, a swappable cache interface with a write-through loader, date-format presets, ICU plural/select message lite, timing wrappers, and a JSON pretty-printer.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.3.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-3-0)
 
 ### Added
 
@@ -49,7 +49,7 @@ Ten new utilities from the Roadmap-to-700 set: a forgiving JSON-to-model reader,
 ## [1.2.0] - 2026-06-10
 
 A handful of everyday helpers: skip nulls while mapping, a readable `none()` check, sum or average by a selector, middle-eliding for long strings and paths, and float comparison that shrugs off rounding error. The published download is slimmer, too.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.2.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-2-0)
 
 ### Added
 
@@ -93,7 +93,7 @@ A handful of everyday helpers: skip nulls while mapping, a readable `none()` che
 - **README now carries a quality-standard banner** stating the bar every utility meets — world-class lint-clean code, detailed dartdoc on every public member, and comprehensive unit-test coverage.
 - **Hardened today's new utilities to that bar.** Documented the `LanguageRange` and `ByteRange` constructors, resolved trailing-comma lints in `deep_freeze_utils.dart`, and reworded two comments that tripped the commented-out-code heuristic. All 15 new files pass `dart analyze` (including `saropa_lints` and `public_member_api_docs`) with zero issues.
 - **Trimmed the published pub.dev tarball via `.pubignore`.** Repo-internal directories that no consumer needs — `test/`, `plans/` (130 files), `tool/`, `bugs/`, `reports/`, `scripts/`, and the `coverage/` artifact — are now excluded from the package. `lib/`, `example/`, `assets/`, and the standard README/CHANGELOG/LICENSE/pubspec files remain. Takes effect on the next release; does not alter the already-published 1.1.6.
-- **Every release in `CHANGELOG.md` and `CHANGELOG_HISTORY.md` now carries a plain-language opening line followed immediately by a `[log]` link to that version's tagged changelog** (`https://github.com/saropa/saropa_dart_utils/blob/vX.Y.Z/CHANGELOG.md`; `[Unreleased]` points at `main`). The maintenance-note template URL was corrected from the `saropa-log-capture` repo to `saropa_dart_utils`.
+- **Every release in `CHANGELOG.md` and `CHANGELOG_HISTORY.md` now carries a plain-language opening line followed immediately by a `[log]` link to that version's changelog** (`https://saropa.com/developers/saropa-dart-utils/changelog/N.x/#vX-Y-Z`; `[Unreleased]` has no version anchor). The maintenance-note template URL was corrected from the `saropa-log-capture` repo to `saropa_dart_utils`.
 - **`publish.py` (v2.8) now enforces the release-intro/log-link convention before publishing.** A new pre-check requires the release section to open with a plain-language intro line and pins its `[log]` link to the proposed version's tag (rewriting the `[Unreleased]` template's `main` reference to `vX.Y.Z` automatically). A missing intro prompts retry / ignore / abort, defaulting to retry so the operator can add it in an editor and re-check without restarting the run. New `version_changelog` helpers `has_release_intro` and `update_log_link` carry the logic.
 
 
@@ -102,7 +102,7 @@ A handful of everyday helpers: skip nulls while mapping, a readable `none()` che
 ## [1.1.6]
 
 A republish fix: 1.1.5's exact content reaches pub.dev now that a missing test dependency is declared. No library changes.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.1.6/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-1-6)
 
 ### Fixed
 
@@ -113,7 +113,7 @@ A republish fix: 1.1.5's exact content reaches pub.dev now that a missing test d
 ## [1.1.5]
 
 We added a large batch of unit tests across the library and fixed the five correctness bugs they turned up — edit distance, value caching, an async barrier, CSV dialect detection, and search-query parsing.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.1.5/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-1-5)
 
 ### Fixed
 
@@ -154,7 +154,7 @@ These five correctness bugs were surfaced by the new unit tests (see Maintenance
 ## [1.1.4]
 
 We cleared three ambiguous-extension clashes that could break importing the package, and documented and tested the nullable helpers that shipped undocumented.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.1.4/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-1-4)
 
 ### Fixed
 
@@ -176,7 +176,7 @@ We cleared three ambiguous-extension clashes that could break importing the pack
 ## [1.1.3] - 2026-05-22
 
 Publishing works again: we declared a dependency that was only transitive and fixed the static-analysis score that had been quietly blocking pub.dev.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.1.3/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-1-3)
 
 ### Fixed
 
@@ -200,14 +200,14 @@ Publishing works again: we declared a dependency that was only transitive and fi
 ## [1.1.2]
 
 A version bump to push a release through publishing.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.1.2/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-1-2)
 
 ---
 
 ## [1.1.1]
 
 We fixed an invalid record return type and made map-key collisions explicit, so two source keys that collapse to one string no longer silently drop a value.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.1.1/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-1-1)
 
 ### Fixed
 
@@ -258,7 +258,7 @@ We fixed an invalid record return type and made map-key collisions explicit, so 
 ## [1.1.0]
 
 We dropped a `dart:io` dependency (you now pass the locale yourself), expanded HTML entity decoding to 278 named entities, and fixed a couple of async and name-collision bugs.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.1.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-1-0)
 
 ### Breaking
 
@@ -291,7 +291,7 @@ We dropped a `dart:io` dependency (you now pass the locale yourself), expanded H
 ## [1.0.8+1]
 
 A large expansion of the library (collections, graph, stats, validation, async, parsing, and many more string utilities), plus documentation and lint fixes.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.8+1/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-8-build-1)
 
 ### Added
 
@@ -337,7 +337,7 @@ New and expanded APIs (all exported from `package:saropa_dart_utils`):
 ## [1.0.8] - 2026-02-24
 
 In this release we introduce typed result classes for common operations, split JSON utilities into focused modules, and bring the code in line with lints (named parameters, narrower exceptions, @useResult). We aimed for clearer structure and safer APIs.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.8/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-8)
 
 ### Added
 
@@ -392,7 +392,7 @@ In this release we introduce typed result classes for common operations, split J
 ## [1.0.7] - 2026-02-22
 
 We split the large string and date-time extension files into smaller modules (everything stays backward compatible), fixed a bunch of lints, and switched to proper test matchers. The codebase is easier to work in and the linter is quieter.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.7/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-7)
 
 ### Fixed
 
@@ -445,7 +445,7 @@ We split the large string and date-time extension files into smaller modules (ev
 ## [1.0.6] - 2026-02-19
 
 We ran a full bug audit and fixed 32 issues—date/time and string logic, emoji handling, and JSON/HTML edge cases. Behavior should be more reliable everywhere.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.6/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-6)
 
 ### Fixed (32 bugs resolved — full audit)
 
@@ -515,7 +515,7 @@ We ran a full bug audit and fixed 32 issues—date/time and string logic, emoji 
 ## [1.0.5] - 2026-01-08
 
 We rewrote the README with before/after examples and real-world use cases so it’s easier to see what the library does and whether it fits your project.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.5/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-5)
 
 ### Internal
 
@@ -532,7 +532,7 @@ We rewrote the README with before/after examples and real-world use cases so it�
 ## [1.0.4] - 2026-01-08
 
 We fixed a flaky date/time test that sometimes failed in CI. Your test runs should be more reliable now.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.4/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-4)
 
 ### Internal
 
@@ -546,7 +546,7 @@ We fixed a flaky date/time test that sometimes failed in CI. Your test runs shou
 ## [1.0.3] - 2026-01-07
 
 We updated the GitHub Actions publish workflow to use OIDC authentication. Publishing to pub.dev works with the current GitHub setup again.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.3/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-3)
 
 ### Internal
 
@@ -560,7 +560,7 @@ We updated the GitHub Actions publish workflow to use OIDC authentication. Publi
 ## [1.0.2] - 2026-01-07
 
 We added a banner to the README so the project is easier to spot at a glance.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.2/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-2)
 
 ### Internal
 
@@ -574,7 +574,7 @@ We added a banner to the README so the project is easier to spot at a glance.
 ## [1.0.0] - 2026-01-07
 
 First stable 1.0: we switched to the MIT license for broader use, turned on the full saropa_lints tier for quality, and added README badges so you can see pub points, method count, and coverage at a glance.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.0.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-0-0)
 
 ### Changed
 
@@ -599,7 +599,7 @@ First stable 1.0: we switched to the MIT license for broader use, turned on the 
 ## [0.5.12] - 2026-01-05
 
 We switched to the saropa_lints package and custom_lint, and trimmed the analysis config from 255 lines to 69. You get the same level of checking with less to maintain.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.12/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-12)
 
 ### Internal
 
@@ -617,7 +617,7 @@ We switched to the saropa_lints package and custom_lint, and trimmed the analysi
 ## [0.5.11]
 
 We added utilities for Base64 compression, UUID validation and formatting, HTML unescape and plain text, and double formatting (percentages, precision, clamping). All of it is covered by 103 new tests.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.11/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-11)
 
 ### Added
 
@@ -638,7 +638,7 @@ We added utilities for Base64 compression, UUID validation and formatting, HTML 
 ## [0.5.10] - 2025-12-11
 
 We extended the publish script with version and branch parameters, dry-run validation, and checks for working tree and remote sync. Releases are safer and easier to script from CI.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.10/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-10)
 
 ### Internal
 
@@ -662,7 +662,7 @@ We extended the publish script with version and branch parameters, dry-run valid
 ## [0.5.9] - 2025-11-25
 
 We added an `allowEmpty` option to JSON validation and made string methods (substring, truncate, lastChars) use grapheme clusters so emoji and Unicode behave correctly. **Note:** indices are now grapheme-based—a breaking change if you relied on code-unit positions.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.9/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-9)
 
 ### Added
 
@@ -701,7 +701,7 @@ We added an `allowEmpty` option to JSON validation and made string methods (subs
 ## [0.5.8] - 2025-11-25
 
 We made the publish script handle git tags and GitHub releases idempotently. You can re-run it after a partial run without it failing.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.8/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-8)
 
 ### Internal
 
@@ -717,7 +717,7 @@ We made the publish script handle git tags and GitHub releases idempotently. You
 ## [0.5.7] - 2025-11-25
 
 We fixed string extraction (curly braces, line breaks), made word removal Unicode-aware, and improved the grammar and article rules. Text handling should be more accurate now.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.7/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-7)
 
 ### Fixed
 
@@ -740,7 +740,7 @@ We fixed string extraction (curly braces, line breaks), made word removal Unicod
 ## [0.5.6]
 
 We added URL/URI extensions so you can check HTTPS, add or get query parameters, and replace the host. Handy when building or validating links.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.6/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-6)
 
 ### Added
 
@@ -755,7 +755,7 @@ We added URL/URI extensions so you can check HTTPS, add or get query parameters,
 ## [0.5.5] - 2025-11-25
 
 A big release: JSON and map utilities, URL extensions, string extraction and search, date constants, and many new DateTime and string helpers. We added tests too—over 2,850 in total.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.5/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-5)
 
 ### Added
 
@@ -784,7 +784,7 @@ A big release: JSON and map utilities, URL extensions, string extraction and sea
 ## [0.5.4]
 
 We fixed range and date logic (inclusive boundaries, year boundaries), list comparison, hex overflow, and string truncation. Added 110 tests so the fixes stay solid.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.4/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-4)
 
 ### Fixed
 
@@ -812,7 +812,7 @@ We fixed range and date logic (inclusive boundaries, year boundaries), list comp
 ## [0.5.3] - 2025-11-12
 
 We tuned regex usage in string utils and improved the docs for the random and list helpers. A small polish release.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.3/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-3)
 
 ### Changed
 
@@ -830,7 +830,7 @@ We tuned regex usage in string utils and improved the docs for the random and li
 ## [0.5.2] - 2025-08-19
 
 We renamed the string extension type to `StringExtensions` for consistency. Behavior is unchanged; only the type name is different.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.2/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-2)
 
 ### Changed
 
@@ -841,7 +841,7 @@ We renamed the string extension type to `StringExtensions` for consistency. Beha
 ## [0.5.1] - 2025-08-19
 
 We merged all string extension methods into one file and added a full test suite. Imports and structure are simpler.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.1/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-1)
 
 ### Internal
 
@@ -861,7 +861,7 @@ We merged all string extension methods into one file and added a full test suite
 ## [0.5.0] - 2025-08-19
 
 We added extensions for numbers (e.g. clamping), lists (order-agnostic comparison), and strings (safer number parsing), and refactored names and tests for consistency.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.5.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-5-0)
 
 ### Added
 
@@ -884,7 +884,7 @@ We added extensions for numbers (e.g. clamping), lists (order-agnostic compariso
 ## [0.4.4] - 2025-08-18
 
 We split the string code into smaller files and added unique-list and number-range utilities. The layout is clearer and you get a few new helpers.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.4.4/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-4-4)
 
 ### Added
 
@@ -910,7 +910,7 @@ We split the string code into smaller files and added unique-list and number-ran
 ## [0.4.3] - 2025-02-24
 
 We added framework-style extensions for primitives (num, string, etc.), set line length to 100, and removed the VGV spelling lists.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.4.3/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-4-3)
 
 ### Added
 
@@ -929,7 +929,7 @@ We added framework-style extensions for primitives (num, string, etc.), set line
 ## [0.4.2] - 2025-02-24
 
 A small maintenance release: minor improvements and fixes.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.4.2/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-4-2)
 
 ### Internal
 
@@ -943,7 +943,7 @@ A small maintenance release: minor improvements and fixes.
 ## [0.4.1] - 2025-02-13
 
 Another small maintenance release: minor improvements and fixes.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.4.1/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-4-1)
 
 ### Internal
 
@@ -957,7 +957,7 @@ Another small maintenance release: minor improvements and fixes.
 ## [0.4.0] - 2025-02-13
 
 We did a major refactor of the library structure and APIs to set things up for the extensions and utilities that followed.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.4.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-4-0)
 
 ### Internal
 
@@ -971,7 +971,7 @@ We did a major refactor of the library structure and APIs to set things up for t
 ## [0.3.18] - 2025-01-07
 
 We added DateTime and DateTimeRange utilities and brought in jiffy/intl for date formatting. Date handling works well out of the box now.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.3.18/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-3-18)
 
 ### Added
 
@@ -991,7 +991,7 @@ We added DateTime and DateTimeRange utilities and brought in jiffy/intl for date
 ## [0.3.17] - 2025-01-07
 
 A small maintenance release: minor improvements.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.3.17/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-3-17)
 
 ### Internal
 
@@ -1005,7 +1005,7 @@ A small maintenance release: minor improvements.
 ## [0.3.16] - 2025-01-07
 
 Another small maintenance release: minor improvements.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.3.16/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-3-16)
 
 ### Internal
 
@@ -1019,7 +1019,7 @@ Another small maintenance release: minor improvements.
 ## [0.3.15] - 2025-01-03
 
 Another small maintenance release: minor improvements.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.3.15/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-3-15)
 
 ### Internal
 
@@ -1033,7 +1033,7 @@ Another small maintenance release: minor improvements.
 ## [0.3.13]
 
 We added a script to detect unused Flutter code and updated the Code of Conduct (logo, examples, survey). We also renamed the doc folder to docs and removed Codecov.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.3.13/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-3-13)
 
 ### Internal
 
@@ -1056,7 +1056,7 @@ We added a script to detect unused Flutter code and updated the Code of Conduct 
 ## [0.2.3]
 
 We added CommonRandom for reproducible randomness, a Code of Conduct for contributors, and development helper scripts. The project is easier to work on and expectations are clearer.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.2.3/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-2-3)
 
 ### Added
 
@@ -1079,7 +1079,7 @@ We added CommonRandom for reproducible randomness, a Code of Conduct for contrib
 ## [0.2.1]
 
 We moved the list extensions onto Iterable so they work with any iterable, not just lists. The API is more flexible.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.2.1/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-2-1)
 
 ### Changed
 
@@ -1090,7 +1090,7 @@ We moved the list extensions onto Iterable so they work with any iterable, not j
 ## [0.2.0]
 
 We added enum helpers (byNameTry, sortedEnumValues) and list extensions (smallest, biggest, most/least occurrences), and bumped the SDK and collections dependency.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.2.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-2-0)
 
 ### Added
 
@@ -1107,7 +1107,7 @@ We added enum helpers (byNameTry, sortedEnumValues) and list extensions (smalles
 ## [0.1.0]
 
 We renamed nullable string utils to extensions and deprecated a few functions we plan to remove. Cleanup to make the API clearer.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.1.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-1-0)
 
 ### Deprecated
 
@@ -1125,7 +1125,7 @@ We renamed nullable string utils to extensions and deprecated a few functions we
 ## [0.0.11]
 
 We added date constants and ordinal/GCD/countDigits helpers, fixed removeStart when the search is empty, and removed the deprecated string-nullable functions.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.11/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-11)
 
 ### Added
 
@@ -1151,7 +1151,7 @@ We added date constants and ordinal/GCD/countDigits helpers, fixed removeStart w
 ## [0.0.10]
 
 We made removeStart accept a nullable search parameter so it’s easier to use in nullable contexts.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.10/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-10)
 
 ### Changed
 
@@ -1162,7 +1162,7 @@ We made removeStart accept a nullable search parameter so it’s easier to use i
 ## [0.0.9]
 
 We added an optional trimFirst parameter to removeStart so you can trim the result. A small string API improvement.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.9/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-9)
 
 ### Added
 
@@ -1173,7 +1173,7 @@ We added an optional trimFirst parameter to removeStart so you can trim the resu
 ## [0.0.8]
 
 We added an optional trimFirst parameter to nullIfEmpty so you have finer control over empty and whitespace handling.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.8/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-8)
 
 ### Added
 
@@ -1184,7 +1184,7 @@ We added an optional trimFirst parameter to nullIfEmpty so you have finer contro
 ## [0.0.7]
 
 We renamed the strings folder to singular and deprecated the nullable string extensions. Naming and API cleanup.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.7/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-7)
 
 ### Deprecated
 
@@ -1202,7 +1202,7 @@ We renamed the strings folder to singular and deprecated the nullable string ext
 ## [0.0.6]
 
 We added swipe gesture properties for use in gesture-aware UIs. The groundwork for swipe handling.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.6/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-6)
 
 ### Added
 
@@ -1213,7 +1213,7 @@ We added swipe gesture properties for use in gesture-aware UIs. The groundwork f
 ## [0.0.5]
 
 We documented all methods, added example app usage and README examples, and extended the string extensions. The library should be easier to discover and use.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.5/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-5)
 
 ### Added
 
@@ -1233,7 +1233,7 @@ We documented all methods, added example app usage and README examples, and exte
 ## [0.0.4]
 
 We added an example app, GitHub Actions, and contribution templates (PR, issue, contributing guide). The project is ready for others to contribute.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.4/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-4)
 
 ### Added
 
@@ -1254,7 +1254,7 @@ We added an example app, GitHub Actions, and contribution templates (PR, issue, 
 ## [0.0.3]
 
 We added a random enum selection helper for when you need a random value from an enum.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.3/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-3)
 
 ### Added
 
@@ -1265,7 +1265,7 @@ We added a random enum selection helper for when you need a random value from an
 ## [0.0.2]
 
 We added string-to-bool conversion methods so you can parse "true"/"false" and similar strings safely.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.2/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-2)
 
 ### Added
 
@@ -1276,7 +1276,7 @@ We added string-to-bool conversion methods so you can parse "true"/"false" and s
 ## [0.0.1] - 2024-06-27
 
 First release. We included bool list methods to get started.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v0.0.1/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/0.x/#v0-0-1)
 
 ### Added
 

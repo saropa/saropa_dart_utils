@@ -6,6 +6,8 @@
 
 **Published version**: See field `version` in [pubspec.yaml](./pubspec.yaml)
 
+> Full release history: <https://saropa.com/developers/saropa-dart-utils/changelog/>
+
 ---
 
 <!-- MAINTENANCE NOTES -- IMPORTANT --
@@ -13,7 +15,7 @@
     The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
     and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-    **Overview** — Each release (and [Unreleased]) opens with one plain-language line for humans—user-facing only, casual wording—then end it with: [log](https://github.com/saropa/saropa_dart_utils/blob/vX.Y.Z/CHANGELOG.md) substituting X.Y.Z. ([Unreleased] uses `main` in place of the tag.)
+    **Overview** — Each release (and [Unreleased]) opens with one plain-language line for humans—user-facing only, casual wording—then end it with a saropa.com log link (never GitHub). Current major (the major of `version` in pubspec.yaml): [log](https://saropa.com/developers/saropa-dart-utils/changelog/#vX-Y-Z). Older majors N, wherever the entry is filed: [log](https://saropa.com/developers/saropa-dart-utils/changelog/N.x/#vX-Y-Z). The anchor is `v` plus the version with dots as hyphens (build suffix `+1` becomes `-build-1`). [Unreleased] uses [log](https://saropa.com/developers/saropa-dart-utils/changelog/) with no anchor. On a major bump, move the previous major's links to the `N.x/` form.
 
     NOTE: **ALL** non-user facing changes need to be wrapped in <details> tags. e.g.
     ```markdown
@@ -25,7 +27,7 @@
       </details>
     ```
     
-    **Tagged changelog** — Published versions use git tag **`vx.y.z`**; compare to [current `main`](https://github.com/saropa/saropa_dart_utils/blob/main/CHANGELOG.md).
+    **Tagged changelog** — Published versions use git tag **`vx.y.z`**; see the [full release history](https://saropa.com/developers/saropa-dart-utils/changelog/).
 
     **Published version**: See field "version": "x.y.z" in [package.json](./package.json)
 
@@ -38,11 +40,24 @@ cspell:disable
 
 ## [Unreleased]
 
+Changelog links and the package homepage now point to saropa.com. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+### Changed
+
+- Release `[log]` links in `CHANGELOG.md` and `CHANGELOG_HISTORY.md` open the saropa.com changelog pages instead of GitHub, and `CHANGELOG.md` links to the full release history
+- Package homepage is now `https://saropa.com/developers/`
+
+<details><summary>Maintenance</summary>
+
+- The publish script writes saropa.com `[log]` links and, on a major bump, retargets the previous major's links to its `N.x/` page
+
+</details>
+
 ---
 
 ## [2.0.0]
 
-The library now uses the material_ui package instead of flutter/material, so date range, time of day and color extensions accept material_ui types. [log](https://github.com/saropa/saropa_dart_utils/blob/v2.0.0/CHANGELOG.md)
+The library now uses the material_ui package instead of flutter/material, so date range, time of day and color extensions accept material_ui types. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-0-0)
 
 ### Added
 
@@ -85,7 +100,7 @@ The library now uses the material_ui package instead of flutter/material, so dat
 
 ## [1.6.3]
 
-Audit-tooling fix only — no library changes. [log](https://github.com/saropa/saropa_dart_utils/blob/v1.6.3/CHANGELOG.md)
+Audit-tooling fix only — no library changes. [log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-6-3)
 
 ### Internal
 
@@ -98,7 +113,7 @@ Audit-tooling fix only — no library changes. [log](https://github.com/saropa/s
 
 ## [1.6.2]
 
-Release-tooling hardening plus release-build input validation. The tooling work future-proofs the publish flow so a saropa_lints rule newly promoted to WARNING is caught before tagging instead of failing the tag-triggered publish one warning at a time (the v1.6.0 experience). The validation work converts `assert`-guarded preconditions on public-API input to `if`-throw guards so they hold in release builds, not just debug — a codebase-review sweep found that the dangerous subset degraded to a silent divide-by-zero, hang, or wrong result in production. [log](https://github.com/saropa/saropa_dart_utils/blob/v1.6.2/CHANGELOG.md)
+Release-tooling hardening plus release-build input validation. The tooling work future-proofs the publish flow so a saropa_lints rule newly promoted to WARNING is caught before tagging instead of failing the tag-triggered publish one warning at a time (the v1.6.0 experience). The validation work converts `assert`-guarded preconditions on public-API input to `if`-throw guards so they hold in release builds, not just debug — a codebase-review sweep found that the dangerous subset degraded to a silent divide-by-zero, hang, or wrong result in production. [log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-6-2)
 
 ### Changed
 
@@ -191,7 +206,7 @@ Release-tooling hardening plus release-build input validation. The tooling work 
 
 ## [1.6.1] - 2026-06-12
 
-Clears every pub.dev "Pass static analysis" point deduction (was 40/50): the seven dangling library doc comments pana reported plus the other eleven plugin findings it counts in the same check. `dart analyze` is now fully clean. [log](https://github.com/saropa/saropa_dart_utils/blob/v1.6.1/CHANGELOG.md)
+Clears every pub.dev "Pass static analysis" point deduction (was 40/50): the seven dangling library doc comments pana reported plus the other eleven plugin findings it counts in the same check. `dart analyze` is now fully clean. [log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-6-1)
 
 ### Fixed
 
@@ -219,7 +234,7 @@ Clears every pub.dev "Pass static analysis" point deduction (was 40/50): the sev
 ## [1.6.0] - 2026-06-12
 
 Adds 35 advanced utilities from the roadmap — order-statistic trees, multi-source graph search, time-series analytics, calendar/billing helpers, and async cancellation; then a second batch of range-query trees, approximate string search, spatial indexing, async write caches, graph simplification/serialization, and rate-limited scheduling — plus a null-year-tolerant day-count helper. Then a full-project correctness audit of all 476 library files: ~40 algorithm/crash/concurrency bug fixes (incl. a semaphore permit race and two process hangs), ~30 documentation-accuracy corrections, 40 new regression tests, and a per-method audit-date stamp on every method. All fixes preserve existing signatures (backward-compatible).
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.6.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-6-0)
 
 ### Internal
 
@@ -417,7 +432,7 @@ Roadmap batch 2 — 10 more advanced, tree-shakeable utilities (each its own fil
 ## [1.5.1] - 2026-06-11
 
 Exact length (meters ↔ feet) and weight (kilograms ↔ pounds) unit conversions with full-precision factors, plus English string formatters that handle the 12-inch carry boundary, negative values, and non-finite input.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.5.1/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-5-1)
 
 ### Added
 
@@ -440,7 +455,7 @@ Exact length (meters ↔ feet) and weight (kilograms ↔ pounds) unit conversion
 ## [1.5.0]
 
 Ten advanced algorithm utilities from the roadmap-to-700 batch — quote-aware text folding, language detection, TF-IDF keyphrases, line-based redline diffs, Gale–Shapley stable matching, hierarchical clustering, HyperLogLog distinct counts, Pareto frontiers, time-decayed counters, and an LRU/LFU hybrid cache — each its own tree-shakeable file so apps pull in only what they use.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.5.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-5-0)
 
 ### Added
 
@@ -460,7 +475,7 @@ Ten advanced algorithm utilities from the roadmap-to-700 batch — quote-aware t
 ## [1.4.1]
 
 Small ergonomic utilities pulled from the Saropa Contacts adoption review — trailing-character trim, an integer-string predicate, and a natural-language Oxford-comma list join — so the app can delete its hand-rolled local copies.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.4.1/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-4-1)
 
 ### Added
 
@@ -491,7 +506,7 @@ Small ergonomic utilities pulled from the Saropa Contacts adoption review — tr
 ## [1.4.0]
 
 Eleven more utilities from the Roadmap-to-700 set — INI/.env config parsing, RFC 5545 recurrence (parse + expand), a holiday-aware business-day calendar and SLA clock, ISO 8601 interval parsing, an interval-overlap tree, a dependency resolver, a priority task scheduler, a token-bucket rate limiter, and a resource pool — plus the capabilities catalog rebuilt from the Dart AST so every public symbol is listed.
-[log](https://github.com/saropa/saropa_dart_utils/blob/v1.4.0/CHANGELOG.md)
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-4-0)
 
 ### Added
 

@@ -6,12 +6,30 @@ from pathlib import Path
 
 from . import ui
 
-# Base of the per-release "[log]" link required at the top of every CHANGELOG
-# section. The maintenance note in CHANGELOG.md mandates each release open with
-# one plain-language line and close with `[log](<base>/v<X.Y.Z>/CHANGELOG.md)`
-# ([Unreleased] uses `main` in place of the tag). Centralized here so the
-# validator and the auto-fixer agree on the exact URL shape.
-LOG_LINK_BASE = "https://github.com/saropa/saropa_dart_utils/blob"
+# Single source of truth for the changelog web pages. Changelogs link only to
+# saropa.com, so it stays the one original that mirrors (GitHub, pub.dev) point
+# back to. Current-major releases are anchored on this page; older majors live
+# under `<base><N>.x/`.
+CHANGELOG_URL_BASE = "https://saropa.com/developers/saropa-dart-utils/changelog/"
+
+# Former per-release link target. Kept only so a stale GitHub `[log]` link in a
+# release section is recognized and replaced; nothing ever emits it.
+_LEGACY_LOG_LINK_BASE = "https://github.com/saropa/saropa_dart_utils/blob/"
+
+
+def changelog_url(version: str, current_major: int) -> str:
+    """Build the saropa.com URL for one release.
+
+    The anchor is the version with dots turned into hyphens and a `+N` build
+    suffix turned into `-build-N` (`1.0.8+1` -> `#v1-0-8-build-1`). A major
+    older than `current_major` lives on its `N.x/` page.
+    """
+    # Only the leading component is needed; parse_version would choke on `+N`.
+    major = int(version.split(".")[0])
+    # Only older majors move to a sub-page; the current one stays on the base.
+    page = f"{major}.x/" if major < current_major else ""
+    anchor = version.replace(".", "-").replace("+", "-build-")
+    return f"{CHANGELOG_URL_BASE}{page}#v{anchor}"
 
 
 def parse_version(version: str) -> tuple[int, int, int]:
@@ -205,15 +223,23 @@ def has_release_intro(changelog_path: Path, version: str) -> bool:
     return False
 
 
-def update_log_link(changelog_path: Path, version: str) -> bool:
-    """Pin a version's `[log]` link to its release tag, rewriting in place.
+def _current_major(content: str, version: str) -> int:
+    """Return the newest major among `version` and the version headers.
 
-    The [Unreleased] template ships the link pointing at `main`; once the
-    section is versioned the link must point at `v<version>` so the published
-    pub.dev changelog deep-links to the tagged file. Rewrites any existing
-    `[log](<base>/.../CHANGELOG.md)` inside the section to the correct tag and
-    returns True. Returns False when no log link exists in the section (a
-    wholly missing link is the caller's to flag, not silently inserted).
+    Looking at the headers too keeps a patch to an older section from being
+    treated as if its major were the current one.
+    """
+    headers = re.findall(r"^##\s*\[?(\d+)\.\d+\.\d+", content, re.MULTILINE)
+    return max([int(version.split(".")[0]), *map(int, headers)])
+
+
+def update_log_link(changelog_path: Path, version: str) -> bool:
+    """Pin a version's `[log]` link to its saropa.com anchor, in place.
+
+    [Unreleased] ships the link without an anchor; once the section is
+    versioned it must point at that release. A legacy GitHub link is replaced
+    as well. Returns False when the section has no log link (a wholly missing
+    link is the caller's to flag, not silently inserted).
     """
     if not changelog_path.exists():
         return False
@@ -225,18 +251,55 @@ def update_log_link(changelog_path: Path, version: str) -> bool:
 
     start, end = bounds
     body = content[start:end]
-    correct = f"[log]({LOG_LINK_BASE}/v{version}/CHANGELOG.md)"
-    # Match the whole existing log link (any ref: `main` or a stale `vA.B.C`)
-    # and replace just the link, leaving surrounding prose untouched.
-    pattern = r"\[log\]\(" + re.escape(LOG_LINK_BASE) + r"/[^)]*\)"
+    url = changelog_url(version, _current_major(content, version))
+    correct = f"[log]({url})"
+    # Only our own changelog targets are rewritten, so an unrelated link that
+    # happens to be labelled "log" inside an entry is never clobbered.
+    bases = "|".join(map(re.escape, (CHANGELOG_URL_BASE, _LEGACY_LOG_LINK_BASE)))
+    pattern = rf"\[log\]\((?:{bases})[^)]*\)"
     new_body, count = re.subn(pattern, correct, body, count=1)
     if count == 0:
         return False
 
+    # Skip the write when already correct, to leave the file untouched.
     if new_body != body:
         content = content[:start] + new_body + content[end:]
         changelog_path.write_text(content, encoding="utf-8")
     return True
+
+
+def retarget_old_major_links(project_dir: Path, version: str) -> list[str]:
+    """Move links for majors older than `version`'s onto their `N.x/` pages.
+
+    Releasing a new major turns every current-page anchor of the previous one
+    into a dead link, so both changelog files are swept on each publish (a
+    no-op otherwise). Returns the names of the files that changed.
+    """
+    current_major = parse_version(version)[0]
+    # Matches only current-page anchors; links already under `N.x/` do not
+    # match, which makes the sweep safe to repeat.
+    pattern = (
+        re.escape(CHANGELOG_URL_BASE) + r"#v(\d+)-(\d+)-(\d+)(?:-build-(\d+))?"
+    )
+
+    def retarget(match: re.Match[str]) -> str:
+        # Rebuild the version string (with any `+N`) from the anchor parts.
+        major, minor, patch, build = match.groups()
+        suffix = f"+{build}" if build else ""
+        return changelog_url(f"{major}.{minor}.{patch}{suffix}", current_major)
+
+    changed = []
+    for name in ("CHANGELOG.md", "CHANGELOG_HISTORY.md"):
+        path = project_dir / name
+        # The history archive is optional.
+        if not path.exists():
+            continue
+        content = path.read_text(encoding="utf-8")
+        updated = re.sub(pattern, retarget, content)
+        if updated != content:
+            path.write_text(updated, encoding="utf-8")
+            changed.append(name)
+    return changed
 
 
 def display_changelog(project_dir: Path) -> str | None:

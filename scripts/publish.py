@@ -34,8 +34,10 @@ This script automates the complete release workflow for a Dart/Flutter package.
       (e.g. "## [1.1.1] - Unreleased" -> "## [1.1.1]") so the placeholder
       never reaches pub.dev
     - Requires the release section to open with a plain-language intro line and
-      pins its "[log]" link to the proposed version's tag; a missing intro
-      prompts retry/ignore/abort (default retry)
+      pins its "[log]" link to the proposed version's saropa.com anchor; a
+      missing intro prompts retry/ignore/abort (default retry)
+    - Moves links for older majors (CHANGELOG.md, CHANGELOG_HISTORY.md) to
+      their saropa.com "N.x/" pages
     - Fails if version tag already exists on remote
 
   Numbered steps:
@@ -178,10 +180,10 @@ def validate_release_intro_phase(changelog_path: Path, version: str) -> None:
     """Ensure the release section has a human intro and a version-pinned log link.
 
     The CHANGELOG maintenance note requires every release to open with one
-    plain-language line and close with `[log](.../v<version>/CHANGELOG.md)`.
+    plain-language line and close with `[log](<saropa.com changelog>#vX-Y-Z)`.
     Two distinct treatments:
       - Log link: mechanical. `update_log_link` rewrites an existing link
-        (the [Unreleased] template ships it pointing at `main`) to v{version},
+        (the [Unreleased] template ships it without an anchor) to v{version},
         so only a wholly missing link is flagged here.
       - Intro line: hand-written prose the script cannot synthesize. A missing
         one loops on retry / ignore / abort, defaulting to retry so the operator
@@ -212,7 +214,9 @@ def validate_release_intro_phase(changelog_path: Path, version: str) -> None:
         ui.print_info(
             "Each release opens with one casual, user-facing line, then ends with:"
         )
-        ui.print_info(f"  [log]({vc.LOG_LINK_BASE}/v{version}/CHANGELOG.md)")
+        # The version being published is by definition on the current-major page.
+        url = vc.changelog_url(version, vc.parse_version(version)[0])
+        ui.print_info(f"  [log]({url})")
 
         ui.print_colored("  Choose an action:", ui.Color.WHITE)
         ui.print_colored(
@@ -399,9 +403,14 @@ def main() -> int:
 
     # With the header now pinned to a concrete version, require the release
     # section's human intro line and pin its [log] link to v{version} (the
-    # [Unreleased] template ships the link pointing at `main`). A missing intro
+    # [Unreleased] template ships the link without an anchor). A missing intro
     # loops on retry/ignore/abort; the log link is rewritten automatically.
     validate_release_intro_phase(changelog_path, version)
+
+    # A new major pushes the previous one onto its "N.x/" page; rewrite those
+    # links now so the release commit carries them.
+    for name in vc.retarget_old_major_links(project_dir, version):
+        ui.print_success(f"{name}: moved older-major links to their N.x/ pages")
 
     tag_name = f"v{version}"
     res = subprocess.run(
