@@ -49,7 +49,7 @@
     "compile": "npm run verify:nls && npm run check-types && node esbuild.js",
     "watch": "node esbuild.js --watch",
     "package": "npm run verify:nls && node esbuild.js --production",
-    "sync-docs": "python scripts/publish.py sync",
+    "sync-docs": "python ../scripts/sync_extension_docs.py",
     "vscode:prepublish": "npm run sync-docs && npm run package",
     "lint": "eslint src",
     "test": "vitest run",

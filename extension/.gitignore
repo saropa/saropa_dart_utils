@@ -4,6 +4,6 @@ dist/
 *.vsix
 bin/
 
-# Copied from the repo root by scripts/publish.py before packaging; never commit (single source is the root files)
+# Copied from the repo root by scripts/sync_extension_docs.py before packaging; never commit (single source is the root files)
 README.md
 CHANGELOG.md

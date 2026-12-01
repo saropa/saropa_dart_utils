@@ -60,14 +60,27 @@ This script automates the complete release workflow for a Dart/Flutter package.
         using the workflow run's conclusion as a fast-fail signal). The script
         only exits 0 once pub.dev serves the new version; a workflow that reports
         success while pub.dev got nothing exits PUBLISH_FAILED.
+    16. Publishes the Saropa Utils VS Code extension (extension/) with
+        `npx vsce publish`, after a y/N confirmation. The extension shares the
+        package version: extension/package.json must equal pubspec.yaml (hard
+        fail, checked BEFORE anything irreversible). Root README.md/CHANGELOG.md
+        are copied into extension/ by vscode:prepublish (scripts/modules/
+        extension.py). A failure here exits EXTENSION_FAILED and is reported
+        separately: pub.dev is already live. Needs Node/npx and a Marketplace
+        token (VSCE_PAT or a prior `npx vsce login saropa`).
 
-Version:   2.9
+Version:   3.0
 Author:    Saropa
 Copyright: (c) 2025 Saropa
 
 Usage:
     python scripts/publish.py
     Then choose 1, 2, or 3 when prompted.
+
+Flags:
+    --skip-extension   Publish the Dart package only; do not offer the extension.
+    --extension-only   Skip all pub.dev steps; validate version lockstep and
+                       publish just the extension (use to retry after exit 11).
 
 Exit Codes:
     0 - Success
@@ -81,10 +94,13 @@ Exit Codes:
     8 - Git operations failed
     9 - User cancelled
     10 - Audit had errors/warnings and user chose not to continue
+    11 - Extension publish failed or was not possible (pub.dev may already be
+         live; re-run with --extension-only)
 """
 
 from __future__ import annotations
 
+import argparse
 import re
 import subprocess
 import sys
@@ -93,6 +109,7 @@ from pathlib import Path
 
 from modules import audit
 from modules import constants
+from modules import extension
 from modules import platform as platform_mod
 from modules import ui
 from modules import version_changelog as vc
@@ -273,8 +290,67 @@ def regenerate_capabilities(project_dir: Path) -> None:
     ui.print_success(res.stdout.strip() or "CAPABILITIES.md regenerated.")
 
 
+def publish_extension_step(project_dir: Path, version: str) -> int:
+    """Confirm, then publish the VS Code extension; return an ExitCode value.
+
+    Runs after pub.dev is confirmed live (or alone via --extension-only). Kept
+    separate from the pub.dev exit path so an extension failure is reported
+    distinctly and never masks the already-completed package release.
+    """
+    retry = "python scripts/publish.py --extension-only"
+    print()
+    ui.print_header("SAROPA UTILS VS CODE EXTENSION")
+    # Re-check lockstep here too: --extension-only reaches this without the early check.
+    problem = extension.check_version_lockstep(project_dir, version)
+    if problem:
+        ui.print_error(problem)
+        return ExitCode.EXTENSION_FAILED.value
+    ui.print_info(f"Will run `npx vsce publish` in extension/ for v{version}.")
+    # Default No: a Marketplace publish cannot be unpublished-and-reused for the
+    # same version, so an empty Enter must not trigger it.
+    if input("  Publish the extension now? [y/N]: ").strip().lower() != "y":
+        ui.print_warning(f"Extension NOT published. Publish later: {retry}")
+        return ExitCode.SUCCESS.value
+    code = extension.run_vsce_publish(project_dir)
+    if code == 0:
+        ui.print_success(f"Extension v{version} published.")
+        return ExitCode.SUCCESS.value
+    if code == -1:
+        ui.print_error("npx not found on PATH; install Node.js to publish the extension.")
+    else:
+        ui.print_error(f"vsce publish failed (exit {code}).")
+        ui.print_info(
+            "Check the Marketplace token: set VSCE_PAT or run `npx vsce login saropa` "
+            "in extension/."
+        )
+    ui.print_warning(f"The Dart package release is unaffected. Retry only the extension: {retry}")
+    return ExitCode.EXTENSION_FAILED.value
+
+
+def parse_args() -> argparse.Namespace:
+    """Parse CLI flags (the mode menu itself stays interactive)."""
+    parser = argparse.ArgumentParser(
+        description="Publish saropa_dart_utils to pub.dev and the Saropa Utils extension."
+    )
+    parser.add_argument(
+        "--skip-extension",
+        action="store_true",
+        help="publish the Dart package only; do not offer the extension step",
+    )
+    parser.add_argument(
+        "--extension-only",
+        action="store_true",
+        help="skip pub.dev steps; publish only the extension (retry after exit 11)",
+    )
+    return parser.parse_args()
+
+
 def main() -> int:
     """Main entry point."""
+    args = parse_args()
+    if args.skip_extension and args.extension_only:
+        print("--skip-extension and --extension-only are mutually exclusive.")
+        return ExitCode.VALIDATION_FAILED.value
     ui.enable_ansi_support()
     ui.show_saropa_logo()
     ui.print_colored(
@@ -290,6 +366,11 @@ def main() -> int:
         ui.exit_with_error(
             f"pubspec.yaml not found at {pubspec_path}", ExitCode.PREREQUISITES_FAILED
         )
+
+    if args.extension_only:
+        # Retry path: pub.dev is already done; only the extension remains.
+        ext_version = vc.get_version_from_pubspec(pubspec_path)
+        return publish_extension_step(project_dir, ext_version)
 
     # Mode: 1 = audit + build, 2 = audit only, 3 = build only
     ui.print_colored("  Choose mode:", ui.Color.WHITE)
@@ -411,6 +492,13 @@ def main() -> int:
     # links now so the release commit carries them.
     for name in vc.retarget_old_major_links(project_dir, version):
         ui.print_success(f"{name}: moved older-major links to their N.x/ pages")
+
+    # Fail on extension/package.json drift NOW, before the irreversible tag and
+    # pub.dev publish, so the two artifacts can never ship at different versions.
+    if not args.skip_extension:
+        problem = extension.check_version_lockstep(project_dir, version)
+        if problem:
+            ui.exit_with_error(problem, ExitCode.EXTENSION_FAILED)
 
     tag_name = f"v{version}"
     res = subprocess.run(
@@ -589,7 +677,10 @@ def main() -> int:
         )
     print()
 
-    return ExitCode.SUCCESS.value
+    # pub.dev is live; the extension step runs last so its failure cannot mask it.
+    if args.skip_extension:
+        return ExitCode.SUCCESS.value
+    return publish_extension_step(project_dir, version)
 
 
 if __name__ == "__main__":

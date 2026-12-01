@@ -20,3 +20,5 @@ class ExitCode(Enum):
     GIT_FAILED = 8
     USER_CANCELLED = 9
     AUDIT_FAILED = 10
+    # Extension step failed/impossible; pub.dev may already be live.
+    EXTENSION_FAILED = 11
