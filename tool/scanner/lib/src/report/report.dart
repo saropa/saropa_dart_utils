@@ -167,7 +167,8 @@ String renderText(List<Finding> findings,
   final sb = StringBuffer();
   void line(Finding f) {
     final fixTag = f.fix == null || f.fix!.edits.isEmpty ? '' : ' [fix:${f.fix!.safety}]';
-    final up = f.extra['needsUpgrade'] != null ? ' [needs saropa_dart_utils ${f.extra['needsUpgrade']}]' : '';
+    final nu = f.extra['needsUpgrade'];
+    final up = nu is Map ? ' [needs saropa_dart_utils >=${nu['minVersion']}]' : '';
     final msg = truncate ? truncateReplacement(f.message) : f.message;
     sb.writeln('${f.file}:${f.range.startLine}:${f.range.startCol}: ${f.severity}: $msg (${f.ruleId})$fixTag$up');
   }

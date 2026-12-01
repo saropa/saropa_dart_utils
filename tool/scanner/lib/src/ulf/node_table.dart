@@ -80,6 +80,15 @@ class NodeTable {
 
   int get length => file.length;
 
+  /// Drops every node (keeps the allocated buffers). Used by one-file scratch corpora.
+  void clear() {
+    for (final b in <IntBuf>[file, start, end, parent, parent2, tokens, kind, depth, fvOff, fvCnt, flags, fvPool]) {
+      b.length = 0;
+    }
+    hLo.length = 0;
+    hHi.length = 0;
+  }
+
   int add({
     required int f,
     required int s,

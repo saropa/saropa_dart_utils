@@ -179,7 +179,7 @@ class _SinceLookup {
 }
 
 /// Adds the additive version fields to a utils finding: `utilSince`,
-/// `needsUpgrade` (`>=x` when the project's util is older) / `notInstalled`
+/// `needsUpgrade` (`{minVersion: x.y.z}` when the project's util is older) / `notInstalled`
 /// (the project does not depend on the package), `fix.requiresUpgrade`.
 Finding annotateUtilVersion(Finding f, {required String? since, required ProjectUtilInfo project}) {
   final extra = <String, dynamic>{...f.extra};
@@ -190,16 +190,16 @@ Finding annotateUtilVersion(Finding f, {required String? since, required Project
     extra['notInstalled'] = true;
   } else if (since != null) {
     final c = compareVersions(project.version, since);
-    if (c != null && c < 0) need = '>=$since';
+    if (c != null && c < 0) need = since;
   }
   if (need != null) {
-    extra['needsUpgrade'] = need;
+    extra['needsUpgrade'] = <String, dynamic>{'minVersion': need};
     if (fix != null) {
       fix = Fix(
         safety: fix.safety,
         edits: fix.edits,
         addImports: fix.addImports,
-        extra: <String, dynamic>{...fix.extra, 'requiresUpgrade': need},
+        extra: <String, dynamic>{...fix.extra, 'requiresUpgrade': true},
       );
     }
   }

@@ -104,6 +104,16 @@ class DoctorCommand implements SubcommandRunner {
         'catalogUtilVersion': catalogUtil,
         'libindexUtilVersion': libUtil,
         'compatible': compatible,
+        // Grouped form read by the extension.
+        'versions': <String, dynamic>{
+          'scanner': scannerVersion,
+          'catalogTarget': catalogUtil,
+          'catalogUtilVersion': catalogUtil,
+          'projectUtilVersion': projectUtil.version,
+          'projectUtilSource': projectUtil.source,
+          'libindexUtilVersion': libUtil,
+          'compatible': compatible,
+        },
         'checks': <Map<String, dynamic>>[for (final k in checks) k.toJson()],
       });
     } else {

@@ -64,6 +64,15 @@ class UlfCorpus {
   final Stopwatch parseWatch = Stopwatch();
   final Stopwatch hashWatch = Stopwatch();
 
+  /// Forgets all files and nodes (buffers and the identifier table are kept), so one
+  /// corpus can hash many files one after another with bounded memory.
+  void clear() {
+    table.clear();
+    files.clear();
+    totalLines = 0;
+    totalBytes = 0;
+  }
+
   /// Adds every file under [root]. [repeat] re-adds the same sources (scale tests).
   void addRoot(String root, {bool lib = false, int repeat = 1}) {
     final list = listDartFiles(root);

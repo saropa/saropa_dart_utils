@@ -134,12 +134,17 @@ class UlfLibHashes {
     }
   }
 
+  /// One reusable corpus for project files (hashes are content based, so sharing the
+  /// identifier table across files is safe).
+  UlfCorpus? _scratch;
+
   // ---- project side -------------------------------------------------------
 
   /// Candidate regions of one project file, levels 1..[maxLevel]. One region
   /// per (member, range); the lowest level wins.
   List<UlfRegion> regionsFor(String rel, String source, {int maxLevel = 2, int minTokens = 6}) {
-    final corpus = UlfCorpus();
+    final corpus = _scratch ??= UlfCorpus()..clear();
+    corpus.clear();
     corpus.addFile(rel, source);
     final t = corpus.table;
     final seen = <String, int>{};

@@ -70,3 +70,8 @@ BOM files fix correctly through runScan (File decode strips BOM); stale/deleted/
 `runScanAsync` jobs=1/2/4/8, cache on/off, and file-creation order; glob forms (`dir`, `dir/`, `dir/**`, `./dir/**`, backslashes, `**/x/**`) agree; `.gitignore` CRLF/negation;
 normaliser invariance under rename/reformat/comments/trailing commas/redundant parens (1000 generated programs); mutations always change the hash; no collisions among 5000 distinct programs.
 Not testable here: unreadable/read-only files (tests auto-skip when running as root).
+
+## Status after the bug sweep
+Fixed (tests in `test/bugsweep/`): #6 (FixRunner already rolls back per fix; test added), string interpolation hash collision
+(`CanonToken.hashText`, exact hash only), `exactHash`/`winnow` clamping. Still open, see `plans/scanner/BUGSWEEP_HANDOFF.md`:
+baseline dedupe (helper `occurrenceFingerprints` ready, wiring in scan.dart/pipeline.dart), repeated holes with calls in safe tier.

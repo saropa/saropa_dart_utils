@@ -101,15 +101,15 @@ void main() {
         fix: const Fix(safety: 'safe', edits: <Edit>[]),
       );
       final older = annotateUtilVersion(f, since: '1.6.2', project: const ProjectUtilInfo('1.5.0', 'hosted'));
-      expect(older.extra['needsUpgrade'], '>=1.6.2');
-      expect(older.fix!.extra['requiresUpgrade'], '>=1.6.2');
+      expect(older.extra['needsUpgrade'], {'minVersion': '1.6.2'});
+      expect(older.fix!.extra['requiresUpgrade'], isTrue);
       expect(older.severity, 'info');
       expect(older.fix, isNotNull);
       final ok = annotateUtilVersion(f, since: '1.6.2', project: const ProjectUtilInfo('2.0.0', 'hosted'));
       expect(ok.extra.containsKey('needsUpgrade'), isFalse);
       final none = annotateUtilVersion(f, since: '1.6.2', project: const ProjectUtilInfo(null, 'none'));
       expect(none.extra['notInstalled'], isTrue);
-      expect(Finding.fromJson(older.toJson()).extra['needsUpgrade'], '>=1.6.2');
+      expect((Finding.fromJson(older.toJson()).extra['needsUpgrade'] as Map)['minVersion'], '1.6.2');
     });
   });
 
@@ -156,8 +156,8 @@ void main() {
       final fs = (doc['findings'] as List).cast<Map>();
       final up = fs.where((f) => f['needsUpgrade'] != null).toList();
       expect(up, isNotEmpty);
-      expect(up.first['needsUpgrade'], startsWith('>='));
-      expect((up.first['fix'] as Map?)?['requiresUpgrade'], up.first['needsUpgrade']);
+      expect((up.first['needsUpgrade'] as Map)['minVersion'], matches(RegExp(r'^\d+\.\d+\.\d+$')));
+      expect((up.first['fix'] as Map?)?['requiresUpgrade'], isTrue);
       expect(up.first['severity'], 'info'); // severity unchanged
       expect((doc['summary'] as Map)['needsUpgrade'], up.length);
       expect(r.$3, contains('saropa_dart_utils 1.0.0'));
@@ -225,6 +225,11 @@ void main() {
       expect(d['catalogUtilVersion'], isNotNull);
       expect(d['libindexUtilVersion'], isNotNull);
       expect(d['compatible'], isFalse);
+      final v = d['versions'] as Map;
+      expect(v['projectUtilVersion'], '1.0.0');
+      expect(v['catalogTarget'], isNotNull);
+      expect(v['libindexUtilVersion'], isNotNull);
+      expect(v['compatible'], isFalse);
       final li = (d['checks'] as List).cast<Map>().firstWhere((c) => c['id'] == 'libindex');
       expect((li['data'] as Map)['present'], isTrue);
       File(p.join(proj.path, 'pubspec.lock')).deleteSync();
