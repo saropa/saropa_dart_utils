@@ -1,5 +1,8 @@
 // File-system level robustness: discovery, globs, bad files, determinism,
 // scan -> fix round trips.
+@Tags(['slow', 'exec'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 

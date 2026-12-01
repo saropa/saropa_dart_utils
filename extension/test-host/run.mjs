@@ -25,10 +25,23 @@ const [ud, extDir, ws, out] = ['ud', 'ext', 'ws', 'results.json'].map((n) => pat
 fs.mkdirSync(path.join(ud, 'User'), { recursive: true });
 fs.mkdirSync(extDir, { recursive: true });
 fs.cpSync(demoSrc, ws, { recursive: true });
+// Make the demo's saropa_dart_utils dependency an OLD hosted version so the version-sync nudge has something to say.
+fs.writeFileSync(path.join(ws, 'pubspec.yaml'), fs.readFileSync(path.join(ws, 'pubspec.yaml'), 'utf8').replace(/saropa_dart_utils:\n\s+path: .*/, 'saropa_dart_utils: ^1.0.0'));
+fs.writeFileSync(path.join(ws, 'pubspec.lock'), `packages:
+  saropa_dart_utils:
+    dependency: "direct main"
+    description:
+      name: saropa_dart_utils
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
+sdks:
+  dart: ">=3.5.0 <4.0.0"
+`);
 
 const settings = {
   'saropaUtils.cli.path': scanBin,
-  'workbench.startupEditor': 'none', 'saropaUtils.scanOnSave': false, 'telemetry.telemetryLevel': 'off', 'update.mode': 'none',
+  'workbench.startupEditor': 'none', 'saropaUtils.scanOnSave': false, 'saropaUtils.versionCheck.pubDev': false, 'telemetry.telemetryLevel': 'off', 'update.mode': 'none',
   'security.workspace.trust.enabled': untrusted, 'security.workspace.trust.startupPrompt': 'never', 'security.workspace.trust.banner': 'never',
   'extensions.autoUpdate': false, 'extensions.autoCheckUpdates': false, 'workbench.tips.enabled': false,
 };
@@ -84,7 +97,11 @@ if (fs.existsSync(out)) {
   dom.notifications = await page.$$eval('.notification-toast, .notifications-list-container .notification-list-item', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
   dom.activityBarHasSaropa = await page.$$eval('.activitybar .action-item', (els) => els.map((e) => e.getAttribute('aria-label') || '')).then((l) => l.filter((x) => /saropa/i.test(x)));
   dom.paneHeaders = await page.$$eval('.pane-header', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
-  dom.findingsTreeRows = await page.$$eval('.explorer-viewlet .split-view-view[id*="saropaUtils"] .monaco-list-row, [id*="saropaUtils.findings"] .monaco-list-row', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
+  const hdr = page.locator('.pane-header', { hasText: /^Saropa Utils$/ }).first();
+  if (await hdr.count()) {
+    if ((await hdr.getAttribute('aria-expanded')) !== 'true') { await hdr.click(); await sleep(1000); }
+    dom.findingsTreeRows = await hdr.locator('xpath=..').locator('.monaco-list-row').evaluateAll((els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
+  } else { dom.findingsTreeRows = 'FINDINGS VIEW NOT IN DOM'; }
   dom.tabs = await page.$$eval('.tabs-container .tab', (els) => els.map((e) => e.getAttribute('aria-label') || e.textContent.trim()));
   await page.screenshot({ path: path.join(work, `${tag}.png`) });
 }

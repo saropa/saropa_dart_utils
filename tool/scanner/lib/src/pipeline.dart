@@ -348,6 +348,26 @@ Future<PipelineResult> runPipeline(
     return PipelineResult(scan: scan, findings: scan.findings, hidden: const <Finding>[], warnings: warnings);
   }
   var found = scan.findings;
+  if (libMatch && opts.baselinePath != null) {
+    // Merge against the catalog findings the baseline has not hidden yet, so a
+    // baselined catalog finding does not resurface as its libmatch twin; the
+    // baseline is applied to the merged list below.
+    final full = await runScanAsync(
+      ScanOptions(
+        root: opts.root,
+        paths: opts.paths,
+        config: opts.config,
+        minConfidence: opts.minConfidence,
+        changedSince: opts.changedSince,
+        jobs: opts.jobs,
+        useCache: opts.useCache,
+        useGitignore: opts.useGitignore,
+        cancel: opts.cancel,
+      ),
+      catalog,
+    );
+    found = full.findings;
+  }
   if (resolve) {
     found = await resolveFindings(found, options.root, catalog, onWarning: warnings.add, cancel: options.cancel);
   }

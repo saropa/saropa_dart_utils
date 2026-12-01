@@ -51,7 +51,12 @@ Map<String, String> snapshot(Directory d) => <String, String>{
         if (!p.relative(f.path, from: d.path).startsWith('.saropa_scan')) p.relative(f.path, from: d.path): f.readAsStringSync(),
     };
 
-Future<Map<String, dynamic>> scanJson(Directory d, [List<String> extra = const <String>[]]) async {
+/// Catalog-only scan: what `fix` can apply (fix does not run the library match).
+Future<Map<String, dynamic>> scanJson(Directory d, [List<String> extra = const <String>[]]) =>
+    scanJsonLib(d, <String>['--no-lib-match', ...extra]);
+
+/// Full scan: catalog rules plus the (default-on) library match.
+Future<Map<String, dynamic>> scanJsonLib(Directory d, [List<String> extra = const <String>[]]) async {
   final r = await cli(<String>['scan', d.path, '--format', 'json', '--no-log', '--all', ...extra]);
   expect(r.code, anyOf(0, 1), reason: r.err);
   return jsonDecode(r.out) as Map<String, dynamic>;
@@ -123,14 +128,14 @@ void main() {
   group('scan golden', () {
     test('exact ruleId+file+line set matches golden', () async {
       final d = copyDemo();
-      final fs = sorted(findingsOf(await scanJson(d)));
+      final fs = sorted(findingsOf(await scanJsonLib(d)));
       expect(fs, isNotEmpty);
       expectGolden('findings.json', '${const JsonEncoder.withIndent('  ').convert(fs.map(project).toList())}\n');
     });
 
     test('every DEMO expect marker yields exactly that finding on the next line, and nothing else', () async {
       final d = copyDemo();
-      final actual = findingsOf(await scanJson(d)).map(key).toSet();
+      final actual = findingsOf(await scanJsonLib(d)).map(key).toSet();
       final expected = <String>{
         for (final m in markers(d).where((m) => m.kind == 'expect')) '${m.arg} ${m.file}:${m.line + 1}',
       };
@@ -141,7 +146,7 @@ void main() {
 
     test('near-miss negatives and suppressed cases produce nothing', () async {
       final d = copyDemo();
-      final fs = findingsOf(await scanJson(d));
+      final fs = findingsOf(await scanJsonLib(d));
       final guarded = markers(d).where((m) => m.kind == 'negative' || m.kind == 'suppressed').toList();
       expect(guarded.length, greaterThanOrEqualTo(12));
       for (final m in guarded) {
@@ -376,7 +381,7 @@ void main() {
       final post = await scanJson(d);
       expect((post['summary'] as Map)['fixable'], 0);
       expect(findingsOf(post), isEmpty);
-      expect((await cli(<String>['scan', d.path, '--no-log'])).code, 0);
+      expect((await cli(<String>['scan', d.path, '--no-log', '--no-lib-match'])).code, 0);
 
       // Fixed files import the util they now use.
       final text = File(p.join(d.path, 'lib', 'formatting', 'text_format.dart')).readAsStringSync();
