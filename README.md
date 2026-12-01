@@ -341,7 +341,30 @@ String preview = longDescription.truncateWithEllipsis(100);
 String itemCount = "item".pluralize(cart.length);  // "1 item" or "5 items"
 ```
 
-## Finding opportunities in your project
+## Finding opportunities with saropa_scan (optional tooling)
+
+`saropa_scan` is a separate, optional developer tool that lives in this repo. It is **not** part of the published `saropa_dart_utils` package (`tool/` and `extension/` are listed in `.pubignore`), so adding the library to your app does not pull it in. You run it from a checkout of this repository.
+
+What it does:
+
+- **Finds hand-written code a `saropa_dart_utils` call replaces** (for example `name[0].toUpperCase() + name.substring(1)` → `name.capitalize()`), with a confidence score and a safety tier per suggestion.
+- **Suggests shared utils for repeated code** with `dupes`, which clusters near-duplicate code in your project.
+- **Fixes with undo and provenance**: `fix` applies safe fixes (try `--dry-run` first), records a run journal so `fix --undo` can revert it, and can leave a provenance comment at each fixed site.
+- **VS Code extension** (`extension/`): shows findings in the Problems panel with quick fixes. See [extension/README.md](extension/README.md).
+
+Where it lives: the CLI is in [`tool/scanner`](tool/scanner) (see its [README](tool/scanner/README.md) and [user guide](tool/scanner/docs/USER_GUIDE.md)); the extension is in `extension/`.
+
+Run it in three commands (needs the Dart SDK):
+
+```bash
+cd tool/scanner && dart pub get
+dart run saropa_scan:saropa_scan scan /path/to/your/project
+dart run saropa_scan:saropa_scan fix /path/to/your/project --dry-run
+```
+
+Status: pre-release (scanner 0.1.0, extension 0.1.0), not published to pub.dev or the VS Code Marketplace. The extension is type-checked and unit-tested but has not yet been run in an Extension Development Host. Findings are suggestions: review them before applying anything beyond the `safe` tier.
+
+### Older script: suggest_saropa_utils
 
 A CLI tool scans Dart files and suggests places where `saropa_dart_utils` can replace boilerplate (e.g. `name[0].toUpperCase() + name.substring(1)` → `name.capitalize()`, `items.sublist(items.length - n)` → `items.takeLast(n)`, `s ?? ''` → `s.orEmpty()`). Every suggestion is audited against the real API and checked not to degrade your code — it will not push you toward getters like `isNullOrEmpty` that defeat Dart's null promotion. Run from this repo:
 

@@ -40,7 +40,11 @@ cspell:disable
 
 ## [Unreleased]
 
-Changelog links and the package homepage now point to saropa.com. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+There is now an optional `saropa_scan` tool (and VS Code extension) that finds code you could replace with this library, and changelog links and the package homepage now point to saropa.com. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+### Added
+
+- Optional `saropa_scan` tool in the repository (not part of the published package): finds hand-written code that a `saropa_dart_utils` call replaces, suggests utils for repeated code, and applies fixes with undo. See the README section "Finding opportunities with saropa_scan"
 
 ### Changed
 
@@ -50,6 +54,13 @@ Changelog links and the package homepage now point to saropa.com. [log](https://
 
 <details><summary>Maintenance</summary>
 
+- New `tool/scanner` package (`saropa_scan` 0.1.0, `publish_to: none`) with its own changelog, user guide and a `demo` project that exists only to be scanned
+- New `extension/` VS Code extension (`saropa.saropa-dart-scanner` 0.1.0) with its own README and `CHANGELOG.md`; it has not yet been run in an Extension Development Host
+- CI workflows `scanner.yml` (scanner package, Linux/macOS/Windows smoke test) and `extension.yml` (extension build, tests and VSIX artifact)
+- `analysis_options.yaml` excludes `tool/scanner/demo/**`, and `tool/scanner/analysis_options.yaml` excludes `demo/**` and `test/fixtures/**`
+- `.pubignore` now also excludes `/extension/` and `/.saropa_scan/` (`/tool/`, which holds the scanner and demo, was already excluded); `dart pub publish --dry-run` could not be run here (the SDK available is older than the package's minimum), so the published file list is unverified
+- Bug report `bugs/BUG-001-readme-code-cards-retake-screenshots.md` filed: the README code-card screenshots need to be retaken
+- Added `esbuild`, `jsonl`, `sarif`, `vitest` and `vsix` to `cspell.json`
 - The publish script writes saropa.com `[log]` links and, on a major bump, retargets the previous major's links to its `N.x/` page
 - Upgraded the `saropa_lints` dev dependency to 17.10.0 or later, reused an already-built month start in the nth-weekday range check, and added date-arithmetic comments
 

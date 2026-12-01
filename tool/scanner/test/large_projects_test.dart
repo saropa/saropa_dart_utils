@@ -33,7 +33,8 @@ Future<(int, String, String)> cli(List<String> args,
 
 List<Map<String, dynamic>> events(String stderrText) => [
       for (final l in const LineSplitter().convert(stderrText))
-        if (l.trim().isNotEmpty) jsonDecode(l) as Map<String, dynamic>,
+        // The human run summary / hints share stderr; only `{...}` lines are events.
+        if (l.trimLeft().startsWith('{')) jsonDecode(l) as Map<String, dynamic>,
     ];
 
 Future<ScanResult> scan({
@@ -454,9 +455,11 @@ severities:
       expect(f.last['event'], 'done');
     });
 
-    test('non-TTY without flag prints nothing', () async {
+    test('non-TTY without flag emits no progress events (only the human summary)', () async {
       put('lib/a.dart', _hit);
-      expect((await cli(['scan', proj.path, '--no-log'])).$3, isEmpty);
+      final err = (await cli(['scan', proj.path, '--no-log'])).$3;
+      expect(events(err), isEmpty);
+      expect(err, isNot(contains('"event"')));
     });
   });
 
