@@ -3,7 +3,9 @@
 library;
 
 import 'commands/group_diag.dart';
+import 'commands/group_libmatch.dart';
 import 'commands/group_provenance.dart';
+import 'commands/group_tests.dart';
 import 'commands/group_wow.dart';
 import 'runner_adapters.dart';
 import 'runner_api.dart';
@@ -14,4 +16,6 @@ Map<String, SubcommandRunner> optionalRunners() => <String, SubcommandRunner>{
       ...diagCommands(),
       ...wowCommands(),
       ...provenanceCommands(),
+      ...libmatchCommands(),
+      ...testsCommands(),
     };
