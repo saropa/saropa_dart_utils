@@ -35,7 +35,7 @@ void main() {
     addTearDown(() => tmp.deleteSync(recursive: true));
     File(p.join(tmp.path, 'one.json')).writeAsStringSync(jsonEncode({
       'entries': [
-        {'id': 'x.one', 'util': 'one', 'import': 'a', 'matcher': 'regex', 'pattern': r'foo\(\)', 'confidence': 0.9},
+        {'id': 'x.one', 'util': 'one', 'import': 'package:saropa_dart_utils/a.dart', 'matcher': 'regex', 'pattern': r'foo\(\)', 'confidence': 0.9},
       ],
     }));
     final custom = await resolveCatalog(override: tmp.path);

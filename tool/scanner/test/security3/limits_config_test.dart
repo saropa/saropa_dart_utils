@@ -99,9 +99,7 @@ void main() {
         for (final String c in <String>['libmatch', 'scan --no-resolve --no-log', 'scan --repeated --no-resolve --no-log']) {
           survives(await w.run(<String>[...c.split(' '), '--no-cache'], cwd: r.path, timeout: box));
         }
-      },
-          skip: 'SECURITY: S2-6 F2 remainder: scan.dart nestingProblem() (operator-chain guard) now protects the catalog scan (--no-lib-match); libmatch/runner.dart:181 (matcher.matchSource) and the '
-              'clones extract path (scan --repeated) are owned by another agent and must call nestingProblem(src) (exported from scan.dart) / catch StackOverflowError per file.');
+      });
     });
 
     test('long single line (2 MB, no newline) and 200k tiny functions do not hang', () async {

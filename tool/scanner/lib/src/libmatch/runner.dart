@@ -9,6 +9,7 @@ import 'package:crypto/crypto.dart' show sha1;
 import 'package:path/path.dart' as p;
 
 import '../config.dart';
+import '../nesting_guard.dart';
 import '../discovery.dart';
 import '../progress.dart';
 import '../state_dir.dart';
@@ -178,7 +179,11 @@ class LibMatchRunner {
       String? src;
       try {
         final st = File(abs).statSync();
-        if (st.size <= maxFileBytes) src = File(abs).readAsStringSync();
+        if (st.size <= maxFileBytes) {
+          src = File(abs).readAsStringSync();
+          // Skip hostile, extremely deep sources (stack overflow in the recursive passes).
+          if (nestingProblem(src) != null) src = null;
+        }
       } on Object {
         src = null;
       }

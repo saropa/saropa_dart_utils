@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:isolate';
 
 import '../metrics/metrics.dart';
+import '../nesting_guard.dart';
 import '../models.dart' show Range;
 import 'anti_unifier.dart';
 import 'block_extractor.dart';
@@ -400,6 +401,8 @@ List<CloneCluster> applyComplexityWeight(
 FileUnit? _extractOne(String rootPath, String rel, int minStatements) {
   try {
     final src = File('$rootPath/$rel').readAsStringSync();
+    // Hostile, extremely deep sources would overflow the recursive passes: skip them.
+    if (nestingProblem(src) != null) return null;
     return extractFile(rel, src,
         minStatements: minStatements, emitWindows: false);
   } on Object {
