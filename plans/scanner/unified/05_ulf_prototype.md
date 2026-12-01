@@ -3,7 +3,7 @@
 Status: working prototype, no git commit. Code: `tool/scanner/lib/src/ulf/*`, `lib/src/commands/{ulf_command,group_ulf}.dart`
 (+1 line in `runner_wiring.dart`), tests `test/ulf/ulf_test.dart` (14 tests, green). Run: `saropa_scan ulf
 index|stats|lookup|dupes|libmatch|fuzzy|collide|hit|scaling` (library corpus auto-found, or `--lib` / `SAROPA_UTILS_LIB`).
-Every command re-indexes (no on-disk index yet): 41k-line lib = 0.3 s, 400k lines = ~1.4 s.
+Every command re-indexes (no on-disk index yet): 41k-line lib ~1 s (JIT), 400k lines ~1.4 s of index work (AOT).
 
 ## Design as built
 - One recursive pass per file over `parseString` ASTs, bottom-up. Per recorded node n and level L0..L3 a 128-bit hash
@@ -36,8 +36,8 @@ Every command re-indexes (no on-disk index yet): 41k-line lib = 0.3 s, 400k line
 
 ## Numbers
 (a) Scale (saropa_lints x3 = 1.14 M lines, 2567 files, + 54k-node lib corpus): parse 1.7-1.9 s, hash 1.6-2.1 s, index 0.7 s, 5.2 s wall,
-RSS 355 MB (table 232 MB + level indexes 173 MB), 1.43 M nodes (393k are windows) => ~280 B/node. Single saropa_lints (406k lines):
-2.1 s, 179 MB. Hashing cost is below parse cost; 3.7-6.7 union-merge steps per node in real code.
+RSS 355 MB (table 232 MB + level indexes 173 MB), 1.43 M nodes (393k are windows) => ~280 B/node. Single saropa_lints (406k lines): 2.4 s end to end
+including `dupes`, 179 MB RSS. Hashing cost is below parse cost; 3.7-6.7 union-merge steps per node in real code.
 Dedup (distinct/nodes, saropa_lints 514k nodes): L0 .687, L1 .564, L2 .472, L3 .378.
 (b) Hit rate, 150 sampled library members (public, extension/static, stateless, 8..150 tokens; 850 eligible), each re-implemented 4 ways
 (recv/params renamed; generator reuses the same implicit-this heuristic, so the extension share is optimistic):
