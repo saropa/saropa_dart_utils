@@ -214,11 +214,11 @@
       "pattern": "$1 ?? ''",
       "replacement": "$1.orEmpty()",
       "receiverType": "String?",
-      "confidence": 0.7,
+      "confidence": 0.4,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider string.orEmpty().",
-      "notes": "Pure-text match: confirm the receiver is a String? and precedence is unaffected.",
+      "message": "Consider string.orEmpty() (low confidence: receiver type unverified).",
+      "notes": "Pure-text match. Often a false positive when the receiver contains `?.` (e.g. `a?.b ?? ''`) or is not a String?. Confirm the receiver is a String? and precedence is unaffected.",
       "import": "package:saropa_dart_utils/string/string_lower_extensions.dart"
     },
     {
@@ -240,11 +240,11 @@
       "pattern": "$1 ?? {}",
       "replacement": "$1.orEmpty()",
       "receiverType": "Map<K,V>?",
-      "confidence": 0.5,
+      "confidence": 0.3,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider map.orEmpty().",
-      "notes": "Confirm the receiver is a nullable Map (a Set would not compile).",
+      "notes": "`?? {}` is ambiguous: the receiver may be a Set. Confirm the receiver is a nullable Map.",
       "import": "package:saropa_dart_utils/list/list_default_empty_extensions.dart"
     },
     {
@@ -253,11 +253,11 @@
       "pattern": "if ($1 != null) $2.add($1);",
       "replacement": "$2.addNotNull($1);",
       "receiverType": "List<T>",
-      "confidence": 0.9,
+      "confidence": 0.3,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.addNotNull(value).",
-      "notes": "",
+      "notes": "`.add` also exists on Set and other collections; confirm the receiver is a List (a Set would not compile).",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
     {
@@ -266,11 +266,11 @@
       "pattern": "if ($1 != null) { $2.add($1); }",
       "replacement": "$2.addNotNull($1);",
       "receiverType": "List<T>",
-      "confidence": 0.9,
+      "confidence": 0.3,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.addNotNull(value).",
-      "notes": "",
+      "notes": "`.add` also exists on Set and other collections; confirm the receiver is a List (a Set would not compile).",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
     {
@@ -357,11 +357,11 @@
       "pattern": "$1.any(($2) => $3.contains($2))",
       "replacement": "$3.containsAny($1)",
       "receiverType": "List<T>",
-      "confidence": 0.7,
+      "confidence": 0.2,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.containsAny(other).",
-      "notes": "Argument type is List<T>?; convert Iterables with toList().",
+      "notes": "Also matches String.contains and Set.contains. Confirm the receiver is a List; argument type is List<T>?; convert Iterables with toList().",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
     {
@@ -383,11 +383,11 @@
       "pattern": "$1.isEmpty ? null : $1",
       "replacement": "$1.nullIfEmpty()",
       "receiverType": "List<T>",
-      "confidence": 0.7,
+      "confidence": 0.2,
       "safety": "review",
-      "matcher": "tokens",
+      "matcher": "reference",
       "message": "Consider list/map.nullIfEmpty().",
-      "notes": "",
+      "notes": "Disabled: `$1.isEmpty ? null : $1` also matches String and Set, which this extension does not cover. Re-enable once receiver types are resolved.",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
     {
