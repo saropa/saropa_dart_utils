@@ -1,5 +1,5 @@
 /** Scanner settings model: read from any getter (vscode config or a test stub), validate and clamp. Pure. */
-import { LowPriorityMode } from './types';
+import { FixComment, FixCommitPer, LowPriorityMode } from './types';
 import { validateGlob } from '../exclude/exclude-glob';
 
 export const SETTINGS_PREFIX = 'saropaScanner';
@@ -19,12 +19,17 @@ export interface ScannerSettings {
   maxFindings: number;
   minFreeMemoryMb: number;
   changedSince: string;
+  dupesComplexityWeight: boolean;
+  fixComment: FixComment;
+  fixGit: boolean;
+  fixCommitPer: FixCommitPer;
 }
 
 export const DEFAULTS: ScannerSettings = {
   minConfidence: 0.7, safetyLevel: 'safe', lowPriorityMode: 'low', lowPriorityGlobs: DEFAULT_LOW_PRIORITY_GLOBS,
   jobs: 0, scanOnSave: true, scanOnSaveDebounceMs: 800, maxFiles: 20000, maxFindings: 5000,
   minFreeMemoryMb: 256, changedSince: '',
+  dupesComplexityWeight: true, fixComment: 'brief', fixGit: false, fixCommitPer: 'run',
 };
 
 /** Config keys (relative to the `saropaScanner` section) for each settings field. */
@@ -33,6 +38,7 @@ export const KEYS: Record<keyof ScannerSettings, string> = {
   lowPriorityGlobs: 'lowPriority.globs', jobs: 'jobs', scanOnSave: 'scanOnSave',
   scanOnSaveDebounceMs: 'scanOnSaveDebounceMs', maxFiles: 'maxFiles', maxFindings: 'maxFindings',
   minFreeMemoryMb: 'minFreeMemoryMb', changedSince: 'changedSince',
+  dupesComplexityWeight: 'dupes.complexityWeight', fixComment: 'fix.comment', fixGit: 'fix.git', fixCommitPer: 'fix.commitPer',
 };
 
 const clamp = (v: unknown, lo: number, hi: number, d: number): number =>
@@ -56,6 +62,10 @@ export function sanitizeSettings(raw: Record<string, unknown>, base: ScannerSett
     maxFindings: Math.floor(clamp(raw.maxFindings, 100, 100000, base.maxFindings)),
     minFreeMemoryMb: Math.floor(clamp(raw.minFreeMemoryMb, 0, 65536, base.minFreeMemoryMb)),
     changedSince: typeof raw.changedSince === 'string' ? raw.changedSince.trim() : base.changedSince,
+    dupesComplexityWeight: typeof raw.dupesComplexityWeight === 'boolean' ? raw.dupesComplexityWeight : base.dupesComplexityWeight,
+    fixComment: raw.fixComment === 'off' || raw.fixComment === 'brief' || raw.fixComment === 'full' ? raw.fixComment : base.fixComment,
+    fixGit: typeof raw.fixGit === 'boolean' ? raw.fixGit : base.fixGit,
+    fixCommitPer: raw.fixCommitPer === 'rule' || raw.fixCommitPer === 'cluster' || raw.fixCommitPer === 'run' ? raw.fixCommitPer : base.fixCommitPer,
   };
 }
 

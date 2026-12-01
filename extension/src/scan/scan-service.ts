@@ -5,7 +5,7 @@ import { Token } from '../core/cancel-token';
 import { filterFindings, isCluster } from '../core/mapping';
 import { ScannerSettings } from '../core/settings';
 import { FindingStore } from '../core/store';
-import { Finding, FixOptions, ScanAction, ScanOptions, ScannerClient } from '../core/types';
+import { Finding, FixOptions, ScanAction, ScanCancelledError, ScanOptions, ScannerClient } from '../core/types';
 import { ProgressEvent } from '../progress/progress-events';
 import { ProgressState, beginState, idleState, reduceProgress } from '../progress/progress-state';
 
@@ -50,7 +50,8 @@ export class ScanService {
   private baseOptions(file?: string): ScanOptions {
     const s = this.d.settings();
     return { workspaceRoot: this.d.root(), file, minConfidence: s.minConfidence, exclude: this.d.excludes(),
-      jobs: s.jobs, lowPriority: s.lowPriorityMode, changedSince: file ? undefined : s.changedSince || undefined };
+      jobs: s.jobs, lowPriority: s.lowPriorityMode, changedSince: file ? undefined : s.changedSince || undefined,
+      noLog: file !== undefined, complexityWeight: s.dupesComplexityWeight };
   }
 
   /** Start a run, cancelling any previous one. Resolves when finished (errors are captured in state). */
@@ -72,6 +73,7 @@ export class ScanService {
       if (id === this.seq && !token.cancelled) { this.finish(); }
     } catch (e) {
       if (id !== this.seq || token.cancelled) { return; }
+      if (e instanceof ScanCancelledError) { this.set({ ...this.state, running: false, cancelled: true }); return; }
       const message = e instanceof Error ? e.message : String(e);
       this.d.log(`${action} error: ${message}`);
       this.set({ ...this.state, running: false, error: message });
@@ -89,7 +91,8 @@ export class ScanService {
     const opts = this.baseOptions(file);
     const minConf = opts.minConfidence;
     if (action === 'fix') {
-      const fo: FixOptions = { ...opts, safety: this.d.settings().safetyLevel };
+      const st = this.d.settings();
+      const fo: FixOptions = { ...opts, safety: st.safetyLevel, comment: st.fixComment, git: st.fixGit, commitPer: st.fixCommitPer };
       const r = await this.d.client.fix(fo, token, on);
       this.d.log(`fix done: exit ${r.exitCode}`);
       return;
@@ -97,7 +100,8 @@ export class ScanService {
     const res = action === 'dupes' ? await this.d.client.dupes(opts, token, on) : await this.d.client.scan(opts, token, on);
     if (token.cancelled) { return; }
     this.apply(action, file, filterFindings(res.findings, minConf));
-    this.d.log(`${action} done: ${res.findings.length} finding(s), exit ${res.exitCode}`);
+    const hidden = res.hidden ? `, ${res.hidden} hidden below the confidence threshold` : '';
+    this.d.log(`${action} done: ${res.findings.length} finding(s)${hidden}, exit ${res.exitCode}`);
   }
 
   private apply(action: ScanAction, file: string | undefined, fs: Finding[]): void {

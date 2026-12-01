@@ -21,7 +21,7 @@ function service(store: FindingStore, outcome: 'ok' | 'fail'): ScanService {
     return { findings: sample, exitCode: 1, stderr: '' };
   };
   const client: ScannerClient = { scan: res, dupes: res, fix: async () => ({ exitCode: 0, stdout: '', stderr: '' }), refreshCatalog: async () => '',
-    excludeList: async () => [], excludeAdd: async () => undefined, excludeRemove: async () => undefined };
+    excludeList: async () => [], excludeAdd: async () => undefined, excludeRemove: async () => undefined, doctor: async () => '{}', explain: async () => '' };
   return new ScanService({ client, store, root: () => '/w', settings: () => DEFAULTS, excludes: () => [], log: () => undefined });
 }
 

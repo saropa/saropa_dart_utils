@@ -44,7 +44,7 @@ describe('trust gating', () => {
   it('service reports untrusted without calling the client', async () => {
     let called = 0;
     const boom = async (): Promise<never> => { called++; throw new Error('x'); };
-    const client = { scan: boom, dupes: boom, fix: boom, refreshCatalog: boom, excludeList: boom, excludeAdd: boom, excludeRemove: boom } as unknown as ScannerClient;
+    const client = { scan: boom, dupes: boom, fix: boom, refreshCatalog: boom, excludeList: boom, excludeAdd: boom, excludeRemove: boom, doctor: boom, explain: boom } as unknown as ScannerClient;
     const s = new ScanService({ client, store: new FindingStore(), root: () => '/w', settings: () => DEFAULTS, excludes: () => [], log: () => undefined, isTrusted: () => false });
     await s.run('scan');
     expect(called).toBe(0);

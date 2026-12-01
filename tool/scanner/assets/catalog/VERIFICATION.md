@@ -5,50 +5,266 @@ replacement on synthesised edge-case inputs against the real util package.
 
 | Rule | Declared | Result | Samples | Notes |
 | --- | --- | --- | ---: | --- |
-| `datetime.addDays` | review | verified | 120 |  |
+| `bool.anyFalse` | review | unverifiable | 0 | regex matcher has no template to evaluate |
+| `bool.anyTrue` | review | unverifiable | 0 | regex matcher has no template to evaluate |
+| `bool.countFalse` | review | unverifiable | 0 | regex matcher has no template to evaluate |
+| `bool.countTrue` | review | unverifiable | 0 | regex matcher has no template to evaluate |
+| `bool.toBool` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `bool.toBoolNullable` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `color.hexToRgb` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `color.parseHexColor` | review | unverifiable | 0 | regex matcher has no template to evaluate |
+| `color.rgbToHex` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `datetime.addDays` | review | error | 240 | harness does not compile: Not a constant expression.<br>harness does not compile: The argument type 'num' can't be assigned to the parameter type 'int'. |
 | `datetime.addHours` | review | verified | 120 |  |
 | `datetime.addMinutes` | review | verified | 120 |  |
-| `datetime.addMonths` | review | unverifiable | 0 | regex matcher has no template to evaluate |
-| `datetime.addYears` | review | unverifiable | 0 | regex matcher has no template to evaluate |
-| `datetime.endOfDay` | review | unverifiable | 0 | regex matcher has no template to evaluate |
-| `datetime.isLeapYear` | review | unverifiable | 0 | regex matcher has no template to evaluate |
-| `datetime.isSameDay` | safe | verified | 225 |  |
+| `datetime.addMonths` | review | error | 0 | harness does not compile: The argument type 'num' can't be assigned to the parameter type 'int'.<br>regex matcher has no template to evaluate |
+| `datetime.addYears` | review | error | 0 | harness does not compile: The argument type 'num' can't be assigned to the parameter type 'int'.<br>regex matcher has no template to evaluate |
+| `datetime.calculateAgeFromDate` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.calculateAgeFromNow` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.clampTo` | safe | diverged | 1728 | `$1.isAfter($3) ? $3 : $1.isBefore($2) ? $2 : $1`: 56 divergence(s), e.g. {1: DateTime(2024, 1, 31), 2: DateTime(2024, 2, 29), 3: DateTime(2023, 12, 31, 23, 59, 59)} orig `DateTime:2023-12-31T23:59:59.000` vs repl `DateTime:2024-02-29T00:00:00.000` |
+| `datetime.dayOfMonthOrdinal` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.dayOfYear` | review | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.durationBetween` | safe | verified | 225 |  |
+| `datetime.endOfDay` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM<br>regex matcher has no template to evaluate |
+| `datetime.endOfMonth` | review | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.endOfYear` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.firstDayNextMonth` | review | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.fiscalYear` | review | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.getTimeDifferenceMs` | safe | verified | 450 |  |
+| `datetime.isAfterNow` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isAfterNullable` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isAfternoon` | safe | verified | 15 |  |
+| `datetime.isBeforeNow` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isBeforeNullable` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isBetween` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isDateAfterToday` | review | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isEvening` | review | verified | 15 |  |
+| `datetime.isLeapYear` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM<br>regex matcher has no template to evaluate |
+| `datetime.isMidnight` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isMorning` | safe | verified | 15 |  |
+| `datetime.isOlderThanToday` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isSameDateOrAfter` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isSameDateOrBefore` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isSameDay` | safe | verified | 900 |  |
+| `datetime.isSameDayMonth` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isToday` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isTomorrow` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isUnixEpochDate` | safe | verified | 15 |  |
+| `datetime.isUnixEpochDateTime` | safe | verified | 30 |  |
+| `datetime.isWeekday` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
 | `datetime.isWeekend` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isWithinLastDays` | safe | error | 0 | harness does not compile: The argument type 'num' can't be assigned to the parameter type 'int'. |
+| `datetime.isWithinLastHours` | safe | verified | 576 |  |
+| `datetime.isYearCurrent` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.isYesterday` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.maxDate` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.maxOrNull` | review | error | 0 | harness does not compile: The method 'reduce' isn't defined for the type 'DateTime'. |
+| `datetime.minDate` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.minOrNull` | review | error | 0 | harness does not compile: The method 'reduce' isn't defined for the type 'DateTime'. |
+| `datetime.monthDayCount` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.mostRecentSunday` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.mostRecentWeekday` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.quarter` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.sameTimeOn` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
 | `datetime.startOfDay` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.startOfMonth` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.startOfQuarter` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.startOfWeek` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.startOfYear` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.subtractDays` | review | error | 120 | harness does not compile: Not a constant expression.<br>harness does not compile: The argument type 'num' can't be assigned to the parameter type 'int'. |
+| `datetime.subtractHours` | review | verified | 120 |  |
+| `datetime.subtractMinutes` | review | verified | 120 |  |
+| `datetime.subtractMonths` | review | error | 0 | harness does not compile: The argument type 'num' can't be assigned to the parameter type 'int'. |
+| `datetime.subtractYears` | review | error | 0 | harness does not compile: The argument type 'num' can't be assigned to the parameter type 'int'. |
+| `datetime.toAnnualDate` | safe | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.toDateInYear` | review | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
+| `datetime.yearEnd` | review | unverifiable | 0 | util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM |
 | `deprecated.nullPromotion` | unsafe | unverifiable | 0 | regex matcher has no template to evaluate |
+| `double.forceBetween` | review | diverged | 576 | `$1.clamp($A, $B).toDouble()`: 283 divergence(s), e.g. {1: 0.0, A: 0.0, B: -1.0} orig `THROWS:ArgumentError` vs repl `double:-1.0` |
+| `double.hasDecimals` | review | diverged | 9 | `$1 % 1 != 0`: 2 divergence(s), e.g. {1: double.nan} orig `bool:true` vs repl `bool:false` |
+| `double.isCloseTo` | review | diverged | 1152 | `($1 - $2).abs() < $3`: 58 divergence(s), e.g. {1: 0.0, 2: 0.0, 3: 0.0} orig `bool:false` vs repl `bool:true`<br>`($1 - $2).abs() <= $3`: 18 divergence(s), e.g. {1: 0.0, 2: 0.0, 3: -1.0} orig `bool:false` vs repl `bool:true` |
+| `duration.reverse` | safe | unverifiable | 0 | no sampler for receiver type "Duration" |
+| `enum.byNameTry` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `hex.bytesToHex` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `hex.hexToInt` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `hex.intToHex` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `hex.isValidHexString` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `int.countDigits` | review | verified | 8 |  |
+| `int.forceBetween` | review | diverged | 512 | `$1.clamp($A, $B).toInt()`: 224 divergence(s), e.g. {1: 0, A: 0, B: -1} orig `THROWS:ArgumentError` vs repl `int:0` |
+| `int.isPowerOfTwo` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `int.isqrt` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `int.lcm` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `int.modulo` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `int.ordinal` | review | unverifiable | 0 | regex matcher has no template to evaluate |
+| `int.padWithZeros` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `iterable.allEqual` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.averageBy` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.chunks` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
 | `iterable.containsAll` | review | verified | 36 |  |
 | `iterable.countWhere` | safe | verified | 24 |  |
+| `iterable.difference` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
 | `iterable.dropLast` | review | diverged | 48 | `$1.sublist(0, $1.length - $2)`: 30 divergence(s), e.g. {1: <int>[], 2: 1} orig `THROWS:RangeError` vs repl `Seq:[]` |
-| `iterable.flatten` | review | verified | 4 |  |
+| `iterable.firstWhereOrElse` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.flatten` | safe | verified | 4 |  |
+| `iterable.groupBy` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.intersection` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.lastWhereOrElse` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.mapIndexed` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.mapNotNull` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.maxBy` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.minBy` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
 | `iterable.none` | safe | verified | 24 |  |
-| `iterable.sumBy` | review | diverged | 6 | `$1.reduce(($2, $3) => $2 + $3)`: 1 divergence(s), e.g. {1: <int>[]} orig `THROWS:StateError` vs repl `int:0` |
+| `iterable.slidingWindow` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.sortBy` | safe | unverifiable | 0 | no replacement template<br>no sampler for receiver type "Iterable" |
+| `iterable.splitAt` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.sumBy` | safe | diverged | 6 | `$1.reduce(($2, $3) => $2 + $3)`: 1 divergence(s), e.g. {1: <int>[]} orig `THROWS:StateError` vs repl `int:0` |
+| `iterable.symmetricDifference` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.takeEveryNth` | review | unverifiable | 0 | no sampler for receiver type "Iterable" |
 | `iterable.takeLast` | review | diverged | 48 | `$1.sublist($1.length - $2)`: 30 divergence(s), e.g. {1: <int>[], 2: 1} orig `THROWS:RangeError` vs repl `Seq:[]` |
-| `iterable.whereNotNull` | review | verified | 8 |  |
+| `iterable.union` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `iterable.whereNotNull` | safe | verified | 8 |  |
+| `iterable.zipWithIndex` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `json.toDoubleJson` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `json.toIntJson` | review | unverifiable | 0 | no sampler for receiver type "" |
 | `list.addNotNull` | review | verified | 108 |  |
+| `list.consecutivePairs` | safe | unverifiable | 0 | no sampler for receiver type "List" |
 | `list.containsAny` | review | verified | 36 |  |
+| `list.firstOrCompute` | review | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.getOrNull` | safe | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.isListNullOrEmpty` | review | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.isNotListNullOrEmpty` | review | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.itemAt` | safe | unverifiable | 0 | no sampler for receiver type "List" |
 | `list.lastOrNull` | safe | verified | 6 |  |
-| `list.nullIfEmpty` | review | verified | 6 |  |
+| `list.limit` | review | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.nullIfEmpty` | review | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.orDefault` | review | unverifiable | 0 | no sampler for receiver type "List" |
 | `list.orEmpty` | review | verified | 7 |  |
-| `map.invert` | review | verified | 4 |  |
+| `list.rotate` | review | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.secondOrNull` | safe | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.singleOrNull` | safe | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.thirdOrNull` | safe | unverifiable | 0 | no sampler for receiver type "List" |
+| `list.toListIfNotNull` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `list.toUnique` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `map.ensureKey` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.filterKeys` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.filterValues` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.findKeyByValue` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.invert` | safe | verified | 4 |  |
+| `map.keysList` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.mapKeys` | review | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.mapValues` | review | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.mergeAll` | review | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.omit` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
 | `map.orEmpty` | review | verified | 5 |  |
+| `map.pick` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.toEntriesList` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
+| `map.toMapWith` | safe | unverifiable | 0 | no sampler for receiver type "Iterable" |
+| `map.valuesList` | safe | unverifiable | 0 | no sampler for receiver type "Map" |
+| `num.NumUtils.maxOf` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `num.average` | review | diverged | 12 | `$1.reduce((a, b) => a + b) / $1.length`: 1 divergence(s), e.g. {1: <int>[]} orig `THROWS:StateError` vs repl `null`<br>`$1.sum / $1.length`: 1 divergence(s), e.g. {1: <int>[]} orig `double:NaN` vs repl `null` |
+| `num.ceilToMultiple` | review | diverged | 81 | `($1 / $2).ceil() * $2`: 72 divergence(s), e.g. {1: 0, 2: 0} orig `THROWS:UnsupportedError` vs repl `THROWS:ArgumentError` |
 | `num.clampNonNegative` | review | diverged | 9 | `$1 < 0 ? 0 : $1`: 3 divergence(s), e.g. {1: 2.5} orig `double:2.5` vs repl `int:3` |
-| `num.isInteger` | review | verified | 9 |  |
-| `num.lerp` | review | verified | 576 |  |
-| `num.percentageOf` | review | diverged | 81 | `$1 == 0 ? 0 : $2 / $1`: 27 divergence(s), e.g. {1: 0, 2: 0} orig `int:0` vs repl `double:0.0` |
-| `string.capitalize` | review | diverged | 34 | `$1.substring(0, 1).toUpperCase() + $1.substring(1)`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""`<br>`$1[0].toUpperCase() + $1.substring(1)`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""` |
-| `string.compressSpaces` | review | diverged | 17 | `$1.replaceAll(RegExp(r'\s+'), ' ')`: 5 divergence(s), e.g. {1: ''} orig `String:""` vs repl `null` |
-| `string.containsIgnoreCase` | safe | verified | 204 |  |
+| `num.clampToInt` | review | error | 0 | harness does not compile: The argument type 'num' can't be assigned to the parameter type 'int'. |
+| `num.degreesToRadians` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `num.divideSafe` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `num.floorToMultiple` | review | diverged | 81 | `($1 / $2).floor() * $2`: 72 divergence(s), e.g. {1: 0, 2: 0} orig `THROWS:UnsupportedError` vs repl `THROWS:ArgumentError` |
+| `num.forceInRange` | review | verified | 576 |  |
+| `num.isBetween` | review | verified | 1728 |  |
+| `num.isGreaterThanOne` | safe | verified | 20 |  |
+| `num.isGreaterThanZero` | safe | verified | 20 |  |
+| `num.isInRangeExclusive` | review | verified | 1152 |  |
+| `num.isInteger` | review | verified | 54 |  |
+| `num.isNotBetween` | review | verified | 576 |  |
+| `num.isNotNullOrZero` | safe | verified | 20 |  |
+| `num.isNullOrZero` | safe | verified | 20 |  |
+| `num.isNullZeroOrNegative` | safe | verified | 20 |  |
+| `num.lerp` | review | diverged | 1152 | `$1 * (1 - $3) + $2 * $3`: 40 divergence(s), e.g. {1: 0.0, 2: 1.0, 3: double.infinity} orig `double:NaN` vs repl `double:Infinity` |
+| `num.maxOfMany` | review | error | 0 | harness does not compile: Undefined name 'math'.<br>harness does not compile: Undefined name 'max'. |
+| `num.minOfMany` | review | error | 0 | harness does not compile: Undefined name 'math'.<br>harness does not compile: Undefined name 'min'. |
+| `num.percentageChangeFrom` | safe | diverged | 162 | `$2 == 0 ? 0 : ($1 - $2) / $2`: 27 divergence(s), e.g. {1: 0, 2: 0} orig `int:0` vs repl `double:0.0` |
+| `num.percentageOf` | review | diverged | 243 | `$1 * 100 / $2`: 27 divergence(s), e.g. {1: 0, 2: 0} orig `double:NaN` vs repl `double:0.0`<br>`$1 / $2 * 100`: 27 divergence(s), e.g. {1: 0, 2: 0} orig `double:NaN` vs repl `double:0.0`<br>`$1 == 0 ? 0 : $2 / $1`: 27 divergence(s), e.g. {1: 0, 2: 0} orig `int:0` vs repl `double:0.0` |
+| `num.radiansToDegrees` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `num.roundToMultiple` | review | diverged | 81 | `($1 / $2).round() * $2`: 72 divergence(s), e.g. {1: 0, 2: 0} orig `THROWS:UnsupportedError` vs repl `THROWS:ArgumentError` |
+| `num.safeDivide` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `num.sum` | safe | error | 12 | no sampler for receiver type "Iterable"<br>harness does not compile: The operator '+' isn't defined for the type 'Object?'. |
+| `object.asTypeOr` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `object.castOrNull` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `object.toListOrEmpty` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `parsing.parseIntBase` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `random.CommonRandom` | safe | unverifiable | 0 | no sampler for receiver type ""<br>template has no holes |
+| `regex.matchAll` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `string.capitalize` | review | diverged | 136 | `$1.substring(0, 1).toUpperCase() + $1.substring(1)`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""`<br>`$1[0].toUpperCase() + $1.substring(1)`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""` |
+| `string.capitalizeWords` | safe | diverged | 85 | `$1.split(' ').map(($2) => $2.substring(0, 1).toUpperCase() + $2.substring(1)).join(' ')`: 4 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""`<br>`$1.split(' ').map(($2) => $2[0].toUpperCase() + $2.substring(1)).join(' ')`: 4 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""` |
+| `string.compressSpaces` | review | diverged | 51 | `$1.replaceAll(RegExp(r'\s+'), ' ')`: 5 divergence(s), e.g. {1: ''} orig `String:""` vs repl `null`<br>`$1.replaceAll(RegExp(r'\s+'), ' ').trim()`: 3 divergence(s), e.g. {1: ''} orig `String:""` vs repl `null`<br>`$1.trim().replaceAll(RegExp(r'\s+'), ' ')`: 3 divergence(s), e.g. {1: ''} orig `String:""` vs repl `null` |
+| `string.containsIgnoreCase` | safe | verified | 816 |  |
 | `string.countOccurrences` | review | unverifiable | 0 | regex matcher has no template to evaluate |
 | `string.endsWithAny` | review | diverged | 85 | `$1.any(($2) => $3.endsWith($2))`: 19 divergence(s), e.g. {1: <String>['.dart', '.txt'], 3: 'a.dart'} orig `bool:true` vs repl `bool:false` |
-| `string.ensurePrefix` | safe | verified | 204 |  |
-| `string.ensureSuffix` | safe | verified | 204 |  |
+| `string.ensurePrefix` | safe | verified | 408 |  |
+| `string.ensureSuffix` | safe | verified | 408 |  |
+| `string.firstCharacter` | review | verified | 17 |  |
 | `string.firstWord` | review | diverged | 17 | `$1.split(' ').first`: 5 divergence(s), e.g. {1: ''} orig `String:""` vs repl `null` |
 | `string.getEverythingAfter` | review | unverifiable | 0 | regex matcher has no template to evaluate |
-| `string.getEverythingBefore` | review | diverged | 204 | `$1.substring(0, $1.indexOf($2))`: 160 divergence(s), e.g. {1: '', 2: 'a'} orig `THROWS:RangeError` vs repl `String:""` |
-| `string.isNumeric` | review | verified | 17 |  |
-| `string.isPalindrome` | review | verified | 34 |  |
-| `string.orEmpty` | review | verified | 18 |  |
+| `string.getEverythingAfterLast` | review | diverged | 204 | `$1.split($2).last`: 14 divergence(s), e.g. {1: '', 2: ''} orig `THROWS:StateError` vs repl `String:""` |
+| `string.getEverythingBefore` | review | diverged | 408 | `$1.split($2).first`: 17 divergence(s), e.g. {1: '', 2: ''} orig `THROWS:StateError` vs repl `String:""`<br>`$1.substring(0, $1.indexOf($2))`: 160 divergence(s), e.g. {1: '', 2: 'a'} orig `THROWS:RangeError` vs repl `String:""` |
+| `string.graphemeLength` | safe | error | 0 | harness does not compile: The getter 'characters' isn't defined for the type 'String'. |
+| `string.hasAnyDigits` | safe | verified | 51 |  |
+| `string.isAllLetterUpperCase` | safe | verified | 17 |  |
+| `string.isContainsAnyInList` | review | diverged | 170 | `$2.any(($3) => $1.contains($3))`: 1 divergence(s), e.g. {1: '', 2: <String>['', 'x']} orig `bool:true` vs repl `bool:false`<br>`$2.any(($3) => $1.toLowerCase().contains($3.toLowerCase()))`: 1 divergence(s), e.g. {1: '', 2: <String>['', 'x']} orig `bool:true` vs repl `bool:false` |
+| `string.isEquals` | safe | verified | 408 |  |
+| `string.isEqualsAny` | review | diverged | 170 | `$2.any(($3) => $3 == $1)`: 1 divergence(s), e.g. {1: '', 2: <String>['', 'x']} orig `bool:true` vs repl `bool:false`<br>`$2.any(($3) => $3.toLowerCase() == $1.toLowerCase())`: 1 divergence(s), e.g. {1: '', 2: <String>['', 'x']} orig `bool:true` vs repl `bool:false` |
+| `string.isLatin` | safe | verified | 34 |  |
+| `string.isNumber` | safe | verified | 17 |  |
+| `string.isNumeric` | safe | verified | 34 |  |
+| `string.isPalindrome` | safe | verified | 51 |  |
+| `string.isStartsWithAny` | review | diverged | 170 | `$2.any(($3) => $1.startsWith($3))`: 1 divergence(s), e.g. {1: '', 2: <String>['', 'x']} orig `bool:true` vs repl `bool:false`<br>`$2.any(($3) => $1.toLowerCase().startsWith($3.toLowerCase()))`: 1 divergence(s), e.g. {1: '', 2: <String>['', 'x']} orig `bool:true` vs repl `bool:false` |
+| `string.isWhitespaceOnly` | safe | verified | 34 |  |
+| `string.joinLines` | safe | verified | 221 |  |
+| `string.lastChars` | review | diverged | 136 | `$1.substring($1.length - $2)`: 73 divergence(s), e.g. {1: '', 2: 1} orig `THROWS:RangeError` vs repl `String:""` |
+| `string.lowerCaseFirstChar` | review | diverged | 68 | `$1.substring(0, 1).toLowerCase() + $1.substring(1)`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""`<br>`$1[0].toLowerCase() + $1.substring(1)`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""` |
+| `string.normalizeLineBreaks` | safe | verified | 51 |  |
+| `string.nullIfEmpty` | safe | verified | 68 |  |
+| `string.orEmpty` | safe | verified | 52 |  |
 | `string.removeAll` | review | verified | 204 |  |
-| `string.truncateWithEllipsis` | review | diverged | 136 | `$1.substring(0, $2) + '...'`: 136 divergence(s), e.g. {1: '', 2: 0} orig `String:"..."` vs repl `String:""` |
-| `string.wordCount` | review | diverged | 17 | `$1.split(' ').length`: 5 divergence(s), e.g. {1: ''} orig `int:1` vs repl `int:0` |
+| `string.removeLastChar` | review | diverged | 17 | `$1.substring(0, $1.length - 1)`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""` |
+| `string.removeNonAlphaNumeric` | safe | verified | 34 |  |
+| `string.removeNonNumbers` | safe | verified | 51 |  |
+| `string.removePrefix` | safe | error | 0 | harness does not compile: The argument type 'int' can't be assigned to the parameter type 'Pattern'. |
+| `string.removePunctuation` | safe | verified | 17 |  |
+| `string.removeSuffix` | safe | error | 0 | harness does not compile: The argument type 'int' can't be assigned to the parameter type 'String'. |
+| `string.repeatTimes` | review | error | 0 | harness does not compile: The argument type 'String' can't be assigned to the parameter type 'int'. |
+| `string.reverseWords` | review | diverged | 17 | `$1.split(' ').reversed.join(' ')`: 2 divergence(s), e.g. {1: '\n'} orig `String:"\n"` vs repl `String:" "` |
+| `string.reversed` | safe | verified | 85 |  |
+| `string.secondIndex` | review | diverged | 204 | `$1.indexOf($2, $1.indexOf($2) + 1)`: 17 divergence(s), e.g. {1: '', 2: ''} orig `THROWS:RangeError` vs repl `int:-1` |
+| `string.splitIntoLines` | safe | verified | 34 |  |
+| `string.stripBom` | safe | verified | 17 |  |
+| `string.substringSafe` | review | diverged | 272 | `$1.length <= $2 ? $1 : $1.substring(0, $2)`: 17 divergence(s), e.g. {1: '', 2: -1} orig `THROWS:RangeError` vs repl `String:""`<br>`$1.length > $2 ? $1.substring(0, $2) : $1`: 17 divergence(s), e.g. {1: '', 2: -1} orig `THROWS:RangeError` vs repl `String:""` |
+| `string.swapCase` | safe | verified | 17 |  |
+| `string.titleCase` | review | diverged | 68 | `$1.substring(0, 1).toUpperCase() + $1.substring(1).toLowerCase()`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""`<br>`$1[0].toUpperCase() + $1.substring(1).toLowerCase()`: 1 divergence(s), e.g. {1: ''} orig `THROWS:RangeError` vs repl `String:""` |
+| `string.toAlphaOnly` | safe | verified | 34 |  |
+| `string.toDoubleNullable` | safe | verified | 34 |  |
+| `string.toIntNullable` | safe | verified | 34 |  |
+| `string.trimLines` | safe | verified | 17 |  |
+| `string.truncateWithEllipsis` | review | diverged | 680 | `$1.length <= $2 ? $1 : $1.substring(0, $2) + '...'`: 70 divergence(s), e.g. {1: '', 2: -1} orig `THROWS:RangeError` vs repl `String:""`<br>`$1.length <= $2 ? $1 : $1.substring(0, $2) + '…'`: 33 divergence(s), e.g. {1: '', 2: -1} orig `THROWS:RangeError` vs repl `String:""`<br>`$1.length > $2 ? $1.substring(0, $2) + '...' : $1`: 70 divergence(s), e.g. {1: '', 2: -1} orig `THROWS:RangeError` vs repl `String:""`<br>`$1.length > $2 ? $1.substring(0, $2) + '…' : $1`: 33 divergence(s), e.g. {1: '', 2: -1} orig `THROWS:RangeError` vs repl `String:""`<br>`$1.substring(0, $2) + '...'`: 136 divergence(s), e.g. {1: '', 2: 0} orig `String:"..."` vs repl `String:""` |
+| `string.wordCount` | safe | diverged | 68 | `$1.split(' ').length`: 5 divergence(s), e.g. {1: ''} orig `int:1` vs repl `int:0`<br>`$1.trim().split(RegExp(r'\s+')).length`: 3 divergence(s), e.g. {1: ''} orig `int:1` vs repl `int:0` |
+| `typed_data.toUint8List` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `url.getQueryParameter` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `url.hasQueryParameter` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `url.isSecure` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `url.removeQuery` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `url.stripFragment` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `url.tryParse` | safe | unverifiable | 0 | no sampler for receiver type "" |
+| `uuid.generateUuidV4` | review | unverifiable | 0 | template has no holes |
+| `uuid.isUUID` | review | unverifiable | 0 | regex matcher has no template to evaluate |
+| `validation.guardArgument` | review | unverifiable | 0 | no sampler for receiver type "" |
+| `validation.isValidEmail` | review | unverifiable | 0 | regex matcher has no template to evaluate |
+| `validation.isValidIpv4` | review | unverifiable | 0 | regex matcher has no template to evaluate |
 
+
+## Run summary and analysis
+
+- Run: `verify_cli.dart --allow-exec --batch-size 25` on a private copy, 253 rules in 10 batches, 1m05s wall clock (Dart 3.9.4). 981 reference-only entries are skipped (no pattern to compare).
+- Rules: 63 verified, 35 diverged, 17 error (harness did not compile), 138 unverifiable.
+- Per seed entry (pattern level) the 250 entries declared `safe`: 74 verified, 170 unverifiable, 6 error, 0 diverged. So no safe rule needed downgrading by divergence; every diverged pattern is already `review` and its seed note documents the difference.
+- Safe entries in `error` (harness limitation, not a verified difference; they stay downgraded at load until the sampler is improved): `datetime.isWithinLastDays` (sampler gives num for an int param), `string.removePrefix`/`string.removeSuffix` (sampler infers int for the prefix/suffix arg), `string.graphemeLength` (harness lacks `package:characters` import for the `.characters` extension).
+- Safe entries unverifiable: Flutter-importing datetime utils (material_ui) and rules whose receiver type has no sampler (List, Iterable, Map, Duration, untyped static helpers).
+- Candidate library notes (not edited): `num.clampNonNegative(2.5)` returns 3 (rounds, not a clamp); `double.isCloseTo(0, 0, -1.0)` is true (negative tolerance accepted via equality short-circuit); `num.lerp` with t=infinity gives Infinity where the formula gives NaN.

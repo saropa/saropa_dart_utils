@@ -13,7 +13,8 @@ export interface Finding {
   message: string;
   snippet?: string;
   hash?: string;
-  fix?: Fix;
+  /** `null` for duplicate clusters (no automatic fix). */
+  fix?: Fix | null;
   related?: Related[];
   confidence?: number;
 }
@@ -35,10 +36,38 @@ export interface ScanOptions {
   /** Parallel isolates; 0 or undefined lets the CLI pick (cores-1). */
   jobs?: number;
   lowPriority?: LowPriorityMode;
+  /** Pass `--no-log` so a partial (single-file) scan never overwrites the project's `.saropa_scan/` log. */
+  noLog?: boolean;
+  /** dupes only: false passes `--no-complexity-weight` (rank clusters by size only). */
+  complexityWeight?: boolean;
 }
-export interface FixOptions extends ScanOptions { safety: 'safe' | 'review'; dryRun?: boolean }
-export interface ScanResult { findings: Finding[]; exitCode: number; stderr: string }
-export interface FixResult { exitCode: number; stdout: string; stderr: string }
+export type FixComment = 'off' | 'brief' | 'full';
+export type FixCommitPer = 'rule' | 'cluster' | 'run';
+export interface FixOptions extends ScanOptions {
+  safety: 'safe' | 'review'; dryRun?: boolean;
+  /** Provenance comment left at each fixed site (`--comment`). */
+  comment?: FixComment;
+  /** When true commits applied fixes (`--git --commit-per X`); otherwise `--no-git` so the CLI never runs git. */
+  git?: boolean;
+  commitPer?: FixCommitPer;
+}
+/** `summary` of `scan|dupes --format json` (tool/scanner). */
+export interface ScanSummary {
+  total: number; filesScanned: number; fixable: number;
+  bySeverity: Record<string, number>; byRule: Record<string, number>;
+}
+export interface ScanResult {
+  findings: Finding[]; exitCode: number; stderr: string;
+  summary?: ScanSummary;
+  /** Findings hidden by the CLI's confidence display threshold (`done` progress event); 0 when unknown. */
+  hidden?: number;
+}
+export interface FixResult { exitCode: number; stdout: string; stderr: string; summary?: Record<string, unknown> }
+
+/** Thrown when the CLI exits 130/143 (SIGINT/SIGTERM) so callers treat the run as cancelled, not failed. */
+export class ScanCancelledError extends Error {
+  constructor() { super('cancelled'); this.name = 'ScanCancelledError'; }
+}
 export interface CancelToken { readonly cancelled: boolean; onCancel(cb: () => void): void }
 /** Receives one raw stderr line per progress event (already parsed by the client). */
 export type ProgressSink = (event: import('../progress/progress-events').ProgressEvent) => void;
@@ -54,4 +83,8 @@ export interface ScannerClient {
   excludeList(workspaceRoot: string, token: CancelToken): Promise<string[]>;
   excludeAdd(workspaceRoot: string, glob: string, token: CancelToken): Promise<void>;
   excludeRemove(workspaceRoot: string, glob: string, token: CancelToken): Promise<void>;
+  /** `doctor --json`: resolves with the raw JSON text. */
+  doctor(workspaceRoot: string, token: CancelToken): Promise<string>;
+  /** `explain <file>:<line>` (or a rule id): resolves with the CLI's text explanation. */
+  explain(workspaceRoot: string, target: string, token: CancelToken): Promise<string>;
 }

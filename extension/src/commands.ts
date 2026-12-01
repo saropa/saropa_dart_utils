@@ -5,7 +5,8 @@ import { findingToDiagnostic, safetyAllowed } from './core/mapping';
 import { resolveInsideWorkspace } from './core/safe-path';
 import { LOG_DIR, reportPath } from './core/run-log';
 import { FindingStore } from './core/store';
-import { Finding, ScannerClient } from './core/types';
+import { Finding, ScanCancelledError, ScannerClient } from './core/types';
+import { formatDoctor, parseDoctor } from './core/doctor';
 import { getSettings } from './core/vscode-settings';
 import { buildWorkspaceEdit, toVsRange } from './diagnostics/actions';
 import { GROUP_MODES, GroupMode } from './diagnostics/group-by';
@@ -92,6 +93,36 @@ export function registerCommands(d: CommandDeps): void {
   reg('refreshCatalog', async () => {
     try { d.output.appendLine(await d.client.refreshCatalog(d.root(), new Token())); void vscode.window.showInformationMessage('Saropa catalog refreshed.'); }
     catch (e) { void vscode.window.showErrorMessage(`Catalog refresh failed: ${e instanceof Error ? e.message : String(e)}`); }
+  });
+  reg('doctor', async () => {
+    const root = d.root();
+    if (!root) { void vscode.window.showWarningMessage('Saropa Scanner: open a workspace folder first.'); return; }
+    try {
+      const raw = await d.client.doctor(root, new Token());
+      const report = parseDoctor(raw);
+      d.output.appendLine(report ? formatDoctor(report) : raw);
+      d.output.show(true);
+      if (report && !report.ok) { void vscode.window.showWarningMessage(`Saropa Scanner doctor: ${report.blockers} blocker(s). See the output channel.`); }
+    } catch (e) {
+      if (e instanceof ScanCancelledError) { return; }
+      void vscode.window.showErrorMessage(`Saropa Scanner doctor failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  });
+  reg('explainFinding', async (arg?: unknown) => {
+    const root = d.root();
+    const f = pickFinding(d.store, arg);
+    const ed = vscode.window.activeTextEditor;
+    // From the tree/lightbulb: the finding's own position; from the command palette: the cursor line of the active file.
+    const target = f ? `${f.file}:${f.range.startLine}`
+      : ed && root ? `${vscode.workspace.asRelativePath(ed.document.uri, false)}:${ed.selection.active.line + 1}` : undefined;
+    if (!root || !target) { void vscode.window.showInformationMessage('Saropa Scanner: select a finding or place the cursor in a Dart file.'); return; }
+    try {
+      d.output.appendLine(`explain ${target}\n${await d.client.explain(root, target, new Token())}`);
+      d.output.show(true);
+    } catch (e) {
+      if (e instanceof ScanCancelledError) { return; }
+      void vscode.window.showErrorMessage(`Saropa Scanner explain failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
   });
   reg('revealFinding', async (arg?: unknown) => {
     const f = pickFinding(d.store, arg);

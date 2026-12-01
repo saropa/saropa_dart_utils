@@ -16,7 +16,7 @@ const fnd = (file: string): Finding => ({ kind: 'replaceable', ruleId: 'r', file
 function client(impl: (t: CancelToken, on?: ProgressSink) => Promise<Finding[]>, seen: unknown[] = []): ScannerClient {
   const res = async (o: unknown, t: CancelToken, on?: ProgressSink) => { seen.push(o); return { findings: await impl(t, on), exitCode: 1, stderr: '' }; };
   return { scan: res, dupes: res, fix: async () => ({ exitCode: 0, stdout: '', stderr: '' }), refreshCatalog: async () => '',
-    excludeList: async () => [], excludeAdd: async () => undefined, excludeRemove: async () => undefined };
+    excludeList: async () => [], excludeAdd: async () => undefined, excludeRemove: async () => undefined, doctor: async () => '{}', explain: async () => '' };
 }
 const mkService = (c: ScannerClient, store = new FindingStore()): ScanService =>
   new ScanService({ client: c, store, root: () => '/w', settings: () => ({ ...DEFAULTS, jobs: 3 }), excludes: () => ['x/**'], log: () => undefined });

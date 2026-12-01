@@ -63,7 +63,9 @@ export class ProgressReporter implements vscode.Disposable {
     const n = this.findingCount();
     if (n <= 0) { this.status.hide(); return; }
     this.status.text = `$(search) Saropa: ${n}`;
-    this.status.tooltip = `${n} finding(s). Click to open the Report.`;
+    const hidden = this.service.progress.summary?.hidden;
+    const note = typeof hidden === 'number' && hidden > 0 ? ` (${hidden} more hidden below the confidence threshold)` : '';
+    this.status.tooltip = `${n} finding(s)${note}. Click to open the Report.`;
     this.status.show();
   }
 

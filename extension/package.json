@@ -96,6 +96,16 @@
         "icon": "$(refresh)"
       },
       {
+        "command": "saropaScanner.doctor",
+        "title": "%command.doctor.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaScanner.explainFinding",
+        "title": "%command.explainFinding.title%",
+        "category": "%category.scanner%"
+      },
+      {
         "command": "saropaScanner.cancel",
         "title": "%command.cancel.title%",
         "category": "%category.scanner%",
@@ -202,6 +212,36 @@
           "default": 0,
           "description": "%config.jobs.description%",
           "minimum": 0
+        },
+        "saropaScanner.dupes.complexityWeight": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.dupes.complexityWeight.description%"
+        },
+        "saropaScanner.fix.comment": {
+          "type": "string",
+          "default": "brief",
+          "description": "%config.fix.comment.description%",
+          "enum": [
+            "off",
+            "brief",
+            "full"
+          ]
+        },
+        "saropaScanner.fix.git": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.fix.git.description%"
+        },
+        "saropaScanner.fix.commitPer": {
+          "type": "string",
+          "default": "run",
+          "description": "%config.fix.commitPer.description%",
+          "enum": [
+            "rule",
+            "cluster",
+            "run"
+          ]
         },
         "saropaScanner.exclude": {
           "type": "array",

@@ -35,5 +35,11 @@
   "command.groupBy.title": "Group Findings By...",
   "command.excludeList.title": "Edit Exclude List",
   "command.fixFinding.title": "Fix Finding",
-  "view.findings.name": "Saropa Scanner"
+  "view.findings.name": "Saropa Scanner",
+  "command.doctor.title": "Doctor",
+  "command.explainFinding.title": "Explain This Finding",
+  "config.dupes.complexityWeight.description": "Rank duplicate clusters by code complexity as well as size. Off passes --no-complexity-weight.",
+  "config.fix.comment.description": "Provenance comment the CLI leaves at each fixed site (fix --comment).",
+  "config.fix.git.description": "Let the CLI fix command commit applied fixes with provenance trailers. Off passes --no-git.",
+  "config.fix.commitPer.description": "Commit granularity when saropaScanner.fix.git is on (fix --commit-per)."
 }

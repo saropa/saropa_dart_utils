@@ -56,7 +56,7 @@ describe('store + mock client', () => {
       refreshCatalog: async () => 'ok',
       dupes: async () => ({ findings: [], exitCode: 0, stderr: '' }),
       fix: async () => ({ exitCode: 0, stdout: '', stderr: '' }),
-      excludeList: async () => [], excludeAdd: async () => undefined, excludeRemove: async () => undefined,
+      excludeList: async () => [], excludeAdd: async () => undefined, excludeRemove: async () => undefined, doctor: async () => '{}', explain: async () => '',
     };
     const s = new FindingStore();
     const r = await client.scan({ workspaceRoot: '/w', minConfidence: 0, exclude: [] }, { cancelled: false, onCancel: () => {} });
