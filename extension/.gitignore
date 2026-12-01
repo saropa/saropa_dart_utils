@@ -5,5 +5,7 @@ dist/
 bin/
 
 # Copied from the repo root by scripts/sync_extension_docs.py before packaging; never commit (single source is the root files)
-README.md
-CHANGELOG.md
+# Anchored with a leading slash: an unanchored README.md also matched the tracked
+# test-host/README.md, which made `dart pub publish --dry-run` warn (exit 65) and fail the v2.1.0 publish.
+/README.md
+/CHANGELOG.md
