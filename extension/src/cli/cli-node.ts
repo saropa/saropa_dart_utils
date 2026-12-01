@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as fsp from 'fs/promises';
 import * as https from 'https';
 import * as path from 'path';
-import { DiscoveryDeps } from './cli-discovery';
+import { DiscoveryDeps, joinLike } from './cli-discovery';
 import { DownloadDeps, isAllowedDownloadUrl } from './cli-manifest';
 
 export async function isExecutableFile(p: string, platform: string = process.platform): Promise<boolean> {
@@ -21,7 +21,8 @@ export async function isExecutableFile(p: string, platform: string = process.pla
 export async function whichOnPath(name: string, env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
   const pathVar = env.PATH ?? env.Path ?? env[Object.keys(env).find((k) => k.toUpperCase() === 'PATH') ?? ''] ?? '';
   for (const dir of pathVar.split(path.delimiter).filter(Boolean)) {
-    const p = path.join(dir, name);
+    // joinLike: PATH entries keep their own separator style (injected env may be posix-style on a Windows host).
+    const p = joinLike(dir, name);
     if (await isExecutableFile(p)) { return p; }
   }
   return undefined;
@@ -78,13 +79,14 @@ export function nodeDownloadIo(tmpDir: string, installDir: (version: string) => 
     install: async (tmp, asset) => {
       const dir = installDir(asset.version);
       await fsp.mkdir(dir, { recursive: true });
-      const dest = path.join(dir, platform === 'win32' ? 'saropa_scan.exe' : 'saropa_scan');
+      // joinLike: must equal the path discovery's cachedBinary builds, or the installed binary is not found.
+      const dest = joinLike(dir, platform === 'win32' ? 'saropa_scan.exe' : 'saropa_scan');
       await fsp.rename(tmp, dest);
       if (platform !== 'win32') { await fsp.chmod(dest, 0o755); }
       return dest;
     },
     remove: (p) => fsp.rm(p, { force: true }),
-    tmpPath: (a) => path.join(tmpDir, `saropa_scan-${a.version}-${a.platform}.download`),
+    tmpPath: (a) => joinLike(tmpDir, `saropa_scan-${a.version}-${a.platform}.download`),
   };
 }
 

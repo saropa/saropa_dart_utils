@@ -1,8 +1,7 @@
 /** vscode side of CLI discovery: resolves once per window, offers the verified download, tracks the CLI version and compatibility. */
-import * as path from 'path';
 import * as vscode from 'vscode';
 import { getSetting } from '../core/vscode-settings';
-import { CliResolution, DiscoveryDeps, assetKey, discoverCli } from './cli-discovery';
+import { CliResolution, DiscoveryDeps, assetKey, discoverCli, joinLike } from './cli-discovery';
 import { describeAsset, downloadCli, manifestUrl } from './cli-manifest';
 import { nodeDiscoveryFs, nodeDownloadIo } from './cli-node';
 import { cliCompatible, describeCli, rangeFromScannerVersion } from './policy';
@@ -47,7 +46,8 @@ export class CliManager {
   /** Fetch the manifest, ask once (URL, size, SHA-256), verify, install. Declining remembers the choice and falls back to Dart. */
   private async offerDownload(): Promise<CliResolution> {
     const storage = this.ctx.globalStorageUri.fsPath;
-    const io = nodeDownloadIo(path.join(storage, 'tmp'), (v) => path.join(storage, 'cli', v));
+    const io = // joinLike: install dir must match discovery's cache lookup (same joinLike) or a fresh download is never found.
+    nodeDownloadIo(joinLike(storage, 'tmp'), (v) => joinLike(storage, 'cli', v));
     const res = await downloadCli({ ...io, confirm: async (asset) => {
       const pick = await vscode.window.showInformationMessage('Saropa Utils needs the saropa_scan scanner. Download it? It is verified against this SHA-256 before it is ever run.',
         { modal: true, detail: describeAsset(asset) }, DOWNLOAD);

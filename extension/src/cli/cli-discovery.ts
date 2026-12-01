@@ -46,11 +46,23 @@ export const assetKey = (platform: string, arch: string): string => `${platform 
 export const exeName = (platform: string): string => (platform === 'win32' ? 'saropa_scan.exe' : 'saropa_scan');
 
 /**
- * Join using the separator style of `base` rather than the host OS. `path.join` on a Windows host rewrites posix bases
- * ('/ext') to backslashes, so discovery results (and injected `isFile`/`listDir` lookups) differed by host. A base containing a
- * backslash is a Windows path and keeps win32 joining; anything else joins posix-style. Real Windows paths (drive-letter paths) are unchanged.
+ * True when `base` must be joined with Windows semantics. Decided from the base string alone (never the host OS) so injected
+ * fixtures and real paths behave identically on every host:
+ *  - UNC prefix (`\\server\share`) is always Windows.
+ *  - A leading `/` is a POSIX root: a literal backslash there is a legal filename character, so it stays POSIX.
+ *  - Otherwise a backslash (e.g. `C:\ext`, `ext\bin`) marks a Windows path.
+ * A drive-letter base written only with forward slashes (`C:/ext`) has no backslash, so it keeps its own separators.
  */
-const joinLike = (base: string, ...parts: string[]): string => (base.includes('\\') ? path.win32 : path.posix).join(base, ...parts);
+export const isWin32Base = (base: string): boolean => base.startsWith('\\\\') || (!base.startsWith('/') && base.includes('\\'));
+
+/**
+ * Join using the separator style of `base` rather than the host OS (single source of truth for CLI/cache/download paths).
+ * `path.join` on a Windows host rewrites posix bases ('/ext') to backslashes, so discovery results and the injected
+ * `isFile`/`listDir` lookups differed by host. Empty parts are dropped explicitly (an empty base yields a relative join of
+ * the rest) and trailing separators are normalized by the chosen path module.
+ */
+export const joinLike = (base: string, ...parts: string[]): string =>
+  (isWin32Base(base) ? path.win32 : path.posix).join(base, ...parts.filter((p) => p !== ''));
 
 /** Highest-versioned cache directory containing the binary, or undefined. */
 async function cachedBinary(d: DiscoveryDeps): Promise<string | undefined> {

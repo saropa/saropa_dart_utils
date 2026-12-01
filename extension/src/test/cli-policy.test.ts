@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DiscoveryDeps, assetKey, discoverCli } from '../cli/cli-discovery';
+import { DiscoveryDeps, assetKey, discoverCli, joinLike } from '../cli/cli-discovery';
 import { CliAsset, DownloadDeps, downloadCli, isAllowedDownloadUrl, manifestUrl, parseManifest } from '../cli/cli-manifest';
 import { MAX_BUSY_ATTEMPTS, backoffDelayMs, cliCompatible, machineBusy, parseCapabilities, politeArgs, rangeFromScannerVersion, retryWhileBusy } from '../cli/policy';
 import { SaveScanGate } from '../scan/save-gate';
@@ -40,6 +40,23 @@ describe('CLI discovery order', () => {
     const win = 'C:\\ext\\bin\\win32-x64\\saropa_scan.exe';
     expect(await discoverCli(files([win], { platform: 'win32', extensionPath: 'C:\\ext' }))).toMatchObject({ source: 'bundled', exe: win });
     expect(await discoverCli(files(['/ext/bin/linux-x64/saropa_scan'], { extensionPath: '/ext/' }))).toMatchObject({ source: 'bundled', exe: '/ext/bin/linux-x64/saropa_scan' });
+  });
+  // Heuristic guards for joinLike: separator style comes from the base string only, never the host OS.
+  it('keeps a posix base with a literal backslash posix', () => {
+    expect(joinLike('/ext\\odd', 'bin', 'x')).toBe('/ext\\odd/bin/x');
+  });
+  it('keeps forward slashes for a drive-letter base without backslashes', () => {
+    expect(joinLike('C:/ext', 'bin', 'x.exe')).toBe('C:/ext/bin/x.exe');
+    expect(joinLike('C:\\ext', 'bin', 'x.exe')).toBe('C:\\ext\\bin\\x.exe');
+  });
+  it('joins UNC bases with backslashes', () => {
+    expect(joinLike('\\\\srv\\share', 'cli', 'x.exe')).toBe('\\\\srv\\share\\cli\\x.exe');
+  });
+  it('ignores empty parts and normalizes trailing separators', () => {
+    expect(joinLike('/ext', '', 'bin', '', 'x')).toBe('/ext/bin/x');
+    expect(joinLike('/ext/', 'bin')).toBe('/ext/bin');
+    expect(joinLike('C:\\ext\\', 'bin')).toBe('C:\\ext\\bin');
+    expect(joinLike('', 'bin', 'x')).toBe('bin/x');
   });
   it('windows names and asset keys', async () => {
     expect(await discoverCli(files(['/ext/bin/win32-x64/saropa_scan.exe'], { platform: 'win32' }))).toMatchObject({ source: 'bundled' });
