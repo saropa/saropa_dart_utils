@@ -403,6 +403,10 @@ void main() {
     }
 
     test('ssh signing with a throwaway key', () async {
+      if (!_hasSshKeygen()) {
+        markTestSkipped('ssh-keygen not installed'); // -P all ignores `skip:`, so probe in the body
+        return;
+      }
       final Directory d = repo(<String, String>{'lib/a.dart': kA});
       Process.runSync('ssh-keygen', <String>['-q', '-t', 'ed25519', '-N', '', '-f', '${d.path}/../k_${d.hashCode}']);
       git(d.path, <String>['config', 'gpg.format', 'ssh']);
@@ -473,9 +477,14 @@ void main() {
 }
 
 bool _hasSshKeygen() {
+  // Probe by really generating a key: a bare `-?` exit code is not a reliable signal.
+  final Directory t = Directory.systemTemp.createTempSync('sshprobe');
   try {
-    return Process.runSync('ssh-keygen', <String>['-?']).exitCode != 127;
+    final ProcessResult r = Process.runSync('ssh-keygen', <String>['-q', '-t', 'ed25519', '-N', '', '-f', '${t.path}/k']);
+    return r.exitCode == 0 && File('${t.path}/k.pub').existsSync();
   } on ProcessException {
     return false;
+  } finally {
+    t.deleteSync(recursive: true);
   }
 }

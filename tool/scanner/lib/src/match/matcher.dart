@@ -7,6 +7,7 @@ import '../catalog/catalog.dart';
 import '../hash/hash.dart';
 import '../models.dart';
 import '../normalize/normalize.dart';
+import 'guards.dart';
 import 'lexer.dart';
 import 'suppress.dart';
 import 'token_matcher.dart';
@@ -509,8 +510,17 @@ class CatalogMatcher {
       final newText = applyTemplate(e.replacement!, caps);
       if (_syntaxOk(newText)) {
         final needsImport = e.import.isNotEmpty && !(_hasImport[e.import] ??= source.contains(e.import));
+        // A hole the pattern repeats (`g().isNotEmpty ? g().last : null`) is evaluated twice by the
+        // original code but once by the replacement: only equivalent when it has no side effects.
+        var safety = e.safety;
+        if (safety == 'safe') {
+          for (final h in repeatedHoles(e.pattern)) {
+            final t = caps[h] ?? caps['\$$h'];
+            if (t != null && mayHaveSideEffects(t)) safety = 'review';
+          }
+        }
         fix = Fix(
-          safety: e.safety,
+          safety: safety,
           edits: <Edit>[Edit(file: relPath, range: range, newText: newText)],
           addImports: needsImport ? <String>[e.import] : const <String>[],
         );

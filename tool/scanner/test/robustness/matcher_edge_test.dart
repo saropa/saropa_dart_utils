@@ -375,12 +375,12 @@ void main() {
     test('side-effecting receiver duplicated in pattern is not auto-fixed as safe', () {
       for (final src in [
         'int? f(List<int> Function() g) => g().isNotEmpty ? g().last : null;\n',
-        'bool f(String Function() g, String b) => g().toLowerCase().contains(b.toLowerCase());\n',
+        // (`g().toLowerCase().contains(...)` evaluates g() once in both forms, so it is not a repeated-hole case.)
       ]) {
         final fs = scan(src).where((f) => f.fix != null);
         expect(fs.where((f) => f.fix!.safety == 'safe'), isEmpty, reason: src);
       }
-    }, skip: bug('BUG(low): safe-tier rules with repeated holes (hole 1 twice) match call expressions; replacement evaluates the call once instead of twice'));
+    });
 
     test('ternary else-branch continuation: a.startsWith(b) ? a : b + a + c not rewritten', () {
       expect(ids('String f(String a, String b, String c) => a.startsWith(b) ? a : b + a + c;\n'), isEmpty);

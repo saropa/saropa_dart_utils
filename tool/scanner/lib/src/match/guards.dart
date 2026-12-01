@@ -58,3 +58,16 @@ bool guardsPass(Map<String, dynamic> guards, Map<String, String> caps) {
   }
   return true;
 }
+
+/// True when [text] contains a call, mutation or `await`: evaluating it twice is not the same as once.
+bool mayHaveSideEffects(String text) => _callLike.hasMatch(text) || _mutation.hasMatch(text);
+
+/// Holes (`$1`..`$9`) that [pattern] uses more than once, as keys of the capture map.
+Set<String> repeatedHoles(String pattern) {
+  final seen = <String>{};
+  final out = <String>{};
+  for (final m in RegExp(r'\$([1-9A-F])').allMatches(pattern)) {
+    if (!seen.add(m.group(1)!)) out.add(m.group(1)!);
+  }
+  return out;
+}

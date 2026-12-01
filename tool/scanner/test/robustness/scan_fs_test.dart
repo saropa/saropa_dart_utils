@@ -15,6 +15,26 @@ import 'helpers.dart';
 
 bool get isRoot => Platform.isLinux && Process.runSync('id', ['-u']).stdout.toString().trim() == '0';
 
+/// True when `chmod 000` really blocks reads here (false as root / on some filesystems).
+/// `run_skipped: true` (-P all) ignores `skip:`, so tests must probe in their body.
+bool permissionsEnforced() {
+  if (Platform.isWindows) return false;
+  final t = Directory.systemTemp.createTempSync('permprobe');
+  try {
+    final f = File('${t.path}/f')..writeAsStringSync('x');
+    Process.runSync('chmod', ['000', f.path]);
+    try {
+      f.readAsStringSync();
+      return false;
+    } on FileSystemException {
+      return true;
+    }
+  } finally {
+    Process.runSync('chmod', ['755', t.path]);
+    t.deleteSync(recursive: true);
+  }
+}
+
 void main() {
   late List<CatalogEntry> cat;
   late Directory d;
@@ -123,6 +143,10 @@ void main() {
     });
 
     test('unreadable file is an error, not a crash', () {
+      if (!permissionsEnforced()) {
+        markTestSkipped('chmod 000 does not block reads here (root)');
+        return;
+      }
       final f = writeFile(d, 'lib/secret.dart', hitFn);
       writeFile(d, 'lib/good.dart', hitFn);
       Process.runSync('chmod', ['000', f.path]);
@@ -393,6 +417,10 @@ void main() {
     });
 
     test('read-only file: reported/skipped without corrupting, others fixed', () async {
+      if (!permissionsEnforced()) {
+        markTestSkipped('permission bits are not enforced here (root)');
+        return;
+      }
       final ro = writeFile(d, 'lib/ro.dart', hitFn);
       writeFile(d, 'lib/rw.dart', hitFn);
       final fs = runScan(opts(), cat).findings;

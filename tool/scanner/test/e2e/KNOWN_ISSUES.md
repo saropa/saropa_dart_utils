@@ -2,7 +2,9 @@
 
 Affected tests are marked `skip` with a reason.
 
-## 1. Rules ignore receiver types: custom classes get textual matches
+## 1. (FIXED) Rules ignore receiver types: custom classes get textual matches
+
+Fixed: the default scan type-checks `needsResolve` rules (verification no longer drops the flag); the e2e test now runs unskipped on the default scan. `--no-resolve` still reports unverified candidates.
 
 `list.lastOrNull` (and likely every `receiverType` rule) matches on tokens only.
 Repro (`demo/lib/core/containers.dart`):
