@@ -24,6 +24,19 @@ Find where code could use `saropa_dart_utils` (primary): hand-written catalog ru
 | State directory gateway (refuses symlinks and escapes, HMAC-sealed caches) | in code and unit tests; not attacked end to end |
 | Tests: `dart test` is the fast suite (about 45 s, about 2,100 tests exist); `-P all -j 1` runs everything; `-P ci` | structure documented in `tool/scanner/test/README.md`; the full suite was not re-run for this page |
 
+
+## 2b. Test results (final run, 2026-12-01, commit `8bdd02b`)
+
+| Suite | Command | Result |
+| --- | --- | --- |
+| Scanner, everything | `cd tool/scanner && dart test -P all -j 1` | 2,496 passed, 3 skipped, 0 failed (Linux, as root; self-run, not CI) |
+| Scanner, fast preset | `dart test` | about 45 s (`test/README.md` explains the tags) |
+| Security attack suite | `dart test test/security3` (inside the run above) | passes; all seven attacks that worked at first were fixed and their tests un-skipped |
+| Extension | `cd extension && npm test` | 176 passed, 7 skipped (the 7 need the compiled CLI) |
+| Extension in a real host | code-server, VS Code 1.105, headless | trusted and untrusted runs pass after the activation-crash fix; never in the Electron desktop app |
+
+Not run anywhere: Windows, macOS, GitHub Actions, `dart pub publish --dry-run`.
+
 ## 3. Measured results (with caveats)
 
 - Dogfood on 15 real codebases (10 apps, 5 packages, 1,873 kLOC; `DOGFOOD.md`): 0.72 catalog findings per kLOC at the default display tier (20 to 1 spread across apps), measured before the precision fixes.

@@ -63,12 +63,12 @@ The demo has no `pub get`, so a "No package_config.json" warning is expected. If
 | Item | How | Result |
 | --- | --- | --- |
 | CLI help, scan, dupes, libmatch, fix/undo/review on demo | compiled exe on a copy of `demo/`, see STATUS.md section 2 | verified 2026-12-01 (scan counts re-run for this page: 39 shown, catalog #24e26015) |
-| Fast Dart suite | `cd tool/scanner && dart test` (about 2,100 tests exist, about 45 s, `-j 2`) | documented in `test/README.md`; STATUS.md says the full suite was NOT re-run for the status page; no passing count is recorded. Run it before merge |
-| Slow/exec/git tests | `dart test -P all -j 1` | not recorded as passing |
-| Extension unit tests | `npm test` (vitest, 19 files in `src/test`) | not re-run for this page |
-| Real extension host | code-server (VS Code 1.105, headless), trusted and untrusted workspace, via `extension/test-host` | run once (README claim) |
+| Fast Dart suite | `cd tool/scanner && dart test` (about 45 s) | run as part of the full run below |
+| Full Dart suite | `cd tool/scanner && dart test -P all -j 1` (slow, exec, git tests included) | **2,496 passed, 3 skipped, 0 failed** at `8bdd02b` (2026-12-01, Linux, running as root, `nice -n 5`); self-run, not CI |
+| Extension unit tests | `cd extension && npm run compile && npm run lint && npm test` | compile and lint clean; **176 passed, 7 skipped** (the 7 need the compiled CLI via `SAROPA_SCAN_BIN`) |
+| Real extension host | code-server (VS Code 1.105, headless), trusted and untrusted workspace, via `extension/test-host` | run twice; the first run found an activation crash (fixed, with a regression test); after the fix both runs pass with no workaround. Never run in the Electron desktop app |
 | Dogfood | 15 real codebases, 1,873 kLOC (`DOGFOOD.md`); precision 95% (38 of 40) after fixes, self-labelled, +/-7 points | measured, not independent |
-| Security | `research/16_security_recheck.md` (static audit); state-dir gateway and exec sandbox have unit tests | the recheck predates some fixes; its two reproducing tests were written but not executed at the time; not re-audited end to end |
+| Security | re-audit `research/16_security_recheck.md`; attack suite `test/security3` and report `research/20_security_verification.md` | 7 attacks found still working, all 7 fixed afterwards and their tests un-skipped (import allow-list, nesting guard in all stages, symlink-safe writes, regex shapes, hook/CI paths, hostile library index, file-size cap); the suite passes. Self-audit only, no independent review |
 | Benchmarks | recall on planted copies (library match 69% member-correct on 403 mutated members) | flattering by construction; not re-run |
 | NOT verified | Windows, macOS, desktop VS Code (Electron), the release pipeline (3 workflows never ran on GitHub), the download-and-verify flow against a real release, `pub publish --dry-run`, `--resolve` on large projects | open |
 
