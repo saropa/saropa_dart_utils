@@ -7,11 +7,49 @@ import 'hashing.dart';
 
 final RegExp _ident = RegExp(r'^[a-z_][A-Za-z0-9_]*$');
 const Set<String> _reserved = <String>{
-  'assert', 'break', 'case', 'catch', 'class', 'const', 'continue', 'default',
-  'do', 'else', 'enum', 'extends', 'false', 'final', 'finally', 'for', 'if',
-  'in', 'is', 'new', 'null', 'rethrow', 'return', 'super', 'switch', 'this',
-  'throw', 'true', 'try', 'var', 'void', 'while', 'with', 'int', 'double',
-  'num', 'bool', 'dynamic', 'late', 'required', 'static', 'get', 'set',
+  'assert',
+  'break',
+  'case',
+  'catch',
+  'class',
+  'const',
+  'continue',
+  'default',
+  'do',
+  'else',
+  'enum',
+  'extends',
+  'false',
+  'final',
+  'finally',
+  'for',
+  'if',
+  'in',
+  'is',
+  'new',
+  'null',
+  'rethrow',
+  'return',
+  'super',
+  'switch',
+  'this',
+  'throw',
+  'true',
+  'try',
+  'var',
+  'void',
+  'while',
+  'with',
+  'int',
+  'double',
+  'num',
+  'bool',
+  'dynamic',
+  'late',
+  'required',
+  'static',
+  'get',
+  'set',
 };
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
@@ -42,8 +80,7 @@ UtilSuggestion? suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
       final base = seqs.first[i];
       if (seqs.any((s) => s[i] != base)) {
         final key = [
-          for (final b in blocks)
-            _tokText(files[b.file]!, b, i),
+          for (final b in blocks) _tokText(files[b.file]!, b, i),
         ].join('\u0001');
         holeGroups.putIfAbsent(key, () => []).add(i);
       }
@@ -80,8 +117,8 @@ UtilSuggestion? suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
     } else {
       type = 'dynamic';
     }
-    final name = uniq(
-        _hintName(ffile, first, pos.first, pIdx, type == 'dynamic' ? '' : type));
+    final name = uniq(_hintName(
+        ffile, first, pos.first, pIdx, type == 'dynamic' ? '' : type));
     pIdx++;
     params.add(CloneParameter(name: name, type: type, values: vals));
     for (final p in pos) {
@@ -118,13 +155,12 @@ UtilSuggestion? suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
     edits.add((t.offset - first.offset, t.end - first.offset, e.value));
   }
   if (first.kind == BlockKind.function && first.nameOffset >= 0) {
-    edits.add((first.nameOffset - first.offset, first.nameEnd - first.offset,
-        name));
+    edits.add(
+        (first.nameOffset - first.offset, first.nameEnd - first.offset, name));
   }
   edits.sort((a, b) => b.$1.compareTo(a.$1));
-  var bodyRel = first.kind == BlockKind.function
-      ? first.bodyOffset - first.offset
-      : 0;
+  var bodyRel =
+      first.kind == BlockKind.function ? first.bodyOffset - first.offset : 0;
   for (final e in edits) {
     if (e.$2 <= (first.bodyOffset - first.offset)) {
       bodyRel += e.$3.length - (e.$2 - e.$1);
@@ -135,7 +171,8 @@ UtilSuggestion? suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
     text = text.replaceRange(e.$1, e.$2, e.$3);
   }
 
-  final holeParams = params.where((p) => p.values.any((v) => v != p.name)).toList();
+  final holeParams =
+      params.where((p) => p.values.any((v) => v != p.name)).toList();
   final paramList = params.map((p) => '${p.type} ${p.name}').join(', ');
 
   String signature;
@@ -172,7 +209,8 @@ UtilSuggestion? suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
     body = '=> $text;';
   } else {
     signature = 'void $name($paramList)';
-    body = '{\n$text\n  // TODO: return the computed value if callers need one.\n}';
+    body =
+        '{\n$text\n  // TODO: return the computed value if callers need one.\n}';
   }
 
   if (!aligned) {

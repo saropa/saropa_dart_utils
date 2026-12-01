@@ -71,6 +71,7 @@ class CloneRunner {
     int minOccurrences = 3,
     double similarity = 0.85,
     List<String> exclude = const <String>[],
+    int relatedLimit = 10,
   }) async {
     final clusters = await detectClusters(
       root: root,
@@ -79,7 +80,7 @@ class CloneRunner {
       similarity: similarity,
       exclude: exclude,
     );
-    return buildFindings(clusters.$1, clusters.$2);
+    return buildFindings(clusters.$1, clusters.$2, relatedLimit: relatedLimit);
   }
 
   /// Like [run] but returns clusters (with suggestions) and file units.
@@ -118,7 +119,8 @@ class CloneRunner {
       final chunks = <List<String>>[];
       final size = (rels.length / nJobs).ceil();
       for (var i = 0; i < rels.length; i += size) {
-        chunks.add(rels.sublist(i, i + size > rels.length ? rels.length : i + size));
+        chunks.add(
+            rels.sublist(i, i + size > rels.length ? rels.length : i + size));
       }
       final results = await Future.wait(chunks.map((chunk) => Isolate.run(() {
             final out = <FileUnit>[];
@@ -142,8 +144,8 @@ class CloneRunner {
     sw
       ..reset()
       ..start();
-    final detector = CloneDetector(
-        minOccurrences: minOccurrences, similarity: similarity);
+    final detector =
+        CloneDetector(minOccurrences: minOccurrences, similarity: similarity);
     final clusters = detector.detect(units);
     for (final c in clusters) {
       c.suggestion = suggestUtil(c, units);

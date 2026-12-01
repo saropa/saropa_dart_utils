@@ -46,8 +46,8 @@ class CloneDetector {
       if (members.length < minOccurrences) continue;
       final m = _dedupeOverlaps(members);
       if (m.length < minOccurrences) continue;
-      clusters.add(CloneCluster(
-          id: '', blocks: m, nearMiss: false, similarity: 1.0));
+      clusters.add(
+          CloneCluster(id: '', blocks: m, nearMiss: false, similarity: 1.0));
       clustered.addAll(m);
     }
     buckets.clear();
@@ -55,9 +55,14 @@ class CloneDetector {
     _mergeWindowRuns(clusters, files);
 
     // Stage 2: near-miss via winnowing + inverted index.
-    clusters.addAll(_nearMiss(all.where((b) {
-      return b.kind != BlockKind.expression && !clustered.contains(b);
-    }).toList(), files));
+    clusters.addAll(_nearMiss(
+        all.where((b) {
+          return (b.kind == BlockKind.function ||
+                  (b.kind == BlockKind.statements &&
+                      b.windowStart == wholeBlockWindow)) &&
+              !clustered.contains(b);
+        }).toList(),
+        files));
 
     // Subsumption, ranking.
     final kept = _subsume(clusters);
@@ -110,7 +115,9 @@ class CloneDetector {
       List<CloneCluster> clusters, Map<String, FileUnit> files) {
     final winIdx = <int>[
       for (var i = 0; i < clusters.length; i++)
-        if (clusters[i].blocks.first.kind == BlockKind.statements) i
+        if (clusters[i].blocks.first.kind == BlockKind.statements &&
+            clusters[i].blocks.first.windowStart >= 0)
+          i
     ];
     if (winIdx.length < 2) return;
     final bySet = <String, int>{};
@@ -188,8 +195,8 @@ class CloneDetector {
       }
       final m = _dedupeOverlaps(merged);
       if (m.length >= minOccurrences) {
-        added.add(CloneCluster(
-            id: '', blocks: m, nearMiss: false, similarity: 1.0));
+        added.add(
+            CloneCluster(id: '', blocks: m, nearMiss: false, similarity: 1.0));
       }
     }
     if (remove.isEmpty) return;
@@ -288,9 +295,9 @@ class CloneDetector {
   // ---- subsumption --------------------------------------------------------
 
   List<CloneCluster> _subsume(List<CloneCluster> clusters) {
-    final order = [...clusters]
-      ..sort((a, b) => (b.avgTokens * 1000 + b.occurrences)
-          .compareTo(a.avgTokens * 1000 + a.occurrences));
+    final order = [...clusters]..sort((a, b) =>
+        (b.avgTokens * 1000 + b.occurrences)
+            .compareTo(a.avgTokens * 1000 + a.occurrences));
     final keptByFile = <String, List<CloneBlock>>{};
     final kept = <CloneCluster>[];
     bool contained(CloneBlock b) {

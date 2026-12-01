@@ -13,7 +13,8 @@ String _snippet(FileUnit f, CloneBlock b) {
 }
 
 List<Map<String, dynamic>> buildFindings(
-    List<CloneCluster> clusters, Map<String, FileUnit> files) {
+    List<CloneCluster> clusters, Map<String, FileUnit> files,
+    {int relatedLimit = 10}) {
   final out = <Map<String, dynamic>>[];
   for (final c in clusters) {
     final sug = c.suggestion;
@@ -46,9 +47,11 @@ List<Map<String, dynamic>> buildFindings(
         'message': msg.toString(),
         'snippet': _snippet(files[b.file]!, b),
         'hash': hash,
+        // Capped: a full list would be O(n^2) output for big clusters.
         'related': [
-          for (final o in c.blocks)
-            if (!identical(o, b)) _loc(o)
+          for (final o
+              in c.blocks.where((o) => !identical(o, b)).take(relatedLimit))
+            _loc(o)
         ],
         'confidence': c.nearMiss ? c.similarity : 1.0,
         'cluster': <String, dynamic>{

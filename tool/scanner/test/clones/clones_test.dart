@@ -45,8 +45,7 @@ void main() {
   });
 
   group('normalization', () {
-    FileUnit unit(String src) =>
-        extractFile('x.dart', src, minStatements: 2)!;
+    FileUnit unit(String src) => extractFile('x.dart', src, minStatements: 2)!;
 
     test('names, comments, spacing and types ignored', () {
       final a = unit('''
@@ -83,8 +82,8 @@ int g(int zz) {
   group('fixtures', () {
     test('Type-1/2 functions cluster with inferred parameters', () async {
       final runner = CloneRunner(jobs: 1);
-      final (clusters, _) = await runner.detectClusters(
-          root: '$_fixtures/type12');
+      final (clusters, _) =
+          await runner.detectClusters(root: '$_fixtures/type12');
       expect(clusters, hasLength(1));
       final c = clusters.single;
       expect(c.nearMiss, isFalse);
@@ -139,8 +138,8 @@ int g(int zz) {
     });
 
     test('min-occurrences respected', () async {
-      final f = await CloneRunner(jobs: 1).run(
-          root: '$_fixtures/type12', minOccurrences: 4);
+      final f = await CloneRunner(jobs: 1)
+          .run(root: '$_fixtures/type12', minOccurrences: 4);
       expect(f, isEmpty);
     });
   });
@@ -204,8 +203,8 @@ $region
 }
 ''');
       }
-      final (clusters, _) = await CloneRunner(jobs: 1).detectClusters(
-          root: d.path, minStatements: 6);
+      final (clusters, _) = await CloneRunner(jobs: 1)
+          .detectClusters(root: d.path, minStatements: 6);
       final win =
           clusters.where((c) => c.blocks.first.kind == BlockKind.statements);
       expect(win, hasLength(1));
@@ -218,7 +217,8 @@ $region
     String fn(String name, {String? extra}) {
       final sb = StringBuffer('int $name(List<int> items) {\n');
       for (var i = 0; i < 30; i++) {
-        sb.writeln('  final v$i = items[$i % items.length] * ${i + 2} + ${i}00;');
+        sb.writeln(
+            '  final v$i = items[$i % items.length] * ${i + 2} + ${i}00;');
         sb.writeln('  if (v$i > $i) { items.add(v$i - 1); }');
         if (extra != null && i == 15) sb.writeln(extra);
       }
@@ -233,8 +233,7 @@ $region
       _w(d, 'a.dart', fn('alpha'));
       _w(d, 'b.dart', fn('beta', extra: '  items.removeLast();'));
       _w(d, 'c.dart', fn('gamma', extra: '  items.removeAt(0);'));
-      final f = await CloneRunner(jobs: 1)
-          .run(root: d.path, similarity: 0.6);
+      final f = await CloneRunner(jobs: 1).run(root: d.path, similarity: 0.6);
       final near = f.where((m) => m['kind'] == 'near-duplicate').toList();
       expect(near, hasLength(3));
       expect((near.first['related'] as List), hasLength(2));
@@ -248,8 +247,14 @@ $region
       for (var f = 0; f < 4; f++) {
         final sb = StringBuffer('int fn$f(List<int> xs) {\n');
         for (var i = 0; i < 20; i++) {
-          sb.writeln('  xs.${['add', 'remove', 'indexOf', 'contains'][rnd.nextInt(4)]}'
-              '(xs.length ${['+', '-', '*', '~/'][rnd.nextInt(4)]} ${rnd.nextInt(9) + 1});');
+          sb.writeln(
+              '  xs.${['add', 'remove', 'indexOf', 'contains'][rnd.nextInt(4)]}'
+              '(xs.length ${[
+            '+',
+            '-',
+            '*',
+            '~/'
+          ][rnd.nextInt(4)]} ${rnd.nextInt(9) + 1});');
           if (rnd.nextBool()) sb.writeln('  if (xs.isEmpty) { return $i; }');
           if (rnd.nextBool()) {
             sb.writeln('  for (final q in xs) { q.toString(); }');
@@ -314,8 +319,10 @@ int $n(List<int> xs) {
           final o = ops[rnd.nextInt(ops.length)];
           sb.writeln('  xs.$c(xs.length $o ${rnd.nextInt(97)} $o '
               'xs.first $o ${rnd.nextInt(5)});');
-          if (rnd.nextInt(3) == 0) sb.writeln('  if (xs.isEmpty) { xs.clear(); }');
-          if (rnd.nextInt(4) == 0) sb.writeln('  for (final q in xs) { q.abs(); }');
+          if (rnd.nextInt(3) == 0)
+            sb.writeln('  if (xs.isEmpty) { xs.clear(); }');
+          if (rnd.nextInt(4) == 0)
+            sb.writeln('  for (final q in xs) { q.abs(); }');
         }
         sb.writeln('  return xs.length;\n}');
         if (i % 10 == 0) {
@@ -346,8 +353,8 @@ String shared$i(String s, int n) {
           'findings=${f.length} total=${sw.elapsedMilliseconds}ms');
       expect(st.files, files);
       // 500 shared functions found as one Type-2 cluster.
-      final big = f.where((m) =>
-          (m['cluster'] as Map)['occurrences'] == files ~/ 10);
+      final big =
+          f.where((m) => (m['cluster'] as Map)['occurrences'] == files ~/ 10);
       expect(big, isNotEmpty);
       // Candidate pairs stay far below n^2 / 2.
       expect(st.candidatePairs, lessThan(files * files ~/ 20));

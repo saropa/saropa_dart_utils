@@ -124,6 +124,7 @@ NormalizedUnit normalizeSource(
       }
     }
 
+    if (info.stmtStarts.contains(off)) stmtStartIdx[off] = out.length;
     while (rangeIdx < merged.length && merged[rangeIdx].$2 <= off) {
       rangeIdx++;
     }
@@ -196,7 +197,7 @@ NormalizedUnit normalizeSource(
       text = abs = '\$$idx';
     }
 
-    if (info.stmtStarts.contains(off)) stmtStartIdx[off] = out.length;
+    if (info.declNames.contains(off)) text = abs = r'$fn';
     out.add(CanonToken(text: text, abstractText: abs, offset: off, end: t.end));
     if (info.stmtEnds.containsKey(t.end)) stmtEndOffsets[t.end] = out.length;
     prev = t;
@@ -282,6 +283,7 @@ class _Collector extends RecursiveAstVisitor<void> {
   final Map<int, int> stringRanges = <int, int>{};
   final Set<int> simpleStrings = <int>{};
   final Set<int> labelOffsets = <int>{};
+  final Set<int> declNames = <int>{};
   final Set<int> stmtStarts = <int>{};
   final Map<int, int> stmtEnds = <int, int>{};
   final List<(int, int)> statements = <(int, int)>[];
@@ -297,6 +299,7 @@ class _Collector extends RecursiveAstVisitor<void> {
 
   @override
   void visitMethodDeclaration(MethodDeclaration node) {
+    declNames.add(node.name.offset);
     _skipType(node.returnType);
     _member(node);
   }
@@ -309,6 +312,7 @@ class _Collector extends RecursiveAstVisitor<void> {
       super.visitFunctionDeclaration(node);
       return;
     }
+    declNames.add(node.name.offset);
     _skipType(node.returnType);
     _member(node);
   }

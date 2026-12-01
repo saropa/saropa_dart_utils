@@ -22,6 +22,9 @@ class CodeRange {
   String toString() => '$startLine:$startCol-$endLine:$endCol';
 }
 
+/// `windowStart` value marking a whole-block (not sliding-window) candidate.
+const int wholeBlockWindow = -2;
+
 /// What kind of code unit a block is.
 enum BlockKind { function, statements, expression }
 

@@ -178,11 +178,8 @@ class DefaultBlockNormalizer implements BlockNormalizer {
       final bool lower = bare.isNotEmpty &&
           bare[0].toLowerCase() == bare[0] &&
           bare[0].toUpperCase() != bare[0];
-      final bool free = !afterDot &&
-          !callee &&
-          !label &&
-          lower &&
-          !_keepLower.contains(lex);
+      final bool free =
+          !afterDot && !callee && !label && lower && !_keepLower.contains(lex);
       return NormToken(
           exact: 'id:$lex',
           struct: free ? '<id>' : 'id:$lex',

@@ -71,8 +71,8 @@ FileUnit? extractFile(
   } on Object {
     return null;
   }
-  final unit = FileUnit(relPath, source, <NormToken>[], <CloneBlock>[],
-      _lineStarts(source));
+  final unit = FileUnit(
+      relPath, source, <NormToken>[], <CloneBlock>[], _lineStarts(source));
   final finder = _FunctionFinder((fn) {
     _processFunction(fn, unit, minStatements, normalizer);
   });
@@ -161,9 +161,7 @@ void _processFunction(
   }
 
   void add(BlockKind kind, int off, int end, int lo, int hi, int stmts,
-      {int blockId = -1,
-      int windowStart = -1,
-      bool isFunction = false}) {
+      {int blockId = -1, int windowStart = -1, bool isFunction = false}) {
     if (hi <= lo) return;
     final b = CloneBlock(
       file: unit.path,
@@ -201,13 +199,20 @@ void _processFunction(
       final stmts = node.statements;
       if (stmts.length < minStatements) return;
       final id = _blockCounter++;
+      if (stmts.length > minStatements) {
+        // Whole-block candidate (used for near-miss detection).
+        final lo = lowerBound(stmts.first.offset);
+        final hi = upperBound(stmts.last.end);
+        add(BlockKind.statements, stmts.first.offset, stmts.last.end, lo, hi,
+            stmts.length,
+            blockId: id, windowStart: wholeBlockWindow);
+      }
       for (var i = 0; i + minStatements <= stmts.length; i++) {
         final first = stmts[i];
         final last = stmts[i + minStatements - 1];
         final lo = lowerBound(first.offset);
         final hi = upperBound(last.end);
-        add(BlockKind.statements, first.offset, last.end, lo, hi,
-            minStatements,
+        add(BlockKind.statements, first.offset, last.end, lo, hi, minStatements,
             blockId: id, windowStart: i);
       }
     } else if (node is Expression) {
