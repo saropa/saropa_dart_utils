@@ -86,6 +86,9 @@
       "pattern": "$1 == null ? '' : $1",
       "replacement": "$1.orEmpty()",
       "receiverType": "String",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.9,
       "safety": "safe",
       "matcher": "tokens",
@@ -99,6 +102,9 @@
       "pattern": "$1 != null ? $1 : ''",
       "replacement": "$1.orEmpty()",
       "receiverType": "String",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.9,
       "safety": "safe",
       "matcher": "tokens",
@@ -112,13 +118,13 @@
       "pattern": "$1.isEmpty ? null : $1",
       "replacement": "$1.nullIfEmpty(trimFirst: false)",
       "receiverType": "String",
-      "confidence": 0.5,
+      "confidence": 0.45,
       "safety": "review",
       "needsResolve": true,
       "resolvedConfidence": 0.6,
       "matcher": "tokens",
       "message": "Consider string.nullIfEmpty(trimFirst: false) instead of a manual empty check.",
-      "notes": "Token match cannot tell String from List/Set/Map; use --resolve to drop non-String receivers. trimFirst: false keeps whitespace-only strings non-null, exactly like the manual form. Dogfood: same shape is common on List/Map receivers (list.nullIfEmpty), so it needs a resolved String receiver before it is shown by default.",
+      "notes": "Token match cannot tell String from List/Set/Map; use --resolve to drop non-String receivers. trimFirst: false keeps whitespace-only strings non-null, exactly like the manual form. Dogfood: same shape is common on List/Map receivers (list.nullIfEmpty), so it needs a resolved String receiver before it is shown by default. Dogfood: Map/List receivers (jsonMap.isNotEmpty ? jsonMap : null) match this shape; shown by default only after the receiver resolves to String.",
       "import": "package:saropa_dart_utils/string/string_extensions.dart"
     },
     {
@@ -127,13 +133,13 @@
       "pattern": "$1.isNotEmpty ? $1 : null",
       "replacement": "$1.nullIfEmpty(trimFirst: false)",
       "receiverType": "String",
-      "confidence": 0.5,
+      "confidence": 0.45,
       "safety": "review",
       "needsResolve": true,
       "resolvedConfidence": 0.6,
       "matcher": "tokens",
       "message": "Consider string.nullIfEmpty(trimFirst: false) instead of a manual empty check.",
-      "notes": "Token match cannot tell String from List/Set/Map; use --resolve to drop non-String receivers. trimFirst: false keeps whitespace-only strings non-null, exactly like the manual form. Dogfood: same shape is common on List/Map receivers (list.nullIfEmpty), so it needs a resolved String receiver before it is shown by default.",
+      "notes": "Token match cannot tell String from List/Set/Map; use --resolve to drop non-String receivers. trimFirst: false keeps whitespace-only strings non-null, exactly like the manual form. Dogfood: same shape is common on List/Map receivers (list.nullIfEmpty), so it needs a resolved String receiver before it is shown by default. Dogfood: Map/List receivers (jsonMap.isNotEmpty ? jsonMap : null) match this shape; shown by default only after the receiver resolves to String.",
       "import": "package:saropa_dart_utils/string/string_extensions.dart"
     },
     {

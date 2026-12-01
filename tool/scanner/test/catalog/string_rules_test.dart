@@ -195,7 +195,7 @@ void main() {
     for (final e in entries) {
       expect(e.matcher, 'tokens', reason: e.id);
       expect(e.safety, anyOf('safe', 'review'), reason: e.id);
-      expect(e.confidence, inInclusiveRange(0.5, 1.0), reason: e.id);
+      expect(e.confidence, inInclusiveRange(0.4, 1.0), reason: e.id); // 0.4-0.49: type-ambiguous (needsResolve) rules
       expect(e.message, isNotEmpty, reason: e.id);
       expect(e.replacement, isNotNull, reason: e.id);
       expect(e.import, startsWith('package:saropa_dart_utils/string/'), reason: e.id);

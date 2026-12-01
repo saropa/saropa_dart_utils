@@ -152,14 +152,27 @@ void main() {
           r"""bool f(String? text) => text != null && text.isNotEmpty;""",
       'aves address.dart:55 (String, isNotListNullOrEmpty)':
           r"""bool f(String? countryName) => countryName?.isNotEmpty == true;""",
+      'Butterfly toolbar.dart (null-aware chain, `?.x ?? []` is not `.orEmpty()`)':
+          r"""List<Tool> f(Bloc bloc) => bloc.state.info?.tools ?? [];""",
+      'aves/AppFlowy null-aware numeric default ((a?.v ?? 0) > 0 is bool, not bool?)':
+          r"""bool f(Count? count) => (count?.value ?? 0) > 0;""",
+      'aves entry.dart:368 (null-aware double != 0)':
+          r"""bool f(Meta? m) => (m?.latitude ?? 0) != 0;""",
+      'wger step_1_basics.dart:59 (Iterable, null fallback, firstOrCompute)':
+          r"""Lang? f(Iterable<Lang> matched) => matched.isNotEmpty ? matched.first : null;""",
+      'aves cropper.dart:599 (reduce(max) is double, maxOfMany is num?)':
+          r"""double f(Set<double> dySet) => dySet.reduce(max);""",
+      'aves favourites.dart:74 (Map receiver, nullIfEmpty)':
+          r"""Map<String, Object>? f(Map<String, Object> jsonMap) => jsonMap.isNotEmpty ? jsonMap : null;""",
+      'rustdesk model.dart:1648 (toIntJson truncates doubles, tryParse does not)':
+          r"""int? f(Object scaledWidth) => int.tryParse(scaledWidth.toString());""",
       'wger spark.dart:150 (empty throws vs null, averageBy)':
           r"""double f(List<P> a) => a.map((e) => e.v).average;""",
     };
     falsePositives.forEach((name, src) {
       test(name, () {
         final shown = scanAll(src).where((f) => f.confidence >= 0.5).toList();
-        // string.nullIfEmpty is the correct util for the String receivers among these snippets.
-        expect(shown.where((f) => f.ruleId != 'string.nullIfEmpty'), isEmpty,
+        expect(shown, isEmpty,
             reason: 'default-tier finding: ${shown.map((f) => '${f.ruleId} ${f.confidence}').join(', ')}');
       });
     });

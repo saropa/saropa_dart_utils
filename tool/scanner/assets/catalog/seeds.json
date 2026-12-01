@@ -228,6 +228,9 @@
       "pattern": "$1 ?? []",
       "replacement": "$1.orEmpty()",
       "receiverType": "List<T>?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.7,
       "safety": "review",
       "matcher": "tokens",
@@ -241,6 +244,9 @@
       "pattern": "$1 ?? {}",
       "replacement": "$1.orEmpty()",
       "receiverType": "Map<K,V>?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.3,
       "safety": "review",
       "matcher": "tokens",

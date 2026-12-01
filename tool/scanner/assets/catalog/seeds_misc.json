@@ -411,6 +411,9 @@
       "pattern": "$1 == null || $1 == 0",
       "replacement": "$1.isNullOrZero",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.75,
       "safety": "review",
       "matcher": "tokens",
@@ -424,6 +427,9 @@
       "pattern": "($1 ?? 0) == 0",
       "replacement": "$1.isNullOrZero",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.85,
       "safety": "safe",
       "matcher": "tokens",
@@ -437,6 +443,9 @@
       "pattern": "$1 != null && $1 != 0",
       "replacement": "$1.isNotNullOrZero",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.8,
       "safety": "review",
       "matcher": "tokens",
@@ -450,6 +459,9 @@
       "pattern": "($1 ?? 0) != 0",
       "replacement": "$1.isNotNullOrZero",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.85,
       "safety": "safe",
       "matcher": "tokens",
@@ -463,6 +475,9 @@
       "pattern": "$1 != null && $1 > 0",
       "replacement": "$1.isGreaterThanZero",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.8,
       "safety": "review",
       "matcher": "tokens",
@@ -476,6 +491,9 @@
       "pattern": "($1 ?? 0) > 0",
       "replacement": "$1.isGreaterThanZero",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.85,
       "safety": "safe",
       "matcher": "tokens",
@@ -489,6 +507,9 @@
       "pattern": "$1 != null && $1 > 1",
       "replacement": "$1.isGreaterThanOne",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.8,
       "safety": "review",
       "matcher": "tokens",
@@ -502,6 +523,9 @@
       "pattern": "($1 ?? 0) > 1",
       "replacement": "$1.isGreaterThanOne",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.85,
       "safety": "safe",
       "matcher": "tokens",
@@ -515,6 +539,9 @@
       "pattern": "$1 == null || $1 <= 0",
       "replacement": "$1.isNullZeroOrNegative",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.75,
       "safety": "review",
       "matcher": "tokens",
@@ -528,6 +555,9 @@
       "pattern": "($1 ?? 0) <= 0",
       "replacement": "$1.isNullZeroOrNegative",
       "receiverType": "num?",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.85,
       "safety": "safe",
       "matcher": "tokens",
@@ -632,11 +662,11 @@
       "pattern": "$1.reduce(max)",
       "replacement": "maxOfMany($1)",
       "receiverType": "Iterable<num>",
-      "confidence": 0.55,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider maxOfMany(values) (null for empty input instead of throwing).",
-      "notes": "Returns num?, and null (not an exception) for an empty iterable.",
+      "notes": "Returns num?, and null (not an exception) for an empty iterable. Dogfood: maxOfMany/minOfMany return num? (null when empty) whereas reduce returns the element type, so typed assignments stop compiling.",
       "import": "package:saropa_dart_utils/num/num_min_max_utils.dart"
     },
     {
@@ -645,11 +675,11 @@
       "pattern": "$1.reduce(math.max)",
       "replacement": "maxOfMany($1)",
       "receiverType": "Iterable<num>",
-      "confidence": 0.55,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider maxOfMany(values) (null for empty input instead of throwing).",
-      "notes": "Returns num?, and null (not an exception) for an empty iterable.",
+      "notes": "Returns num?, and null (not an exception) for an empty iterable. Dogfood: maxOfMany/minOfMany return num? (null when empty) whereas reduce returns the element type, so typed assignments stop compiling.",
       "import": "package:saropa_dart_utils/num/num_min_max_utils.dart"
     },
     {
@@ -658,11 +688,11 @@
       "pattern": "$1.reduce(min)",
       "replacement": "minOfMany($1)",
       "receiverType": "Iterable<num>",
-      "confidence": 0.55,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider minOfMany(values) (null for empty input instead of throwing).",
-      "notes": "Returns num?, and null (not an exception) for an empty iterable.",
+      "notes": "Returns num?, and null (not an exception) for an empty iterable. Dogfood: maxOfMany/minOfMany return num? (null when empty) whereas reduce returns the element type, so typed assignments stop compiling.",
       "import": "package:saropa_dart_utils/num/num_min_max_utils.dart"
     },
     {
@@ -671,11 +701,11 @@
       "pattern": "$1.reduce(math.min)",
       "replacement": "minOfMany($1)",
       "receiverType": "Iterable<num>",
-      "confidence": 0.55,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider minOfMany(values) (null for empty input instead of throwing).",
-      "notes": "Returns num?, and null (not an exception) for an empty iterable.",
+      "notes": "Returns num?, and null (not an exception) for an empty iterable. Dogfood: maxOfMany/minOfMany return num? (null when empty) whereas reduce returns the element type, so typed assignments stop compiling.",
       "import": "package:saropa_dart_utils/num/num_min_max_utils.dart"
     },
     {
@@ -1269,11 +1299,11 @@
       "pattern": "int.tryParse($1.toString())",
       "replacement": "JsonTypeUtils.toIntJson($1)",
       "receiverType": "",
-      "confidence": 0.55,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider JsonTypeUtils.toIntJson(json) (also accepts int and double JSON values).",
-      "notes": "toIntJson truncates a double 3.7 to 3 whereas int.tryParse(\"3.7\") is null.",
+      "notes": "toIntJson truncates a double 3.7 to 3 whereas int.tryParse(\"3.7\") is null. Dogfood: behaviour differs for doubles (toIntJson truncates 3.7 to 3, int.tryParse(\"3.7\") is null).",
       "import": "package:saropa_dart_utils/json/json_type_utils.dart"
     },
     {
@@ -1282,11 +1312,11 @@
       "pattern": "int.tryParse($1?.toString() ?? '')",
       "replacement": "JsonTypeUtils.toIntJson($1)",
       "receiverType": "",
-      "confidence": 0.55,
+      "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider JsonTypeUtils.toIntJson(json) (also accepts int and double JSON values).",
-      "notes": "toIntJson truncates a double 3.7 to 3 whereas int.tryParse(\"3.7\") is null.",
+      "notes": "toIntJson truncates a double 3.7 to 3 whereas int.tryParse(\"3.7\") is null. Dogfood: behaviour differs for doubles (toIntJson truncates 3.7 to 3, int.tryParse(\"3.7\") is null).",
       "import": "package:saropa_dart_utils/json/json_type_utils.dart"
     },
     {
@@ -1438,6 +1468,9 @@
       "pattern": "$1 == null ? [] : [$1]",
       "replacement": "$1.toListOrEmpty()",
       "receiverType": "",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.85,
       "safety": "safe",
       "matcher": "tokens",
@@ -1451,6 +1484,9 @@
       "pattern": "$1 != null ? [$1] : []",
       "replacement": "$1.toListOrEmpty()",
       "receiverType": "",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.85,
       "safety": "safe",
       "matcher": "tokens",
@@ -1568,6 +1604,9 @@
       "pattern": "$1 == null || $1.isEmpty ? null : Uri.tryParse($1)",
       "replacement": "UrlExtensions.tryParse($1)",
       "receiverType": "",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.85,
       "safety": "safe",
       "matcher": "tokens",

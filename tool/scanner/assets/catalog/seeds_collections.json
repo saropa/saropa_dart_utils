@@ -357,12 +357,16 @@
       "pattern": "$1.isEmpty ? $2 : $1.first",
       "replacement": "$1.firstOrCompute(() => $2)",
       "receiverType": "List",
-      "confidence": 0.6,
+      "guards": {
+        "holeIsNotNullLiteral": ["$2"]
+      },
+      "confidence": 0.45,
       "safety": "review",
       "needsResolve": true,
+      "resolvedConfidence": 0.6,
       "matcher": "tokens",
       "message": "Consider list.firstOrCompute(() => fallback): the fallback is only evaluated when empty.",
-      "notes": "Identical (lazy fallback). firstOrCompute exists only on List, but the pattern also matches Set/Iterable receivers; check the type.",
+      "notes": "Identical (lazy fallback). firstOrCompute exists only on List, but the pattern also matches Set/Iterable receivers; check the type. Dogfood: `matched.isNotEmpty ? matched.first : null` is common on Iterable (where().first), which has no firstOrCompute; a null fallback does not type-check for List<T>.",
       "import": "package:saropa_dart_utils/list/list_lower_extensions.dart"
     },
     {
@@ -371,12 +375,16 @@
       "pattern": "$1.isNotEmpty ? $1.first : $2",
       "replacement": "$1.firstOrCompute(() => $2)",
       "receiverType": "List",
-      "confidence": 0.6,
+      "guards": {
+        "holeIsNotNullLiteral": ["$2"]
+      },
+      "confidence": 0.45,
       "safety": "review",
       "needsResolve": true,
+      "resolvedConfidence": 0.6,
       "matcher": "tokens",
       "message": "Consider list.firstOrCompute(() => fallback): the fallback is only evaluated when empty.",
-      "notes": "Identical (lazy fallback). firstOrCompute exists only on List, but the pattern also matches Set/Iterable receivers; check the type.",
+      "notes": "Identical (lazy fallback). firstOrCompute exists only on List, but the pattern also matches Set/Iterable receivers; check the type. Dogfood: `matched.isNotEmpty ? matched.first : null` is common on Iterable (where().first), which has no firstOrCompute; a null fallback does not type-check for List<T>.",
       "import": "package:saropa_dart_utils/list/list_lower_extensions.dart"
     },
     {
@@ -385,6 +393,9 @@
       "pattern": "$1 != null ? [$1] : null",
       "replacement": "$1.toListIfNotNull()",
       "receiverType": "",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.8,
       "safety": "safe",
       "matcher": "tokens",
@@ -398,6 +409,9 @@
       "pattern": "$1 == null ? null : [$1]",
       "replacement": "$1.toListIfNotNull()",
       "receiverType": "",
+      "guards": {
+        "noNullAwareInReceiver": ["$1"]
+      },
       "confidence": 0.8,
       "safety": "safe",
       "matcher": "tokens",
