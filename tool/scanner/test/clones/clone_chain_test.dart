@@ -32,7 +32,7 @@ Directory _corpus(int variants, {int stmts = 80, bool doc = false}) {
 void main() {
   group('near-miss clustering does not chain', () {
     test('every member pair of a near-miss cluster meets the threshold',
-        () async {
+        tags: ['slow'], () async {
       final d = _corpus(60);
       addTearDown(() => d.deleteSync(recursive: true));
       const sim = 0.9;

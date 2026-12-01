@@ -1,3 +1,6 @@
+@Tags(['slow', 'git'])
+library;
+
 import 'dart:io';
 
 import 'package:saropa_scan/src/commands/group_provenance.dart';

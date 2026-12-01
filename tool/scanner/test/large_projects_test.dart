@@ -469,7 +469,7 @@ severities:
     test('text footer is on stderr without the flag, and absent under --progress jsonl', () async {
       put('lib/a.dart', _hit);
       final plain = (await cli(['scan', proj.path, '--no-log'])).$3;
-      expect(plain, contains('1 finding in 1 file'));
+      expect(plain, contains('1 opportunity to use saropa_dart_utils in 1 file'));
       final j = (await cli(['scan', proj.path, '--no-log', '--progress', 'jsonl'])).$3;
       expect(events(j).last['event'], 'done');
     });

@@ -28,7 +28,7 @@ fs.cpSync(demoSrc, ws, { recursive: true });
 
 const settings = {
   'saropaUtils.cli.path': scanBin,
-  'workbench.startupEditor': 'none', 'telemetry.telemetryLevel': 'off', 'update.mode': 'none',
+  'workbench.startupEditor': 'none', 'saropaUtils.scanOnSave': false, 'telemetry.telemetryLevel': 'off', 'update.mode': 'none',
   'security.workspace.trust.enabled': untrusted, 'security.workspace.trust.startupPrompt': 'never', 'security.workspace.trust.banner': 'never',
   'extensions.autoUpdate': false, 'extensions.autoCheckUpdates': false, 'workbench.tips.enabled': false,
 };
@@ -39,9 +39,28 @@ if (!fs.existsSync(vsix)) { console.error(`VSIX not found: ${vsix} (run: npx @vs
 console.log('install vsix:', cs('--install-extension', vsix).stdout.trim());
 for (const d of ['runner-ext', 'dart-lang-ext']) {
   const manifest = JSON.parse(fs.readFileSync(path.join(here, d, 'package.json'), 'utf8'));
-  fs.cpSync(path.join(here, d), path.join(extDir, `${manifest.publisher}.${manifest.name}-${manifest.version}`), { recursive: true });
+  const rel = `${manifest.publisher}.${manifest.name}-${manifest.version}`;
+  fs.cpSync(path.join(here, d), path.join(extDir, rel), { recursive: true });
+  // VS Code deletes folders it does not find in extensions.json, so register the fixture the way an install would.
+  const regPath = path.join(extDir, 'extensions.json');
+  const reg = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+  const loc = path.join(extDir, rel);
+  reg.push({ identifier: { id: `${manifest.publisher}.${manifest.name}` }, version: manifest.version, relativeLocation: rel,
+    location: { $mid: 1, fsPath: loc, external: `file://${loc}`, path: loc, scheme: 'file' }, metadata: { installedTimestamp: Date.now(), source: 'vsix', pinned: true } });
+  fs.writeFileSync(regPath, JSON.stringify(reg));
 }
 
+// Diagnostic aid ONLY (never used for the pass/fail baseline): neutralise the activation-time TDZ crash in the production
+// bundle so the rest of the scenarios can still be exercised. Bug: extension-activation.ts reads `cliLine` (declared with `let`
+// AFTER `new ProgressReporter(...)`, whose constructor calls idle() -> extra()). See README "Findings".
+if (process.argv.includes('--patch-tdz')) {
+  const bundle = path.join(extDir, fs.readdirSync(extDir).find((n) => n.startsWith('saropa.saropa-utils-')), 'dist/extension.js');
+  const src = fs.readFileSync(bundle, 'utf8');
+  const patched = src.replace(/\$\{(\w+)\}`\),\1="";/, (m, v) => `\${(()=>{try{return ${v}}catch{return ""}})()}\`),${v}="";`);
+  if (patched === src) { console.error('--patch-tdz: pattern not found (bundle changed?)'); process.exit(2); }
+  fs.writeFileSync(bundle, patched);
+  console.log('PATCHED bundle for TDZ (diagnostic run)');
+}
 const env = { ...process.env, HOSTTEST_OUT: out, HOSTTEST_TESTS: path.join(here, 'tests'), HOSTTEST_MOCHA: require.resolve('mocha') };
 const server = spawn('node', [serverEntry, '--auth', 'none', '--bind-addr', `127.0.0.1:${port}`, '--user-data-dir', ud, '--extensions-dir', extDir,
   '--disable-telemetry', '--disable-update-check', ...(untrusted ? [] : ['--disable-workspace-trust']), ws], { env, stdio: ['ignore', fs.openSync(path.join(work, 'server.log'), 'w'), 2] });
@@ -64,9 +83,12 @@ if (fs.existsSync(out)) {
   dom.statusBar = await page.$$eval('.statusbar-item', (els) => els.map((e) => e.textContent.trim()).filter(Boolean));
   dom.notifications = await page.$$eval('.notification-toast, .notifications-list-container .notification-list-item', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
   dom.activityBarHasSaropa = await page.$$eval('.activitybar .action-item', (els) => els.map((e) => e.getAttribute('aria-label') || '')).then((l) => l.filter((x) => /saropa/i.test(x)));
+  dom.paneHeaders = await page.$$eval('.pane-header', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
+  dom.findingsTreeRows = await page.$$eval('.explorer-viewlet .split-view-view[id*="saropaUtils"] .monaco-list-row, [id*="saropaUtils.findings"] .monaco-list-row', (els) => els.map((e) => e.textContent.trim().replace(/\s+/g, ' ')));
   dom.tabs = await page.$$eval('.tabs-container .tab', (els) => els.map((e) => e.getAttribute('aria-label') || e.textContent.trim()));
   await page.screenshot({ path: path.join(work, `${tag}.png`) });
 }
+if (!fs.existsSync(out)) { await page.screenshot({ path: path.join(work, 'fail.png') }); }
 await browser.close();
 cleanup();
 if (!fs.existsSync(out)) { console.error(`no results written after ${Math.round((Date.now() - t0) / 1000)}s; see ${work}/server.log`); process.exit(3); }

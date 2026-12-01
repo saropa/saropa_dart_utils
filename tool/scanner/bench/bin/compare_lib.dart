@@ -114,7 +114,7 @@ void main(List<String> argv) {
   if (idxMembers.isNotEmpty) {
     out.writeln('\n## Triage of scorer-critical findings (safe finding judged wrong by the scorer)');
     for (final n in names) {
-      var twin = 0, sameRuleOther = 0;
+      var twin = 0;
       final unexplained = <String>[];
       for (final e in det[n]!) {
         if (e['critical'] != true) continue;
@@ -160,7 +160,6 @@ void main(List<String> argv) {
       members[id.contains('(') ? id.substring(0, id.indexOf('(')) : id] = m;
     }
   }
-  final rejects = <String, List<String>>{}; // "file:line" -> reasons
   final rejectList = <(String, int, String, String)>[];
   if (a['explain'] != null && File(a['explain'] as String).existsSync()) {
     final re = RegExp(r'^rejected (\S+):(\d+) (\S+?): (.*)$');

@@ -1,3 +1,6 @@
+@Tags(['slow'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -160,7 +163,7 @@ void main() {
       expect((up.first['fix'] as Map?)?['requiresUpgrade'], isTrue);
       expect(up.first['severity'], 'info'); // severity unchanged
       expect((doc['summary'] as Map)['needsUpgrade'], up.length);
-      expect(r.$3, contains('saropa_dart_utils 1.0.0'));
+      expect(((doc['saropaDartUtils'] as Map)['project'] as Map)['version'], '1.0.0');
     });
 
     test('--repeated adds the second section; its counts sit beside the utils', () async {

@@ -47,6 +47,18 @@ Map<String, dynamic>? _suggestionJson(UtilSuggestion? sug, FunctionProposal? p) 
   };
 }
 
+/// Blocks of the clusters [c] explains, minus the ones inside [self] (they are
+/// not "related", they are part of this very finding) and duplicates.
+List<CloneBlock> _nested(CloneCluster c, CloneBlock self) {
+  final seen = <String>{};
+  return <CloneBlock>[
+    for (final o in c.childBlocks)
+      if (!(o.file == self.file && o.offset >= self.offset && o.end <= self.end) &&
+          seen.add('${o.file}:${o.offset}:${o.end}'))
+        o,
+  ];
+}
+
 List<Map<String, dynamic>> buildFindings(
     List<CloneCluster> clusters, Map<String, FileUnit> files,
     {int relatedLimit = 10}) {
@@ -100,7 +112,7 @@ List<Map<String, dynamic>> buildFindings(
         'related': [
           for (final o in c.blocks.where((o) => !identical(o, b)).take(relatedLimit))
             _loc(o),
-          for (final o in c.childBlocks.take(relatedLimit)) _loc(o),
+          for (final o in _nested(c, b).take(relatedLimit)) _loc(o),
         ],
         'confidence': c.nearMiss ? c.similarity : 1.0,
         'cluster': <String, dynamic>{

@@ -55,7 +55,7 @@ void main() {
   group('display confidence and footer', () {
     test('footer on stderr for text; stdout holds only findings', () async {
       final r = await cli(['scan', proj.path, '--no-log']);
-      expect(r.$3, matches(RegExp(r'\d+ findings? in \d+ files? \(\d+ scanned\)')));
+      expect(r.$3, matches(RegExp(r'\d+ opportunit(y|ies) to use saropa_dart_utils in \d+ files? \(\d+ scanned\)')));
       expect(r.$3, contains('fixable'));
       expect(r.$3, contains('catalog '));
       expect(r.$2, isNot(contains('fixable.')));
