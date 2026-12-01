@@ -51,8 +51,9 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
   const tree = new FindingsTree(store, isGroupMode(savedMode) ? savedMode : undefined, installed);
   const listeners = new Set<() => void>();
   const apiChanged = new vscode.EventEmitter<void>();
-  let cliLine = '';
+  let cliLineX = '';
   const reporter = new ProgressReporter(service, counts, () => `${formatVersionLine(versions.current)}\n${cliLine}`);
+  let cliLine = '';
   void cli.describe().then((d) => { cliLine = d; reporter.idle(); }).catch(() => undefined);
 
   const publish = (): void => {

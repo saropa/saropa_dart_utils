@@ -27,9 +27,16 @@ function deep(name: string, overrides: Record<string, unknown> = {}): unknown {
   return new Proxy(target, handler);
 }
 
+/** Top-level names of the vscode API (esbuild's __toESM interop copies OWN keys of the required module, so they must be enumerable). */
+function apiNames(): string[] {
+  const dts = fs.readFileSync(require.resolve('@types/vscode/index.d.ts'), 'utf8');
+  return [...new Set([...dts.matchAll(/^\s+export (?:class|namespace|enum|function|const|let|abstract class) (\w+)/gm)].map((m) => m[1]))];
+}
+
 function mockVscode(trusted: boolean): unknown {
   const config = { get: (_k: string, d: unknown) => d, inspect: () => undefined, update: async () => undefined, has: () => false };
-  return deep('vscode', {
+  const root = deep('vscode', {
+    __esModule: undefined,
     workspace: deep('workspace', {
       isTrusted: trusted, workspaceFolders: undefined, getConfiguration: () => config,
       findFiles: () => Promise.resolve([]), asRelativePath: (p: unknown) => String(p),
@@ -39,6 +46,12 @@ function mockVscode(trusted: boolean): unknown {
     extensions: deep('extensions', { getExtension: () => undefined }),
     StatusBarAlignment: { Left: 1, Right: 2 }, ProgressLocation: { Notification: 15 }, TreeItemCollapsibleState: { None: 0, Collapsed: 1, Expanded: 2 },
     DiagnosticSeverity: { Error: 0, Warning: 1, Information: 2, Hint: 3 }, ViewColumn: { One: 1, Beside: -2 },
+  }) as Record<string, unknown>;
+  const names = apiNames();
+  return new Proxy({}, {
+    get: (_t, k) => root[k as string],
+    ownKeys: () => names,
+    getOwnPropertyDescriptor: () => ({ configurable: true, enumerable: true, writable: true, value: undefined }),
   });
 }
 

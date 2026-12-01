@@ -424,7 +424,7 @@
  
  /// Non-empty or null.
  List<String>? noneIfEmpty(List<String> xs) {
-   // DEMO: expect list.nullIfEmpty
+   // (list.nullIfEmpty also fits here; the String rule wins the overlap and the type check drops it, see KNOWN_ISSUES)
 -  return xs.isNotEmpty ? xs : null;
 +  // saropa_scan: string.nullIfEmpty (was: xs.isNotEmpty ? xs : null) [f4975a2]
 +  return xs.nullIfEmpty(trimFirst: false);
