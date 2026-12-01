@@ -12,7 +12,7 @@ import '../catalog/catalog.dart';
 import '../clones/clone_runner.dart';
 import '../config.dart';
 import '../discovery.dart';
-import '../fix/journal.dart' show UnsafePathException, atomicWrite, safeProjectPath;
+import '../fix/journal.dart' show UnsafePathException, atomicWrite, safeProjectPath, userOutputPath;
 import '../models.dart' as m;
 import '../report/report.dart' show toJsonDocument;
 import '../runner_api.dart';
@@ -245,3 +245,7 @@ void writeText(String path, String text) {
 /// [FileSystemException]) for absolute / `..` paths that leave the root and for
 /// symlinked components.
 String underRoot(String root, String path) => safeProjectPath(root, path);
+
+/// Like [underRoot] but for an output path the user typed on the command line: an
+/// explicit absolute path outside the project is allowed (see [userOutputPath]).
+String userOutput(String root, String path) => userOutputPath(root, path);

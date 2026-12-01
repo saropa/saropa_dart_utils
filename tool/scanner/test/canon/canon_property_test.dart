@@ -3,7 +3,6 @@ import 'dart:math';
 
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:saropa_scan/src/canon/canon.dart';
-import 'package:saropa_scan/src/canon/convert.dart';
 import 'package:saropa_scan/src/canon/engine.dart';
 import 'package:test/test.dart';
 

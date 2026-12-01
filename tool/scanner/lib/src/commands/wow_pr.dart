@@ -106,7 +106,7 @@ class PrDescriptionCommand implements SubcommandRunner {
     final String markdown = changelog == null ? body : '$body\n---\n\n### Changelog entry\n\n$changelog';
 
     final String? out = args['output'] as String?;
-    if (out != null) writeText(underRoot(root, out), markdown);
+    if (out != null) writeText(userOutput(root, out), markdown);
     if (args['json'] == true) {
       c.out.writeln(prettyJson.convert(<String, dynamic>{
         'version': 1,
@@ -115,10 +115,10 @@ class PrDescriptionCommand implements SubcommandRunner {
         'impact': totalImpact(applied).toJson(),
         'markdown': body,
         if (changelog != null) 'changelog': changelog,
-        if (out != null) 'output': underRoot(root, out),
+        if (out != null) 'output': userOutput(root, out),
       }));
     } else if (out != null) {
-      c.out.writeln('PR description for ${applied.length} change(s) ($basis) written to ${underRoot(root, out)}');
+      c.out.writeln('PR description for ${applied.length} change(s) ($basis) written to ${userOutput(root, out)}');
     } else {
       c.out.write(markdown);
     }

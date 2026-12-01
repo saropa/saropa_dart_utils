@@ -228,7 +228,7 @@ int f$i(List<int> xs) {
       File(p.join(d.path, 'r.json')).writeAsStringSync(jsonEncode({
         'entries': [
           {
-            'id': 'x.empty', 'util': 'u', 'import': 'i', 'matcher': 'tokens', 'pattern': r'$1.isEmpty ? 0 : 1',
+            'id': 'x.empty', 'util': 'u', 'import': 'package:saropa_dart_utils/u.dart', 'matcher': 'tokens', 'pattern': r'$1.isEmpty ? 0 : 1',
             'replacement': r'$1.z()', 'safety': 'safe', 'confidence': 0.9,
           },
         ],

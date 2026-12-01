@@ -52,7 +52,7 @@ class HelpersCommand implements SubcommandRunner {
 
     final String? out = args['output'] as String?;
     if (out != null) {
-      final String path = underRoot(root, out);
+      final String path = userOutput(root, out);
       writeText(path, '${prettyJson.convert(doc)}\n');
       c.out.writeln('${findings.length} redundant helper(s) written to $path');
     } else if (args['json'] == true) {

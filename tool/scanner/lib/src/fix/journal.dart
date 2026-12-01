@@ -28,6 +28,22 @@ class UnsafePathException extends FileSystemException {
 /// Missing trailing components are allowed (new files). Throws
 /// [UnsafePathException] otherwise.
 int _tmpCounter = 0;
+
+/// Output path chosen by the USER on the command line (`--output`, `--write-baseline`,
+/// `--badge` ...). Inside the project root it must pass [safeProjectPath] (no symlink
+/// components, so a planted `.saropa_scan` symlink cannot redirect the write). An
+/// explicit ABSOLUTE path outside the root is the user's own decision and is allowed
+/// (the destination itself may not be a symlink: [atomicWrite] refuses). A RELATIVE path
+/// that escapes the root with `..` is refused. Do not use this for paths that come from
+/// repository content (config files, catalogs): those must go through [safeProjectPath].
+String userOutputPath(String root, String path) {
+  final String rootAbs = p.normalize(p.absolute(root));
+  final String abs = p.normalize(p.isAbsolute(path) ? path : p.join(rootAbs, path));
+  if (p.equals(rootAbs, abs) || p.isWithin(rootAbs, abs)) return safeProjectPath(root, abs);
+  if (!p.isAbsolute(path)) throw UnsafePathException('relative path escapes the project root', path);
+  return abs;
+}
+
 String _tmpSuffix() =>
     '${DateTime.now().microsecondsSinceEpoch.toRadixString(36)}${(_tmpCounter++).toRadixString(36)}${Random.secure().nextInt(1 << 30).toRadixString(36)}';
 

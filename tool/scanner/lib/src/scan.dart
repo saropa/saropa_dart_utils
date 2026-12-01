@@ -12,7 +12,7 @@ import 'cache.dart';
 import 'catalog/catalog.dart';
 import 'config.dart';
 import 'discovery.dart';
-import 'fix/journal.dart' show atomicWrite, safeProjectPath;
+import 'fix/journal.dart' show atomicWrite, userOutputPath;
 import 'nesting_guard.dart';
 import 'governor/governor.dart';
 import 'progress.dart';
@@ -633,7 +633,7 @@ void writeBaseline(String path, List<Finding> findings, {String? root}) {
         'version': 1,
         'fingerprints': fps,
       })}\n';
-  final target = root == null ? path : safeProjectPath(root, p.absolute(path));
+  final target = root == null ? path : userOutputPath(root, p.absolute(path));
   Directory(p.dirname(target)).createSync(recursive: true);
   atomicWrite(target, utf8.encode(text));
 }

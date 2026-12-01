@@ -173,13 +173,13 @@ class CiCommand implements SubcommandRunner {
 
     final String? writeTo = args['write-baseline'] as String?;
     if (writeTo != null) {
-      final String path = underRoot(root, writeTo);
+      final String path = userOutput(root, writeTo);
       writeText(path, '${prettyJson.convert(createBaseline(scan.findings))}\n');
       c.out.writeln('Baseline with ${scan.findings.length} accepted finding(s) written to $path');
       return 0;
     }
 
-    final String basePath = underRoot(root, args['baseline'] as String);
+    final String basePath = userOutput(root, args['baseline'] as String);
     final File bf = File(basePath);
     if (!bf.existsSync()) {
       c.err.writeln('Baseline not found: $basePath\nCreate it with: saropa_scan ci check --write-baseline ${args['baseline']}');

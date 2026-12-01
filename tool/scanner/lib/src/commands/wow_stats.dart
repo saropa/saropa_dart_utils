@@ -144,7 +144,7 @@ class StatsCommand implements SubcommandRunner {
     }
     final String? badge = args['badge'] as String?;
     if (badge != null) {
-      final String path = underRoot(root, badge);
+      final String path = userOutput(root, badge);
       writeText(path, path.toLowerCase().endsWith('.svg') ? badgeSvg(now) : '${prettyJson.convert(badgeJson(now))}\n');
     }
 
@@ -171,7 +171,7 @@ class StatsCommand implements SubcommandRunner {
           for (final TrendPoint t in before) <String, dynamic>{'timestamp': t.timestamp, 'percent': t.percent, 'delta': t.delta},
         ],
         'impact': <String, dynamic>{'all': all.toJson(), 'safeOnly': safe.toJson(), 'estimate': true},
-        if (badge != null) 'badge': underRoot(root, badge),
+        if (badge != null) 'badge': userOutput(root, badge),
         'exitCode': code,
       }));
       return code;
@@ -202,7 +202,7 @@ class StatsCommand implements SubcommandRunner {
       c.out.writeln('Trend: ${[for (final TrendPoint t in before.reversed.take(5).toList().reversed) t.percent == null ? 'n/a' : '${t.percent!.toStringAsFixed(1)}%'].join(' -> ')}'
           '${now == null ? '' : ' -> ${now.toStringAsFixed(1)}%'}');
     }
-    if (badge != null) c.out.writeln('Badge written to ${underRoot(root, badge)}');
+    if (badge != null) c.out.writeln('Badge written to ${userOutput(root, badge)}');
     if (belowMin) c.err.writeln('Adoption is below --min-adoption ${minAdoption.toStringAsFixed(1)}%.');
     return code;
   }

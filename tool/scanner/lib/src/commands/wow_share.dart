@@ -101,7 +101,7 @@ class ShareCommand implements SubcommandRunner {
     );
     final List<dynamic> entries = share['entries'] as List<dynamic>;
     final String text = shareText(share);
-    final String path = underRoot(root, (args['output'] as String?) ?? '.saropa_scan/share.json');
+    final String path = userOutput(root, (args['output'] as String?) ?? '.saropa_scan/share.json');
     final bool preview = args['preview'] == true;
     if (!preview) writeText(path, '$text\n');
     if (args['json'] == true) {

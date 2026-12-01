@@ -36,7 +36,7 @@ class HeatmapCommand implements SubcommandRunner {
     final Map<String, String> sources = readSources(root, projectDartFiles(root, configFor(root, c), useGitignore: c.useGitignore));
     final Map<String, int> loc = <String, int>{for (final MapEntry<String, String> e in sources.entries) e.key: lineCount(e.value)};
     final String html = renderHeatmapHtml(loc, scan.findings, title: args['title'] as String);
-    final String out = underRoot(root, args['output'] as String);
+    final String out = userOutput(root, args['output'] as String);
     writeText(out, html);
 
     final int total = loc.values.fold(0, (int a, int b) => a + b);
