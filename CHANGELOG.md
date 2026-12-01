@@ -46,9 +46,17 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 
 - Optional `saropa_scan` tool in the repository (not part of the published package): finds hand-written code that a `saropa_dart_utils` call replaces, finds repeated code worth extracting (useful with or without this package), and applies fixes with undo. A companion VS Code extension, "Saropa Utils", shows both results and can suggest adding or upgrading `saropa_dart_utils`. See the README section "Finding opportunities with saropa_scan"
 - "Saropa Utils" VS Code extension now has its own store icon (a dart in a target, in the same style as the other Saropa extensions) and a matching sidebar glyph
+- "Saropa Utils" VS Code extension version now matches the package version (2.1.0), is kept equal by a manifest test, and no longer has its own README or changelog (its docs are the "VS Code extension" section of README.md and the `Extension:` entries here)
+- Extension: findings view in the Explorer (groupable by util member, rule, folder or kind) with two peer groups, "saropa_dart_utils opportunities" and "Repeated code"; Problems panel entries with quick fixes (replace, replace all in file or workspace for safe fixes, ignore a rule here); status bar (`12 utils · 5 repeated`); Report screen with two peer sections, filters, adoption trend and JSON, Markdown or CSV export; "Doctor" and "Explain This Finding"; "Add to Exclude List" and "Edit Exclude List"; scan on save for the saved file
+- Extension: version sync detects `saropa_dart_utils` in every pubspec (hosted, path, git, dev dependency, override, pub workspaces, melos) with the resolved version from `pubspec.lock`, compares it with the scanner catalog version, and offers "Add saropa_dart_utils" / "Upgrade to <version>" / "Not now" / "Don't ask again for this workspace" (once per session per workspace, trusted workspaces only; the exact `dart`/`flutter pub` command is shown in a modal and runs in a visible task terminal). Opt-in `versionCheck.pubDev` adds one cached daily pub.dev lookup; no telemetry
+- Extension: findings that need a newer `saropa_dart_utils` are marked "needs upgrade to >= x" and offer "Upgrade package then replace"
+- Extension: scanner discovery via `cli.path`, bundled platform binary, PATH, cached download, verified on-demand download (URL, size and SHA-256 shown; checked before first run), then `dart run`; one scan at a time per window, polite mode (`--priority low --jobs auto --lock wait`), exit code 75 backoff, scans wait while the machine is busy, child processes are killed as a group on cancel or window close
+- Extension: versioned API (`apiVersion` 1, with `getUtilsVersionInfo()` and optional `needsUpgrade` / `root` on findings) for other Saropa extensions; limited support for untrusted workspaces; settings `cli.path`, `politeMode`, `scanOnSave.includeRepeatedCode`, `versionNudge.enabled`, `versionCheck.pubDev`
 
 ### Changed
 
+- Extension: renamed from "Saropa Dart Scanner" to "Saropa Utils" (id `saropa.saropa-utils`); commands, views, context keys and settings use the `saropaUtils.` prefix. Settings still written under `saropaScanner.*` are read as a fallback when the new key was never set (user settings only for machine-scoped keys); old command ids are not aliased
+- Extension: "Find opportunities to use saropa_dart_utils" is the first command, "Find repeated code" its peer, "Scan Workspace (both)" runs both; default grouping is by util member; scan on save runs only the fast utils scan (`scanOnSave.includeRepeatedCode` turns repeated-code analysis on); the Report leads with "N opportunities to use saropa_dart_utils"
 - Release `[log]` links in `CHANGELOG.md` and `CHANGELOG_HISTORY.md` open the saropa.com changelog pages instead of GitHub, and `CHANGELOG.md` links to the full release history
 - Package homepage is now `https://saropa.com/developers/`
 - `allSettled`, `retryTimes`, `Base64Utils.compressText` / `decompressText` and the `JsonUtils` decode helpers report failures through `dart:developer` `log()` with the error and stack trace attached, instead of printing them with `debugPrint`
@@ -57,8 +65,16 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 
 ### Fixed
 
+- Extension: activation no longer crashes in a real Extension Host (a variable was used before it was declared)
+- Extension (Windows): command paths such as `C:\Program Files (x86)\...` or containing `%`, `!`, `^`, `{}` are accepted (no shell is used); the legacy `dart` fallback works under Flutter (`dart.exe` on PATH, then the Flutter SDK's `dart.exe`, else `dart.bat` through `cmd.exe` with every token allowlist-checked); the busy-machine check works (CPU usage is sampled, since `os.loadavg()` is always 0); process-tree kill uses `taskkill /T /F`; `Path` is found when the env var is not spelled `PATH`
+- Extension: exclude globs match case-insensitively on Windows and macOS; quick fixes insert text with the document's line ending (CRLF files no longer get bare LF); workspace-relative paths compare drive letters and case correctly on Windows
+- Extension: packaging scripts `vsix:win32-x64`, `vsix:linux-x64`, `vsix:linux-arm64`, `vsix:darwin-x64`, `vsix:darwin-arm64` and `vsix:universal`
 - `parseRrule` rejects out-of-range `UNTIL` date or time fields with a `FormatException` instead of rolling over into a different date
 - `timebox` no longer leaks an unhandled async error on timeout or when the wrapped function throws
+
+### Security
+
+- Extension: `changedSince`, `fix.git`, `fix.commitPer`, `fix.comment` and `cli.path` are machine-scoped so a repository cannot set them; `changedSince` must be a plain git ref (no leading `-`) and is passed as `--changed-since=<ref>`, exclude globs as `--exclude=<glob>`, and a file path starting with `-` is prefixed with `./`
 
 ### Internal
 
@@ -74,7 +90,7 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 <summary>Maintenance</summary>
 
 - New `tool/scanner` package (`saropa_scan` 0.1.0, `publish_to: none`) with its own changelog, user guide and a `demo` project that exists only to be scanned
-- New `extension/` VS Code extension "Saropa Utils" 0.2.0 (`saropa.saropa-utils`, settings prefix `saropaUtils.`) with its own README and `CHANGELOG.md`; run once in a real VS Code 1.105 Extension Host via `code-server` (`extension/test-host/`), not in the desktop app, not on Windows or macOS; the scanner download flow and release pipeline are untested
+- New `extension/` VS Code extension "Saropa Utils" 2.1.0 (`saropa.saropa-utils`, settings prefix `saropaUtils.`) with no README or changelog of its own: `extension/scripts/publish.py` copies the root `README.md` and `CHANGELOG.md` into `extension/` (gitignored) from the `vscode:prepublish` hook, rewriting relative links to absolute GitHub URLs; run once in a real VS Code 1.105 Extension Host via `code-server` (`extension/test-host/`), not in the desktop app, not on Windows or macOS; the scanner download flow and release pipeline are untested
 - CI workflows `scanner.yml`, `extension.yml` and `release-scanner.yml` (scanner build matrix, extension packaging, draft GitHub Release; nothing is published automatically)
 - `analysis_options.yaml` excludes `tool/scanner/demo/**`; `.pubignore` excludes `/extension/` and `/.saropa_scan/` (`/tool/` was already excluded); `.gitignore` ignores `extension/bin/`
 - Bug reports `BUG-001` (README code-card screenshots), `BUG-004`, `BUG-005` and `BUG-006` filed from running the scanner on this library

@@ -56,7 +56,7 @@ cp -r demo /tmp/demo                                            # work on a copy
 /tmp/saropa_scan doctor /tmp/demo
 ```
 
-The demo has no `pub get`, so a "No package_config.json" warning is expected. If another scan holds the machine slot the tool waits up to 60 s (`--lock fail` exits 75 instead). Extension: `cd extension && npm ci && npm test`; press F5 in VS Code to launch it (see extension/README.md).
+The demo has no `pub get`, so a "No package_config.json" warning is expected. If another scan holds the machine slot the tool waits up to 60 s (`--lock fail` exits 75 instead). Extension: `cd extension && npm ci && npm test`; press F5 in VS Code to launch it (see the "VS Code extension" section of the root README.md).
 
 ### Verification status
 

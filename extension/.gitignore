@@ -3,3 +3,7 @@ out/
 dist/
 *.vsix
 bin/
+
+# Copied from the repo root by scripts/publish.py before packaging; never commit (single source is the root files)
+README.md
+CHANGELOG.md

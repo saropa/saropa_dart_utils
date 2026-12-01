@@ -9,6 +9,14 @@ const nls = JSON.parse(readFileSync(path.join(root, 'package.nls.json'), 'utf8')
 const commands: string[] = pkg.contributes.commands.map((c: { command: string }) => c.command);
 
 describe('manifest', () => {
+  // The extension ships in the same repo as the Dart package and is versioned in lockstep with it,
+  // so a bump in pubspec.yaml without a matching package.json bump (or vice versa) fails here.
+  it('has the same version as the saropa_dart_utils package (pubspec.yaml)', () => {
+    const pubspec = readFileSync(path.join(root, '../pubspec.yaml'), 'utf8');
+    const match = /^version:\s*(\S+)\s*$/m.exec(pubspec);
+    expect(match?.[1]).toBeDefined();
+    expect(pkg.version).toBe(match?.[1]);
+  });
   it('follows the saropa.saropa-<tool> id pattern', () => {
     expect(`${pkg.publisher}.${pkg.name}`).toBe(EXTENSION_ID);
     expect(pkg.name).toMatch(/^saropa-[a-z-]+$/);
