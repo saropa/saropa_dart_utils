@@ -77,6 +77,8 @@ describe('bundled extension smoke test (mock vscode)', () => {
       try {
         const ctx = { subscriptions: [] as unknown[], workspaceState: memento(), globalState: memento(), extensionPath: path.dirname(bundle),
           globalStorageUri: { fsPath: os.tmpdir() }, extension: { packageJSON: { version: '9.9.9', scannerVersion: '0.1.0' } } };
+        // The bundled output under test is CommonJS and must be loaded synchronously through require().
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
         const mod = require(bundle) as { activate(c: unknown): { apiVersion: number; getVersion(): string; getSummary(): { total: number } }; deactivate(): void };
         const api = mod.activate(ctx);
         expect(api.apiVersion).toBe(1);
