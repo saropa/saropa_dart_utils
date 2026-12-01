@@ -1,0 +1,422 @@
+/// AST-assisted canonical token stream (see plans/scanner/ARCHITECTURE.md).
+///
+/// Comments and whitespace are dropped, local variables / parameters are
+/// renamed to positional `$0, $1 ...` by first use, declared types and
+/// `final`/`var` are stripped, trailing commas, `this.` and redundant
+/// parentheses are removed and `null != a` is rewritten to `a != null`.
+library;
+
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/source/line_info.dart';
+import 'package:analyzer/dart/analysis/utilities.dart';
+
+/// Literal values kept verbatim in the exact stream (catalog significant).
+const Set<String> significantLiterals = <String>{
+  '0', '1', '2', '3', '4', '7', '10', '12', '24', '60', '100', '1000', //
+  '0.0', '1.0', '0.5', "''", '""',
+};
+
+/// Options controlling normalisation.
+class NormalizeOptions {
+  const NormalizeOptions({this.renameLocals = true});
+
+  /// Rename locals/params to `$0..`. Disable for catalog matching so that
+  /// captured text can be copied back into replacements.
+  final bool renameLocals;
+}
+
+/// One canonical token with its position in the original source.
+class CanonToken {
+  const CanonToken({
+    required this.text,
+    required this.abstractText,
+    required this.offset,
+    required this.end,
+  });
+
+  /// Text used by exact hashing (significant literals keep their value).
+  final String text;
+
+  /// Text used by structural hashing (every literal abstracted).
+  final String abstractText;
+  final int offset;
+  final int end;
+
+  @override
+  String toString() => text;
+}
+
+/// Token index range `[start, end)` of one statement.
+class StatementSpan {
+  const StatementSpan(this.start, this.end);
+  final int start;
+  final int end;
+}
+
+/// Result of normalising one source file.
+class NormalizedUnit {
+  NormalizedUnit({
+    required this.source,
+    required this.tokens,
+    required this.statements,
+    required this.lineInfo,
+    required this.hasErrors,
+  });
+
+  final String source;
+  final List<CanonToken> tokens;
+
+  /// Statements found inside blocks, outermost first (document order).
+  final List<StatementSpan> statements;
+  final LineInfo lineInfo;
+  final bool hasErrors;
+
+  /// Original source text covered by tokens `[from, to)`.
+  String textOf(int from, int to) {
+    if (to <= from || from >= tokens.length) return '';
+    return source.substring(tokens[from].offset, tokens[to - 1].end);
+  }
+}
+
+/// Parses [source] (no resolution) and returns its canonical token stream.
+NormalizedUnit normalizeSource(
+  String source, {
+  NormalizeOptions options = const NormalizeOptions(),
+}) {
+  final result = parseString(content: source, throwIfDiagnostics: false);
+  final unit = result.unit;
+  final info = _Collector();
+  unit.accept(info);
+
+  // Declared locals per top-level member scope.
+  final renamers = <_Scope>[...info.scopes];
+
+  final out = <CanonToken>[];
+  // Maps offset of first token of a statement -> token index (for spans).
+  final stmtStartIdx = <int, int>{};
+  final stmtEndOffsets = <int, int>{};
+
+  Token? t = unit.beginToken;
+  _Scope? scope;
+  Map<String, int> localIdx = {};
+  int scopeCursor = 0;
+  renamers.sort((a, b) => a.start.compareTo(b.start));
+  Token? prev;
+  final merged = _merge(info.skipRanges);
+  var rangeIdx = 0;
+
+  while (t != null && !t.isEof) {
+    final off = t.offset;
+    // Scope switching.
+    if (scope != null && off >= scope.end) {
+      scope = null;
+      localIdx = {};
+    }
+    if (scope == null) {
+      while (scopeCursor < renamers.length && renamers[scopeCursor].end <= off) {
+        scopeCursor++;
+      }
+      if (scopeCursor < renamers.length && renamers[scopeCursor].start <= off) {
+        scope = renamers[scopeCursor];
+        localIdx = {};
+      }
+    }
+
+    while (rangeIdx < merged.length && merged[rangeIdx].$2 <= off) {
+      rangeIdx++;
+    }
+    final inSkipRange = rangeIdx < merged.length && merged[rangeIdx].$1 <= off;
+    if (inSkipRange || info.skipOffsets.contains(off)) {
+      prev = t;
+      t = t.next;
+      continue;
+    }
+
+    // String literals collapse into a single token.
+    final strEnd = info.stringRanges[off];
+    if (strEnd != null) {
+      final raw = source.substring(off, strEnd);
+      final simple = info.simpleStrings.contains(off);
+      final value = simple ? _canonString(raw) : null;
+      final exact = value != null && significantLiterals.contains(value)
+          ? value
+          : (simple ? 'STR' : 'STRI');
+      out.add(CanonToken(text: exact, abstractText: 'STR', offset: off, end: strEnd));
+      // Skip tokens inside the literal.
+      var n = t.next;
+      while (n != null && !n.isEof && n.offset < strEnd) {
+        n = n.next;
+      }
+      prev = t;
+      t = n;
+      continue;
+    }
+
+    final type = t.type;
+    final lexeme = t.lexeme;
+    String text = lexeme;
+    String abs = lexeme;
+
+    if (type == TokenType.INT || type == TokenType.DOUBLE || type == TokenType.HEXADECIMAL) {
+      final kind = type == TokenType.DOUBLE ? 'DBL' : 'INT';
+      abs = kind;
+      text = significantLiterals.contains(lexeme) ? lexeme : kind;
+    } else if (type == TokenType.COMMA) {
+      final nx = t.next;
+      if (nx != null &&
+          (nx.type == TokenType.CLOSE_PAREN ||
+              nx.type == TokenType.CLOSE_SQUARE_BRACKET ||
+              nx.type == TokenType.CLOSE_CURLY_BRACKET)) {
+        prev = t;
+        t = t.next;
+        continue;
+      }
+    } else if (lexeme == 'this' && t.next?.type == TokenType.PERIOD) {
+      // drop `this` and the dot that follows
+      prev = t.next;
+      t = t.next!.next;
+      continue;
+    } else if ((lexeme == 'final' || lexeme == 'var' || lexeme == 'late') &&
+        type.isKeyword) {
+      prev = t;
+      t = t.next;
+      continue;
+    } else if (options.renameLocals &&
+        scope != null &&
+        type == TokenType.IDENTIFIER &&
+        scope.names.contains(lexeme) &&
+        !info.labelOffsets.contains(off) &&
+        !(prev != null &&
+            (prev.type == TokenType.PERIOD ||
+                prev.type == TokenType.QUESTION_PERIOD ||
+                prev.type == TokenType.PERIOD_PERIOD))) {
+      final idx = localIdx.putIfAbsent(lexeme, () => localIdx.length);
+      text = abs = '\$$idx';
+    }
+
+    if (info.stmtStarts.contains(off)) stmtStartIdx[off] = out.length;
+    out.add(CanonToken(text: text, abstractText: abs, offset: off, end: t.end));
+    if (info.stmtEnds.containsKey(t.end)) stmtEndOffsets[t.end] = out.length;
+    prev = t;
+    t = t.next;
+  }
+
+  _swapNullFirst(out);
+
+  // Re-resolve statement spans after the swap (indexes only move within a
+  // statement, so token counts are unchanged).
+  final spans = <StatementSpan>[];
+  for (final s in info.statements) {
+    final a = stmtStartIdx[s.$1];
+    final b = stmtEndOffsets[s.$2];
+    if (a != null && b != null && b > a) spans.add(StatementSpan(a, b));
+  }
+
+  return NormalizedUnit(
+    source: source,
+    tokens: out,
+    statements: spans,
+    lineInfo: result.lineInfo,
+    hasErrors: result.errors.isNotEmpty,
+  );
+}
+
+List<(int, int)> _merge(List<(int, int)> ranges) {
+  final sorted = [...ranges]..sort((a, b) => a.$1.compareTo(b.$1));
+  final out = <(int, int)>[];
+  for (final r in sorted) {
+    if (out.isNotEmpty && r.$1 <= out.last.$2) {
+      if (r.$2 > out.last.$2) out[out.length - 1] = (out.last.$1, r.$2);
+    } else {
+      out.add(r);
+    }
+  }
+  return out;
+}
+
+String _canonString(String raw) {
+  var s = raw;
+  if (s.startsWith('r')) s = s.substring(1);
+  if (s.length >= 6 && (s.startsWith("'''") || s.startsWith('"""'))) {
+    return s.substring(3, s.length - 3).isEmpty ? "''" : 'STR';
+  }
+  if (s.length == 2) return "''";
+  return 'STR';
+}
+
+/// Rewrites `null != X` / `null == X` (X a single token) to `X != null`.
+void _swapNullFirst(List<CanonToken> toks) {
+  for (var i = 0; i + 2 < toks.length; i++) {
+    if (toks[i].text == 'null' &&
+        (toks[i + 1].text == '!=' || toks[i + 1].text == '==')) {
+      final x = toks[i + 2];
+      final after = i + 3 < toks.length ? toks[i + 3].text : '';
+      final single = after != '.' && after != '(' && after != '[' && after != '?.';
+      final xIsAtom = RegExp(r'^[\$A-Za-z_]').hasMatch(x.text) && x.text != 'null';
+      final before = i > 0 ? toks[i - 1].text : '';
+      final tight = before == '' || const {'(', '&&', '||', '?', ':', '=', ',', '{', ';', 'return', '=>', '!'}.contains(before);
+      if (single && xIsAtom && tight) {
+        final op = toks[i + 1];
+        final n = toks[i];
+        toks[i] = x;
+        toks[i + 1] = op;
+        toks[i + 2] = n;
+      }
+    }
+  }
+}
+
+class _Scope {
+  _Scope(this.start, this.end);
+  final int start;
+  final int end;
+  final Set<String> names = <String>{};
+}
+
+class _Collector extends RecursiveAstVisitor<void> {
+  final List<_Scope> scopes = <_Scope>[];
+  final Set<int> skipOffsets = <int>{};
+  final List<(int, int)> skipRanges = <(int, int)>[];
+  final Map<int, int> stringRanges = <int, int>{};
+  final Set<int> simpleStrings = <int>{};
+  final Set<int> labelOffsets = <int>{};
+  final Set<int> stmtStarts = <int>{};
+  final Map<int, int> stmtEnds = <int, int>{};
+  final List<(int, int)> statements = <(int, int)>[];
+  _Scope? _cur;
+
+  void _member(AstNode n) {
+    final prev = _cur;
+    _cur = _Scope(n.offset, n.end);
+    scopes.add(_cur!);
+    super.visitChildren(n);
+    _cur = prev;
+  }
+
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) {
+    _skipType(node.returnType);
+    _member(node);
+  }
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    if (_cur != null) {
+      // local function: name is a local
+      _cur!.names.add(node.name.lexeme);
+      super.visitFunctionDeclaration(node);
+      return;
+    }
+    _skipType(node.returnType);
+    _member(node);
+  }
+
+  @override
+  void visitConstructorDeclaration(ConstructorDeclaration node) => _member(node);
+
+  @override
+  void visitVariableDeclarationList(VariableDeclarationList node) {
+    _skipType(node.type);
+    if (_cur != null) {
+      for (final v in node.variables) {
+        _cur!.names.add(v.name.lexeme);
+      }
+    }
+    super.visitVariableDeclarationList(node);
+  }
+
+  @override
+  void visitFieldDeclaration(FieldDeclaration node) {
+    // Fields are not locals; still strip types.
+    _skipType(node.fields.type);
+    super.visitFieldDeclaration(node);
+  }
+
+  @override
+  void visitSimpleFormalParameter(SimpleFormalParameter node) {
+    _skipType(node.type);
+    final n = node.name;
+    if (n != null && _cur != null) _cur!.names.add(n.lexeme);
+    super.visitSimpleFormalParameter(node);
+  }
+
+  @override
+  void visitDeclaredIdentifier(DeclaredIdentifier node) {
+    _skipType(node.type);
+    _cur?.names.add(node.name.lexeme);
+    super.visitDeclaredIdentifier(node);
+  }
+
+  @override
+  void visitCatchClause(CatchClause node) {
+    _skipType(node.exceptionType);
+    final e = node.exceptionParameter;
+    final s = node.stackTraceParameter;
+    if (e != null) _cur?.names.add(e.name.lexeme);
+    if (s != null) _cur?.names.add(s.name.lexeme);
+    super.visitCatchClause(node);
+  }
+
+  @override
+  void visitLabel(Label node) {
+    labelOffsets.add(node.label.offset);
+    super.visitLabel(node);
+  }
+
+  @override
+  void visitBlock(Block node) {
+    for (final s in node.statements) {
+      statements.add((s.offset, s.end));
+      stmtStarts.add(s.offset);
+      stmtEnds[s.end] = s.offset;
+    }
+    super.visitBlock(node);
+  }
+
+  @override
+  void visitParenthesizedExpression(ParenthesizedExpression node) {
+    final e = node.expression;
+    if (e is SimpleIdentifier ||
+        e is Literal && e is! StringInterpolation ||
+        e is PrefixedIdentifier ||
+        e is PropertyAccess ||
+        e is MethodInvocation ||
+        e is IndexExpression ||
+        e is ParenthesizedExpression) {
+      skipOffsets.add(node.leftParenthesis.offset);
+      skipOffsets.add(node.rightParenthesis.offset);
+    }
+    super.visitParenthesizedExpression(node);
+  }
+
+  @override
+  void visitSimpleStringLiteral(SimpleStringLiteral node) {
+    _string(node, simple: true);
+  }
+
+  @override
+  void visitStringInterpolation(StringInterpolation node) {
+    _string(node, simple: false);
+    super.visitStringInterpolation(node);
+  }
+
+  @override
+  void visitAdjacentStrings(AdjacentStrings node) {
+    _string(node, simple: false);
+  }
+
+  void _string(StringLiteral node, {required bool simple}) {
+    // Keep the outermost literal only.
+    for (final e in stringRanges.entries) {
+      if (node.offset >= e.key && node.end <= e.value) return;
+    }
+    stringRanges[node.offset] = node.end;
+    if (simple) simpleStrings.add(node.offset);
+  }
+
+  void _skipType(TypeAnnotation? t) {
+    if (t != null) skipRanges.add((t.offset, t.end));
+  }
+}

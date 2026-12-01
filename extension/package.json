@@ -1,0 +1,94 @@
+{
+  "name": "saropa-dart-utils-scanner",
+  "displayName": "Saropa Dart Utils Scanner",
+  "description": "Finds code that duplicates saropa_dart_utils, offers migration quick fixes, and surfaces repeated code that should become a util.",
+  "version": "0.1.0",
+  "publisher": "saropa",
+  "license": "MIT",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Linters", "Programming Languages", "Other"],
+  "activationEvents": ["workspaceContains:**/pubspec.yaml"],
+  "main": "./out/extension.js",
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.4.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^2.0.0"
+  },
+  "contributes": {
+    "commands": [
+      { "command": "saropaScan.scanWorkspace", "title": "Scan Workspace", "category": "Saropa Scan", "icon": "$(search)" },
+      { "command": "saropaScan.scanFile", "title": "Scan File", "category": "Saropa Scan" },
+      { "command": "saropaScan.fixAllSafe", "title": "Fix All Safe", "category": "Saropa Scan", "icon": "$(wand)" },
+      { "command": "saropaScan.openHtmlReport", "title": "Open HTML Report", "category": "Saropa Scan", "icon": "$(book)" },
+      { "command": "saropaScan.showRunLog", "title": "Show Run Log", "category": "Saropa Scan" },
+      { "command": "saropaScan.refreshCatalog", "title": "Refresh Catalog", "category": "Saropa Scan", "icon": "$(refresh)" },
+      { "command": "saropaScan.cancel", "title": "Cancel Running Scan", "category": "Saropa Scan", "icon": "$(debug-stop)" },
+      { "command": "saropaScan.revealFinding", "title": "Reveal Finding", "category": "Saropa Scan" }
+    ],
+    "configuration": {
+      "title": "Saropa Scan",
+      "properties": {
+        "saropaScan.command": {
+          "type": "string",
+          "default": "dart run saropa_scan:saropa_scan",
+          "description": "Command used to launch the scanner CLI. Run with the scanner package as working directory unless saropaScan.scannerPath is set."
+        },
+        "saropaScan.scannerPath": {
+          "type": "string",
+          "default": "",
+          "description": "Directory of the saropa_scan package (e.g. tool/scanner). Relative paths resolve against the workspace folder. Used as cwd for the command; empty means the workspace folder."
+        },
+        "saropaScan.minConfidence": { "type": "number", "default": 0.7, "minimum": 0, "maximum": 1, "description": "Minimum finding confidence." },
+        "saropaScan.safetyLevel": {
+          "type": "string", "default": "safe", "enum": ["safe", "review"],
+          "description": "Highest fix safety level applied by bulk fixes."
+        },
+        "saropaScan.exclude": {
+          "type": "array", "items": { "type": "string" }, "default": ["**/build/**", "**/.dart_tool/**", "**/*.g.dart"],
+          "description": "Glob patterns excluded from scanning."
+        },
+        "saropaScan.scanOnSave": { "type": "boolean", "default": true, "description": "Scan the saved file (incremental) on save." },
+        "saropaScan.scanOnSaveDebounceMs": { "type": "number", "default": 800, "description": "Debounce for scan-on-save." },
+        "saropaScan.changedSince": { "type": "string", "default": "", "description": "If set, workspace scans use --changed-since <ref>." }
+      }
+    },
+    "viewsContainers": {
+      "activitybar": [ { "id": "saropaScan", "title": "Saropa Scan", "icon": "$(search)" } ]
+    },
+    "views": {
+      "saropaScan": [
+        { "id": "saropaScan.byRule", "name": "Findings by Rule" },
+        { "id": "saropaScan.clusters", "name": "Duplicate Clusters" }
+      ],
+      "explorer": [
+        { "id": "saropaScan.explorerRules", "name": "Saropa Scan", "visibility": "collapsed" }
+      ]
+    },
+    "menus": {
+      "view/title": [
+        { "command": "saropaScan.scanWorkspace", "when": "view == saropaScan.byRule", "group": "navigation@1" },
+        { "command": "saropaScan.fixAllSafe", "when": "view == saropaScan.byRule", "group": "navigation@2" },
+        { "command": "saropaScan.openHtmlReport", "when": "view == saropaScan.byRule", "group": "navigation@3" },
+        { "command": "saropaScan.refreshCatalog", "when": "view == saropaScan.byRule", "group": "overflow@1" },
+        { "command": "saropaScan.showRunLog", "when": "view == saropaScan.byRule", "group": "overflow@2" }
+      ],
+      "editor/context": [
+        { "command": "saropaScan.scanFile", "when": "resourceLangId == dart", "group": "saropaScan@1" }
+      ],
+      "explorer/context": [
+        { "command": "saropaScan.scanFile", "when": "resourceExtname == .dart", "group": "saropaScan@1" }
+      ]
+    }
+  }
+}

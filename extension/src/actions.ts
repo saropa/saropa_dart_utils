@@ -1,0 +1,84 @@
+import * as vscode from 'vscode';
+import { FindingStore } from './store';
+import { Finding, Range0, Safety } from './types';
+import { IGNORE_PREFIX, planFixEdits, planIgnoreEdit, replacementTitle, safetyAllowed } from './mapping';
+
+export const toVsRange = (r: Range0): vscode.Range => new vscode.Range(r.startLine, r.startChar, r.endLine, r.endChar);
+
+export function fileUri(root: string, file: string): vscode.Uri {
+  return vscode.Uri.joinPath(vscode.Uri.file(root), file);
+}
+
+/** Build one WorkspaceEdit for many findings (imports de-duplicated per file). */
+export async function buildWorkspaceEdit(root: string, findings: Finding[]): Promise<vscode.WorkspaceEdit> {
+  const we = new vscode.WorkspaceEdit();
+  const importsDone = new Set<string>();
+  const covered: { file: string; r: Finding['range'] }[] = [];
+  for (const f of findings) {
+    if (!f.fix) continue;
+    // skip fixes overlapping an already-planned one in the same file
+    const overlap = covered.some((c) => c.file === f.file &&
+      !(f.range.endLine < c.r.startLine || f.range.startLine > c.r.endLine));
+    if (overlap) continue;
+    covered.push({ file: f.file, r: f.range });
+    const files = new Set(f.fix.edits.map((e) => e.file));
+    for (const file of files) {
+      const uri = fileUri(root, file);
+      const doc = await vscode.workspace.openTextDocument(uri);
+      for (const e of planFixEdits(f, file, doc.getText())) {
+        const isImport = /^import\s/.test(e.newText);
+        const key = `${file}|${e.newText}`;
+        if (isImport) { if (importsDone.has(key)) continue; importsDone.add(key); }
+        we.replace(uri, toVsRange(e.range), e.newText);
+      }
+    }
+  }
+  return we;
+}
+
+export class ScanCodeActions implements vscode.CodeActionProvider {
+  static readonly kinds = [vscode.CodeActionKind.QuickFix];
+  constructor(private readonly store: FindingStore, private readonly root: () => string,
+    private readonly maxSafety: () => Safety) {}
+
+  async provideCodeActions(doc: vscode.TextDocument, _r: vscode.Range, ctx: vscode.CodeActionContext): Promise<vscode.CodeAction[]> {
+    const root = this.root();
+    const rel = vscode.workspace.asRelativePath(doc.uri, false);
+    const out: vscode.CodeAction[] = [];
+    for (const d of ctx.diagnostics) {
+      if (d.source !== 'saropa_scan') continue;
+      const ruleId = typeof d.code === 'object' ? String(d.code.value) : String(d.code);
+      const f = this.store.forFile(rel).find((x) => x.ruleId === ruleId &&
+        x.range.startLine - 1 === d.range.start.line && x.range.startCol - 1 === d.range.start.character);
+      if (!f) continue;
+      if (f.fix) {
+        const a = new vscode.CodeAction(replacementTitle(f), vscode.CodeActionKind.QuickFix);
+        a.diagnostics = [d]; a.isPreferred = safetyAllowed(f.fix.safety, this.maxSafety()) && f.fix.safety === "safe";
+        a.edit = await buildWorkspaceEdit(root, [f]);
+        out.push(a);
+        const sameRule = this.store.forFile(rel).filter((x) => x.ruleId === ruleId && x.fix);
+        if (sameRule.length > 1) {
+          const all = new vscode.CodeAction(`Replace all ${ruleId} in file`, vscode.CodeActionKind.QuickFix);
+          all.diagnostics = [d]; all.edit = await buildWorkspaceEdit(root, sameRule);
+          out.push(all);
+        }
+        const ws = this.store.all().filter((x) => x.ruleId === ruleId && x.fix && safetyAllowed(x.fix.safety, 'safe'));
+        if (ws.length > 1) {
+          const wa = new vscode.CodeAction(`Replace all ${ruleId} in workspace (safe only)`, vscode.CodeActionKind.QuickFix);
+          wa.diagnostics = [d]; wa.edit = await buildWorkspaceEdit(root, ws);
+          out.push(wa);
+        }
+      }
+      const line = doc.lineAt(d.range.start.line);
+      if (!line.text.includes(IGNORE_PREFIX)) {
+        const ig = new vscode.CodeAction(`Ignore ${ruleId} here`, vscode.CodeActionKind.QuickFix);
+        ig.diagnostics = [d];
+        const e = planIgnoreEdit(line.text, line.lineNumber, ruleId, doc.eol === vscode.EndOfLine.CRLF ? '\r\n' : '\n');
+        ig.edit = new vscode.WorkspaceEdit();
+        ig.edit.insert(doc.uri, new vscode.Position(e.range.startLine, 0), e.newText);
+        out.push(ig);
+      }
+    }
+    return out;
+  }
+}
