@@ -94,7 +94,11 @@ class DupesCommand implements SubcommandRunner {
       minStatements: int.parse(args['min-statements'] as String),
       minOccurrences: int.parse(args['min-occurrences'] as String),
       similarity: double.parse(args['similarity'] as String),
-      exclude: c.config.exclude,
+      exclude: <String>[
+        ...c.config.exclude,
+        // Tests/examples are repetitive by nature; don't cluster them unless asked.
+        if (c.config.lowPriorityMode != 'normal') ...c.config.lowPriority,
+      ],
     );
     final findings = raw.map((m) => Finding.fromJson(jsonDecode(jsonEncode(m)) as Map<String, dynamic>)).toList();
     c.out.write(render(args['format'] as String, findings, root: target));

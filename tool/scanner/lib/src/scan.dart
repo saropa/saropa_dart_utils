@@ -60,13 +60,21 @@ ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
   for (final rel in files) {
     try {
       final src = File(p.join(o.root, rel)).readAsStringSync();
-      findings.addAll(matcher.scanSource(
+      final fileFindings = matcher.scanSource(
         src,
         rel,
         severities: o.config.severities,
         ignoreRules: o.config.ignoreRules,
         minConfidence: minConf,
-      ));
+      );
+      if (o.config.lowPriorityMode == 'low' && matchesAny(rel, o.config.lowPriority)) {
+        for (final f in fileFindings) {
+          final d = _deprioritise(f, o.config.lowPriorityFactor);
+          if (d.confidence >= minConf) findings.add(d);
+        }
+      } else {
+        findings.addAll(fileFindings);
+      }
     } on FileSystemException catch (e) {
       errors.add('$rel: ${e.message}');
     } on FormatException catch (e) {
@@ -102,6 +110,7 @@ List<String> discoverFiles(ScanOptions o, List<String> errors) {
     if (rel.startsWith('..')) return;
     if (!rel.endsWith('.dart')) return;
     if (matchesAny(rel, o.config.exclude)) return;
+    if (o.config.lowPriorityMode == 'skip' && matchesAny(rel, o.config.lowPriority)) return;
     found.add(rel);
   }
 
@@ -178,4 +187,24 @@ void writeBaseline(String path, List<Finding> findings) {
           'version': 1,
           'fingerprints': fps,
         })}\n');
+}
+
+/// Low-priority view of [f]: info severity, scaled confidence, fixes need review.
+Finding _deprioritise(Finding f, double factor) {
+  final fix = f.fix;
+  return Finding(
+    kind: f.kind,
+    ruleId: f.ruleId,
+    file: f.file,
+    range: f.range,
+    severity: 'info',
+    message: '${f.message} (low priority: test/example code)',
+    snippet: f.snippet,
+    hash: f.hash,
+    fix: fix == null || fix.safety != 'safe'
+        ? fix
+        : Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports),
+    related: f.related,
+    confidence: f.confidence * factor,
+  );
 }

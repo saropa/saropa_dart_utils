@@ -19,6 +19,19 @@ const List<String> defaultExcludes = <String>[
   '**/*.mocks.dart',
 ];
 
+/// Paths treated as low priority (tests, examples, tooling) by default.
+const List<String> defaultLowPriority = <String>[
+  'test/**',
+  '**/test/**',
+  'integration_test/**',
+  '**/integration_test/**',
+  '**/*_test.dart',
+  'example/**',
+  '**/example/**',
+  'benchmark/**',
+  'tool/**',
+];
+
 /// Parsed project configuration.
 class ScanConfig {
   const ScanConfig({
@@ -29,6 +42,9 @@ class ScanConfig {
     this.minConfidence = 0.0,
     this.failOn = 'info',
     this.catalogDirs = const <String>[],
+    this.lowPriority = defaultLowPriority,
+    this.lowPriorityMode = 'low',
+    this.lowPriorityFactor = 0.5,
   });
 
   /// Empty include means every `.dart` file under the scan path.
@@ -43,6 +59,27 @@ class ScanConfig {
   /// `info`, `warning` or `none`.
   final String failOn;
   final List<String> catalogDirs;
+
+  /// Globs for low-priority code (tests, examples...).
+  final List<String> lowPriority;
+
+  /// `skip` (not scanned at all), `low` (reported as info, confidence scaled,
+  /// fixes downgraded to review) or `normal` (treated like any other code).
+  final String lowPriorityMode;
+  final double lowPriorityFactor;
+
+  ScanConfig copyWith({String? lowPriorityMode}) => ScanConfig(
+        include: include,
+        exclude: exclude,
+        severities: severities,
+        ignoreRules: ignoreRules,
+        minConfidence: minConfidence,
+        failOn: failOn,
+        catalogDirs: catalogDirs,
+        lowPriority: lowPriority,
+        lowPriorityMode: lowPriorityMode ?? this.lowPriorityMode,
+        lowPriorityFactor: lowPriorityFactor,
+      );
 
   static ScanConfig load(String root, {String? path}) {
     final f = File(path ?? p.join(root, configFileName));
@@ -63,6 +100,9 @@ class ScanConfig {
       minConfidence: ((doc['minConfidence'] as num?) ?? 0).toDouble(),
       failOn: (doc['failOn'] as String?) ?? 'info',
       catalogDirs: strs(doc['catalog']),
+      lowPriority: doc['lowPriority'] is YamlList ? strs(doc['lowPriority']) : defaultLowPriority,
+      lowPriorityMode: (doc['lowPriorityMode'] as String?) ?? 'low',
+      lowPriorityFactor: ((doc['lowPriorityFactor'] as num?) ?? 0.5).toDouble(),
     );
   }
 }
@@ -85,6 +125,11 @@ ignore: []
 minConfidence: 0.0
 # Exit code 1 when a finding at or above this severity exists: info | warning | none
 failOn: info
+# Tests, examples and tooling are low priority by default. Override the globs here.
+# lowPriority: [test/**, example/**]
+# skip = don't scan | low = info severity, confidence scaled, fixes need review | normal
+lowPriorityMode: low
+lowPriorityFactor: 0.5
 # Extra catalog directories (JSON files in the same format as assets/catalog)
 catalog: []
 ''';

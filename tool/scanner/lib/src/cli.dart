@@ -116,6 +116,9 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e) async {
     ..addOption('write-baseline', help: 'Write current findings to this baseline file')
     ..addOption('fail-on', allowed: <String>['info', 'warning', 'none'], help: 'Severity that makes exit code 1')
     ..addOption('config', help: 'Path to saropa_scan.yaml')
+    ..addOption('low-priority',
+        allowed: <String>['skip', 'low', 'normal'],
+        help: 'How to treat tests/examples/tooling (default from config: low)')
     ..addOption('catalog-dir', help: 'Override the catalog directory')
     ..addFlag('no-log', negatable: false, help: 'Do not write .saropa_scan/ project log');
   final res = parser.parse(rest);
@@ -129,7 +132,8 @@ Future<int> _scan(List<String> rest, StringSink o, StringSink e) async {
     return 2;
   }
   final root = findProjectRoot(target);
-  final cfg = ScanConfig.load(root, path: res['config'] as String?);
+  final cfg = ScanConfig.load(root, path: res['config'] as String?)
+      .copyWith(lowPriorityMode: res['low-priority'] as String?);
   final catalog = await _loadAll(cfg, root, res['catalog-dir'] as String?);
   if (catalog.isEmpty) {
     e.writeln('Catalog is empty or not found (set SAROPA_SCAN_CATALOG or --catalog-dir).');
