@@ -20,6 +20,7 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
     ..addOption('batch-size', defaultsTo: '40')
     ..addOption('dart', help: 'dart executable to run harnesses with')
     ..addOption('tz', defaultsTo: 'America/New_York', help: 'TZ for local-DateTime samples (DST edge cases)')
+    ..addFlag('fetch-packages', defaultsTo: true, help: 'pub get third-party packages missing from the pub cache')
     ..addFlag('help', abbr: 'h', negatable: false);
   final ArgResults r;
   try {
@@ -40,6 +41,7 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
     batchSize: int.tryParse(r.option('batch-size') ?? '') ?? 40,
     dartExe: r.option('dart'),
     timeZone: r.option('tz'),
+    fetchPackages: r.flag('fetch-packages'),
     log: (String m) => o.writeln(m),
   );
   final Map<String, dynamic> j = report.toJson();

@@ -235,7 +235,7 @@ SynthesisResult synthesise(CatalogEntry e) {
     }
     if (has(r'[-+*/<>]\s*@K\b') || has(r'@K\s*[-+*/<>]')) {
       if (recvBase == 'num' || recvBase == 'double' || recvBase == 'int') return recvBase;
-      return 'num';
+      return recvIsString ? 'String' : 'num';
     }
     if (has(r'\.(?:contains|startsWith|endsWith|indexOf|lastIndexOf|split|replaceAll|replaceFirst|removeAll)\(\s*@K')) {
       return recvIsString ? 'String' : (recvIsCollection ? _elementOf(recvType) : 'int');

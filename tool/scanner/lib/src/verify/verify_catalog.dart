@@ -130,6 +130,7 @@ Future<VerificationReport> verifyEntries(
   int batchSize = 40,
   String? dartExe,
   String? timeZone = 'America/New_York',
+  bool fetchPackages = true,
   Duration batchTimeout = const Duration(minutes: 5),
   void Function(String)? log,
 }) async {
@@ -176,7 +177,8 @@ Future<VerificationReport> verifyEntries(
 
   // Resolve third-party packages for all jobs once.
   final Set<String> needed = <String>{for (final _Job j in jobs) ...closures[j.entry.import]!.packages};
-  final ({Map<String, Map<String, String>> found, Set<String> missing}) pk = resolvePackages(needed, repoRoot);
+  final ({Map<String, Map<String, String>> found, Set<String> missing}) pk =
+      await resolvePackages(needed, repoRoot, fetch: fetchPackages, dartExe: exe);
   final List<_Job> runnable = <_Job>[];
   for (final _Job j in jobs) {
     final Set<String> miss = closures[j.entry.import]!.packages.intersection(pk.missing);
@@ -185,7 +187,7 @@ Future<VerificationReport> verifyEntries(
         ruleId: j.entry.id,
         pattern: j.entry.pattern,
         status: 'unverifiable',
-        reason: 'package(s) not resolvable offline: ${miss.join(', ')}',
+        reason: 'package(s) not resolvable: ${miss.join(', ')}',
       ));
     } else {
       runnable.add(j);
@@ -308,7 +310,10 @@ Future<void> _execute(
         status: bad == 0 ? 'verified' : 'diverged',
         samples: m['samples'] as int,
         divergedCount: bad,
-        divergences: (m['divergences'] as List<dynamic>).cast<Map<String, dynamic>>(),
+        divergences: <Map<String, dynamic>>[
+          for (final Map<String, dynamic> d in (m['divergences'] as List<dynamic>).cast<Map<String, dynamic>>())
+            <String, dynamic>{...d, 'kind': divergenceKind('${d['original']}', '${d['replacement']}')},
+        ],
       );
     }
     return;
@@ -354,12 +359,13 @@ Future<VerificationReport> verifyCatalog({
   int batchSize = 40,
   String? dartExe,
   String? timeZone = 'America/New_York',
+  bool fetchPackages = true,
   void Function(String)? log,
 }) async {
   final String? root = repoRoot ?? findRepoRoot(catalogDir.path);
   if (root == null) throw StateError('cannot locate the saropa_dart_utils package root from ${catalogDir.path}; pass repoRoot');
   final List<CatalogEntry> entries = loadCatalog(catalogDir);
-  final VerificationReport report = await verifyEntries(entries, repoRoot: root, batchSize: batchSize, dartExe: dartExe, timeZone: timeZone, log: log);
+  final VerificationReport report = await verifyEntries(entries, repoRoot: root, batchSize: batchSize, dartExe: dartExe, timeZone: timeZone, fetchPackages: fetchPackages, log: log);
   final Directory out = outDir ?? catalogDir;
   out.createSync(recursive: true);
   File(p.join(out.path, 'verification.json')).writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(report.toJson())}\n');
@@ -402,3 +408,16 @@ String renderMarkdown(VerificationReport report, [List<CatalogEntry> entries = c
 }
 
 String _md(String s) => s.replaceAll('|', r'\|').replaceAll('\n', ' ');
+
+/// Classifies a divergence: `original-throws` (replacement is more lenient),
+/// `replacement-throws`, `num-type` (same number, int vs double) or `value`.
+String divergenceKind(String original, String replacement) {
+  final bool ot = original.startsWith('THROWS:');
+  final bool rt = replacement.startsWith('THROWS:');
+  if (ot && !rt) return 'original-throws';
+  if (rt && !ot) return 'replacement-throws';
+  final RegExpMatch? a = RegExp(r'^(?:int|double):(.*)$').firstMatch(original);
+  final RegExpMatch? b = RegExp(r'^(?:int|double):(.*)$').firstMatch(replacement);
+  if (a != null && b != null && num.tryParse(a.group(1)!) == num.tryParse(b.group(1)!)) return 'num-type';
+  return 'value';
+}

@@ -88,31 +88,52 @@ String packageName(String repoRoot) {
   return p.basename(repoRoot);
 }
 
-/// Resolves third-party [packages] to `{name: libDirUri}` using the repo's own
-/// `.dart_tool/package_config.json` first, then the pub cache. Packages that
-/// cannot be found are reported in `missing`.
-({Map<String, Map<String, String>> found, Set<String> missing}) resolvePackages(Set<String> packages, String repoRoot) {
+/// Language version (`major.minor`) a cached package declares via its pubspec
+/// `environment: sdk:` lower bound; `3.0` when unknown.
+String _languageVersionOf(Directory pkgDir) {
+  final File pub = File(p.join(pkgDir.path, 'pubspec.yaml'));
+  if (pub.existsSync()) {
+    final RegExpMatch? m = RegExp(r'sdk:\s*[' "'" r'"]?\^?>?=?\s*(\d+)\.(\d+)').firstMatch(pub.readAsStringSync());
+    if (m != null) return '${m.group(1)}.${m.group(2)}';
+  }
+  return '3.0';
+}
+
+Map<String, Map<String, String>> _readPackageConfig(File cfg, String baseDir) {
+  final Map<String, Map<String, String>> out = <String, Map<String, String>>{};
+  try {
+    final Map<String, dynamic> j = jsonDecode(cfg.readAsStringSync()) as Map<String, dynamic>;
+    for (final Object? e in j['packages'] as List<dynamic>) {
+      final Map<String, dynamic> m = e! as Map<String, dynamic>;
+      String root = m['rootUri'] as String;
+      if (!root.startsWith('file:')) root = Uri.directory(p.normalize(p.join(baseDir, root))).toString();
+      out[m['name'] as String] = <String, String>{
+        'rootUri': root,
+        'packageUri': (m['packageUri'] as String?) ?? 'lib/',
+        if (m['languageVersion'] != null) 'languageVersion': m['languageVersion'] as String,
+      };
+    }
+  } on Object {
+    // unreadable config: treat as empty
+  }
+  return out;
+}
+
+/// Resolves third-party [packages] to package_config entries using, in order,
+/// the repo's own `.dart_tool/package_config.json`, the local pub cache and
+/// (when [fetch]) a throwaway `dart pub get` of the missing packages using the
+/// constraints from the repo pubspec. Unresolvable ones are returned in `missing`.
+Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolvePackages(
+  Set<String> packages,
+  String repoRoot, {
+  bool fetch = true,
+  String? dartExe,
+}) async {
   final Map<String, Map<String, String>> found = <String, Map<String, String>>{};
   final Set<String> missing = <String>{};
-  final Map<String, Map<String, String>> fromConfig = <String, Map<String, String>>{};
   final File cfg = File(p.join(repoRoot, '.dart_tool', 'package_config.json'));
-  if (cfg.existsSync()) {
-    try {
-      final Map<String, dynamic> j = jsonDecode(cfg.readAsStringSync()) as Map<String, dynamic>;
-      for (final Object? e in j['packages'] as List<dynamic>) {
-        final Map<String, dynamic> m = e! as Map<String, dynamic>;
-        String root = m['rootUri'] as String;
-        if (!root.startsWith('file:')) root = Uri.file(p.normalize(p.join(repoRoot, '.dart_tool', root))).toString();
-        fromConfig[m['name'] as String] = <String, String>{
-          'rootUri': root,
-          'packageUri': (m['packageUri'] as String?) ?? 'lib/',
-          if (m['languageVersion'] != null) 'languageVersion': m['languageVersion'] as String,
-        };
-      }
-    } on Object {
-      // fall through to the pub cache
-    }
-  }
+  final Map<String, Map<String, String>> fromConfig =
+      cfg.existsSync() ? _readPackageConfig(cfg, p.join(repoRoot, '.dart_tool')) : <String, Map<String, String>>{};
   final String home = Platform.environment['HOME'] ?? '';
   final String cache = Platform.environment['PUB_CACHE'] ?? p.join(home, '.pub-cache');
   final Directory hosted = Directory(p.join(cache, 'hosted'));
@@ -139,8 +160,45 @@ String packageName(String repoRoot) {
       found[pkg] = <String, String>{
         'rootUri': Uri.directory(best.path).toString(),
         'packageUri': 'lib/',
-        'languageVersion': '3.0',
+        'languageVersion': _languageVersionOf(best),
       };
+    }
+  }
+  if (missing.isNotEmpty && fetch) {
+    final Directory tmp = Directory.systemTemp.createTempSync('saropa_verify_deps_');
+    try {
+      final File rootPub = File(p.join(repoRoot, 'pubspec.yaml'));
+      final String rootSrc = rootPub.existsSync() ? rootPub.readAsStringSync() : '';
+      final StringBuffer y = StringBuffer()
+        ..writeln('name: saropa_verify_deps')
+        ..writeln('environment:')
+        ..writeln('  sdk: ">=3.0.0 <4.0.0"')
+        ..writeln('dependencies:');
+      for (final String pkg in missing) {
+        final RegExpMatch? m = RegExp('^  ${RegExp.escape(pkg)}:\\s*([\\^>=<0-9][^\\s#]*)', multiLine: true).firstMatch(rootSrc);
+        y.writeln('  $pkg: ${m != null ? "'${m.group(1)}'" : 'any'}');
+      }
+      File(p.join(tmp.path, 'pubspec.yaml')).writeAsStringSync(y.toString());
+      final ProcessResult r = await Process.run(dartExe ?? Platform.resolvedExecutable, <String>['pub', 'get'], workingDirectory: tmp.path)
+          .timeout(const Duration(minutes: 3));
+      final File gen = File(p.join(tmp.path, '.dart_tool', 'package_config.json'));
+      if (r.exitCode == 0 && gen.existsSync()) {
+        final Map<String, Map<String, String>> got = _readPackageConfig(gen, p.join(tmp.path, '.dart_tool'));
+        for (final String pkg in missing.toList()) {
+          if (got.containsKey(pkg)) {
+            found[pkg] = got[pkg]!;
+            missing.remove(pkg);
+          }
+        }
+      }
+    } on Object {
+      // offline: leave them missing
+    } finally {
+      try {
+        tmp.deleteSync(recursive: true);
+      } on Object {
+        // best effort
+      }
     }
   }
   return (found: found, missing: missing);
