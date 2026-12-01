@@ -1,4 +1,4 @@
-import 'dart:async'; // ignore: require_ios_deployment_target_consistency
+import 'dart:async'; // ignore: saropa_lints/require_ios_deployment_target_consistency
 
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:saropa_dart_utils/async/async_semaphore_utils.dart' show AsyncAction;
