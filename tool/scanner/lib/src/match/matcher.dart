@@ -310,6 +310,7 @@ class CatalogMatcher {
     }
     if (isGeneratedSource(source)) return ScanOutcome(const <MatchedFinding>[], null);
     final clock = Stopwatch()..start();
+    _hasImport = <String, bool>{};
     NormalizedUnit unit;
     try {
       unit = normalizeSource(source, options: const NormalizeOptions(renameLocals: false));
@@ -479,7 +480,7 @@ class CatalogMatcher {
     if (e.replacement != null && e.replacement!.isNotEmpty) {
       final newText = applyTemplate(e.replacement!, caps);
       if (_syntaxOk(text) && _syntaxOk(newText)) {
-        final needsImport = e.import.isNotEmpty && !source.contains(e.import);
+        final needsImport = e.import.isNotEmpty && !(_hasImport[e.import] ??= source.contains(e.import));
         fix = Fix(
           safety: e.safety,
           edits: <Edit>[Edit(file: relPath, range: range, newText: newText)],
@@ -505,6 +506,9 @@ class CatalogMatcher {
       confidence: e.confidence,
     );
   }
+
+  /// Per scan: whether the source already mentions each rule's import.
+  Map<String, bool> _hasImport = <String, bool>{};
 
   final Map<String, bool> _syntaxCache = <String, bool>{};
 
