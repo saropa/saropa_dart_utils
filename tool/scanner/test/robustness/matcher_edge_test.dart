@@ -58,7 +58,7 @@ void main() {
       final fs = scan(sb.toString());
       expect(fs.length, 20000);
       expect(sw.elapsed.inSeconds, lessThan(30), reason: 'findings dedup is O(n^2): 10k hits 17s');
-    }, timeout: const Timeout(Duration(minutes: 3)), skip: bug('BUG(medium): CatalogMatcher.scanSource overlap/dup check is O(findings^2) (kept.any) => 10k hits/file ~17s, 20k ~62s'));
+    }, timeout: const Timeout(Duration(minutes: 3)));
 
     test('50k-line file', () {
       final sb = StringBuffer();
@@ -84,7 +84,7 @@ void main() {
     test('deep binary-expression chain (10k terms)', () {
       final e = List.filled(10000, 'a').join(' + ');
       expect(() => scan('var x = $e; $hitFn'), returnsNormally);
-    }, skip: bug('BUG: StackOverflowError in normaliser/analyzer visitor for ~10k-term left-assoc binary chains (generated tables, long string concatenations)'));
+    });
   });
 
   group('line endings / BOM / unicode', () {
@@ -101,7 +101,7 @@ void main() {
     test('CR-only (classic Mac) line endings report correct line numbers', () {
       final src = 'int a = 1;\r$hitFn'.replaceAll('\n', '\r');
       expect(scan(src).single.range.startLine, 2);
-    }, skip: bug('BUG(low): lone CR is not a line break for analyzer LineInfo, so findings in CR-only files report line 1 and wrong columns'));
+    });
 
     test('BOM char at start of string: hash equal to plain', () {
       final plain = scan('String c(String s) => $hit;').single;
@@ -156,12 +156,12 @@ void main() {
 
     test('regex rule inside a string literal (deprecated.nullPromotion)', () {
       expect(ids("var s = 'use x.isNullOrEmpty here';"), isEmpty, reason: 'regex rules ignore string literals');
-    }, skip: bug('BUG(low): regex-matcher rules (deprecated.*, datetime.isLeapYear, ...) run on raw text and fire inside string literals'));
+    });
 
     test('regex rule inside block comment', () {
       expect(ids('/* x.isNullOrEmpty */ void f(){}'), isEmpty);
       expect(ids('/*\n * x.isNullOrEmpty\n */ void f(){}'), isEmpty);
-    }, skip: bug('BUG(low): regex rules fire inside /* */ comments (_inComment only recognises `//` on the same line)'));
+    });
 
     test('regex rule in doc comment with no space after //', () {
       expect(ids('//x.isNullOrEmpty\nvoid f(){}'), isEmpty);
@@ -171,11 +171,11 @@ void main() {
       // `_inComment` treats any "// " earlier on the line as a comment start.
       expect(ids("var a = 'http:// x'; var b = c.isNullOrEmpty;"), contains('deprecated.nullPromotion'),
           reason: 'real code after a string containing "// " must still be reported');
-    }, skip: bug('BUG: regex rules use a naive line-prefix "// " test (matcher.dart _inComment) => false negative'));
+    });
 
     test('regex rule: leaked match inside multi-line block comment middle line', () {
       expect(ids('/*\nx.isNullOrEmpty\n*/ void f(){}'), isEmpty);
-    }, skip: bug('BUG: _inComment only inspects the current line; multi-line /* */ comment bodies produce false positives'));
+    });
 
     test('regex rule: match inside string interpolation text', () {
       expect(ids("var s = '\${x.isNullOrEmpty}';"), isNotEmpty);
@@ -187,7 +187,7 @@ void main() {
       const src = "Future<String> f(Future<String?> a) async => await a ?? '';\n";
       final out = applyFixes(src, scan(src));
       expect(out, anyOf(src, isNot(contains('await a.orEmpty()'))), reason: 'would change semantics');
-    }, skip: bug('BUG(medium): `await a ?? \'\'` => `await a.orEmpty()` (await binds looser than the extension call; wrong type/semantics, compile error)'));
+    });
 
     test('cast receiver: (x as String?) ?? \'\' without parens', () {
       const src = "String f(Object? x) => x as String? ?? '';\n";
@@ -227,7 +227,7 @@ void main() {
       final out = applyFixes(src, scan(src));
       expect(parsesClean(out), isTrue, reason: out);
       expect(out, isNot(contains('..add(1).orEmpty')), reason: out);
-    }, skip: bug('BUG(medium): cascade receiver `a?..add(1) ?? []` is rewritten to invalid code (cascade section absorbed into the hole)'));
+    });
 
     test('null-aware chain a?.b ?? \'\' becomes a?.b.orEmpty() (valid, may shift null-safety)', () {
       const src = "String f(A? a) => a?.name ?? '';\nclass A { String? name; }\n";
@@ -292,7 +292,7 @@ void main() {
         final out = applyFixes(src, scan(src));
         expect(parsesClean(out), isTrue, reason: '$src => $out');
       }
-    }, skip: bug('BUG(high): normaliser drops redundant parens so matched token span maps to an unbalanced source range; fix text breaks code, e.g. `(a) ?? \'\'` -> `(a.orEmpty()`'));
+    });
 
     test('ternary condition receiver: a ?? \'\' as conditional branch', () {
       const src = "String f(bool c, String? a) => c ? 'x' : a ?? '';\n";
@@ -364,13 +364,13 @@ void main() {
       const src = 'bool f(DateTime d, bool p) => p && d.weekday == DateTime.saturday || d.weekday == DateTime.sunday;\n';
       final out = applyFixes(src, scan(src));
       expect(out, isNot(contains('p && d.isWeekend')), reason: out);
-    }, skip: bug('BUG(high): datetime.isWeekend (safe) matches a sub-expression of `p && sat || sun` => `p && d.isWeekend`; no precedence guard for `||` patterns'));
+    });
 
     test('weekend: sat || sun && p keeps `&& p` binding to sun only', () {
       const src = 'bool f(DateTime d, bool p) => d.weekday == DateTime.saturday || d.weekday == DateTime.sunday && p;\n';
       final out = applyFixes(src, scan(src));
       expect(out, isNot(contains('d.isWeekend && p')), reason: out);
-    }, skip: bug('BUG(high): same root cause: `sat || sun && p` => `d.isWeekend && p`'));
+    });
 
     test('side-effecting receiver duplicated in pattern is not auto-fixed as safe', () {
       for (final src in [
@@ -438,7 +438,7 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
     test('generated-code header file is still scanned (documented: should it be skipped?)', () {
       final fs = scan('// GENERATED CODE - DO NOT MODIFY BY HAND\n// ignore_for_file: type=lint\n$hitFn');
       expect(fs, isEmpty, reason: 'generated files should not receive auto-fix proposals');
-    }, skip: bug('BUG: generated files (// GENERATED CODE - DO NOT MODIFY BY HAND) are scanned and fixes proposed'));
+    });
 
     test('cascades', () {
       const src = 'void f(List<int> o, int? v) { o..add(1)..add(2); if (v != null) o.add(v); }\n';
@@ -455,7 +455,7 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
       final out = applyFixes(src2, scan(src2));
       expect(parsesClean(out), isTrue, reason: out);
       expect(out, isNot(contains('addNotNull(v); else')), reason: out);
-    }, skip: bug('BUG(high): `if (v != null) o.add(v); else ...` is rewritten to `o.addNotNull(v); else ...` (dangling else, invalid code)'));
+    });
 
     test('macro-free: annotations / metadata / generics with >> tokens', () {
       const src = '@deprecated\nMap<String, List<Map<int, int>>> f(List<List<int>> a) => {};\n$hitFn';
@@ -494,11 +494,11 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
     test('suppression text inside a string literal must not suppress', () {
       const src = "var t = '// saropa_scan:ignore string.capitalize ';\n$hitFn";
       expect(scan(src), isNotEmpty, reason: 'ignore directive inside string literal suppressed a real finding');
-    }, skip: bug('BUG: Suppressions.parse is a line regex; a string literal containing "// saropa_scan:ignore-file" suppresses the whole file'));
+    });
     test('suppression in the middle of a doc comment block', () {
       expect(scan('/// text\n/// saropa_scan:ignore string.capitalize\n$hitFn'), isNotEmpty,
           reason: '/// without // directive is not a directive... but regex `//\\s*saropa_scan:ignore` matches `///`');
-    }, skip: bug('BUG(minor): `///` doc comments also match the suppression regex (`//` prefix of `///`)'));
+    });
     test('ignore-file with trailing text after rule uses "--" justification', () {
       expect(scan('// saropa_scan:ignore-file string.capitalize -- legacy\n$hitFn'), isEmpty);
     });

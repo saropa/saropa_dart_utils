@@ -106,28 +106,49 @@ class _Env {
   final double minConf;
 }
 
-/// Processes one file: `[rel, hash, status, payload]`.
+/// Processes one file: `[rel, hash, status, payload, note]`. Never throws:
+/// any exception or StackOverflowError is turned into an error entry so one
+/// pathological file cannot abort the scan. [note] (index 4) is a non-fatal
+/// message (syntax errors, partial results) for the errors list.
 List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cachedHash) {
   try {
     final bytes = File(p.join(env.root, rel)).readAsBytesSync();
     final h = contentHash(bytes);
     if (cachedHash != null && cachedHash == h) return <Object?>[rel, h, _stHit, null];
+    if (bytes.length > CatalogMatcher.maxSourceChars) {
+      return <Object?>[rel, null, _stError, '$rel: skipped: too large (${bytes.length} bytes, limit ${CatalogMatcher.maxSourceChars})'];
+    }
     final src = utf8.decode(bytes);
     if (!m.mayMatch(src, ignoreRules: env.ignoreRules, severities: env.severities)) {
       return <Object?>[rel, h, _stSkipped, const <Map<String, dynamic>>[]];
     }
-    final fs = m.scanSource(
+    final out = m.scanChecked(
       src,
       rel,
       severities: env.severities,
       ignoreRules: env.ignoreRules,
       minConfidence: env.minConf,
     );
-    return <Object?>[rel, h, _stScanned, <Map<String, dynamic>>[for (final f in fs) f.toJson()]];
+    final notes = <String>[
+      if (out.error != null) '$rel: ${out.error}',
+      if (out.syntaxErrors && out.error == null) '$rel: has syntax errors (scanned best-effort)',
+    ];
+    return <Object?>[
+      rel,
+      h,
+      _stScanned,
+      <Map<String, dynamic>>[for (final f in out.findings) f.finding.toJson()],
+      notes.isEmpty ? null : notes.join('; '),
+    ];
   } on FileSystemException catch (e) {
     return <Object?>[rel, null, _stError, '$rel: ${e.message}'];
   } on FormatException catch (e) {
     return <Object?>[rel, null, _stError, '$rel: not valid UTF-8 (${e.message})'];
+  } on Object catch (e) {
+    // Includes StackOverflowError / analyzer assertion failures.
+    var t = e.toString().replaceAll(RegExp(r'\s+'), ' ');
+    if (t.length > 160) t = '${t.substring(0, 157)}...';
+    return <Object?>[rel, null, _stError, '$rel: skipped: scan failed (${e.runtimeType}: $t)'];
   }
 }
 
@@ -227,6 +248,7 @@ ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
     } else {
       if (r[2] == _stSkipped) pre++;
       perFile[i] = _findingsOf(r[3]);
+      if (r.length > 4 && r[4] != null) errors.add(r[4]! as String);
     }
   }
   return _assemble(o, files, perFile, errors, sw, prefiltered: pre);
@@ -282,7 +304,12 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
         default:
           if (r[2] == _stSkipped) pre++;
           final js = (r[3]! as List<Object?>).cast<Map<String, dynamic>>();
-          cache?.store(rel, r[1]! as String, js);
+          final note = r.length > 4 ? r[4] as String? : null;
+          if (note != null) {
+            errors.add(note); // never cached: the note must reappear on rescans
+          } else {
+            cache?.store(rel, r[1]! as String, js);
+          }
           perFile[idx] = _findingsOf(js);
       }
     }

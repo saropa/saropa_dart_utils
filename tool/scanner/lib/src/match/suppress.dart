@@ -1,11 +1,40 @@
 /// `// saropa_scan:ignore <ruleId>[, <ruleId>]` handling.
 library;
 
-final RegExp _re = RegExp(r'//\s*saropa_scan:ignore(-file)?\b([^\n]*)');
+final RegExp _re = RegExp(r'(?<!/)//(?!/)\s*saropa_scan:ignore(-file)?\b([^\n]*)');
+final RegExp _commentRe = RegExp(r'^//(?!/)\s*saropa_scan:ignore(-file)?\b([^\n]*)');
 
 /// Per-file suppression table.
 class Suppressions {
   Suppressions._(this._fileRules, this._lineRules);
+
+  /// Directives taken only from real `//` comment tokens ([comments] are
+  /// `[start, end)` offsets, [lineOf] maps an offset to its 1-based line), so
+  /// a directive inside a string literal or `///` doc comment does nothing.
+  factory Suppressions.fromComments(String source, List<(int, int)> comments, int Function(int offset) lineOf) {
+    final fileRules = <String>{};
+    final lineRules = <int, Set<String>>{};
+    for (final (a, b) in comments) {
+      if (b - a < 4) continue;
+      final m = _commentRe.firstMatch(source.substring(a, b));
+      if (m != null) _add(m, lineOf(a), fileRules, lineRules);
+    }
+    return Suppressions._(fileRules, lineRules);
+  }
+
+  static void _add(RegExpMatch m, int line, Set<String> fileRules, Map<int, Set<String>> lineRules) {
+    final ids = (m.group(2) ?? '')
+        .split(RegExp(r'[,\s]+'))
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty && !s.startsWith('--'))
+        .toSet();
+    final rules = ids.isEmpty ? <String>{'*'} : ids;
+    if (m.group(1) != null) {
+      fileRules.addAll(rules);
+    } else {
+      lineRules.putIfAbsent(line, () => <String>{}).addAll(rules);
+    }
+  }
 
   factory Suppressions.parse(String source) {
     final fileRules = <String>{};
@@ -14,17 +43,7 @@ class Suppressions {
     for (var i = 0; i < lines.length; i++) {
       final m = _re.firstMatch(lines[i]);
       if (m == null) continue;
-      final ids = (m.group(2) ?? '')
-          .split(RegExp(r'[,\s]+'))
-          .map((s) => s.trim())
-          .where((s) => s.isNotEmpty && !s.startsWith('--'))
-          .toSet();
-      final rules = ids.isEmpty ? <String>{'*'} : ids;
-      if (m.group(1) != null) {
-        fileRules.addAll(rules);
-      } else {
-        lineRules.putIfAbsent(i + 1, () => <String>{}).addAll(rules);
-      }
+      _add(m, i + 1, fileRules, lineRules);
     }
     return Suppressions._(fileRules, lineRules);
   }

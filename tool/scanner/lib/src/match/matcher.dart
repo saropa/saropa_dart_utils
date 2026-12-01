@@ -1,6 +1,8 @@
 /// Matches project source against the catalog and produces [Finding]s.
 library;
 
+import 'package:analyzer/dart/analysis/utilities.dart';
+
 import '../catalog/catalog.dart';
 import '../hash/hash.dart';
 import '../models.dart';
@@ -38,14 +40,26 @@ class CatalogMatcher {
           _anchors.add(_anchorsOf(c));
         }
       } else {
-        try {
-          _regex.add((e, RegExp(e.pattern)));
-        } on FormatException {
-          // Bad pattern in a user catalog: skip it.
+        final re = compileCatalogRegex(e.pattern);
+        if (re == null) {
+          rejectedRules.add(e.id);
+        } else {
+          _regex.add((e, re));
         }
       }
     }
   }
+
+  /// Ids of regex rules refused at load time (too long, nested quantifiers,
+  /// or not a valid RegExp).
+  final List<String> rejectedRules = <String>[];
+
+  /// Files larger than this are not scanned (reported by the caller).
+  static const int maxSourceChars = 4000000;
+
+  /// Per-file wall-clock budget for matching (checked between rules and
+  /// periodically inside a rule).
+  static const Duration timeBudget = Duration(seconds: 60);
 
   final List<(CatalogEntry, CompiledPattern)> _tokens = [];
   final List<(CatalogEntry, RegExp)> _regex = [];
@@ -124,77 +138,147 @@ class CatalogMatcher {
     Map<String, String> severities = const <String, String>{},
     Set<String> ignoreRules = const <String>{},
     double minConfidence = 0.0,
+  }) =>
+      scanChecked(source, relPath, severities: severities, ignoreRules: ignoreRules, minConfidence: minConfidence)
+          .findings;
+
+  /// Never throws: a file that overflows the analyzer, is too large or runs
+  /// out of time yields [ScanOutcome.error] (with whatever was found so far).
+  ScanOutcome scanChecked(
+    String source,
+    String relPath, {
+    Map<String, String> severities = const <String, String>{},
+    Set<String> ignoreRules = const <String>{},
+    double minConfidence = 0.0,
   }) {
-    final unit = normalizeSource(source, options: const NormalizeOptions(renameLocals: false));
-    final sup = Suppressions.parse(source);
-    final cands = <Finding>[];
-    final info = <Finding, MatchedFinding>{};
+    if (source.length > maxSourceChars) {
+      return ScanOutcome(const <MatchedFinding>[], 'skipped: too large (${source.length} chars, limit $maxSourceChars)');
+    }
+    if (isGeneratedSource(source)) return ScanOutcome(const <MatchedFinding>[], null);
+    final clock = Stopwatch()..start();
+    NormalizedUnit unit;
+    try {
+      unit = normalizeSource(source, options: const NormalizeOptions(renameLocals: false));
+    } on Object catch (e) {
+      return ScanOutcome(const <MatchedFinding>[], 'skipped: could not be parsed (${_short(e)})');
+    }
+    String? error;
+    bool overBudget() => clock.elapsed > timeBudget;
+    final sup = Suppressions.fromComments(source, unit.commentRanges, (o) => unit.lineInfo.getLocation(o).lineNumber);
+    final cands = <_Cand>[];
 
-    for (final (e, pat) in _tokens) {
-      if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
-      for (final m in findMatches(unit, pat, guards: e.guards)) {
-        final from = unit.tokens[m.start].offset;
-        final to = unit.tokens[m.end - 1].end;
-        final f = _make(e, source, unit, relPath, from, to, m.captures, m.start, m.end);
-        cands.add(f);
-        final rs = m.spans['1'];
-        int? ro;
-        int? rl;
-        Range? rr;
-        if (rs != null && rs.$2 > rs.$1) {
-          ro = unit.tokens[rs.$1].offset;
-          rl = unit.tokens[rs.$2 - 1].end - ro;
-          rr = _range(unit, ro, ro + rl);
+    try {
+      for (final (e, pat) in _tokens) {
+        if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
+        if (overBudget()) {
+          error = 'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
+          break;
         }
-        info[f] = MatchedFinding(f, e, m.captures, ro, rl, rr);
+        for (final m in findMatches(unit, pat, guards: e.guards)) {
+          final from = unit.tokens[m.start].offset;
+          final to = unit.tokens[m.end - 1].end;
+          final f = _make(e, source, unit, relPath, from, to, m.captures, m.start, m.end);
+          final rs = m.spans['1'];
+          int? ro;
+          int? rl;
+          Range? rr;
+          if (rs != null && rs.$2 > rs.$1) {
+            ro = unit.tokens[rs.$1].offset;
+            rl = unit.tokens[rs.$2 - 1].end - ro;
+            rr = _range(unit, ro, ro + rl);
+          }
+          cands.add(_Cand(f, from, to, MatchedFinding(f, e, m.captures, ro, rl, rr)));
+        }
       }
-    }
-    for (final (e, re) in _regex) {
-      if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
-      for (final m in re.allMatches(source)) {
-        if (_inComment(source, m.start)) continue;
-        final f = _make(e, source, unit, relPath, m.start, m.end, const {}, -1, -1);
-        cands.add(f);
-        info[f] = MatchedFinding(f, e, const {}, null, null, null);
+      if (error == null) {
+        for (final (e, re) in _regex) {
+          if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
+          if (overBudget()) {
+            error = 'skipped: time budget exceeded (${timeBudget.inSeconds}s), results partial';
+            break;
+          }
+          final inStrings = e.guards['matchInStrings'] == true;
+          for (final m in re.allMatches(source)) {
+            if (unit.inComment(m.start)) continue;
+            if (!inStrings && unit.inStringText(m.start)) continue;
+            final f = _make(e, source, unit, relPath, m.start, m.end, const {}, -1, -1);
+            cands.add(_Cand(f, m.start, m.end, MatchedFinding(f, e, const {}, null, null, null)));
+          }
+        }
       }
+    } on Object catch (e) {
+      error = 'partial results: scanning failed (${_short(e)})';
     }
 
-    // Resolve overlapping fixes: keep the most confident (then longest).
+    // Resolve overlapping fixes: keep the most confident (then longest), then
+    // earliest. Sort + sweep over the disjoint set of kept fix ranges
+    // (binary search), so this is O(n log n) rather than O(n^2).
     cands.sort((a, b) {
-      final c = b.confidence.compareTo(a.confidence);
+      final c = b.f.confidence.compareTo(a.f.confidence);
       if (c != 0) return c;
-      return _len(b).compareTo(_len(a));
+      final l = (b.to - b.from).compareTo(a.to - a.from);
+      if (l != 0) return l;
+      final s = a.from.compareTo(b.from);
+      return s != 0 ? s : a.f.ruleId.compareTo(b.f.ruleId);
     });
     // A suppressed (inline/file ignore) finding still shadows weaker findings
     // it overlaps: ignoring `isSameDay` must not surface `isSameDayMonth` for
     // the same expression.
-    final kept = <Finding>[];
-    final shown = <Finding>[];
-    for (final f in cands) {
+    final fixStarts = <int>[];
+    final fixEnds = <int>[];
+    final seen = <String>{};
+    final shown = <_Cand>[];
+    for (final c in cands) {
+      final f = c.f;
       if (f.confidence < minConfidence) continue;
-      final sev = severities[f.ruleId];
-      final fin = sev == null ? f : _withSeverity(f, sev);
       final hasFix = f.fix != null && f.fix!.edits.isNotEmpty;
+      var at = 0;
       if (hasFix) {
-        if (kept.any((k) => k.fix != null && k.fix!.edits.isNotEmpty && k.range.overlaps(f.range))) {
-          continue;
+        // First kept fix starting after c.from.
+        var lo = 0;
+        var hi = fixStarts.length;
+        while (lo < hi) {
+          final mid = (lo + hi) >> 1;
+          if (fixStarts[mid] <= c.from) {
+            lo = mid + 1;
+          } else {
+            hi = mid;
+          }
         }
+        at = lo;
+        if (lo > 0 && fixEnds[lo - 1] > c.from) continue;
+        if (lo < fixStarts.length && fixStarts[lo] < c.to) continue;
       }
-      if (kept.any((k) => k.ruleId == f.ruleId && k.range == f.range)) continue;
-      kept.add(f);
+      if (!seen.add('${f.ruleId}|${c.from}|${c.to}')) continue;
+      if (hasFix) {
+        fixStarts.insert(at, c.from);
+        fixEnds.insert(at, c.to);
+      }
       if (sup.isSuppressed(f.ruleId, f.range.startLine)) continue;
-      shown.add(fin);
-      final mi = info[f];
-      if (mi != null) info[fin] = MatchedFinding(fin, mi.entry, mi.captures, mi.receiverOffset, mi.receiverLength, mi.receiverRange);
+      shown.add(c);
     }
     shown.sort((a, b) {
-      final c = a.range.startLine.compareTo(b.range.startLine);
-      return c != 0 ? c : a.range.startCol.compareTo(b.range.startCol);
+      final c = a.f.range.startLine.compareTo(b.f.range.startLine);
+      return c != 0 ? c : a.f.range.startCol.compareTo(b.f.range.startCol);
     });
-    return <MatchedFinding>[for (final f in shown) info[f]!];
+    final out = <MatchedFinding>[];
+    for (final c in shown) {
+      final sev = severities[c.f.ruleId];
+      final mi = c.info;
+      if (sev == null) {
+        out.add(mi);
+      } else {
+        final fin = _withSeverity(c.f, sev);
+        out.add(MatchedFinding(fin, mi.entry, mi.captures, mi.receiverOffset, mi.receiverLength, mi.receiverRange));
+      }
+    }
+    return ScanOutcome(out, error, syntaxErrors: unit.hasErrors);
   }
 
-  int _len(Finding f) => (f.range.endLine - f.range.startLine) * 1000 + f.range.endCol - f.range.startCol;
+  static String _short(Object e) {
+    final t = e.toString().replaceAll(RegExp(r'\s+'), ' ');
+    return t.length > 120 ? '${t.substring(0, 117)}...' : t;
+  }
 
   Finding _withSeverity(Finding f, String sev) => Finding(
         kind: f.kind,
@@ -209,12 +293,6 @@ class CatalogMatcher {
         related: f.related,
         confidence: f.confidence,
       );
-
-  bool _inComment(String s, int off) {
-    final ls = s.lastIndexOf('\n', off == 0 ? 0 : off - 1) + 1;
-    final prefix = s.substring(ls, off);
-    return RegExp(r'^\s*//').hasMatch(prefix) || prefix.contains('// ');
-  }
 
   Finding _make(
     CatalogEntry e,
@@ -235,13 +313,19 @@ class CatalogMatcher {
     var message = e.message.isEmpty ? 'Consider ${e.util}.' : e.message;
     if (e.replacement != null && e.replacement!.isNotEmpty) {
       final newText = applyTemplate(e.replacement!, caps);
-      final needsImport = e.import.isNotEmpty && !source.contains(e.import);
-      fix = Fix(
-        safety: e.safety,
-        edits: <Edit>[Edit(file: relPath, range: range, newText: newText)],
-        addImports: needsImport ? <String>[e.import] : const <String>[],
-      );
-      message = '$message Replace with `$newText`.';
+      if (_syntaxOk(text) && _syntaxOk(newText)) {
+        final needsImport = e.import.isNotEmpty && !source.contains(e.import);
+        fix = Fix(
+          safety: e.safety,
+          edits: <Edit>[Edit(file: relPath, range: range, newText: newText)],
+          addImports: needsImport ? <String>[e.import] : const <String>[],
+        );
+        message = '$message Replace with `$newText`.';
+      } else {
+        // Post-condition: a fix whose replaced slice or new text cannot be
+        // parsed would corrupt the file; keep the finding, drop the edit.
+        message = '$message (No automatic fix: the rewrite would not be valid Dart.)';
+      }
     }
     return Finding(
       kind: 'replaceable',
@@ -257,6 +341,27 @@ class CatalogMatcher {
     );
   }
 
+  final Map<String, bool> _syntaxCache = <String, bool>{};
+
+  /// True when [text] parses cleanly as statements or as an expression.
+  bool _syntaxOk(String text) {
+    final hit = _syntaxCache[text];
+    if (hit != null) return hit;
+    var ok = false;
+    for (final wrap in const <String>[
+      'void _f() async {\n%\n}',
+      'void _f() async {\n_ = (\n%\n);\n}',
+      'void _f() async {\n%;\n}',
+    ]) {
+      if (parseString(content: wrap.replaceFirst('%', text), throwIfDiagnostics: false).errors.isEmpty) {
+        ok = true;
+        break;
+      }
+    }
+    if (_syntaxCache.length > 5000) _syntaxCache.clear();
+    return _syntaxCache[text] = ok;
+  }
+
   Range _range(NormalizedUnit u, int from, int to) {
     final a = u.lineInfo.getLocation(from);
     final b = u.lineInfo.getLocation(to);
@@ -267,4 +372,95 @@ class CatalogMatcher {
       endCol: b.columnNumber,
     );
   }
+}
+
+class _Cand {
+  _Cand(this.f, this.from, this.to, this.info);
+  final Finding f;
+  final int from;
+  final int to;
+  final MatchedFinding info;
+}
+
+/// Result of [CatalogMatcher.scanChecked].
+class ScanOutcome {
+  ScanOutcome(this.findings, this.error, {this.syntaxErrors = false});
+  final List<MatchedFinding> findings;
+
+  /// Why the file was skipped or only partially scanned (null = complete).
+  final String? error;
+
+  /// The file has syntax errors (it was still scanned best-effort).
+  final bool syntaxErrors;
+}
+
+/// Longest catalog regex accepted.
+const int maxCatalogRegexLength = 600;
+
+/// Compiles a catalog regex defensively: null when it is too long, has a
+/// quantified group containing a quantifier (`(a+)+`, catastrophic
+/// backtracking) or is invalid. Patterns that start with `\w+` are anchored
+/// with `(?<!\w)` so a long identifier-character run is scanned once, not
+/// once per start offset.
+RegExp? compileCatalogRegex(String pattern) {
+  if (pattern.length > maxCatalogRegexLength || hasNestedQuantifier(pattern)) return null;
+  var p = pattern;
+  if (RegExp(r'^\(?\\w[+*]').hasMatch(p)) p = '(?<!\\w)$p';
+  try {
+    return RegExp(p);
+  } on FormatException {
+    return null;
+  }
+}
+
+/// True when some group (or the whole alternation) containing a `+`, `*` or
+/// `{n,}` quantifier is itself quantified with `+`, `*` or `{`.
+bool hasNestedQuantifier(String pattern) {
+  final stack = <bool>[]; // per open group: contains an unbounded quantifier
+  var inClass = false;
+  for (var i = 0; i < pattern.length; i++) {
+    final c = pattern[i];
+    if (c == '\\') {
+      i++;
+      continue;
+    }
+    if (inClass) {
+      if (c == ']') inClass = false;
+      continue;
+    }
+    switch (c) {
+      case '[':
+        inClass = true;
+      case '(':
+        stack.add(false);
+      case ')':
+        if (stack.isEmpty) break;
+        final had = stack.removeLast();
+        final next = i + 1 < pattern.length ? pattern[i + 1] : '';
+        final quantified = next == '+' || next == '*' || (next == '{' && RegExp(r'^\{\d*,\d*\}').hasMatch(pattern.substring(i + 1)));
+        if (had && quantified) return true;
+        if ((had || quantified) && stack.isNotEmpty) stack[stack.length - 1] = true;
+      case '+' || '*':
+        if (stack.isNotEmpty) stack[stack.length - 1] = true;
+      case '{':
+        if (RegExp(r'^\{\d+,\}').hasMatch(pattern.substring(i)) && stack.isNotEmpty) stack[stack.length - 1] = true;
+    }
+  }
+  return false;
+}
+
+final RegExp _generatedHeader = RegExp(r'GENERATED CODE');
+
+/// True when a `// ... GENERATED CODE ...` marker appears in the leading
+/// lines (first 20), e.g. `// GENERATED CODE - DO NOT MODIFY BY HAND`.
+bool isGeneratedSource(String src) {
+  var pos = 0;
+  for (var line = 0; line < 20 && pos < src.length; line++) {
+    var end = src.indexOf('\n', pos);
+    if (end < 0) end = src.length;
+    final l = src.substring(pos, end).trimLeft();
+    if (l.startsWith('//') && _generatedHeader.hasMatch(l)) return true;
+    pos = end + 1;
+  }
+  return false;
 }

@@ -194,7 +194,7 @@ List<String> walkDartFiles({
         if (useGitignore && _ignored(stack, rel, true)) continue;
         final g = useGitignore ? _loadGitignore(e.path, rel) : null;
         walkDir(e.path, g == null ? stack : <GitignoreFile>[...stack, g]);
-      } else if (e is File && name.endsWith('.dart')) {
+      } else if ((e is File || (e is Link && FileSystemEntity.isFileSync(e.path))) && name.endsWith('.dart')) {
         final rel = relPosix(rootN, e.path);
         if (rel.startsWith('..')) continue;
         if (excludes.matches(rel)) continue;

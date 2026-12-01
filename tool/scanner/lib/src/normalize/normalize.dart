@@ -63,6 +63,9 @@ class NormalizedUnit {
     required this.statements,
     required this.lineInfo,
     required this.hasErrors,
+    this.droppedParens = const <int>[],
+    this.commentRanges = const <(int, int)>[],
+    this.stringTextRanges = const <(int, int)>[],
   });
 
   final String source;
@@ -73,11 +76,90 @@ class NormalizedUnit {
   final LineInfo lineInfo;
   final bool hasErrors;
 
+  /// Sorted source offsets of parentheses the normaliser dropped as
+  /// redundant. A token span whose source slice does not contain a balanced
+  /// subset of these maps to an unbalanced slice (see [slicePairsBalanced]).
+  final List<int> droppedParens;
+
+  /// Sorted, disjoint `[start, end)` ranges of comments.
+  final List<(int, int)> commentRanges;
+
+  /// Sorted, disjoint `[start, end)` ranges of literal string text (not the
+  /// code inside `${...}` interpolations).
+  final List<(int, int)> stringTextRanges;
+
+  /// True when [off] lies inside a comment.
+  bool inComment(int off) => _inRanges(commentRanges, off, 0);
+
+  /// True when [off] lies strictly inside string literal text (the opening
+  /// quote itself does not count, so a match starting at a literal is kept).
+  bool inStringText(int off) => _inRanges(stringTextRanges, off, 1);
+
+  /// True when the dropped redundant parentheses within source `[from, to)`
+  /// pair up (never closing before opening, equal counts).
+  bool slicePairsBalanced(int from, int to) {
+    var lo = _lowerBound(droppedParens, from);
+    var depth = 0;
+    while (lo < droppedParens.length && droppedParens[lo] < to) {
+      depth += source.codeUnitAt(droppedParens[lo]) == 0x28 ? 1 : -1;
+      if (depth < 0) return false;
+      lo++;
+    }
+    return depth == 0;
+  }
+
   /// Original source text covered by tokens `[from, to)`.
   String textOf(int from, int to) {
     if (to <= from || from >= tokens.length) return '';
     return source.substring(tokens[from].offset, tokens[to - 1].end);
   }
+}
+
+int _lowerBound(List<int> a, int x) {
+  var lo = 0;
+  var hi = a.length;
+  while (lo < hi) {
+    final mid = (lo + hi) >> 1;
+    if (a[mid] < x) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo;
+}
+
+bool _inRanges(List<(int, int)> r, int off, int skipFirst) {
+  var lo = 0;
+  var hi = r.length - 1;
+  while (lo <= hi) {
+    final mid = (lo + hi) >> 1;
+    final x = r[mid];
+    if (off < x.$1 + skipFirst) {
+      hi = mid - 1;
+    } else if (off >= x.$2) {
+      lo = mid + 1;
+    } else {
+      return true;
+    }
+  }
+  return false;
+}
+
+/// Line table that treats LF, CRLF and a lone CR as line breaks (the
+/// analyzer's own table ignores a lone CR).
+LineInfo _lineInfoOf(String source) {
+  final starts = <int>[0];
+  for (var i = 0; i < source.length; i++) {
+    final c = source.codeUnitAt(i);
+    if (c == 10) {
+      starts.add(i + 1);
+    } else if (c == 13) {
+      if (i + 1 < source.length && source.codeUnitAt(i + 1) == 10) i++;
+      starts.add(i + 1);
+    }
+  }
+  return LineInfo(starts);
 }
 
 /// Parses [source] (no resolution) and returns its canonical token stream.
@@ -89,6 +171,15 @@ NormalizedUnit normalizeSource(
   final unit = result.unit;
   final info = _Collector();
   unit.accept(info);
+
+  final comments = <(int, int)>[];
+  for (Token? c = unit.beginToken; c != null; c = c.isEof ? null : c.next) {
+    for (Token? cm = c.precedingComments; cm != null; cm = cm.next) {
+      comments.add((cm.offset, cm.end));
+    }
+  }
+  comments.sort((a, b) => a.$1.compareTo(b.$1));
+  final dropped = <int>[];
 
   // Declared locals per top-level member scope.
   final renamers = <_Scope>[...info.scopes];
@@ -129,7 +220,9 @@ NormalizedUnit normalizeSource(
       rangeIdx++;
     }
     final inSkipRange = rangeIdx < merged.length && merged[rangeIdx].$1 <= off;
-    if (inSkipRange || info.skipOffsets.contains(off)) {
+    final isSkippedParen = info.skipOffsets.contains(off);
+    if (isSkippedParen) dropped.add(off);
+    if (inSkipRange || isSkippedParen) {
       prev = t;
       t = t.next;
       continue;
@@ -219,8 +312,11 @@ NormalizedUnit normalizeSource(
     source: source,
     tokens: out,
     statements: spans,
-    lineInfo: result.lineInfo,
+    lineInfo: _lineInfoOf(source),
     hasErrors: result.errors.isNotEmpty,
+    droppedParens: dropped,
+    commentRanges: comments,
+    stringTextRanges: _merge(info.textRanges),
   );
 }
 
@@ -282,6 +378,7 @@ class _Collector extends RecursiveAstVisitor<void> {
   final List<(int, int)> skipRanges = <(int, int)>[];
   final Map<int, int> stringRanges = <int, int>{};
   final Set<int> simpleStrings = <int>{};
+  final List<(int, int)> textRanges = <(int, int)>[];
   final Set<int> labelOffsets = <int>{};
   final Set<int> declNames = <int>{};
   final Set<int> stmtStarts = <int>{};
@@ -397,7 +494,14 @@ class _Collector extends RecursiveAstVisitor<void> {
 
   @override
   void visitSimpleStringLiteral(SimpleStringLiteral node) {
+    textRanges.add((node.offset, node.end));
     _string(node, simple: true);
+  }
+
+  @override
+  void visitInterpolationString(InterpolationString node) {
+    textRanges.add((node.offset, node.end));
+    super.visitInterpolationString(node);
   }
 
   @override
@@ -409,6 +513,7 @@ class _Collector extends RecursiveAstVisitor<void> {
   @override
   void visitAdjacentStrings(AdjacentStrings node) {
     _string(node, simple: false);
+    super.visitAdjacentStrings(node);
   }
 
   void _string(StringLiteral node, {required bool simple}) {

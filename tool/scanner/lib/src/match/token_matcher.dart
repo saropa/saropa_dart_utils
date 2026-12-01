@@ -11,12 +11,15 @@ const Set<String> _reserved = <String>{
 };
 
 final RegExp _holeRe = RegExp(r'^\$([1-9A-F])$');
+final RegExp _digitRe = RegExp(r'^[0-9]');
 final RegExp _identRe = RegExp(r'^[\$A-Za-z_][\$\w]*$');
 const Set<String> _litKinds = <String>{'STR', 'STRI', 'INT', 'DBL'};
 
 /// A compiled template (e.g. `$1.startsWith($2) ? $1 : $2 + $1`).
 class CompiledPattern {
-  CompiledPattern._(this.tokens, this.source, this.looseTop, this.isStatement);
+  CompiledPattern._(this.tokens, this.source, this.looseTop, this.isStatement)
+      : level = _topLevel(tokens),
+        topOp = _topOp(tokens);
 
   static final RegExp _stmtStart =
       RegExp(r'^(if|for|while|do|switch|try|return|throw|final|var|const|late|break|continue|assert)\b');
@@ -62,12 +65,30 @@ class CompiledPattern {
   final List<CanonToken> tokens;
   final String source;
 
+  /// Lowest depth-0 operator precedence of the pattern (100 = none).
+  final int level;
+
+  /// The depth-0 operator with that lowest precedence (`||`, `&&`, ...) or ''.
+  final String topOp;
+
   /// True when the pattern's top-level operator binds no tighter than `||`
   /// (`||`, `?:`, `??`), so it must not be cut out of a `&&` chain.
   final bool looseTop;
 
   /// True for statement templates (match span ends at `;` or `}` itself).
   final bool isStatement;
+}
+
+String _topOp(List<CanonToken> toks) {
+  final lv = _topLevel(toks);
+  if (lv == 100) return '';
+  var depth = 0;
+  for (final t in toks) {
+    if (t.text == '(' || t.text == '[' || t.text == '{') depth++;
+    if (t.text == ')' || t.text == ']' || t.text == '}') depth--;
+    if (depth == 0 && (_prec[t.text] ?? 0) == lv) return t.text;
+  }
+  return '';
 }
 
 /// A successful match: token range `[start, end)` and captured text.
@@ -98,7 +119,8 @@ List<TokenMatch> findMatches(NormalizedUnit unit, CompiledPattern pattern, {Map<
     final spans = <String, (int, int)>{};
     final end = _match(unit, pattern, 0, i, caps, spans);
     if (end > i &&
-        _boundaryOk(toks, pattern, i, end) &&
+        _boundaryOk(unit, pattern, i, end) &&
+        unit.slicePairsBalanced(toks[i].offset, toks[end - 1].end) &&
         (guards == null || guards.isEmpty || guardsPass(guards, caps))) {
       out.add(TokenMatch(i, end, caps, spans));
       i = end;
@@ -109,29 +131,71 @@ List<TokenMatch> findMatches(NormalizedUnit unit, CompiledPattern pattern, {Map<
   return out;
 }
 
-bool _boundaryOk(List<CanonToken> toks, CompiledPattern pat, int s, int e) {
+/// Dart binary-operator precedence (higher binds tighter); 0 = not an operator.
+const Map<String, int> _prec = <String, int>{
+  '?': 1, ':': 1, '??': 2, '||': 3, '&&': 4, '==': 5, '!=': 5, //
+  '<': 6, '>': 6, '<=': 6, '>=': 6, 'is': 6, 'as': 6, '|': 7, '^': 8, '&': 9,
+  '<<': 10, '>>': 10, '>>>': 10, '+': 11, '-': 12, '*': 13, '/': 13, '%': 13, '~/': 13,
+};
+
+/// Lowest precedence of an operator at bracket depth 0 of [toks] (prefix
+/// operators and `-`/`+` unary positions ignored); 100 when there is none.
+int _topLevel(List<CanonToken> toks) {
+  var depth = 0;
+  var lowest = 100;
+  for (var i = 0; i < toks.length; i++) {
+    final t = toks[i].text;
+    if (t == '(' || t == '[' || t == '{') depth++;
+    if (t == ')' || t == ']' || t == '}') depth--;
+    if (depth != 0) continue;
+    var lv = _prec[t] ?? 0;
+    if (t == '..' || t == '?..') lv = 1;
+    if (lv == 0) continue;
+    if ((t == '-' || t == '+') && (i == 0 || (_prec[toks[i - 1].text] ?? 0) > 0)) continue; // unary
+    if (lv < lowest) lowest = lv;
+  }
+  return lowest;
+}
+
+/// Precedence of the operator token that sits next to a match (0 = the
+/// neighbour is a bracket/separator/statement boundary that accepts anything).
+int _ctxLevel(String t) => switch (t) {
+      '&&' => 4,
+      '||' => 3,
+      '?' => 1,
+      _ => 0,
+    };
+
+bool _boundaryOk(NormalizedUnit u, CompiledPattern pat, int s, int e) {
+  final toks = u.tokens;
+  final level = pat.level;
   if (s > 0) {
     final b = toks[s - 1].text;
     if (!_before.contains(b)) return false;
-    if (pat.looseTop && (b == '&&' || b == '||' && !_isOrPattern(pat))) return false;
+    if (!pat.isStatement) {
+      // `await a ?? ''` is `(await a) ?? ''`: only operand-like patterns survive.
+      if (b == 'await' && level < 100) return false;
+      final l = (b == ':' || b == '?') ? 0 : _ctxLevel(b);
+      if (l > 0 && level <= l) {
+        // Same associative operator on the left (`x || a || b`) is harmless.
+        if (!(level == l && (b == '||' || b == '&&') && pat.topOp == b)) return false;
+      }
+    }
   }
   final last = pat.tokens.last.text;
-  if (pat.isStatement && (last == ';' || last == '}')) return true;
+  if (pat.isStatement && (last == ';' || last == '}')) {
+    // `if (c) a; else b;` must not lose its `else`.
+    if (e < toks.length && toks[e].text == 'else') return false;
+    return true;
+  }
   if (e < toks.length) {
     final n = toks[e].text;
     if (!_after.contains(n)) return false;
-    // `a || b && c` parses as `a || (b && c)`: cutting `a || b` out is wrong.
-    if (pat.looseTop && n == '&&') return false;
-  }
-  return true;
-}
-
-bool _isOrPattern(CompiledPattern pat) {
-  var depth = 0;
-  for (final t in pat.tokens) {
-    if (t.text == '(' || t.text == '[' || t.text == '{') depth++;
-    if (t.text == ')' || t.text == ']' || t.text == '}') depth--;
-    if (depth == 0 && (t.text == '?' || t.text == '??')) return false;
+    if (!pat.isStatement) {
+      final r = _ctxLevel(n);
+      // `a || b && c` / `c ? x : y ? z : w`: the neighbour binds into our last operand.
+      if (r > 0 && level <= r && !(level == r && (n == '||' || n == '&&') && pat.topOp == n)) return false;
+    }
   }
   return true;
 }
@@ -196,7 +260,7 @@ List<int> _operandEnds(NormalizedUnit u, int i) {
     final c = _balanced(toks, i);
     if (c < 0) return const <int>[];
     j = c;
-  } else if (_litKinds.contains(first) || RegExp(r'^[0-9]').hasMatch(first) || first == "''") {
+  } else if (_litKinds.contains(first) || _digitRe.hasMatch(first) || first == "''") {
     j = i + 1;
   } else if (_identRe.hasMatch(first) && !_reserved.contains(first)) {
     j = i + 1;

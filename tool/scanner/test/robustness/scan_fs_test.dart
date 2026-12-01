@@ -45,10 +45,10 @@ void main() {
     });
 
     test('syntax error is reported to the user (errors list or finding)', () {
-      writeFile(d, 'lib/bad.dart', 'void f( {');
+      writeFile(d, 'lib/bad.dart', 'void f( {\n$hit;\n');
       final r = runScan(opts(), cat);
       expect(r.errors.any((e) => e.contains('bad.dart')), isTrue, reason: 'silently ignoring unparsable files hides them from the user');
-    }, skip: bug('BUG(low): files with syntax errors are scanned best-effort and never reported (NormalizedUnit.hasErrors is dropped)'));
+    });
 
     test('empty, whitespace-only and BOM-only files', () {
       writeFile(d, 'lib/e0.dart', '');
@@ -94,7 +94,7 @@ void main() {
       }
       expect(err, isNull, reason: 'a pathological file must be isolated, got $err');
       expect(r!.findings.where((f) => f.file == 'lib/good.dart'), isNotEmpty);
-    }, skip: bug('BUG: _processFile catches only FileSystemException/FormatException; StackOverflowError/other errors from the analyzer abort the whole scan'));
+    });
 
     test('directory named x.dart and dangling symlink named y.dart are ignored', () {
       Directory(p.join(d.path, 'lib', 'x.dart')).createSync(recursive: true);
@@ -118,7 +118,7 @@ void main() {
       Link(p.join(d.path, 'lib', 'link.dart')).createSync(p.join(d.path, 'real', 'good.dart'));
       final files = discoverFiles(opts(), []);
       expect(files, contains('lib/link.dart'));
-    }, skip: bug('BUG(low): symlinked .dart files are silently skipped (listSync(followLinks:false) yields Link, not File)'));
+    });
 
     test('unreadable file is an error, not a crash', () {
       final f = writeFile(d, 'lib/secret.dart', hitFn);
@@ -142,8 +142,7 @@ void main() {
       final r = runScan(opts(), cat);
       expect(r.findings.single.range.startLine, 2);
       expect(sw.elapsed.inSeconds, lessThan(10));
-    }, timeout: const Timeout(Duration(seconds: 30)),
-        skip: bug('BUG: regex rule string.getEverythingAfter `(\\w+)\\.substring...\\1` is quadratic on long \\w runs (80KB => 11s, 300KB => minutes)'));
+    }, timeout: const Timeout(Duration(seconds: 30)));
 
     test('path with spaces / unicode / dollar / brackets', () {
       writeFile(d, 'lib/sp ace/é\u{1F600} \$[x].dart', hitFn);
@@ -453,7 +452,7 @@ void main() {
         if (!parsesClean(out)) bad.add('${f.ruleId} @${f.range}: ${f.snippet}');
       }
       expect(bad, isEmpty);
-    }, skip: bug('BUG(high): normaliser drops redundant parens so the matched token span maps to an unbalanced source range, e.g. `(a) ?? \'\'` -> `(a.orEmpty()`'));
+    });
 
     test('one invalid fix must not roll back the other valid fixes of the same file', () async {
       writeFile(d, 'lib/a.dart', "String f(String? a) => (a) ?? '';\n$hitFn");
