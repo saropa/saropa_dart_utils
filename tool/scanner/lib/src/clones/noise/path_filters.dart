@@ -28,8 +28,6 @@ const Set<String> _topSegment = <String>{
   'website',
   'docs',
   'doc',
-  'demo',
-  'samples',
 };
 
 /// True when [path] (relative, any separator) is low-priority material.

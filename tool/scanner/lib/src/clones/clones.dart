@@ -10,6 +10,7 @@ export 'clone_models.dart';
 export 'clone_runner.dart'
     show CloneRunner, CloneRunStats, globToRegExp, defaultCloneExcludes;
 export 'finding_builder.dart' show buildFindings;
+export 'noise/noise.dart';
 export 'hashing.dart' show winnow, hashSlice, sliceTokens;
 export 'similarity/abstraction.dart' show Abstraction;
 export 'similarity/explain.dart' show PairExplanation, DiffOp, explainBlocks;

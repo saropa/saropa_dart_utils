@@ -14,6 +14,7 @@ import 'package:crypto/crypto.dart';
 import 'block_extractor.dart';
 import 'clone_models.dart';
 import 'hashing.dart';
+import 'noise/noise.dart';
 import 'similarity/abstraction.dart';
 import 'similarity/graph.dart';
 import 'similarity/interest.dart';
@@ -52,8 +53,12 @@ class CloneDetector {
     this.graphFloor,
     this.registry,
   }) : options = options ??
+            // A detector built without explicit options is the raw engine
+            // (used by callers that cluster test code on purpose): noise
+            // filters belong to the product option set.
             CloneOptions.legacy(
-                minOccurrences: minOccurrences, similarity: similarity);
+                    minOccurrences: minOccurrences, similarity: similarity)
+                .copyWith(noiseFilters: false);
 
   /// Resolved knobs (a preset, or the legacy defaults).
   final CloneOptions options;
@@ -101,6 +106,12 @@ class CloneDetector {
   /// Id registry after the last [detect] (persist it for stable ids).
   ClusterRegistry? lastRegistry;
 
+  /// What the noise filters removed in the last [detect] (`--why-filtered`).
+  NoiseStats lastNoise = NoiseStats();
+
+  /// Files the cluster-level filters inspect (set by [detect]).
+  Map<String, FileUnit> _files = const <String, FileUnit>{};
+
   CloneOptions get _o => options;
 
   double get floor => graphFloor ?? _o.similarity;
@@ -117,17 +128,31 @@ class CloneDetector {
 
   List<CloneCluster> detect(Map<String, FileUnit> files,
       {SimilarityGraph? graph}) {
-    final g = graph ?? buildGraph(files);
+    final nf = NoiseFilter(_o);
+    lastNoise = nf.stats;
+    final kept = nf.filterFiles(files);
+    _files = kept;
+    // The digest covers ALL files so a persisted graph stays valid whatever
+    // the filters dropped (the filter settings are part of its build key).
+    final g = graph ?? buildGraph(kept, digestFiles: files);
     lastGraph = g;
-    return clusterGraph(g);
+    return clusterGraph(g, noise: nf);
   }
 
   /// Turns a graph (fresh or persisted) into ranked, de-duplicated clusters.
-  List<CloneCluster> clusterGraph(SimilarityGraph g) {
+  List<CloneCluster> clusterGraph(SimilarityGraph g, {NoiseFilter? noise}) {
     final o = _o;
-    var cl = clustersFromGraph(g, o, maxClusterSize: maxClusterSize)
-        .where((c) => !_isBoilerplate(c) && c.interest >= o.minInterest)
+    final nf = noise ?? NoiseFilter(_o, lastNoise);
+    final raw = clustersFromGraph(g, o, maxClusterSize: maxClusterSize)
+        .where((c) => c.interest >= o.minInterest)
         .toList();
+    nf.stats.clustersSeen = raw.length;
+    var cl = raw
+        .where((c) =>
+            nf.clusterVerdict(c, _files) == null &&
+            (o.noiseFilters || !_isBoilerplate(c)))
+        .toList();
+    nf.stats.clustersKept = cl.length;
     for (final c in cl) {
       c.rawScore = c.occurrences * c.avgTokens * c.distinctFiles;
       c.score = c.rawScore * (0.5 + c.interest);
@@ -164,12 +189,13 @@ class CloneDetector {
 
   // ---- graph construction -------------------------------------------------
 
-  SimilarityGraph buildGraph(Map<String, FileUnit> files) {
+  SimilarityGraph buildGraph(Map<String, FileUnit> files,
+      {Map<String, FileUnit>? digestFiles}) {
     final o = _o;
     final g = SimilarityGraph(
         floor: floor,
         buildKey: '${o.buildKey}|mt${o.minTokens}',
-        digest: digestOf(files));
+        digest: digestOf(digestFiles ?? files));
     final nodeOf = Map<CloneBlock, int>.identity();
     int node(CloneBlock b) => nodeOf.putIfAbsent(b, () {
           final u = files[b.file]!;
