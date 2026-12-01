@@ -291,7 +291,7 @@ class _Collector extends RecursiveAstVisitor<void> {
     final prev = _cur;
     _cur = _Scope(n.offset, n.end);
     scopes.add(_cur!);
-    super.visitChildren(n);
+    n.visitChildren(this);
     _cur = prev;
   }
 

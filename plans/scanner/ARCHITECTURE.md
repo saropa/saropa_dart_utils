@@ -77,3 +77,10 @@ duplicate clusters, status bar, scan-on-save (incremental), command palette (Sca
 - Do NOT run git commit/push. The orchestrator commits.
 - Every module needs tests (`dart test` / extension unit tests) and must pass analyzer with no warnings.
 - Be honest: report what ran, what failed, what is stubbed.
+
+## Contract extensions (from WS-C)
+- `fix.importSymbols`: optional `{ "<uri>": ["Name", ...] }` — symbol names the import provides. Required to safely
+  extend `show` / trim `hide` combinators and to detect name clashes; without it, fixes on files whose existing import
+  has `show`/`hide` are blocked. The catalog should emit it.
+- `fix.edits[].oldText`: optional original text at the range; the fixer skips the edit as stale if it differs.
+- Re-scan between fix runs; stale findings can double-apply when the replacement contains the original text.

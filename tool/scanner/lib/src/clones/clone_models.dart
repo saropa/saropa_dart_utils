@@ -39,6 +39,9 @@ class CloneBlock {
     required this.blockId,
     required this.windowStart,
     this.enclosingName,
+    this.nameOffset = -1,
+    this.nameEnd = -1,
+    this.bodyOffset = -1,
   });
 
   /// Path relative to the scan root (forward slashes).
@@ -61,6 +64,13 @@ class CloneBlock {
   /// First statement index of a window inside its block (-1 otherwise).
   final int windowStart;
   final String? enclosingName;
+
+  /// Source span of the function name (function blocks only, else -1).
+  final int nameOffset;
+  final int nameEnd;
+
+  /// Offset of the function body (function blocks only, else -1).
+  final int bodyOffset;
 
   int get tokenCount => tokEnd - tokStart;
 

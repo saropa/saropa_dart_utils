@@ -1,0 +1,14 @@
+/// Public API of saropa_scan.
+library;
+
+export 'src/catalog/catalog.dart';
+export 'src/cli.dart' show runCli, findProjectRoot;
+export 'src/config.dart';
+export 'src/hash/hash.dart';
+export 'src/match/matcher.dart';
+export 'src/match/suppress.dart';
+export 'src/models.dart';
+export 'src/normalize/normalize.dart';
+export 'src/report/report.dart';
+export 'src/runner_api.dart';
+export 'src/scan.dart';

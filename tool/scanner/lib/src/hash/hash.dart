@@ -89,3 +89,6 @@ double winnowSimilarity(List<WinnowFingerprint> a, List<WinnowFingerprint> b) {
   final union = sa.length + sb.length - inter;
   return union == 0 ? 0 : inter / union;
 }
+
+/// SHA-1 hex of arbitrary text (used for regex-matched snippets).
+String exactHashOfText(String text) => sha1.convert(utf8.encode(text)).toString();

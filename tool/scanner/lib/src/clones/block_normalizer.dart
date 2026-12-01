@@ -209,7 +209,11 @@ class _DeclCollector extends RecursiveAstVisitor<void> {
   void visitFunctionDeclaration(FunctionDeclaration node) {
     // Only the outermost function's name is skipped (see below); nested
     // local functions are treated as locals.
-    if (node.parent is FunctionDeclarationStatement) _decl(node.name);
+    if (node.parent is FunctionDeclarationStatement) {
+      _decl(node.name);
+    } else {
+      skipOffsets.add(node.name.offset);
+    }
     super.visitFunctionDeclaration(node);
   }
 
@@ -217,11 +221,6 @@ class _DeclCollector extends RecursiveAstVisitor<void> {
   void visitMethodDeclaration(MethodDeclaration node) {
     skipOffsets.add(node.name.offset);
     super.visitMethodDeclaration(node);
-  }
-
-  @override
-  void visitConstructorDeclaration(ConstructorDeclaration node) {
-    super.visitConstructorDeclaration(node);
   }
 
   @override
@@ -244,11 +243,6 @@ class _DeclCollector extends RecursiveAstVisitor<void> {
     final TypeAnnotation? ty = node.type;
     if (ty != null) typeRanges.add(<int>[ty.offset, ty.end]);
     super.visitSimpleFormalParameter(node);
-  }
-
-  @override
-  void visitFieldFormalParameter(FieldFormalParameter node) {
-    super.visitFieldFormalParameter(node);
   }
 
   @override

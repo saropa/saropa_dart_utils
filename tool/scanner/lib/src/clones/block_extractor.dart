@@ -1,0 +1,263 @@
+/// Extracts candidate clone blocks from a Dart source file.
+library;
+
+import 'package:analyzer/dart/analysis/features.dart';
+import 'package:analyzer/dart/analysis/results.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
+import 'package:analyzer/dart/analysis/utilities.dart';
+
+import 'block_normalizer.dart';
+import 'clone_models.dart';
+import 'hashing.dart';
+
+/// Everything extracted from one file. Sendable between isolates.
+class FileUnit {
+  FileUnit(this.path, this.source, this.tokens, this.blocks, this.lineStarts);
+
+  final String path;
+  final String source;
+  final List<NormToken> tokens;
+  final List<CloneBlock> blocks;
+  final List<int> lineStarts;
+
+  /// 1-based line/col for a character [offset].
+  (int, int) lineCol(int offset) {
+    var lo = 0;
+    var hi = lineStarts.length - 1;
+    while (lo < hi) {
+      final mid = (lo + hi + 1) >> 1;
+      if (lineStarts[mid] <= offset) {
+        lo = mid;
+      } else {
+        hi = mid - 1;
+      }
+    }
+    return (lo + 1, offset - lineStarts[lo] + 1);
+  }
+
+  CodeRange rangeOf(int offset, int end) {
+    final a = lineCol(offset);
+    final b = lineCol(end);
+    return CodeRange(a.$1, a.$2, b.$1, b.$2);
+  }
+}
+
+List<int> _lineStarts(String s) {
+  final r = <int>[0];
+  for (var i = 0; i < s.length; i++) {
+    if (s.codeUnitAt(i) == 10) r.add(i + 1);
+  }
+  return r;
+}
+
+const int _minExprTokens = 10;
+const int _maxExprTokens = 80;
+
+/// Parses [source] and returns its candidate blocks, or null on a hard failure.
+FileUnit? extractFile(
+  String relPath,
+  String source, {
+  required int minStatements,
+  BlockNormalizer normalizer = const DefaultBlockNormalizer(),
+}) {
+  final ParseStringResult res;
+  try {
+    res = parseString(
+      content: source,
+      throwIfDiagnostics: false,
+      featureSet: FeatureSet.latestLanguageVersion(),
+    );
+  } on Object {
+    return null;
+  }
+  final unit = FileUnit(relPath, source, <NormToken>[], <CloneBlock>[],
+      _lineStarts(source));
+  final finder = _FunctionFinder((fn) {
+    _processFunction(fn, unit, minStatements, normalizer);
+  });
+  res.unit.accept(finder);
+  return unit;
+}
+
+class _FunctionFinder extends RecursiveAstVisitor<void> {
+  _FunctionFinder(this.onFunction);
+  final void Function(AstNode) onFunction;
+
+  @override
+  void visitFunctionDeclaration(FunctionDeclaration node) {
+    if (node.parent is CompilationUnit) {
+      onFunction(node);
+      return;
+    }
+    super.visitFunctionDeclaration(node);
+  }
+
+  @override
+  void visitMethodDeclaration(MethodDeclaration node) {
+    onFunction(node);
+  }
+
+  @override
+  void visitConstructorDeclaration(ConstructorDeclaration node) {
+    onFunction(node);
+  }
+}
+
+int _blockCounter = 0;
+
+void _processFunction(
+    AstNode fn, FileUnit unit, int minStatements, BlockNormalizer normalizer) {
+  FunctionBody? body;
+  String? name;
+  var nameOffset = -1;
+  var nameEnd = -1;
+  if (fn is FunctionDeclaration) {
+    body = fn.functionExpression.body;
+    name = fn.name.lexeme;
+    nameOffset = fn.name.offset;
+    nameEnd = fn.name.end;
+  } else if (fn is MethodDeclaration) {
+    body = fn.body;
+    name = fn.name.lexeme;
+    nameOffset = fn.name.offset;
+    nameEnd = fn.name.end;
+  } else if (fn is ConstructorDeclaration) {
+    body = fn.body;
+    name = fn.name?.lexeme ?? fn.returnType.name;
+  }
+  if (body == null || body is EmptyFunctionBody) return;
+
+  final toks = normalizer.normalize(fn);
+  if (toks.isEmpty) return;
+  final base = unit.tokens.length;
+  unit.tokens.addAll(toks);
+
+  // first index in [toks] with offset >= o ; first index with end > e
+  int lowerBound(int o) {
+    var lo = 0, hi = toks.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (toks[mid].offset < o) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  int upperBound(int e) {
+    var lo = 0, hi = toks.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (toks[mid].end <= e) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo;
+  }
+
+  void add(BlockKind kind, int off, int end, int lo, int hi, int stmts,
+      {int blockId = -1,
+      int windowStart = -1,
+      bool isFunction = false}) {
+    if (hi <= lo) return;
+    final b = CloneBlock(
+      file: unit.path,
+      kind: kind,
+      tokStart: base + lo,
+      tokEnd: base + hi,
+      offset: off,
+      end: end,
+      range: unit.rangeOf(off, end),
+      statementCount: stmts,
+      blockId: blockId,
+      windowStart: windowStart,
+      enclosingName: name,
+      nameOffset: isFunction ? nameOffset : -1,
+      nameEnd: isFunction ? nameEnd : -1,
+      bodyOffset: isFunction ? body!.offset : -1,
+    );
+    final h = hashSlice(unit.tokens, b.tokStart, b.tokEnd);
+    b.exactHash = h.exact;
+    b.structHash = h.struct;
+    unit.blocks.add(b);
+  }
+
+  // Whole function.
+  if (body is BlockFunctionBody &&
+      body.block.statements.length >= minStatements) {
+    add(BlockKind.function, fn.offset, fn.end, 0, toks.length,
+        body.block.statements.length,
+        isFunction: true);
+  }
+
+  // Statement windows + expressions.
+  body.accept(_BlockVisitor((node) {
+    if (node is Block) {
+      final stmts = node.statements;
+      if (stmts.length < minStatements) return;
+      final id = _blockCounter++;
+      for (var i = 0; i + minStatements <= stmts.length; i++) {
+        final first = stmts[i];
+        final last = stmts[i + minStatements - 1];
+        final lo = lowerBound(first.offset);
+        final hi = upperBound(last.end);
+        add(BlockKind.statements, first.offset, last.end, lo, hi,
+            minStatements,
+            blockId: id, windowStart: i);
+      }
+    } else if (node is Expression) {
+      final lo = lowerBound(node.offset);
+      final hi = upperBound(node.end);
+      final n = hi - lo;
+      if (n >= _minExprTokens && n <= _maxExprTokens) {
+        add(BlockKind.expression, node.offset, node.end, lo, hi, 0);
+      }
+    }
+  }));
+}
+
+class _BlockVisitor extends RecursiveAstVisitor<void> {
+  _BlockVisitor(this.cb);
+  final void Function(AstNode) cb;
+
+  @override
+  void visitBlock(Block node) {
+    cb(node);
+    super.visitBlock(node);
+  }
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    cb(node);
+    super.visitMethodInvocation(node);
+  }
+
+  @override
+  void visitBinaryExpression(BinaryExpression node) {
+    cb(node);
+    super.visitBinaryExpression(node);
+  }
+
+  @override
+  void visitConditionalExpression(ConditionalExpression node) {
+    cb(node);
+    super.visitConditionalExpression(node);
+  }
+
+  @override
+  void visitCascadeExpression(CascadeExpression node) {
+    cb(node);
+    super.visitCascadeExpression(node);
+  }
+
+  @override
+  void visitInstanceCreationExpression(InstanceCreationExpression node) {
+    cb(node);
+    super.visitInstanceCreationExpression(node);
+  }
+}

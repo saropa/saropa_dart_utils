@@ -1,0 +1,69 @@
+/// Interface implemented by optional subcommands (`fix` by WS-C, `dupes` by WS-B).
+///
+/// A workstream exposes a top-level factory in its own file:
+///   lib/src/fix/fix_runner.dart    -> `SubcommandRunner createFixRunner()`
+///   lib/src/clones/clone_runner.dart -> `SubcommandRunner createDupesRunner()`
+/// and `lib/src/runner_wiring.dart` registers them.
+library;
+
+import 'package:args/args.dart';
+
+import 'catalog/catalog.dart';
+import 'config.dart';
+import 'models.dart';
+
+/// Shared state handed to every subcommand.
+class RunContext {
+  RunContext({
+    required this.root,
+    required this.config,
+    required this.catalog,
+    required this.out,
+    required this.err,
+  });
+
+  /// Project root (directory holding saropa_scan.yaml / pubspec.yaml).
+  final String root;
+  final ScanConfig config;
+  final List<CatalogEntry> catalog;
+  final StringSink out;
+  final StringSink err;
+}
+
+/// A CLI subcommand.
+abstract class SubcommandRunner {
+  String get name;
+  String get description;
+
+  /// Add this command's flags to [parser].
+  void configure(ArgParser parser);
+
+  /// Run and return the process exit code (0 clean, 1 findings, 2 error).
+  Future<int> run(ArgResults args, RunContext context);
+}
+
+/// Placeholder used when a workstream's runner is not present.
+class MissingRunner implements SubcommandRunner {
+  MissingRunner(this.name, this.owner);
+
+  @override
+  final String name;
+  final String owner;
+
+  @override
+  String get description => '(not available in this build: $owner)';
+
+  @override
+  void configure(ArgParser parser) {
+    parser.addFlag('help', abbr: 'h', negatable: false);
+  }
+
+  @override
+  Future<int> run(ArgResults args, RunContext context) async {
+    context.err.writeln('saropa_scan $name is not available in this build ($owner has not provided it).');
+    return 2;
+  }
+}
+
+/// Convenience type for findings lists produced by runners.
+typedef FindingList = List<Finding>;
