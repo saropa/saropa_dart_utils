@@ -4,6 +4,7 @@ library;
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 
 import 'assure_types.dart';
 import 'ast_util.dart';
@@ -49,7 +50,7 @@ class UtilParam {
 
 /// Parses [source] as a function / member / getter; null if unrecognised.
 UtilSig? parseUtil(String source) {
-  for (final (String text, bool member) in <(String, bool)>[(source, false), ('extension _W on Object {\n$source\n}\n', true)]) {
+  for (final String text in <String>[source, 'extension _W on Object {\n$source\n}\n']) {
     final r = parseString(content: text, throwIfDiagnostics: false);
     if (r.errors.isNotEmpty) continue;
     for (final CompilationUnitMember d in r.unit.declarations) {
@@ -293,7 +294,7 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
     for (final SimpleIdentifier id in lr.ids) {
       edits.add(_Edit(id.offset - boff, id.end - boff, localRename[id.name]!));
     }
-    for (final Token_ t in lr.decls) {
+    for (final dynamic t in lr.decls) {
       edits.add(_Edit(t.offset - boff, t.end - boff, localRename[t.lexeme]!));
     }
   }
@@ -369,7 +370,6 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
       inlined: inlinedSnippet);
 }
 
-typedef Token_ = dynamic;
 
 bool _eq(List<String> a, List<String> b) {
   if (a.length != b.length) return false;
@@ -540,7 +540,7 @@ List<String>? _inlinePureTemps(String original) {
     }
   }
   if (!changed) return null;
-  final String inner = text.substring(_pre.length, text.lastIndexOf('}'));
+  final String inner = text.substring(snippetPrefix.length, text.lastIndexOf('}'));
   return canonTokens(inner);
 }
 

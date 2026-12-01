@@ -28,15 +28,15 @@ class WrappedSnippet {
   }
 }
 
-const String _pre = 'Future<void> _w() async {\n';
+const String snippetPrefix = 'Future<void> _w() async {\n';
 
 /// Wraps [snippet] in an async function (so `await` parses) as statements.
 WrappedSnippet wrapSnippet(String snippet) {
   final String t = snippet.trim();
   final bool stmt = t.endsWith(';') || t.endsWith('}');
-  final String text = '$_pre${stmt ? t : '$t;'}\n}\n';
+  final String text = '$snippetPrefix${stmt ? t : '$t;'}\n}\n';
   final r = parseString(content: text, throwIfDiagnostics: false);
-  return WrappedSnippet(text, _pre.length, !stmt, r.unit, r.errors.isNotEmpty);
+  return WrappedSnippet(text, snippetPrefix.length, !stmt, r.unit, r.errors.isNotEmpty);
 }
 
 /// Source slice of [n] in a wrapped snippet.

@@ -64,6 +64,29 @@ class SigIndex {
   final String pkgName;
   final Map<String, List<SigMember>> _byFile = <String, List<SigMember>>{};
 
+  /// typedef name -> (type parameter names, aliased type source).
+  final Map<String, ({List<String> params, String body})> typedefs = <String, ({List<String> params, String body})>{};
+  Map<String, Set<String>>? _declared;
+
+  /// Files under `lib/` declaring a member/function named [name].
+  Set<String> filesDeclaring(String name) {
+    if (_declared == null) {
+      final Map<String, Set<String>> d = <String, Set<String>>{};
+      final Directory lib = Directory(p.join(repoRoot, 'lib'));
+      if (lib.existsSync()) {
+        for (final FileSystemEntity f in lib.listSync(recursive: true, followLinks: false)) {
+          if (f is File && f.path.endsWith('.dart')) {
+            for (final SigMember m in membersOf(f.path)) {
+              d.putIfAbsent(m.name, () => <String>{}).add(m.file == f.path ? f.path : f.path);
+            }
+          }
+        }
+      }
+      _declared = d;
+    }
+    return _declared![name] ?? <String>{};
+  }
+
   /// Absolute path of a `package:<pkgName>/...` URI, or null.
   String? pathOf(String uri) {
     final String pre = 'package:$pkgName/';
@@ -109,6 +132,23 @@ class SigIndex {
   List<SigMember> _parse(String path, String src) {
     final unit = parseString(content: src, throwIfDiagnostics: false).unit;
     final List<SigMember> out = <SigMember>[];
+    // `part` files belong to this library: their members are indexed under it.
+    for (final Directive d in unit.directives) {
+      if (d is PartDirective) {
+        final String? uri = d.uri.stringValue;
+        if (uri == null || uri.contains(':')) continue;
+        final File pf = File(p.normalize(p.join(p.dirname(path), uri)));
+        if (pf.existsSync()) out.addAll(_parse(pf.path, pf.readAsStringSync()));
+      }
+    }
+    for (final CompilationUnitMember d in unit.declarations) {
+      if (d is GenericTypeAlias) {
+        typedefs[d.name.lexeme] = (params: <String>[for (final TypeParameter t in d.typeParameters?.typeParameters ?? <TypeParameter>[]) t.name.lexeme], body: d.type.toSource());
+      } else if (d is FunctionTypeAlias) {
+        final String ps = d.parameters.parameters.map((FormalParameter fp) => fp.toSource()).join(', ');
+        typedefs[d.name.lexeme] = (params: <String>[for (final TypeParameter t in d.typeParameters?.typeParameters ?? <TypeParameter>[]) t.name.lexeme], body: '${d.returnType?.toSource() ?? 'dynamic'} Function($ps)');
+      }
+    }
     Map<String, String> tvars(TypeParameterList? l) => <String, String>{
           if (l != null) for (final TypeParameter t in l.typeParameters) t.name.lexeme: t.bound?.toSource() ?? '',
         };

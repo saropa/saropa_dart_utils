@@ -166,6 +166,23 @@ List<String> splitTop(String s, {String sep = ','}) {
   return out;
 }
 
+/// `int e` -> `int`; `Map<String, int> m` -> `Map<String, int>`; `int` stays.
+String _dropParamName(String a) {
+  final String t = a.trim();
+  int depth = 0;
+  int lastSpace = -1;
+  for (int i = 0; i < t.length; i++) {
+    final String c = t[i];
+    if (c == '<' || c == '(') depth++;
+    if (c == '>' || c == ')') depth--;
+    if (c == ' ' && depth == 0) lastSpace = i;
+  }
+  if (lastSpace < 0) return t;
+  final String tail = t.substring(lastSpace + 1);
+  if (RegExp(r'^[a-z_]\w*$').hasMatch(tail) && tail != 'Function') return t.substring(0, lastSpace).trim();
+  return t;
+}
+
 /// `bool Function(int, String)?` -> (ret `bool`, args `[int, String]`) or null.
 ({String ret, List<String> args, bool nullable})? parseFunctionType(String t) {
   String s = t.trim();
@@ -175,7 +192,7 @@ List<String> splitTop(String s, {String sep = ','}) {
   if (i < 0 || !s.endsWith(')')) return null;
   final String ret = s.substring(0, i).trim();
   final String inner = s.substring(i + ' Function('.length, s.length - 1);
-  return (ret: ret, args: inner.trim().isEmpty ? <String>[] : splitTop(inner), nullable: nullable);
+  return (ret: ret, args: inner.trim().isEmpty ? <String>[] : splitTop(inner).map(_dropParamName).toList(), nullable: nullable);
 }
 
 /// Collection samples built from the element pool [pool] (non-null elements).
@@ -426,6 +443,26 @@ class _Hints {
   SigMember? member;
 }
 
+String _expandTypedefs(String type, SigIndex sigs) {
+  String out = type;
+  for (int round = 0; round < 3; round++) {
+    bool changed = false;
+    out = out.replaceAllMapped(RegExp(r'\b([A-Z]\w*)(?:<((?:[^<>]|<[^<>]*>)*)>)?'), (Match m) {
+      final td = sigs.typedefs[m.group(1)!];
+      if (td == null) return m.group(0)!;
+      changed = true;
+      final List<String> args = m.group(2) == null ? <String>[] : splitTop(m.group(2)!);
+      String body = td.body;
+      for (int i = 0; i < td.params.length; i++) {
+        body = body.replaceAll(RegExp('\\b${RegExp.escape(td.params[i])}\\b'), i < args.length ? args[i] : 'int');
+      }
+      return body;
+    });
+    if (!changed) break;
+  }
+  return out;
+}
+
 String _inst(String type, Map<String, String> vars) {
   String out = type;
   vars.forEach((String k, String v) {
@@ -501,7 +538,8 @@ _Hints _deriveHints(CatalogEntry e, String repl, SigIndex sigs, Set<String> bind
   h.member = m;
   final Map<String, String> vars = _varDefaults(m);
   if (recvKey != null) {
-    String on = _inst(m.onType!, vars);
+    String on = _inst(_expandTypedefs(m.onType!, sigs), vars);
+    if (on.startsWith('Iterable<') && RegExp('\\\$$recvKey(?:\\.(?:asMap|sort|sublist|removeAt|removeLast|insert|indexWhere)\\b|\\[)').hasMatch(e.pattern)) on = 'List<${on.substring(9)}';
     final bool dotted = RegExp('\\\$${recvKey}\\.').hasMatch(e.pattern) || RegExp('\\\$${recvKey}\\.').hasMatch(repl);
     if (on.endsWith('?') && dotted && !RegExp('\\\$$recvKey\\?\\.').hasMatch(e.pattern)) on = on.substring(0, on.length - 1);
     h.recvKey = recvKey;
@@ -524,10 +562,14 @@ _Hints _deriveHints(CatalogEntry e, String repl, SigIndex sigs, Set<String> bind
       sp = positional[pi++];
     }
     if (sp == null) continue;
-    final String pt = _inst(sp.type, vars);
+    final String pt = _inst(_expandTypedefs(sp.type, sigs), vars);
     final RegExpMatch? hm = RegExp(r'^\$([1-9A-F])$').firstMatch(a);
     if (hm != null) {
-      if (!binders.contains(hm.group(1))) h.types[hm.group(1)!] = pt;
+      String t = pt;
+      // A pattern with no null handling at all cannot be sampled with null.
+      final bool nullAware = RegExp(r'\bnull\b|\?\.|\?\?').hasMatch(e.pattern);
+      if (!nullAware && t.endsWith('?') && parseFunctionType(t) == null) t = t.substring(0, t.length - 1);
+      if (!binders.contains(hm.group(1))) h.types[hm.group(1)!] = t;
       continue;
     }
     // Lambda whose whole body is a single hole.
@@ -610,7 +652,7 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
   }
   // Member-name holes (`$2.$4`) are sampled as the identifier `length`.
   final Set<String> nameHoles = <String>{
-    for (final RegExpMatch m in RegExp(r'\.\$([1-9A-F])\b(?!\()').allMatches(pattern)) m.group(1)!,
+    for (final RegExpMatch m in RegExp(r'(?<=[\w)\]])\.\$([1-9A-F])\b(?!\()').allMatches(pattern)) m.group(1)!,
   };
 
   String? recvType = hints.recvKey != null ? hints.types[hints.recvKey!] : null;

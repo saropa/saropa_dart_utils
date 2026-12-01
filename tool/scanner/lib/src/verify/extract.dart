@@ -118,17 +118,32 @@ class PreparedLibrary {
 }
 
 /// Directive analysis of [filePath] (no execution); null when it uses `part`.
-PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg) {
+PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg, {String? Function(String pkgUri)? localFor}) {
   final String src = File(filePath).readAsStringSync();
   final unit = parseString(content: src, throwIfDiagnostics: false).unit;
   final Set<String> packages = <String>{};
   final List<String> dropped = <String>[];
   final List<String> kept = <String>[];
+  final List<String> partTexts = <String>[];
   String out = src;
   final List<({int start, int end, String? replacement})> edits = <({int start, int end, String? replacement})>[];
   final String libDir = p.join(repoRoot, 'lib');
   for (final Directive d in unit.directives) {
-    if (d is PartDirective || d is PartOfDirective) return null;
+    if (d is PartOfDirective) return null;
+    if (d is PartDirective) {
+      final String? uri = d.uri.stringValue;
+      if (uri == null || uri.contains(':')) return null;
+      final File pf = File(p.normalize(p.join(p.dirname(filePath), uri)));
+      if (!pf.existsSync()) return null;
+      final String psrc = pf.readAsStringSync();
+      final punit = parseString(content: psrc, throwIfDiagnostics: false).unit;
+      final PartOfDirective? po = punit.directives.whereType<PartOfDirective>().firstOrNull;
+      if (po == null) return null;
+      // The part's declarations are appended to the library text below.
+      partTexts.add(psrc.replaceRange(0, po.end, ''.padRight(po.end)));
+      edits.add((start: d.offset, end: d.end, replacement: null));
+      continue;
+    }
     if (d is! NamespaceDirective) continue;
     final String? uri = d.uri.stringValue;
     if (uri == null) continue;
@@ -151,7 +166,14 @@ PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg) {
     final ImportClosure c = scanClosure(pkgUri, repoRoot, pkg);
     if (c.blockedBy != null) {
       dropped.add(pkgUri);
-      edits.add((start: d.offset, end: d.end, replacement: null));
+      final String? local = pkgUri.startsWith('package:$pkg/') && localFor != null ? localFor(pkgUri) : null;
+      if (local != null) {
+        // Replace by the member-pruned sibling copy of that library.
+        final String q = src.substring(d.uri.offset, d.uri.end)[0];
+        edits.add((start: d.uri.offset, end: d.uri.end, replacement: '$q$local$q'));
+      } else {
+        edits.add((start: d.offset, end: d.end, replacement: null));
+      }
       continue;
     }
     packages.addAll(c.packages);
@@ -169,6 +191,7 @@ PreparedLibrary? prepareLibrary(String filePath, String repoRoot, String pkg) {
   for (final e in edits) {
     out = e.replacement == null ? _blank(out, e.start, e.end) : out.replaceRange(e.start, e.end, e.replacement!);
   }
+  if (partTexts.isNotEmpty) out = '$out\n${partTexts.join('\n')}';
   return PreparedLibrary(out, packages, dropped, kept);
 }
 
@@ -183,9 +206,10 @@ Future<ExtractedLibrary> extractLibrary({
   required Protected protected,
   required Future<List<CheckError>> Function(String source) check,
   Map<String, String>? protectedFailures,
+  String? Function(String pkgUri)? localFor,
   int maxRounds = 8,
 }) async {
-  final prep = prepareLibrary(filePath, repoRoot, pkg);
+  final prep = prepareLibrary(filePath, repoRoot, pkg, localFor: localFor);
   if (prep == null) return ExtractedLibrary.failed('library uses part directives');
   String text = prep.text;
   final List<String> removed = <String>[];
