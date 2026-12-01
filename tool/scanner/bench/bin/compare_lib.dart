@@ -99,6 +99,53 @@ void main(List<String> argv) {
         '${_pct(g.where((id) => foundAny(id, libEngines)).length, g.length).padLeft(7)}');
   }
 
+  // ---- triage of "critical" (safe finding that the scorer calls wrong) ----
+  final idxMembers = <String, dynamic>{};
+  final byRule = <String, List<dynamic>>{};
+  if (a['index'] != null) {
+    final d = jsonDecode(File(a['index'] as String).readAsStringSync()) as Map<String, dynamic>;
+    for (final m in d['members'] as List) {
+      final id = (m['id'] as String);
+      idxMembers[id.contains('(') ? id.substring(0, id.indexOf('(')) : id] = m;
+      (byRule['lib.${m['cat']}.${m['name']}'] ??= []).add(m);
+    }
+  }
+  String sig(dynamic m) => '${(m['tk'] as List).join(' ')}|${(m['hole'] as List?)?.join(',')}';
+  if (idxMembers.isNotEmpty) {
+    out.writeln('\n## Triage of scorer-critical findings (safe finding judged wrong by the scorer)');
+    for (final n in names) {
+      var twin = 0, sameRuleOther = 0;
+      final unexplained = <String>[];
+      for (final e in det[n]!) {
+        if (e['critical'] != true) continue;
+        final why = '${e['criticalWhy']}';
+        if (why.contains('wrong member')) {
+          final want = idxMembers[e['member']];
+          var allBenign = true;
+          for (final h in (e['hitRules'] as List).cast<String>()) {
+            if (!h.endsWith(':safe')) continue;
+            final rule = h.substring(0, h.length - 5).replaceAll('.diverges', '');
+            final cands = byRule[rule] ?? const [];
+            final ok = want != null && cands.any((m) => sig(m) == sig(want));
+            if (!ok) allBenign = false;
+          }
+          if (allBenign) {
+            twin++;
+          } else {
+            unexplained.add('${e['id']} ${e['op']} expected ${(e['member'] as String).split('#').last} got ${e['hitRules']}');
+          }
+        } else {
+          unexplained.add('${e['id']} ${e['op']} ${e['member']}: $why ${e['hitRules']}');
+        }
+      }
+      out.writeln('$n: benign twin members (identical template): $twin; needs manual look: ${unexplained.length}');
+      for (final u in unexplained.take(8)) {
+        out.writeln('    $u');
+      }
+      if (unexplained.length > 8) out.writeln('    ... +${unexplained.length - 8} more');
+    }
+  }
+
   // work queue
   final queueOps = (a['queue-ops'] as String).split(',').toSet();
   final byMember = <String, List<Map<String, dynamic>>>{};
