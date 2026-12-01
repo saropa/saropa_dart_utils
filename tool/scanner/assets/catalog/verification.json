@@ -1,0 +1,1618 @@
+{
+  "version": 1,
+  "dart": "Dart SDK version: 3.9.4 (stable) (Tue Sep 30 12:08:50 2025 -0700) on \"linux_x64\"",
+  "summary": {
+    "rules": 46,
+    "verified": 25,
+    "unverifiable": 9,
+    "diverged": 12,
+    "skippedReferenceEntries": 980
+  },
+  "rules": {
+    "datetime.addDays": {
+      "verified": true,
+      "status": "verified",
+      "samples": 120,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.add(Duration(days: $2))",
+          "status": "verified",
+          "samples": 120
+        }
+      ]
+    },
+    "datetime.addHours": {
+      "verified": true,
+      "status": "verified",
+      "samples": 120,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.add(Duration(hours: $2))",
+          "status": "verified",
+          "samples": 120
+        }
+      ]
+    },
+    "datetime.addMinutes": {
+      "verified": true,
+      "status": "verified",
+      "samples": 120,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.add(Duration(minutes: $2))",
+          "status": "verified",
+          "samples": 120
+        }
+      ]
+    },
+    "datetime.addMonths": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "DateTime\\(\\s*(\\w+)\\.year\\s*,\\s*\\1\\.month\\s*\\+",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "regex matcher has no template to evaluate"
+        }
+      ]
+    },
+    "datetime.addYears": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "DateTime\\(\\s*(\\w+)\\.year\\s*\\+",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "regex matcher has no template to evaluate"
+        }
+      ]
+    },
+    "datetime.endOfDay": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "DateTime\\(\\s*(\\w+)\\.year\\s*,\\s*\\1\\.month\\s*,\\s*\\1\\.day\\s*,\\s*23\\s*,\\s*59",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "regex matcher has no template to evaluate"
+        }
+      ]
+    },
+    "datetime.isLeapYear": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "%\\s*4\\s*==\\s*0\\s*&&[^|&]*%\\s*100\\s*!=\\s*0",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "regex matcher has no template to evaluate"
+        }
+      ]
+    },
+    "datetime.isSameDay": {
+      "verified": true,
+      "status": "verified",
+      "samples": 225,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.year == $2.year && $1.month == $2.month && $1.day == $2.day",
+          "status": "verified",
+          "samples": 225
+        }
+      ]
+    },
+    "datetime.isWeekend": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.weekday == DateTime.saturday || $1.weekday == DateTime.sunday",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM"
+        }
+      ]
+    },
+    "datetime.startOfDay": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "DateTime($1.year, $1.month, $1.day)",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "util library needs Flutter/web (package:material_ui/material_ui.dart); cannot run on the plain Dart VM"
+        }
+      ]
+    },
+    "deprecated.nullPromotion": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "\\.(isNullOrEmpty|isNotNullOrEmpty|isNullOrZero)\\b",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "regex matcher has no template to evaluate"
+        }
+      ]
+    },
+    "iterable.containsAll": {
+      "verified": true,
+      "status": "verified",
+      "samples": 36,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.every(($2) => $3.contains($2))",
+          "status": "verified",
+          "samples": 36
+        }
+      ]
+    },
+    "iterable.countWhere": {
+      "verified": true,
+      "status": "verified",
+      "samples": 24,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.where($A).length",
+          "status": "verified",
+          "samples": 24
+        }
+      ]
+    },
+    "iterable.dropLast": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 48,
+      "divergences": [
+        {
+          "pattern": "$1.sublist(0, $1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "1"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.sublist(0, $1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "2"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.sublist(0, $1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "3"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.sublist(0, $1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "5"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.sublist(0, $1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "-1"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.sublist(0, $1.length - $2)",
+          "status": "diverged",
+          "samples": 48,
+          "divergedCount": 30,
+          "divergences": [
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "1"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "2"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "3"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "5"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "-1"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            }
+          ]
+        }
+      ]
+    },
+    "iterable.flatten": {
+      "verified": true,
+      "status": "verified",
+      "samples": 4,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.expand(($2) => $2)",
+          "status": "verified",
+          "samples": 4
+        }
+      ]
+    },
+    "iterable.none": {
+      "verified": true,
+      "status": "verified",
+      "samples": 24,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "!$1.any($A)",
+          "status": "verified",
+          "samples": 24
+        }
+      ]
+    },
+    "iterable.sumBy": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 6,
+      "divergences": [
+        {
+          "pattern": "$1.reduce(($2, $3) => $2 + $3)",
+          "input": {
+            "1": "<int>[]"
+          },
+          "original": "THROWS:StateError",
+          "replacement": "int:0",
+          "kind": "original-throws"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.reduce(($2, $3) => $2 + $3)",
+          "status": "diverged",
+          "samples": 6,
+          "divergedCount": 1,
+          "divergences": [
+            {
+              "input": {
+                "1": "<int>[]"
+              },
+              "original": "THROWS:StateError",
+              "replacement": "int:0",
+              "kind": "original-throws"
+            }
+          ]
+        }
+      ]
+    },
+    "iterable.takeLast": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 48,
+      "divergences": [
+        {
+          "pattern": "$1.sublist($1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "1"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.sublist($1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "2"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.sublist($1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "3"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.sublist($1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "5"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.sublist($1.length - $2)",
+          "input": {
+            "1": "<int>[]",
+            "2": "-1"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "Seq:[]",
+          "kind": "original-throws"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.sublist($1.length - $2)",
+          "status": "diverged",
+          "samples": 48,
+          "divergedCount": 30,
+          "divergences": [
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "1"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "2"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "3"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "5"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "<int>[]",
+                "2": "-1"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "Seq:[]",
+              "kind": "original-throws"
+            }
+          ]
+        }
+      ]
+    },
+    "iterable.whereNotNull": {
+      "verified": true,
+      "status": "verified",
+      "samples": 8,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.where($2 => $2 != null)",
+          "status": "verified",
+          "samples": 4
+        },
+        {
+          "pattern": "$1.where(($2) => $2 != null)",
+          "status": "verified",
+          "samples": 4
+        }
+      ]
+    },
+    "list.addNotNull": {
+      "verified": true,
+      "status": "verified",
+      "samples": 108,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "if ($1 != null) $2.add($1);",
+          "status": "verified",
+          "samples": 54
+        },
+        {
+          "pattern": "if ($1 != null) { $2.add($1); }",
+          "status": "verified",
+          "samples": 54
+        }
+      ]
+    },
+    "list.containsAny": {
+      "verified": true,
+      "status": "verified",
+      "samples": 36,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.any(($2) => $3.contains($2))",
+          "status": "verified",
+          "samples": 36
+        }
+      ]
+    },
+    "list.lastOrNull": {
+      "verified": true,
+      "status": "verified",
+      "samples": 6,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.isNotEmpty ? $1.last : null",
+          "status": "verified",
+          "samples": 6
+        }
+      ]
+    },
+    "list.nullIfEmpty": {
+      "verified": true,
+      "status": "verified",
+      "samples": 6,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.isEmpty ? null : $1",
+          "status": "verified",
+          "samples": 6
+        }
+      ]
+    },
+    "list.orEmpty": {
+      "verified": true,
+      "status": "verified",
+      "samples": 7,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1 ?? []",
+          "status": "verified",
+          "samples": 7
+        }
+      ]
+    },
+    "map.invert": {
+      "verified": true,
+      "status": "verified",
+      "samples": 4,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.map(($2, $3) => MapEntry($3, $2))",
+          "status": "verified",
+          "samples": 4
+        }
+      ]
+    },
+    "map.orEmpty": {
+      "verified": true,
+      "status": "verified",
+      "samples": 5,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1 ?? {}",
+          "status": "verified",
+          "samples": 5
+        }
+      ]
+    },
+    "num.clampNonNegative": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 9,
+      "divergences": [
+        {
+          "pattern": "$1 < 0 ? 0 : $1",
+          "input": {
+            "1": "2.5"
+          },
+          "original": "double:2.5",
+          "replacement": "int:3",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1 < 0 ? 0 : $1",
+          "input": {
+            "1": "0.0"
+          },
+          "original": "double:0.0",
+          "replacement": "int:0",
+          "kind": "num-type"
+        },
+        {
+          "pattern": "$1 < 0 ? 0 : $1",
+          "input": {
+            "1": "-0.0"
+          },
+          "original": "double:-0.0",
+          "replacement": "int:0",
+          "kind": "num-type"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1 < 0 ? 0 : $1",
+          "status": "diverged",
+          "samples": 9,
+          "divergedCount": 3,
+          "divergences": [
+            {
+              "input": {
+                "1": "2.5"
+              },
+              "original": "double:2.5",
+              "replacement": "int:3",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "0.0"
+              },
+              "original": "double:0.0",
+              "replacement": "int:0",
+              "kind": "num-type"
+            },
+            {
+              "input": {
+                "1": "-0.0"
+              },
+              "original": "double:-0.0",
+              "replacement": "int:0",
+              "kind": "num-type"
+            }
+          ]
+        }
+      ]
+    },
+    "num.isInteger": {
+      "verified": true,
+      "status": "verified",
+      "samples": 9,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1 == $1.roundToDouble()",
+          "status": "verified",
+          "samples": 9
+        }
+      ]
+    },
+    "num.lerp": {
+      "verified": true,
+      "status": "verified",
+      "samples": 576,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1 + ($2 - $1) * $3",
+          "status": "verified",
+          "samples": 576
+        }
+      ]
+    },
+    "num.percentageOf": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 81,
+      "divergences": [
+        {
+          "pattern": "$1 == 0 ? 0 : $2 / $1",
+          "input": {
+            "1": "0",
+            "2": "0"
+          },
+          "original": "int:0",
+          "replacement": "double:0.0",
+          "kind": "num-type"
+        },
+        {
+          "pattern": "$1 == 0 ? 0 : $2 / $1",
+          "input": {
+            "1": "0",
+            "2": "1"
+          },
+          "original": "int:0",
+          "replacement": "double:0.0",
+          "kind": "num-type"
+        },
+        {
+          "pattern": "$1 == 0 ? 0 : $2 / $1",
+          "input": {
+            "1": "0",
+            "2": "-1"
+          },
+          "original": "int:0",
+          "replacement": "double:0.0",
+          "kind": "num-type"
+        },
+        {
+          "pattern": "$1 == 0 ? 0 : $2 / $1",
+          "input": {
+            "1": "0",
+            "2": "2"
+          },
+          "original": "int:0",
+          "replacement": "double:0.0",
+          "kind": "num-type"
+        },
+        {
+          "pattern": "$1 == 0 ? 0 : $2 / $1",
+          "input": {
+            "1": "0",
+            "2": "2.5"
+          },
+          "original": "int:0",
+          "replacement": "double:0.0",
+          "kind": "num-type"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1 == 0 ? 0 : $2 / $1",
+          "status": "diverged",
+          "samples": 81,
+          "divergedCount": 27,
+          "divergences": [
+            {
+              "input": {
+                "1": "0",
+                "2": "0"
+              },
+              "original": "int:0",
+              "replacement": "double:0.0",
+              "kind": "num-type"
+            },
+            {
+              "input": {
+                "1": "0",
+                "2": "1"
+              },
+              "original": "int:0",
+              "replacement": "double:0.0",
+              "kind": "num-type"
+            },
+            {
+              "input": {
+                "1": "0",
+                "2": "-1"
+              },
+              "original": "int:0",
+              "replacement": "double:0.0",
+              "kind": "num-type"
+            },
+            {
+              "input": {
+                "1": "0",
+                "2": "2"
+              },
+              "original": "int:0",
+              "replacement": "double:0.0",
+              "kind": "num-type"
+            },
+            {
+              "input": {
+                "1": "0",
+                "2": "2.5"
+              },
+              "original": "int:0",
+              "replacement": "double:0.0",
+              "kind": "num-type"
+            }
+          ]
+        }
+      ]
+    },
+    "string.capitalize": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 34,
+      "divergences": [
+        {
+          "pattern": "$1.substring(0, 1).toUpperCase() + $1.substring(1)",
+          "input": {
+            "1": "''"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1[0].toUpperCase() + $1.substring(1)",
+          "input": {
+            "1": "''"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.substring(0, 1).toUpperCase() + $1.substring(1)",
+          "status": "diverged",
+          "samples": 17,
+          "divergedCount": 1,
+          "divergences": [
+            {
+              "input": {
+                "1": "''"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            }
+          ]
+        },
+        {
+          "pattern": "$1[0].toUpperCase() + $1.substring(1)",
+          "status": "diverged",
+          "samples": 17,
+          "divergedCount": 1,
+          "divergences": [
+            {
+              "input": {
+                "1": "''"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            }
+          ]
+        }
+      ]
+    },
+    "string.compressSpaces": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 17,
+      "divergences": [
+        {
+          "pattern": "$1.replaceAll(RegExp(r'\\s+'), ' ')",
+          "input": {
+            "1": "''"
+          },
+          "original": "String:\"\"",
+          "replacement": "null",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.replaceAll(RegExp(r'\\s+'), ' ')",
+          "input": {
+            "1": "' '"
+          },
+          "original": "String:\" \"",
+          "replacement": "null",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.replaceAll(RegExp(r'\\s+'), ' ')",
+          "input": {
+            "1": "' a '"
+          },
+          "original": "String:\" a \"",
+          "replacement": "String:\"a\"",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.replaceAll(RegExp(r'\\s+'), ' ')",
+          "input": {
+            "1": "'\\n'"
+          },
+          "original": "String:\" \"",
+          "replacement": "null",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.replaceAll(RegExp(r'\\s+'), ' ')",
+          "input": {
+            "1": "'  a  b  '"
+          },
+          "original": "String:\" a b \"",
+          "replacement": "String:\"a b\"",
+          "kind": "value"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.replaceAll(RegExp(r'\\s+'), ' ')",
+          "status": "diverged",
+          "samples": 17,
+          "divergedCount": 5,
+          "divergences": [
+            {
+              "input": {
+                "1": "''"
+              },
+              "original": "String:\"\"",
+              "replacement": "null",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "' '"
+              },
+              "original": "String:\" \"",
+              "replacement": "null",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "' a '"
+              },
+              "original": "String:\" a \"",
+              "replacement": "String:\"a\"",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "'\\n'"
+              },
+              "original": "String:\" \"",
+              "replacement": "null",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "'  a  b  '"
+              },
+              "original": "String:\" a b \"",
+              "replacement": "String:\"a b\"",
+              "kind": "value"
+            }
+          ]
+        }
+      ]
+    },
+    "string.containsIgnoreCase": {
+      "verified": true,
+      "status": "verified",
+      "samples": 204,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.toLowerCase().contains($2.toLowerCase())",
+          "status": "verified",
+          "samples": 204
+        }
+      ]
+    },
+    "string.countOccurrences": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "\\.split\\([^)]*\\)\\.length\\s*-\\s*1\\b",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "regex matcher has no template to evaluate"
+        }
+      ]
+    },
+    "string.endsWithAny": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 85,
+      "divergences": [
+        {
+          "pattern": "$1.any(($2) => $3.endsWith($2))",
+          "input": {
+            "1": "<String>['.dart', '.txt']",
+            "3": "'a.dart'"
+          },
+          "original": "bool:true",
+          "replacement": "bool:false",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.any(($2) => $3.endsWith($2))",
+          "input": {
+            "1": "<String>['.dart', '.txt']",
+            "3": "'b.txt'"
+          },
+          "original": "bool:true",
+          "replacement": "bool:false",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.any(($2) => $3.endsWith($2))",
+          "input": {
+            "1": "<String>['', 'x']",
+            "3": "''"
+          },
+          "original": "bool:true",
+          "replacement": "bool:false",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.any(($2) => $3.endsWith($2))",
+          "input": {
+            "1": "<String>['', 'x']",
+            "3": "' '"
+          },
+          "original": "bool:true",
+          "replacement": "bool:false",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.any(($2) => $3.endsWith($2))",
+          "input": {
+            "1": "<String>['', 'x']",
+            "3": "'a'"
+          },
+          "original": "bool:true",
+          "replacement": "bool:false",
+          "kind": "value"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.any(($2) => $3.endsWith($2))",
+          "status": "diverged",
+          "samples": 85,
+          "divergedCount": 19,
+          "divergences": [
+            {
+              "input": {
+                "1": "<String>['.dart', '.txt']",
+                "3": "'a.dart'"
+              },
+              "original": "bool:true",
+              "replacement": "bool:false",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "<String>['.dart', '.txt']",
+                "3": "'b.txt'"
+              },
+              "original": "bool:true",
+              "replacement": "bool:false",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "<String>['', 'x']",
+                "3": "''"
+              },
+              "original": "bool:true",
+              "replacement": "bool:false",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "<String>['', 'x']",
+                "3": "' '"
+              },
+              "original": "bool:true",
+              "replacement": "bool:false",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "<String>['', 'x']",
+                "3": "'a'"
+              },
+              "original": "bool:true",
+              "replacement": "bool:false",
+              "kind": "value"
+            }
+          ]
+        }
+      ]
+    },
+    "string.ensurePrefix": {
+      "verified": true,
+      "status": "verified",
+      "samples": 204,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.startsWith($2) ? $1 : $2 + $1",
+          "status": "verified",
+          "samples": 204
+        }
+      ]
+    },
+    "string.ensureSuffix": {
+      "verified": true,
+      "status": "verified",
+      "samples": 204,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.endsWith($2) ? $1 : $1 + $2",
+          "status": "verified",
+          "samples": 204
+        }
+      ]
+    },
+    "string.firstWord": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 17,
+      "divergences": [
+        {
+          "pattern": "$1.split(' ').first",
+          "input": {
+            "1": "''"
+          },
+          "original": "String:\"\"",
+          "replacement": "null",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.split(' ').first",
+          "input": {
+            "1": "' '"
+          },
+          "original": "String:\"\"",
+          "replacement": "null",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.split(' ').first",
+          "input": {
+            "1": "' a '"
+          },
+          "original": "String:\"\"",
+          "replacement": "String:\"a\"",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.split(' ').first",
+          "input": {
+            "1": "'\\n'"
+          },
+          "original": "String:\"\\n\"",
+          "replacement": "null",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.split(' ').first",
+          "input": {
+            "1": "'  a  b  '"
+          },
+          "original": "String:\"\"",
+          "replacement": "String:\"a\"",
+          "kind": "value"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.split(' ').first",
+          "status": "diverged",
+          "samples": 17,
+          "divergedCount": 5,
+          "divergences": [
+            {
+              "input": {
+                "1": "''"
+              },
+              "original": "String:\"\"",
+              "replacement": "null",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "' '"
+              },
+              "original": "String:\"\"",
+              "replacement": "null",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "' a '"
+              },
+              "original": "String:\"\"",
+              "replacement": "String:\"a\"",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "'\\n'"
+              },
+              "original": "String:\"\\n\"",
+              "replacement": "null",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "'  a  b  '"
+              },
+              "original": "String:\"\"",
+              "replacement": "String:\"a\"",
+              "kind": "value"
+            }
+          ]
+        }
+      ]
+    },
+    "string.getEverythingAfter": {
+      "verified": false,
+      "status": "unverifiable",
+      "samples": 0,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "(\\w+)\\.substring\\s*\\(\\s*\\1\\.indexOf\\([^)]*\\)\\s*\\+",
+          "status": "unverifiable",
+          "samples": 0,
+          "reason": "regex matcher has no template to evaluate"
+        }
+      ]
+    },
+    "string.getEverythingBefore": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 204,
+      "divergences": [
+        {
+          "pattern": "$1.substring(0, $1.indexOf($2))",
+          "input": {
+            "1": "''",
+            "2": "'a'"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.substring(0, $1.indexOf($2))",
+          "input": {
+            "1": "''",
+            "2": "'A'"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.substring(0, $1.indexOf($2))",
+          "input": {
+            "1": "''",
+            "2": "'world'"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.substring(0, $1.indexOf($2))",
+          "input": {
+            "1": "''",
+            "2": "'WORLD'"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.substring(0, $1.indexOf($2))",
+          "input": {
+            "1": "''",
+            "2": "' '"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.substring(0, $1.indexOf($2))",
+          "status": "diverged",
+          "samples": 204,
+          "divergedCount": 160,
+          "divergences": [
+            {
+              "input": {
+                "1": "''",
+                "2": "'a'"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "''",
+                "2": "'A'"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "''",
+                "2": "'world'"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "''",
+                "2": "'WORLD'"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "''",
+                "2": "' '"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            }
+          ]
+        }
+      ]
+    },
+    "string.isNumeric": {
+      "verified": true,
+      "status": "verified",
+      "samples": 17,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "double.tryParse($1) != null",
+          "status": "verified",
+          "samples": 17
+        }
+      ]
+    },
+    "string.isPalindrome": {
+      "verified": true,
+      "status": "verified",
+      "samples": 34,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1 == $1.split('').reversed.join('')",
+          "status": "verified",
+          "samples": 17
+        },
+        {
+          "pattern": "$1 == $1.split('').reversed.join()",
+          "status": "verified",
+          "samples": 17
+        }
+      ]
+    },
+    "string.orEmpty": {
+      "verified": true,
+      "status": "verified",
+      "samples": 18,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1 ?? ''",
+          "status": "verified",
+          "samples": 18
+        }
+      ]
+    },
+    "string.removeAll": {
+      "verified": true,
+      "status": "verified",
+      "samples": 204,
+      "divergences": [],
+      "patterns": [
+        {
+          "pattern": "$1.replaceAll($A, '')",
+          "status": "verified",
+          "samples": 204
+        }
+      ]
+    },
+    "string.truncateWithEllipsis": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 136,
+      "divergences": [
+        {
+          "pattern": "$1.substring(0, $2) + '...'",
+          "input": {
+            "1": "''",
+            "2": "0"
+          },
+          "original": "String:\"...\"",
+          "replacement": "String:\"\"",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.substring(0, $2) + '...'",
+          "input": {
+            "1": "''",
+            "2": "1"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.substring(0, $2) + '...'",
+          "input": {
+            "1": "''",
+            "2": "2"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.substring(0, $2) + '...'",
+          "input": {
+            "1": "''",
+            "2": "3"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        },
+        {
+          "pattern": "$1.substring(0, $2) + '...'",
+          "input": {
+            "1": "''",
+            "2": "5"
+          },
+          "original": "THROWS:RangeError",
+          "replacement": "String:\"\"",
+          "kind": "original-throws"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.substring(0, $2) + '...'",
+          "status": "diverged",
+          "samples": 136,
+          "divergedCount": 136,
+          "divergences": [
+            {
+              "input": {
+                "1": "''",
+                "2": "0"
+              },
+              "original": "String:\"...\"",
+              "replacement": "String:\"\"",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "''",
+                "2": "1"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "''",
+                "2": "2"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "''",
+                "2": "3"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            },
+            {
+              "input": {
+                "1": "''",
+                "2": "5"
+              },
+              "original": "THROWS:RangeError",
+              "replacement": "String:\"\"",
+              "kind": "original-throws"
+            }
+          ]
+        }
+      ]
+    },
+    "string.wordCount": {
+      "verified": false,
+      "status": "diverged",
+      "samples": 17,
+      "divergences": [
+        {
+          "pattern": "$1.split(' ').length",
+          "input": {
+            "1": "''"
+          },
+          "original": "int:1",
+          "replacement": "int:0",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.split(' ').length",
+          "input": {
+            "1": "' '"
+          },
+          "original": "int:2",
+          "replacement": "int:0",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.split(' ').length",
+          "input": {
+            "1": "' a '"
+          },
+          "original": "int:3",
+          "replacement": "int:1",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.split(' ').length",
+          "input": {
+            "1": "'\\n'"
+          },
+          "original": "int:1",
+          "replacement": "int:0",
+          "kind": "value"
+        },
+        {
+          "pattern": "$1.split(' ').length",
+          "input": {
+            "1": "'  a  b  '"
+          },
+          "original": "int:7",
+          "replacement": "int:2",
+          "kind": "value"
+        }
+      ],
+      "patterns": [
+        {
+          "pattern": "$1.split(' ').length",
+          "status": "diverged",
+          "samples": 17,
+          "divergedCount": 5,
+          "divergences": [
+            {
+              "input": {
+                "1": "''"
+              },
+              "original": "int:1",
+              "replacement": "int:0",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "' '"
+              },
+              "original": "int:2",
+              "replacement": "int:0",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "' a '"
+              },
+              "original": "int:3",
+              "replacement": "int:1",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "'\\n'"
+              },
+              "original": "int:1",
+              "replacement": "int:0",
+              "kind": "value"
+            },
+            {
+              "input": {
+                "1": "'  a  b  '"
+              },
+              "original": "int:7",
+              "replacement": "int:2",
+              "kind": "value"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
