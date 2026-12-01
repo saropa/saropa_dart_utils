@@ -109,3 +109,4 @@ Not environment-specific. Needs a machine that can render the cards.
 | Date | Status | Notes |
 |---|---|---|
 | 2026-12-01 | Open | Filed locally at the owner's request. Reason for retake not recorded; outputs not yet re-verified. |
+| 2026-12-01 | Open | Generator now exists (`scripts/make_cards.py`, commit f90b034, merged here). Its report (`readme-screenshot-cards.md`) says a run produced 12 PNGs byte-identical to the committed ones, so the cards were regenerated but not changed or retaken; rendering on GitHub/pub.dev and non-Windows regeneration are unverified. Stays open until the owner's retake is done. The 'no generator' text in Root Cause is outdated. |

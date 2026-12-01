@@ -1,7 +1,7 @@
 # Scanner release pipeline
 
 Goal: users of the VS Code extension never need Dart. The AOT-compiled `saropa_scan` ships with
-(or is downloaded by) the extension. Extension discovery order: bundled binary > setting > PATH >
+(or is downloaded by) the extension. Extension discovery order: setting (`saropaUtils.cli.path`) > bundled binary > PATH >
 download > `dart run`.
 
 ## Flow

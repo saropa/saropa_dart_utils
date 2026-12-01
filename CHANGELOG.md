@@ -40,17 +40,17 @@ cspell:disable
 
 ## [Unreleased]
 
-There is now an optional `saropa_scan` tool and a "Saropa Utils" VS Code extension that find code you could replace with this library. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+There is now an optional `saropa_scan` tool and a "Saropa Utils" VS Code extension that find code you could replace with this library, and repeated code worth extracting (neither is part of the published package, and both are pre-release). [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
 
 ### Added
 
-- Optional `saropa_scan` tool in the repository (not part of the published package): finds hand-written code that a `saropa_dart_utils` call replaces, finds repeated code worth extracting, and applies fixes with undo. See the README section "Finding opportunities with saropa_scan"
+- Optional `saropa_scan` tool in the repository (not part of the published package): finds hand-written code that a `saropa_dart_utils` call replaces, finds repeated code worth extracting (useful with or without this package), and applies fixes with undo. A companion VS Code extension, "Saropa Utils", shows both results and can suggest adding or upgrading `saropa_dart_utils`. See the README section "Finding opportunities with saropa_scan"
 
 <details>
 <summary>Maintenance</summary>
 
 - New `tool/scanner` package (`saropa_scan` 0.1.0, `publish_to: none`) with its own changelog, user guide and a `demo` project that exists only to be scanned
-- New `extension/` VS Code extension "Saropa Utils" (`saropa.saropa-utils`) with its own README and `CHANGELOG.md`
+- New `extension/` VS Code extension "Saropa Utils" 0.2.0 (`saropa.saropa-utils`, settings prefix `saropaUtils.`) with its own README and `CHANGELOG.md`; run once in a real VS Code 1.105 Extension Host via `code-server` (`extension/test-host/`), not in the desktop app, not on Windows or macOS; the scanner download flow and release pipeline are untested
 - CI workflows `scanner.yml`, `extension.yml` and `release-scanner.yml` (scanner build matrix, extension packaging, draft GitHub Release; nothing is published automatically)
 - `analysis_options.yaml` excludes `tool/scanner/demo/**`; `.pubignore` excludes `/extension/` and `/.saropa_scan/` (`/tool/` was already excluded); `.gitignore` ignores `extension/bin/`
 - Bug reports `BUG-001` (README code-card screenshots), `BUG-004`, `BUG-005` and `BUG-006` filed from running the scanner on this library

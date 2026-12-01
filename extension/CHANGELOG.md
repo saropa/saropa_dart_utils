@@ -1,13 +1,13 @@
 # Changelog
 
-All notable changes to the Saropa Dart Scanner extension are documented here.
+All notable changes to the Saropa Utils extension (formerly Saropa Dart Scanner) are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
 ## [0.2.0] - 2026-12-01 (unreleased)
 
-The extension is now **Saropa Utils**, the companion of the `saropa_dart_utils` package: it finds where your code could use `saropa_dart_utils` and repeated code worth extracting, useful with or without the package. It has still not been run in a live VS Code window.
+The extension is now **Saropa Utils**, the companion of the `saropa_dart_utils` package: it finds where your code could use `saropa_dart_utils` and repeated code worth extracting, useful with or without the package. It has run once in a real VS Code 1.105 Extension Host (through `code-server`, trusted and untrusted workspace), but never in the desktop app, not on Windows or macOS, and its download flow and release pipeline are untested.
 
 ### Changed
 
@@ -16,7 +16,7 @@ The extension is now **Saropa Utils**, the companion of the `saropa_dart_utils` 
 - Status bar shows both counts (`12 utils · 5 repeated`); the Report screen leads with "N opportunities to use saropa_dart_utils" and shows two peer sections
 - "Find opportunities to use saropa_dart_utils" is the first command; "Find repeated code" is its peer; "Scan Workspace (both)" runs both
 - Scan on save runs only the fast utils scan (repeated-code analysis is whole-project, so it is skipped on save for cost only; `scanOnSave.includeRepeatedCode` turns it on)
-- `ScannerApi` (`apiVersion` 1) gains `getUtilsVersionInfo()` (additive)
+- `ScannerApi` (`apiVersion` 1) gains `getUtilsVersionInfo()`, and findings gain optional `needsUpgrade` and `root` (additive)
 
 ### Added
 
@@ -26,6 +26,10 @@ The extension is now **Saropa Utils**, the companion of the `saropa_dart_utils` 
 - Scanner discovery: `cli.path` setting, bundled platform binary, PATH, cached download, verified on-demand download (URL, size and SHA-256 shown; SHA-256 checked before the first run), `dart run` last; the CLI and its version appear in the Report and tooltip, with a warning outside the range derived from `scannerVersion`
 - One scan at a time per window (save scans cancel, explicit commands queue); polite mode (`--priority low --jobs auto --lock wait` when supported); exit code 75 handled with a "waiting" notice and backoff; save scans wait while the machine is busy (load, free memory, Saropa Lints active); child processes are killed as a group on cancel or window close
 - Settings: `cli.path`, `politeMode`, `scanOnSave.includeRepeatedCode`, `versionNudge.enabled`, `versionCheck.pubDev`
+
+### Fixed
+
+- Activation crashed in a real Extension Host (a variable used before it was declared); found by the first real-host run, fixed
 
 ### Security
 

@@ -9,12 +9,17 @@ Two peer results, both first-class:
 
 ## Status
 
-Pre-release. The extension compiles, type-checks and has unit tests for its pure logic (`npm test`, no Dart needed, plus an opt-in test against the real CLI), but it has **never been run in an Extension Development Host** and has not been published to the Marketplace. Everything that touches VS Code itself (the tree, status bar, toasts, terminal tasks, download prompt, settings migration) is untested in a live editor. Known limitations:
+Pre-release, not published to the Marketplace. The extension compiles, type-checks and has unit tests for its pure logic (`npm test`, no Dart needed, plus an opt-in test against the real CLI). It has run **once** in a real VS Code 1.105.1 Extension Host (through `code-server` driven by headless Chromium, see `test-host/README.md`), in a trusted and an untrusted workspace, against a compiled `saropa_scan`: activation, commands, scan to Problems, tree, status bar, quick fix, report tab, version nudge toast and trust gating passed. That run found an activation-order crash that unit tests could not see; it is fixed in the current code. Not yet verified:
+
+- The Electron desktop app (the run used the web workbench with the real Extension Host), Windows and macOS, a real Dart-Code installation (a fixture stood in for the `dart` language id), remote/SSH hosts, scan-on-save under load, and the pub.dev lookup.
+- The download flow has not been tried against a real release; the release pipeline (`plans/scanner/RELEASE_PIPELINE.md`) has not run, so there are no bundled platform binaries or manifest yet.
+
+Known limitations:
 
 - Virtual workspaces are not supported (the scanner runs a local process on files on disk).
 - Untrusted workspaces are supported only in a limited way (see Workspace trust).
 - It activates only when the workspace contains a `pubspec.yaml` (root or one folder down).
-- Bundled platform binaries and the download manifest come from the release pipeline (`plans/scanner/RELEASE_PIPELINE.md`), which has not run yet.
+- Quick fixes need the Dart language to be registered (the Dart extension); without it the code actions do not apply.
 
 ## Features
 
@@ -131,7 +136,7 @@ Large-workspace safeguards: file listing and Problems output are capped, scan-on
 
 ## API for other extensions
 
-`activate()` returns a `ScannerApi` (`src/api/api-types.ts`, `apiVersion: 1`): `getVersion()`, `getFindings(filter?)`, `getSummary()`, `getUtilsVersionInfo()` (pubspec facts, resolved version, catalog target), `runScan({file?})` (resolves false if it failed, was cancelled or the workspace is untrusted) and `onDidChange`. Plain readonly data only; changes are additive within a version.
+`activate()` returns a `ScannerApi` (`src/api/api-types.ts`, `apiVersion: 1`): `getVersion()`, `getFindings(filter?)`, `getSummary()`, `getUtilsVersionInfo()` (pubspec facts, resolved version, catalog target, and the latest version only when the pub.dev lookup is on), `runScan({file?})` (resolves false if it failed, was cancelled or the workspace is untrusted) and `onDidChange`. Each finding may carry `needsUpgrade: { minVersion }` (the util needs a newer `saropa_dart_utils`) and `root` (absolute folder the relative `file` belongs to). Plain readonly data only; changes are additive within a version.
 
 ```ts
 const api = vscode.extensions.getExtension<ScannerApi>('saropa.saropa-utils')?.exports;
@@ -159,4 +164,4 @@ npm run lint
 npm run vsix      # package a .vsix
 ```
 
-Tests cover pubspec/lock parsing, version comparison, nudge decisions, pub command building, CLI discovery order, manifest/SHA verification, exit-75 backoff, the scan queue, the busy-machine gate and argument safety. Press F5 in VS Code with this folder open to launch an Extension Development Host (not yet done for this release; see Status).
+Tests cover pubspec/lock parsing, version comparison, nudge decisions, pub command building, CLI discovery order, manifest/SHA verification, exit-75 backoff, the scan queue, the busy-machine gate and argument safety. The real-host test is in `test-host/` (see its README); it is not part of `npm test`. Press F5 in VS Code with this folder open to launch an Extension Development Host (not yet done by hand for this release; see Status).
