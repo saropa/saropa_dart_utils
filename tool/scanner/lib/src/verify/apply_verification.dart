@@ -173,4 +173,6 @@ CatalogEntry _copy(CatalogEntry e, {String? safety, String? notes}) => CatalogEn
       matcher: e.matcher,
       message: e.message,
       guards: e.guards,
+      needsResolve: e.needsResolve,
+      resolvedConfidence: e.resolvedConfidence,
     );

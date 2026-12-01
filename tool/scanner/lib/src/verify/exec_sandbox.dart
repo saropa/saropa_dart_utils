@@ -36,11 +36,54 @@ class SandboxResult {
   bool get killed => timedOut || outputExceeded || memoryExceeded;
 }
 
+/// Pub cache directory: PUB_CACHE, else `%LOCALAPPDATA%\Pub\Cache` on Windows,
+/// else `~/.pub-cache`. Null when no base directory is known. [env] and
+/// [windows] are injectable for tests.
+String? pubCachePath({Map<String, String>? env, bool? windows}) {
+  final Map<String, String> e = env ?? Platform.environment;
+  final bool win = windows ?? Platform.isWindows;
+  final String? pc = e['PUB_CACHE'];
+  if (pc != null && pc.isNotEmpty) return pc;
+  final p.Context ctx = win ? p.windows : p.posix;
+  if (win) {
+    final String? la = e['LOCALAPPDATA'];
+    return la == null || la.isEmpty ? null : ctx.join(la, 'Pub', 'Cache');
+  }
+  final String? home = e['HOME'];
+  return home == null || home.isEmpty ? null : ctx.join(home, '.pub-cache');
+}
+
 /// Minimal environment for a child: no inherited secrets, HOME inside [work].
-Map<String, String> scrubbedEnvironment(String work, {String? exe, Map<String, String> extra = const <String, String>{}}) {
-  final String exeDir = exe != null && p.isAbsolute(exe) ? p.dirname(exe) : '';
+/// On Windows PATH/SystemRoot/ComSpec/PATHEXT come from the real environment
+/// ([env]) and the pub cache variables are kept so pub-resolved samples work.
+Map<String, String> scrubbedEnvironment(
+  String work, {
+  String? exe,
+  Map<String, String> extra = const <String, String>{},
+  Map<String, String>? env,
+  bool? windows,
+}) {
+  final bool win = windows ?? Platform.isWindows;
+  final Map<String, String> real = env ?? Platform.environment;
+  final p.Context ctx = win ? p.windows : p.posix;
+  String? get(String k) {
+    final String? v = real[k];
+    if (v != null || !win) return v;
+    for (final MapEntry<String, String> en in real.entries) {
+      if (en.key.toUpperCase() == k.toUpperCase()) return en.value;
+    }
+    return null;
+  }
+
+  final String exeDir = exe != null && ctx.isAbsolute(exe) ? ctx.dirname(exe) : '';
+  final String? sysRoot = get('SystemRoot') ?? get('windir');
+  final List<String> path = <String>[
+    if (exeDir.isNotEmpty) exeDir,
+    if (win) ...<String>[if (sysRoot != null) ...<String>[ctx.join(sysRoot, 'System32'), sysRoot]] else ...<String>['/usr/bin', '/bin'],
+  ];
+  final String? cache = pubCachePath(env: real, windows: win);
   return <String, String>{
-    'PATH': <String>[if (exeDir.isNotEmpty) exeDir, if (Platform.isWindows) r'C:\Windows\System32' else '/usr/bin:/bin'].join(Platform.isWindows ? ';' : ':'),
+    'PATH': path.join(win ? ';' : ':'),
     'HOME': work,
     'USERPROFILE': work,
     'TMPDIR': work,
@@ -48,7 +91,14 @@ Map<String, String> scrubbedEnvironment(String work, {String? exe, Map<String, S
     'TMP': work,
     'DART_DISABLE_TELEMETRY': 'true',
     'DART_SUPPRESS_ANALYTICS': 'true',
-    if (Platform.isWindows && Platform.environment['SYSTEMROOT'] != null) 'SYSTEMROOT': Platform.environment['SYSTEMROOT']!,
+    if (win) ...<String, String>{
+      if (sysRoot != null) 'SystemRoot': sysRoot,
+      if (get('ComSpec') != null) 'ComSpec': get('ComSpec')!,
+      if (get('PATHEXT') != null) 'PATHEXT': get('PATHEXT')!,
+      if (get('LOCALAPPDATA') != null) 'LOCALAPPDATA': get('LOCALAPPDATA')!,
+      if (get('APPDATA') != null) 'APPDATA': get('APPDATA')!,
+    },
+    if (cache != null) 'PUB_CACHE': cache,
     ...extra,
   };
 }
@@ -98,7 +148,8 @@ Future<SandboxResult> runSandboxed(
     timedOut = true;
     kill();
   });
-  // Resident-memory watchdog (Linux): a runaway sample must not take the host down.
+  // Resident-memory watchdog: Linux only (/proc). Best-effort no-op on macOS/Windows,
+  // where only the timeout and output cap apply.
   bool memExceeded = false;
   Timer? mem;
   if (Platform.isLinux) {

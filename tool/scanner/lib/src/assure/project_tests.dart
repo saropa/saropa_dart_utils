@@ -70,8 +70,7 @@ void _copyTree(Directory from, Directory to) {
 
 /// Failing test names parsed from `dart test -r json` output; null on timeout.
 Future<Set<String>?> _runTests(String dir, List<String> files, Duration timeout) async {
-  final String? home = Platform.environment['HOME'];
-  final String? cache = Platform.environment['PUB_CACHE'] ?? (home == null ? null : p.join(home, '.pub-cache'));
+  final String? cache = pubCachePath();
   final SandboxResult r = await runSandboxed(
     Platform.resolvedExecutable,
     <String>['test', '-r', 'json', ...files],

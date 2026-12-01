@@ -16,16 +16,21 @@ String hookScript({String command = 'dart run saropa_scan'}) {
   return '''#!/bin/sh
 $hookMarker
 SAROPA_SCAN='$quoted'
+# A command that is one existing file (e.g. C:\\Program Files\\dart.exe) is run quoted;
+# anything else (e.g. dart run saropa_scan) is word-split as before.
+run_scan() {
+  if [ -f "\$SAROPA_SCAN" ]; then "\$SAROPA_SCAN" "\$@"; else \$SAROPA_SCAN "\$@"; fi
+}
 list=\$(mktemp) || exit 0
 trap 'rm -f "\$list"' EXIT
 git diff --cached --name-only -z --diff-filter=ACM | tr '\\000' '\\n' | grep '\\.dart\$' > "\$list"
 [ -s "\$list" ] || exit 0
 status=0
-if eval "\$SAROPA_SCAN" scan --help 2>/dev/null | grep -q -- '--files-from'; then
-  eval "\$SAROPA_SCAN" scan --files-from "\$list" || status=\$?
+if run_scan scan --help 2>/dev/null | grep -q -- '--files-from'; then
+  run_scan scan --files-from "\$list" || status=\$?
 else
   while IFS= read -r f; do
-    eval "\$SAROPA_SCAN" scan "\$f" || { s=\$?; [ \$s -gt \$status ] && status=\$s; }
+    run_scan scan "\$f" || { s=\$?; [ \$s -gt \$status ] && status=\$s; }
   done < "\$list"
 fi
 if [ \$status -eq 1 ]; then

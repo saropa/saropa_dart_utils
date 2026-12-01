@@ -546,8 +546,6 @@ Future<List<Finding>> resolveFindings(
     final prev = typed[e.id];
     if (prev == null || (!prev.isTypeAmbiguous && e.isTypeAmbiguous)) typed[e.id] = e;
   }
-  stderr.writeln('DBG cat=${catalog.where((e) => e.id == "list.lastOrNull").map((e) => "${e.isMatchable}/${e.isTypeAmbiguous}/${e.receiverType}").toList()}');
-  stderr.writeln('DBG typed=${typed.length} has=${typed.containsKey("list.lastOrNull")} kinds=${findings.where((f) => f.ruleId == "list.lastOrNull").map((f) => f.kind).toList()}');
   if (typed.isEmpty) return findings;
   final byFile = <String, List<int>>{};
   for (var i = 0; i < findings.length; i++) {
@@ -572,7 +570,6 @@ Future<List<Finding>> resolveFindings(
   try {
     for (final entry in byFile.entries) {
       if (cancel?.isCancelled ?? false) break;
-      stderr.writeln('DBG resolve file=${entry.key} n=${entry.value.length}');
       final abs = p.normalize(p.join(root, entry.key));
       // Re-match the file to recover the receiver ranges (the engine only keeps findings).
       final receivers = <String, MatchedFinding>{};
@@ -591,7 +588,6 @@ Future<List<Finding>> resolveFindings(
         final f = findings[i];
         final m = receivers[_key(f)];
         bool? ok;
-        stderr.writeln('DBG f=${f.ruleId} m=${m != null} recv=${m?.receiverOffset}');
         if (m != null && m.receiverOffset != null && m.receiverLength != null) {
           try {
             ok = await v.expressionMatches(abs, m.receiverOffset!, m.receiverLength!, typed[f.ruleId]!.receiverType);

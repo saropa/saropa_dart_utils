@@ -96,8 +96,7 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
 }
 
 Map<String, String> _pubEnv() {
-  final String? home = Platform.environment['HOME'];
-  final String? cache = Platform.environment['PUB_CACHE'] ?? (home == null ? null : p.join(home, '.pub-cache'));
+  final String? cache = pubCachePath();
   return <String, String>{if (cache != null) 'PUB_CACHE': cache};
 }
 

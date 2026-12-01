@@ -138,6 +138,23 @@ failOn: warning
     expect(fs.map((f) => f['file']).toSet(), {'lib/clean.dart'});
   });
 
+  test('--changed-since keeps non-ASCII file names', () async {
+    Future<void> git(List<String> a) async {
+      final r = await Process.run('git', a, workingDirectory: proj.path);
+      expect(r.exitCode, 0, reason: '${r.stderr}');
+    }
+
+    await git(['init', '-q']);
+    await git(['config', 'user.email', 't@t']);
+    await git(['config', 'user.name', 't']);
+    await git(['add', '.']);
+    await git(['commit', '-qm', 'init']);
+    File(p.join(proj.path, 'lib', 'caf\u00e9.dart')).writeAsStringSync('String c(String s) => s[0].toUpperCase() + s.substring(1);\n');
+    final r = await cli(['scan', proj.path, '-f', 'json', '--no-log', '--no-lib-match', '--changed-since', 'HEAD']);
+    final fs = ((jsonDecode(r.$2) as Map)['findings'] as List).cast<Map>();
+    expect(fs.map((f) => f['file']).toSet(), {'lib/caf\u00e9.dart'});
+  });
+
   test('init writes a config that loads, and refuses to overwrite', () async {
     expect((await cli(['init', proj.path])).$1, 0);
     expect(ScanConfig.load(proj.path).failOn, 'info');
