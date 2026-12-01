@@ -3,6 +3,7 @@
 /// Regenerate goldens with `UPDATE_GOLDEN=1 dart test test/e2e`.
 /// Scanner bugs found while writing these are in KNOWN_ISSUES.md; the tests
 /// that exercise them are marked `skip`.
+@Tags(['slow'])
 library;
 
 import 'dart:convert';

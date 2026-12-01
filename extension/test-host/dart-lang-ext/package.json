@@ -1,0 +1,7 @@
+{
+  "name": "fake-dart-language", "publisher": "hosttest", "version": "0.0.1", "displayName": "Fake Dart language (fixture)",
+  "description": "Stands in for the Dart-Code extension, which is what normally registers the 'dart' language id.",
+  "engines": { "vscode": "^1.85.0" },
+  "contributes": { "languages": [ { "id": "dart", "extensions": [".dart"], "aliases": ["Dart"] } ] },
+  "capabilities": { "untrustedWorkspaces": { "supported": true } }
+}

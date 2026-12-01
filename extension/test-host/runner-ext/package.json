@@ -1,0 +1,6 @@
+{
+  "name": "hosttest-runner", "publisher": "hosttest", "version": "0.0.1", "displayName": "Host test runner",
+  "engines": { "vscode": "^1.85.0" }, "main": "./extension.js",
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": true }
+}

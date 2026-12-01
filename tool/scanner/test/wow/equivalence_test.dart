@@ -1,3 +1,6 @@
+@Tags(['slow', 'exec'])
+library;
+
 import 'package:saropa_scan/src/wow/equivalence.dart';
 import 'package:test/test.dart';
 

@@ -1,0 +1,36 @@
+# Test configuration for tool/scanner. See test/README.md.
+#
+# `dart test`        -> FAST suite (slow/exec/git/network/memory are skipped).
+# `dart test -P all` -> everything, including slow tests (use -j 1 on tight machines).
+# `dart test -P ci`  -> everything, conservative concurrency, compact reporter.
+#
+# Tagged tests are *skipped* by default (not excluded) so that they stay
+# visible in the report and can be re-enabled with --run-skipped / -P all.
+concurrency: 2
+
+tags:
+  slow:
+    timeout: 3x
+    skip: "slow test (> 10 s or heavy); run with -P all or --run-skipped"
+  exec:
+    timeout: 3x
+    skip: "spawns external processes (dart, git...); run with -P all"
+  git:
+    timeout: 3x
+    skip: "needs real git repositories; run with -P all"
+  network:
+    timeout: 2x
+    skip: "touches the network; run with -P all"
+  memory:
+    timeout: 3x
+    skip: "peak RSS > 300 MB; run with -P all -j 1"
+
+presets:
+  all:
+    run_skipped: true
+    concurrency: 1
+    timeout: 4x
+  ci:
+    run_skipped: true
+    concurrency: 2
+    reporter: expanded

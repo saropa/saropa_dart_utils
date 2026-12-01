@@ -1,3 +1,6 @@
+@Tags(['slow', 'git', 'exec'])
+library;
+
 import 'dart:convert';
 import 'dart:io';
 
