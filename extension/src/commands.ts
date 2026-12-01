@@ -9,7 +9,11 @@ import { Finding, ScanCancelledError, ScannerClient } from './core/types';
 import { formatDoctor, parseDoctor } from './core/doctor';
 import { getSettings } from './core/vscode-settings';
 import { buildWorkspaceEdit, toVsRange } from './diagnostics/actions';
-import { GROUP_MODES, GroupMode } from './diagnostics/group-by';
+import { PICKABLE_MODES, GroupMode } from './diagnostics/group-by';
+import { CliManager } from './cli/cli-manager';
+import { registerVersionCommands } from './versions/version-commands';
+import { VersionSync } from './versions/version-sync';
+import { formatVersionLine } from './versions/version-info';
 import { FindingsTree } from './diagnostics/tree';
 import { EXTENSION_ID, findingId } from './core/ids';
 import { excludeAddCommand, excludeEditCommand } from './exclude/exclude-commands';
@@ -21,11 +25,12 @@ export interface CommandDeps {
   ctx: vscode.ExtensionContext; service: ScanService; store: FindingStore; excludes: ExcludeService;
   client: ScannerClient; output: vscode.OutputChannel; root: () => string;
   onChange: (cb: () => void) => () => void; publish: () => void;
-  tree: FindingsTree;
+  tree: FindingsTree; versions: VersionSync; cli: CliManager; opportunities: () => number;
 }
 
 export const GROUP_KEY = 'saropaUtils.groupBy';
-const GROUP_LABELS: Record<GroupMode, string> = { rule: 'Rule', folder: 'Folder', kind: 'Kind', cluster: 'Duplicate cluster' };
+const GROUP_LABELS: Record<GroupMode, string> = { util: 'Util member / repeated-code cluster', rule: 'Rule', folder: 'Folder', kind: 'Kind', cluster: 'Duplicate cluster' };
+const Q = { queue: true } as const;
 
 /** A finding argument: the tree passes a Finding, other extensions pass `{ id }` (or the bare id string). */
 function pickFinding(store: FindingStore, arg: unknown): Finding | undefined {
@@ -45,23 +50,30 @@ export function registerCommands(d: CommandDeps): void {
   const reg = (id: string, fn: (...a: never[]) => unknown): void => {
     d.ctx.subscriptions.push(vscode.commands.registerCommand(`saropaUtils.${id}`, fn as (...a: unknown[]) => unknown));
   };
-  reg('scanWorkspace', () => d.service.run('scan'));
-  reg('runDupes', () => d.service.run('dupes'));
+  // Explicit commands queue behind a running scan (one scan at a time per window); both analyses are first-class.
+  reg('findOpportunities', () => d.service.run('scan', undefined, Q));
+  reg('runDupes', () => d.service.run('dupes', undefined, Q));
+  reg('scanWorkspace', async () => {
+    await d.service.run('scan', undefined, Q);
+    const p = d.service.progress;
+    if (!p.error && !p.cancelled) { await d.service.run('dupes', undefined, Q); }
+  });
   reg('scanFile', (arg?: unknown) => {
     const f = pickFile(arg) ?? pickFile(vscode.window.activeTextEditor?.document.uri);
-    return f ? d.service.run('scan', f) : undefined;
+    return f ? d.service.run('scan', f, Q) : undefined;
   });
   reg('cancel', () => d.service.cancel());
   reg('openSettings', () => vscode.commands.executeCommand('workbench.action.openSettings', `@ext:${EXTENSION_ID}`));
   reg('groupBy', async () => {
     const picked = await vscode.window.showQuickPick(
-      GROUP_MODES.map((m) => ({ label: GROUP_LABELS[m], description: m === d.tree.groupMode ? 'current' : undefined, mode: m })),
+      PICKABLE_MODES.map((m) => ({ label: GROUP_LABELS[m], description: m === d.tree.groupMode ? 'current' : undefined, mode: m })),
       { title: 'Saropa Utils: group findings by' });
     if (!picked) { return; }
     d.tree.setMode(picked.mode);
     void d.ctx.workspaceState.update(GROUP_KEY, picked.mode);
   });
-  reg('openReport', () => openReportPanel(d.ctx, d.store, d.onChange));
+  reg('openReport', () => openReportPanel(d.ctx, d.store, d.onChange, async () => ({
+    versionLine: formatVersionLine(d.versions.current), cliLine: await d.cli.describe(), installed: d.versions.current.installedVersion })));
   reg('excludeAdd', (uri?: vscode.Uri, all?: vscode.Uri[]) => excludeAddCommand(d.excludes, uri, all));
   reg('excludeList', () => excludeEditCommand(d.excludes));
   reg('fixFinding', async (arg?: unknown) => {
@@ -69,7 +81,7 @@ export function registerCommands(d: CommandDeps): void {
     if (!f?.fix) { void vscode.window.showInformationMessage('Saropa Utils: that finding has no available fix.'); return; }
     if (await vscode.workspace.applyEdit(await buildWorkspaceEdit(d.root(), [f]))) {
       await vscode.workspace.saveAll(false);
-      void d.service.run('scan', f.file);
+      void d.service.run('scan', f.file, Q);
     }
   });
   reg('fixAllSafe', async () => {
@@ -78,7 +90,7 @@ export function registerCommands(d: CommandDeps): void {
     if (!fixable.length) { void vscode.window.showInformationMessage('Saropa Utils: no safe fixes available.'); return; }
     if (await vscode.workspace.applyEdit(await buildWorkspaceEdit(d.root(), fixable))) {
       await vscode.workspace.saveAll(false);
-      void d.service.run('scan');
+      void d.service.run('scan', undefined, Q);
     }
   });
   reg('openHtmlReport', async () => {
@@ -100,6 +112,7 @@ export function registerCommands(d: CommandDeps): void {
     try {
       const raw = await d.client.doctor(root, new Token());
       const report = parseDoctor(raw);
+      d.output.appendLine(`${formatVersionLine(await d.versions.refresh())}\n${await d.cli.describe()}`);
       d.output.appendLine(report ? formatDoctor(report) : raw);
       d.output.show(true);
       if (report && !report.ok) { void vscode.window.showWarningMessage(`Saropa Utils doctor: ${report.blockers} blocker(s). See the output channel.`); }
@@ -133,4 +146,5 @@ export function registerCommands(d: CommandDeps): void {
     const rg = toVsRange(findingToDiagnostic(f).range);
     ed.selection = new vscode.Selection(rg.start, rg.end); ed.revealRange(rg);
   });
+  registerVersionCommands(d, reg);
 }

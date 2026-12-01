@@ -5,6 +5,9 @@
  * `apiVersion`; any breaking change bumps it. Check `apiVersion` before use.
  */
 import type { Event } from 'vscode';
+import type { ProjectUtilsInfo, UtilsVersionInfo } from '../versions/version-info';
+
+export type { ProjectUtilsInfo, UtilsVersionInfo };
 
 export const SCANNER_API_VERSION = 1;
 
@@ -60,6 +63,11 @@ export interface ScannerApi {
    * false when it failed, was cancelled, or workspace trust is missing.
    */
   runScan(options?: { readonly file?: string }): Promise<boolean>;
+  /**
+   * Version sync: which pubspecs depend on saropa_dart_utils, the resolved versions, the version the scanner catalog was built
+   * for, and (only when the opt-in pub.dev lookup is on) the latest published version. Plain data; additive, so `apiVersion` stays 1.
+   */
+  getUtilsVersionInfo(): Promise<UtilsVersionInfo>;
   /** Fires after a run changes the findings. */
   readonly onDidChange: Event<void>;
 }

@@ -5,7 +5,8 @@ import { clusterKey, isCluster } from '../core/mapping';
 import { FindingStore } from '../core/store';
 import { Finding } from '../core/types';
 import { ScanService } from '../scan/scan-service';
-import { SCANNER_API_VERSION, ScannerApi, ScannerFinding, ScannerFindingFilter, ScannerSummary } from './api-types';
+import { emptyVersionInfo } from '../versions/version-info';
+import { SCANNER_API_VERSION, ScannerApi, ScannerFinding, ScannerFindingFilter, ScannerSummary, UtilsVersionInfo } from './api-types';
 
 export function toApiFinding(f: Finding): ScannerFinding {
   return {
@@ -21,6 +22,8 @@ export interface ApiDeps {
   service: ScanService;
   version: string;
   onDidChange: Event<void>;
+  /** Fresh version info; omitted in tests (an empty result is returned). */
+  versionInfo?: () => Promise<UtilsVersionInfo>;
 }
 
 export function createScannerApi(d: ApiDeps): ScannerApi {
@@ -44,6 +47,7 @@ export function createScannerApi(d: ApiDeps): ScannerApi {
       const p = d.service.progress;
       return !p.error && !p.cancelled;
     },
+    getUtilsVersionInfo: async () => (d.versionInfo ? d.versionInfo() : emptyVersionInfo()),
     onDidChange: d.onDidChange,
   });
 }

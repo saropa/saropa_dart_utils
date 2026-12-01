@@ -118,7 +118,7 @@ void main() {
   });
 
   group('provenance comments strip', () {
-    const String line = '// saropa_scan: some_rule [abc123]';
+    const String line = '// saropa_scan: some_rule [abc1234]';
     test('standalone comment line removed with its CRLF', () {
       final out = stripProvenanceComments('void f() {\r\n  $line\r\n  x();\r\n}\r\n');
       expect(out, 'void f() {\r\n  x();\r\n}\r\n');
