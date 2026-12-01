@@ -359,11 +359,11 @@
       "pattern": "$2 != null && $1.isBefore($2)",
       "replacement": "$1.isBeforeNullable($2)",
       "receiverType": "DateTime",
-      "confidence": 0.85,
-      "safety": "safe",
+      "confidence": 0.55,
+      "safety": "review",
       "matcher": "tokens",
       "message": "Consider a.isBeforeNullable(b) (false when b is null).",
-      "notes": "Needs the DateTimeComparisonExtensions import only; do not also import DateTimeNullableExtensions where it would make the call ambiguous.",
+      "notes": "Needs the DateTimeComparisonExtensions import only; do not also import DateTimeNullableExtensions where it would make the call ambiguous. Dogfood: the util call does not promote the nullable operand, so code after `if (end != null && a.isBefore(end))` that uses `end` stops compiling.",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
     {
@@ -372,11 +372,11 @@
       "pattern": "$2 != null && $1.isAfter($2)",
       "replacement": "$1.isAfterNullable($2)",
       "receiverType": "DateTime",
-      "confidence": 0.85,
-      "safety": "safe",
+      "confidence": 0.55,
+      "safety": "review",
       "matcher": "tokens",
       "message": "Consider a.isAfterNullable(b) (false when b is null).",
-      "notes": "",
+      "notes": "Dogfood: the util call does not promote the nullable operand, so code after `if (end != null && a.isBefore(end))` that uses `end` stops compiling.",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
     {

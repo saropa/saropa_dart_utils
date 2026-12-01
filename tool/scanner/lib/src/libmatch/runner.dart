@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import '../config.dart';
 import '../discovery.dart';
 import '../progress.dart';
+import '../state_dir.dart';
 import 'lib_matcher.dart';
 import 'options.dart';
 import 'util_index.dart';
@@ -120,13 +121,23 @@ class LibMatchRunner {
     final files = discover(paths);
     progress.beginPhase('libmatch', total: files.length);
 
-    final cacheFile = File(p.join(rootN, '.saropa_scan', 'libmatch', 'cache.json'));
+    const cacheRel = 'libmatch/cache.json';
+    final secret = useCache ? userSecret() : null;
     final cache = <String, dynamic>{};
-    if (useCache) {
+    if (secret != null) {
+      // Entries are trusted only with a valid body hash + per-user HMAC seal (a committed cache is ignored).
       try {
-        if (cacheFile.existsSync()) {
-          final d = jsonDecode(cacheFile.readAsStringSync()) as Map<String, dynamic>;
-          if (d['key'] == cacheKey) cache.addAll((d['files'] as Map<String, dynamic>?) ?? const <String, dynamic>{});
+        final text = readStateText(rootN, cacheRel);
+        if (text != null) {
+          final d = jsonDecode(text) as Map<String, dynamic>;
+          if (d['key'] == cacheKey) {
+            ((d['files'] as Map<String, dynamic>?) ?? const <String, dynamic>{}).forEach((rel, v) {
+              if (v is! Map<String, dynamic> || v['h'] is! String || v['f'] is! List || v['b'] is! String) return;
+              if (sha256Hex(jsonEncode(v['f'])) != v['b']) return;
+              if (!verifySeal(v['s'] as String?, <String>[cacheKey, rel, v['h'] as String, v['b'] as String], secret: secret)) return;
+              cache[rel] = v;
+            });
+          }
         }
       } on Object {
         cache.clear();
@@ -163,20 +174,21 @@ class LibMatchRunner {
           final js = <Map<String, dynamic>>[for (final f in r.findings) f.toJson()];
           findings.addAll(js);
           rejects.addAll(r.rejects);
-          fresh[rel] = <String, dynamic>{'h': h, 'f': js};
+          final b = sha256Hex(jsonEncode(js));
+          fresh[rel] = <String, dynamic>{
+            'h': h,
+            'f': js,
+            'b': b,
+            's': sealBody(<String>[cacheKey, rel, h, b], secret: secret),
+          };
         }
       }
       done++;
       progress.advance('libmatch', done, files.length, file: rel, cached: cached);
       if (done % 16 == 0) await Future<void>.delayed(Duration.zero);
     }
-    if (useCache && !cancelled) {
-      try {
-        cacheFile.parent.createSync(recursive: true);
-        cacheFile.writeAsStringSync(jsonEncode(<String, dynamic>{'key': cacheKey, 'files': fresh}));
-      } on Object {
-        // cache is best effort
-      }
+    if (secret != null && !cancelled) {
+      writeStateText(rootN, cacheRel, jsonEncode(<String, dynamic>{'key': cacheKey, 'files': fresh}));
     }
     if (config.lowPriorityMode == 'low') {
       // Same treatment as the main scan: tests/examples are reported at reduced

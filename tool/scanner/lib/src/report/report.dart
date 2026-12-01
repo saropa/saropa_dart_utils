@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../models.dart';
+import '../state_dir.dart';
 
 const String toolVersion = '0.1.0';
 const JsonEncoder _pretty = JsonEncoder.withIndent('  ');
@@ -448,17 +449,18 @@ class ProjectLog {
         ..['timestamp'] = ts.toIso8601String()
         ..['elapsedMs'] = elapsed.inMilliseconds
         ..['errors'] = errors;
-      Directory(p.join(dir, 'history')).createSync(recursive: true);
       final text = '${_pretty.convert(doc)}\n';
-      File(p.join(dir, 'last_run.json')).writeAsStringSync(text);
+      // All writes go through the state gateway: symlinked .saropa_scan (or files in it) are refused.
+      if (!writeStateText(root, 'last_run.json', text)) return;
       final stamp = ts.toIso8601String().replaceAll(RegExp(r'[:.]'), '-');
-      File(p.join(dir, 'history', '$stamp.json')).writeAsStringSync(text);
+      writeStateText(root, p.join('history', '$stamp.json'), text);
       final summary = summarize(findings, filesScanned: filesScanned);
-      File(p.join(dir, 'run.log')).writeAsStringSync(
+      appendStateText(
+        root,
+        'run.log',
         '${ts.toIso8601String()} $command exit=$exitCode findings=${summary['total']} '
         'fixable=${summary['fixable']} files=$filesScanned ms=${elapsed.inMilliseconds}'
         '${errors.isEmpty ? '' : ' errors=${errors.length}'}\n',
-        mode: FileMode.append,
       );
     } on FileSystemException {
       // Read-only checkout etc.: ignore.

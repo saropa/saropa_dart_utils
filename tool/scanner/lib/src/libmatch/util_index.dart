@@ -13,6 +13,7 @@ import 'ulf_candidates.dart';
 import 'unifier.dart';
 import 'util_index_builder.dart';
 import 'util_model.dart';
+import '../state_dir.dart';
 
 /// Keywords / literals-as-words that carry no information.
 const Set<String> informativeStop = <String>{
@@ -149,6 +150,21 @@ class LibIndexLoad {
 /// File name of the prebuilt index next to the catalog seeds.
 const String prebuiltIndexName = 'libindex.json';
 
+LibIndexData? _readSealedIndex(String root, String rel, List<int> secret) {
+  try {
+    final text = readStateText(root, rel);
+    if (text == null) return null;
+    final nl = text.indexOf('\n');
+    if (nl < 0) return null;
+    final body = text.substring(nl + 1);
+    if (!verifySeal(text.substring(0, nl), <String>[body], secret: secret)) return null;
+    final d = LibIndexData.fromJson(jsonDecode(body) as Map<String, dynamic>);
+    return d.version == libIndexVersion ? d : null;
+  } on Object {
+    return null;
+  }
+}
+
 LibIndexData? _readIndexFile(String path) {
   try {
     final f = File(path);
@@ -241,25 +257,23 @@ Future<LibIndexLoad> loadLibIndex({
     );
   }
   final hash = hashLibDir(lib);
-  final cacheDir = projectRoot == null ? null : Directory(p.join(projectRoot, '.saropa_scan', 'libindex'));
-  final cacheFile = cacheDir == null ? null : File(p.join(cacheDir.path, 'index-v$libIndexVersion-${hash.substring(0, 16)}.json'));
-  if (useCache && cacheFile != null) {
-    final d = _readIndexFile(cacheFile.path);
+  final cacheRel = 'libindex/index-v$libIndexVersion-${hash.substring(0, 16)}.json';
+  final secret = useCache && projectRoot != null ? userSecret() : null;
+  if (secret != null) {
+    // Sealed file: first line = HMAC tag (per-user secret), rest = index JSON.
+    final d = _readSealedIndex(projectRoot!, cacheRel, secret);
     if (d != null && d.libHash == hash) {
-      return LibIndexLoad(UtilIndex(d, origin: 'cache:${cacheFile.path}'), 'cached index for $lib');
+      return LibIndexLoad(UtilIndex(d, origin: 'cache:${p.join(projectRoot, stateDirName, cacheRel)}'), 'cached index for $lib');
     }
   }
   final data = LibIndexBuilder(onProgress: onProgress).build(lib);
   data.ulf = UlfLibHashes.build(data.members).toJson();
-  if (useCache && cacheFile != null) {
-    try {
-      cacheDir!.createSync(recursive: true);
-      for (final old in cacheDir.listSync()) {
-        if (old is File && p.basename(old.path).startsWith('index-')) old.deleteSync();
-      }
-      cacheFile.writeAsStringSync(jsonEncode(data.toJson()));
-    } on Object {
-      // cache is best effort
+  if (secret != null) {
+    final body = jsonEncode(data.toJson());
+    final tag = sealBody(<String>[body], secret: secret);
+    if (tag != null && ensureStateDir(projectRoot!, 'libindex') != null) {
+      pruneStateFiles(projectRoot, 'libindex', (n) => n.startsWith('index-'));
+      writeStateText(projectRoot, cacheRel, '$tag\n$body');
     }
   }
   return LibIndexLoad(UtilIndex(data, origin: 'built:$lib'), 'built index from $lib');

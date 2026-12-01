@@ -16,6 +16,7 @@ import 'package:path/path.dart' as p;
 import 'catalog/catalog.dart';
 import 'config.dart';
 import 'report/report.dart' show toolVersion;
+import 'state_dir.dart';
 
 const int cacheFormatVersion = 1;
 /// Same constant as `--version` (single source: `toolVersion` in report.dart,
@@ -52,36 +53,47 @@ class CacheEntry {
 }
 
 /// Per-file findings cache.
+///
+/// Every entry carries the source file's content hash (`h`), a SHA-256 of its
+/// findings body (`b`) and an HMAC seal (`s`) keyed by a per-user secret that
+/// lives outside the repository ([sealBody]). An entry that fails any check is
+/// ignored, so a cache committed to a hostile repo cannot inject findings or
+/// fix edits. All reads and writes go through `state_dir.dart` (no symlinks).
 class ScanCache {
-  ScanCache._(this.dir, this.key, this._entries);
+  ScanCache._(this.dir, this.key, this._entries, this._secret);
 
   /// Opens (or creates in memory) the cache for [root]. [key] combines catalog + config + version.
   factory ScanCache.open(String root, {required String catalogKey, required String configKey}) {
     final key = sha1.convert(utf8.encode('$scannerVersion|$cacheFormatVersion|$catalogKey|$configKey')).toString().substring(0, 16);
-    final dir = p.join(root, '.saropa_scan', 'cache');
+    final dir = p.join(root, stateDirName, 'cache');
     final entries = <String, CacheEntry>{};
-    final f = File(p.join(dir, _fileName(key)));
-    try {
-      if (f.existsSync()) {
-        final j = jsonDecode(f.readAsStringSync());
-        if (j is Map && j['v'] == cacheFormatVersion && j['key'] == key) {
-          final files = j['files'];
-          if (files is Map) {
-            files.forEach((k, v) {
-              if (v is Map && v['h'] is String && v['f'] is List) {
+    final secret = userSecret();
+    if (secret != null) {
+      try {
+        final text = readStateText(root, p.join('cache', _fileName(key)));
+        if (text != null) {
+          final j = jsonDecode(text);
+          if (j is Map && j['v'] == cacheFormatVersion && j['key'] == key) {
+            final files = j['files'];
+            if (files is Map) {
+              files.forEach((k, v) {
+                if (v is! Map || v['h'] is! String || v['f'] is! List || v['b'] is! String) return;
+                final body = jsonEncode(v['f']);
+                if (sha256Hex(body) != v['b']) return;
+                if (!verifySeal(v['s'] as String?, <String>[key, '$k', v['h'] as String, v['b'] as String], secret: secret)) return;
                 entries['$k'] = CacheEntry(
                   v['h'] as String,
                   (v['f'] as List<dynamic>).map((e) => (e as Map).cast<String, dynamic>()).toList(),
                 );
-              }
-            });
+              });
+            }
           }
         }
+      } on Object {
+        entries.clear(); // corrupt cache: start fresh
       }
-    } on Object {
-      entries.clear(); // corrupt cache: start fresh
     }
-    return ScanCache._(dir, key, entries);
+    return ScanCache._(dir, key, entries, secret);
   }
 
   static String _fileName(String key) => 'scan-v$cacheFormatVersion-$key.json';
@@ -89,6 +101,7 @@ class ScanCache {
   final String dir;
   final String key;
   final Map<String, CacheEntry> _entries;
+  final List<int>? _secret;
   bool _dirty = false;
 
   int get length => _entries.length;
@@ -104,40 +117,36 @@ class ScanCache {
   }
 
   /// Writes the cache atomically; drops entries whose file vanished and stale cache files.
-  /// Never throws.
+  /// Never throws; writes nothing when the state dir is unsafe or no user secret exists.
   void save(String root) {
+    final secret = _secret;
+    if (secret == null) return;
     try {
-      final d = Directory(dir)..createSync(recursive: true);
+      if (ensureStateDir(root, 'cache') == null) return;
       var changed = _dirty;
       _entries.removeWhere((rel, _) {
         final gone = !File(p.join(root, rel)).existsSync();
         if (gone) changed = true;
         return gone;
       });
-      final target = File(p.join(dir, _fileName(key)));
-      if (changed || !target.existsSync()) {
+      final rel = p.join('cache', _fileName(key));
+      if (changed || !stateFileExists(root, rel)) {
         final rels = _entries.keys.toList()..sort();
-        final doc = <String, dynamic>{
-          'v': cacheFormatVersion,
-          'key': key,
-          'files': <String, dynamic>{
-            for (final r in rels) r: <String, dynamic>{'h': _entries[r]!.hash, 'f': _entries[r]!.findings},
-          },
-        };
-        final tmp = File('${target.path}.tmp$pid');
-        tmp.writeAsStringSync(jsonEncode(doc));
-        tmp.renameSync(target.path);
-      }
-      for (final e in d.listSync()) {
-        final n = p.basename(e.path);
-        if (e is File && n.startsWith('scan-v') && n != _fileName(key)) {
-          try {
-            e.deleteSync();
-          } on FileSystemException {
-            // ignore
-          }
+        final files = <String, dynamic>{};
+        for (final r in rels) {
+          final e = _entries[r]!;
+          final b = sha256Hex(jsonEncode(e.findings));
+          files[r] = <String, dynamic>{
+            'h': e.hash,
+            'f': e.findings,
+            'b': b,
+            's': sealBody(<String>[key, r, e.hash, b], secret: secret),
+          };
         }
+        writeStateText(root, rel, jsonEncode(<String, dynamic>{'v': cacheFormatVersion, 'key': key, 'files': files}));
       }
+      final mine = _fileName(key);
+      pruneStateFiles(root, 'cache', (n) => n.startsWith('scan-v') && n != mine);
       _dirty = false;
     } on Object {
       // Cache is best-effort.

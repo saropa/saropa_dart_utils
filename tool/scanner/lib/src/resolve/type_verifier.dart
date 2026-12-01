@@ -3,7 +3,10 @@ library;
 
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/analysis_context.dart';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
+import 'package:analyzer/file_system/overlay_file_system.dart';
+import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
@@ -14,11 +17,43 @@ import 'package:path/path.dart' as p;
 /// of a matched span has the expected static type.
 class TypeVerifier {
   TypeVerifier(String root) : root = p.normalize(p.absolute(root)) {
-    if (!File(p.join(this.root, '.dart_tool', 'package_config.json')).existsSync()) {
+    if (!hasPackageConfig(this.root)) {
+      _synthesised = true;
       _warnings.add('No .dart_tool/package_config.json under ${this.root}: run `dart pub get` '
           'in the target project. Package types will be unresolved (core types still verify).');
     }
   }
+
+  /// True when `.dart_tool/package_config.json` exists at [dir] or an ancestor.
+  static bool hasPackageConfig(String dir) {
+    var d = p.normalize(p.absolute(dir));
+    for (var i = 0; i < 64; i++) {
+      if (File(p.join(d, '.dart_tool', 'package_config.json')).existsSync()) return true;
+      final up = p.dirname(d);
+      if (up == d) return false;
+      d = up;
+    }
+    return false;
+  }
+
+  /// In-memory package config used when the project has none: an empty package
+  /// map plus the project's own package (read from `pubspec.yaml`), so core types
+  /// resolve and package types come back unknown. Nothing is written to disk and
+  /// no network or `pub get` is involved.
+  static String syntheticPackageConfig(String root) {
+    String? name;
+    try {
+      final m = RegExp(r'^name:\s*([A-Za-z_]\w*)\s*$', multiLine: true)
+          .firstMatch(File(p.join(root, 'pubspec.yaml')).readAsStringSync());
+      name = m?.group(1);
+    } on Object {
+      // no pubspec: no own package
+    }
+    final own = name == null ? '' : '{"name":"$name","rootUri":"../","packageUri":"lib/"}';
+    return '{"configVersion":2,"packages":[$own]}';
+  }
+
+  bool _synthesised = false;
 
   final String root;
   final List<String> _warnings = <String>[];
@@ -28,8 +63,39 @@ class TypeVerifier {
   /// Human-readable degradation notes (missing `pub get`, resolution failures).
   List<String> get warnings => List<String>.unmodifiable(_warnings);
 
-  AnalysisContextCollection _ensureCollection() =>
-      _collection ??= AnalysisContextCollection(includedPaths: <String>[root], sdkPath: _sdkPath());
+  AnalysisContextCollection _ensureCollection() {
+    final existing = _collection;
+    if (existing != null) return existing;
+    if (!_synthesised) {
+      return _collection = AnalysisContextCollection(includedPaths: <String>[root], sdkPath: _sdkPath());
+    }
+    final overlay = OverlayResourceProvider(PhysicalResourceProvider.INSTANCE)
+      ..setOverlay(
+        p.join(root, '.dart_tool', 'package_config.json'),
+        content: syntheticPackageConfig(root),
+        modificationStamp: 0,
+      );
+    return _collection = AnalysisContextCollection(
+      includedPaths: <String>[root],
+      sdkPath: _sdkPath(),
+      resourceProvider: overlay,
+    );
+  }
+
+  AnalysisContext _contextFor(String path) {
+    try {
+      return _ensureCollection().contextFor(path);
+    } on StateError {
+      // "Unable to find the context": the file is not under any collected root
+      // (excluded by analysis_options, symlinked root). Retry with a context
+      // rooted at the file's own directory.
+      final extra = AnalysisContextCollection(includedPaths: <String>[p.dirname(path)], sdkPath: _sdkPath());
+      _extra.add(extra);
+      return extra.contextFor(path);
+    }
+  }
+
+  final List<AnalysisContextCollection> _extra = <AnalysisContextCollection>[];
 
   /// A compiled exe cannot locate the SDK by itself: derive it from `dart` on PATH.
   static String? _sdkPath() {
@@ -55,7 +121,7 @@ class TypeVerifier {
     if (_units.containsKey(path)) return _units[path];
     ResolvedUnitResult? out;
     try {
-      final ctx = _ensureCollection().contextFor(path); // one context per package; session caches elements
+      final ctx = _contextFor(path); // one context per package; session caches elements
       final r = await ctx.currentSession.getResolvedUnit(path);
       if (r is ResolvedUnitResult) out = r;
     } on Object catch (e) {
@@ -109,6 +175,10 @@ class TypeVerifier {
     _collection = null;
     _units.clear();
     if (c != null) await c.dispose();
+    for (final e in _extra) {
+      await e.dispose();
+    }
+    _extra.clear();
   }
 
   /// `Iterable<T>?` -> `Iterable`; null for empty/unusable text.

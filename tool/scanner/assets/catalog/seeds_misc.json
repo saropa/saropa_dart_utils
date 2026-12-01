@@ -744,12 +744,14 @@
       "util": "modulo",
       "pattern": "($1 % $2 + $2) % $2",
       "replacement": "modulo($1, $2)",
-      "receiverType": "",
-      "confidence": 0.8,
+      "receiverType": "int",
+      "confidence": 0.45,
       "safety": "review",
+      "needsResolve": true,
+      "resolvedConfidence": 0.8,
       "matcher": "tokens",
       "message": "Consider modulo(value, modulus) (non-negative remainder; Dart % already is non-negative for ints).",
-      "notes": "modulo throws ArgumentError for modulus <= 0.",
+      "notes": "modulo throws ArgumentError for modulus <= 0. Dogfood: modulo(int, int) takes ints but the same shape is used for double angles (`(_rotation % 360 + 360) % 360`); needs both operands resolved to int.",
       "import": "package:saropa_dart_utils/num/num_modulo_utils.dart"
     },
     {
