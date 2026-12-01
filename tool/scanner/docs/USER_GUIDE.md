@@ -98,9 +98,22 @@ saropa_scan comments strip lib --dry-run              # remove the "// saropa_sc
 
 Commits carry `Saropa-Scan-Rule/Run/Step/Assurance/Catalog/Manifest` trailers (and git notes under `refs/notes/saropa_scan`). `--git` is off unless asked for (`--git`, `--branch`, `--commit-per` or `provenance.git.enabled`); `--no-git` forces it off. Touched files must be unmodified unless `--allow-dirty` is given. `verify-provenance --strict` exits 1 on drift; drift means a recorded file was changed after the scan commit (including by a later scan commit touching the same file). Squashing or rebasing can remove the trailers, which `verify-provenance` then cannot see.
 
+## libmatch [path]
+
+Runs only the library-match stage (the same stage `scan` runs by default). It finds code that copies a `saropa_dart_utils` implementation and proposes the exact call, grading each finding: an exact copy whose inlining round trip reproduces the code is `safe`; copies that differ only in literals, or whose proof was inconclusive (`--include-unproven`), are `review`; near copies that differ from the util (`--diverges`, on by default) are leads for a latent bug, not replacements. `--preset strict|balanced|loose` sets the thresholds (default balanced), `--explain` lists candidates that were rejected and why, `--candidates kgram|ulf|both` picks the candidate provider (default both), `--index <file>` or `--lib <dir>` choose the util index (default: the prebuilt one, else the installed package), `--build-index [--out file]` writes a fresh index, `--derive-catalog <file>` writes candidate catalog rules from proven matches, `--flutter auto|yes|no` controls Flutter-only utils. On real apps the default preset is nearly silent (see README, Measured results); `loose` shows more and is mostly noise in the near tier.
+
 ## dupes [path]
 
-`--min-statements` (6), `--min-occurrences` (3), `--similarity` (0.85), `--min-confidence`, `--fail-on`, `-f/--format`, `--no-complexity-weight` (rank by size only), `--low-priority` (default: tests and examples are left out of clusters), `--no-log`. Reports clusters of repeated code with a suggested helper name and parameters. `explain-cluster clone-001` explains why blocks were grouped (ids are stable only for identical options). The matcher is structural; expect whole-function copies to be found far more reliably than partial blocks.
+Reports repeated code worth extracting into a shared helper, with a suggested name and parameters. It needs no package and is also what `scan --repeated` shows.
+
+- Thresholds: a block must have at least `--min-statements` (6) statements. It is reported at 2 occurrences when substantial (at least `--large-block-statements` 8 statements or `--large-block-tokens` 60 tokens) and at 3 when small; override with `--min-occurrences-large`, `--min-occurrences-small`, or `--min-occurrences` for every size. The same defaults live in the `dupes:` config section.
+- Matching: `--similarity` (0.85, token-LCS ratio), `--min-tokens`, `--max-gap`, `--ignore-literals` (on except in preset strict), `--ignore-identifiers`, `--ignore-types`, `--call-order-insensitive`. `--preset strict|balanced|loose|exploratory` bundles them; explicit flags win.
+- Scope: `--cross-file-only`, `--include-tests`, `--low-priority skip|low|normal` (default: tests and examples are left out), `--no-boilerplate-filter`, `--show-nested` (also list clusters explained by a bigger one).
+- Noise filters (always on, counted in the run stats): generated files, test/example/fixture/translation paths, data tables and declaration-only shapes, tiny expression clusters, boilerplate-sized mega clusters, single-file idioms.
+- Analysis: `--sweep FROM:TO:STEP` prints cluster counts per similarity threshold instead of findings; `--explain-pair a.dart:10,b.dart:20` explains why two places are or are not similar; `explain-cluster clone-001` explains a cluster (ids are stable only for identical options; findings also carry a `stableId`).
+- Output: `-f/--format`, `--min-confidence`, `--fail-on`, `--no-complexity-weight` (rank by size only), `--no-log`. `--engine` accepts only `classic`.
+
+The matcher is structural. Expect whole-function copies to be found far more reliably than partial blocks, and expect about half of what is reported on real code to be something you will not extract (measured around 52 percent precision on a hand-labelled sample after the noise filters).
 
 ## catalog
 
@@ -109,7 +122,7 @@ Commits carry `Saropa-Scan-Rule/Run/Step/Assurance/Catalog/Manifest` trailers (a
 ## init, exclude, doctor, explain
 
 - `init [dir] [--force]` writes a starter `saropa_scan.yaml`.
-- `doctor [--json] [--why-skipped <relative path>]` checks SDK constraint, `package_config.json`, catalog source and size, config keys (and where each value came from), excludes, low-priority folders, cache, last run, git and `.gitignore`.
+- `doctor [--json] [--why-skipped <relative path>]` checks SDK constraint, `package_config.json`, catalog source and size, config keys (and where each value came from), excludes, low-priority folders, cache, last run, versions (`versions.*`: project, catalog and library-index util versions and whether they are compatible), the library index, git and `.gitignore`, and resource governance.
 - `explain <file>:<line>` shows the normalised code at a line and the closest rules; `explain <ruleId>` shows a rule's patterns, tier and notes; `why-not <ruleId> <file>:<line>` reports how far the pattern got and the first token that differed. All accept `--json`.
 
 ## Reports and project health
@@ -117,6 +130,7 @@ Commits carry `Saropa-Scan-Rule/Run/Step/Assurance/Catalog/Manifest` trailers (a
 - `stats [--json] [--badge file.svg|file.json] [--top N] [--min-adoption PCT] [--history]` reports an adoption score (adopted vs still-replaceable), the lowest packages and files, an effort estimate, and records a trend in `.saropa_scan/history`.
 - `heatmap [-o file.html] [--json]` writes an HTML treemap (default `.saropa_scan/heatmap.html`).
 - `helpers [--json] [-o findings.json]` finds project-local helpers that re-implement a util (delete the helper, redirect callers).
+- `tests [--findings f.json] [--duplicates] [--json]` classifies the project's tests against proposed replacements (report only). `upstream [util-id|hash] --out dir --consent` writes a scrubbed test pack for `saropa_dart_utils`; nothing is posted. `ulf <index|stats|lookup|dupes|...>` is a prototype of the unified hash index.
 - `search <words> [-n N] [--capabilities CAPABILITIES.md]` finds utils by intent.
 - `pr-description [--changelog] [-o file]` drafts a PR description from the last run.
 - `share export [--preview]` / `share rank` write and combine anonymous hash-only summaries; nothing is uploaded.
@@ -149,10 +163,27 @@ saropa_scan hooks install                                                    # p
 
 SARIF upload: `saropa_scan scan --format sarif -o saropa.sarif`, then `github/codeql-action/upload-sarif`. Use `--changed-since origin/main` or `--files-from` on pull requests to scan only touched files. `ci init --exe dart-run|compiled`, `--tool-dir`, `--dart-version`, `--dry-run` and `--force` control the generated workflow. `hooks install --command "<how to run saropa_scan>"` sets what the hook runs; `--force` replaces a foreign hook (the old one is kept as `pre-commit.bak`).
 
+## Resource governor
+
+`scan`, `dupes`, `fix` and `libmatch` share these flags. Defaults are chosen so a scan can run next to the Dart analysis server and saropa_lints.
+
+| Flag | Meaning |
+| --- | --- |
+| `--lock wait\|fail\|attach\|off` | Another scan in the same project: wait (default, `--lock-timeout` 60 s, then exit 75), fail at once (exit 75), attach (reuse its finished result when it ran the same arguments; 120 s), or ignore the lock |
+| `--max-concurrent-scans N` | Scans at once on this machine across projects (default 1) |
+| `--priority normal\|low\|idle` | Process priority (default low); `--no-priority-change` leaves it alone |
+| `-j, --jobs auto\|N` | Worker isolates; `auto` adapts to load |
+| `--max-cpu P` | Approximate CPU cap in percent of the machine (duty cycling) |
+| `--max-memory MB` | Memory budget; reduces workers, may stop early with a "results may be incomplete" note |
+| `--min-free-memory MB` | One worker when free memory is lower (default 512) |
+| `--defer-if-busy N` | Wait up to N seconds for a busy analysis server / saropa_lints, then run at a reduced rate |
+
+Scan-on-save integrations should pass `--lock fail` and treat exit 75 as "already running". `doctor` shows the lock holder, machine slots, detected analyzers and the chosen plan.
+
 ## Project log
 
-Every run writes `.saropa_scan/`: `last_run.json`, `run.log`, `history/<timestamp>.json`, `cache/`, and for fixes `undo/` and `provenance/` (plus `heatmap.html`, `share.json`, `baseline.json` when those commands run). Use `--no-log` on `scan`/`dupes` to leave the directory untouched.
+Every run writes `.saropa_scan/` (all access goes through a gateway that refuses symlinks and path escapes): `last_run.json`, `run.log`, `history/<timestamp>.json`, `cache/`, and for fixes `undo/` and `provenance/` (plus `libmatch/` caches, `scan.lock` while a scan runs, and `heatmap.html`, `share.json`, `baseline.json` when those commands run). Use `--no-log` on `scan`/`dupes` to leave the directory untouched.
 
 ## Troubleshooting
 
-See the FAQ in the README. Quick list: nothing found -> `--all`, `doctor --why-skipped`, `why-not`; exit 2 with "no matchable rules" -> catalog not found, set `SAROPA_SCAN_CATALOG`; wrong finding on your own class -> `--resolve` or `// saropa_scan:ignore`.
+See the FAQ in the README. Quick list: nothing found -> `--all`, `doctor --why-skipped`, `why-not`; exit 2 with "no matchable rules" -> catalog not found, set `SAROPA_SCAN_CATALOG`; exit 75 -> another scan holds the lock (`--lock wait` or `attach`); wrong finding on your own class -> `--resolve` or `// saropa_scan:ignore`.

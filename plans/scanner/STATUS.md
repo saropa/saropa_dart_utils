@@ -1,54 +1,64 @@
 # saropa_scan: status (one page)
 
-Last checked: 2026-12-01 against the current tree (version 0.1.0, pre-release). "Verified" means I ran it myself on that date; "tests pass" means the named test files passed in this tree.
+Checked 2026-12-01 against the current tree (version 0.1.0, pre-release). "Verified" means the compiled executable was built from a private copy of this tree and the command was run on a copy of `tool/scanner/demo` (or as stated). "Measured" numbers come from the documents named and carry their caveats.
 
-## 1. What works (verified)
+## 1. Purpose
+
+Find where code could use `saropa_dart_utils` (primary): hand-written catalog rules and a library match run together in `scan`. Find repeated code worth extracting (also useful without the package): `scan --repeated` or `dupes`. Rewrite with undo and optional git provenance. A separate package (`tool/scanner`), so the published library gains no dependencies; the VS Code extension "Saropa Utils" (`saropa.saropa-utils`) shells out to the CLI.
+
+## 2. What works, and how it was verified
 
 | Piece | State |
 | --- | --- |
-| `scan` on the demo project: text/json/jsonl/sarif, default hiding below 0.5 confidence (`--all`), `--fail-on`, `--low-priority skip\|low\|normal`, `--progress jsonl`, exit codes 0/1/2 | verified (37 findings shown, 4 hidden, exit 1; `--fail-on warning` exit 0; missing path exit 2) |
-| `fix --dry-run`, `fix` (safe tier), `fix --safety review`, `fix --undo` on a copy of the demo | verified (14 safe fixes in 9 files; review applies all 41; re-scan clean; undo restores) |
-| Provenance: fix-site comments, manifest, `--branch auto --commit-per rule`, notes, `verify-provenance`, `revert --dry-run`, `comments strip --dry-run` | verified on a git copy (7 commits); see known problems |
-| `dupes` on the demo: 6 findings (the planted 3-file cluster plus a small expression cluster) | verified |
-| `--resolve` on a tiny project with `dart pub get`: drops a custom class that looks like a list | verified; needs `dart` on PATH when compiled |
-| Other commands run and print sensible output on the demo: `doctor`, `explain`, `why-not`, `stats`, `heatmap`, `helpers`, `ci check`, `watch`, `share export --preview`, `pr-description`; all 24 commands answer `--help` | verified |
-| Compiled executable (AOT): embedded catalog; `catalog --list` shows 1506 entries, 525 matchable rules (252 ids), hash `#8d4bcbc4`, identical to the disk catalog | verified |
-| Strict verification policy: unproven `safe` rules are applied as `review` (74 of 250 declared-safe rules proven, 176 downgraded) | verified by `catalog --list`; the default is strict in the loader |
-| Tests: `test/e2e` and `test/cli_core` (including the embedded-catalog check and demo goldens) | pass in this tree. The full suite was not completed in a stable snapshot: other work was changing files while it ran, so I make no claim about it. |
-| Catalog, cache, `--jobs`, gitignore, excludes, low-priority handling, guards, security hardening (opt-in `--allow-exec`, scrubbed child environment, path checks for fix/undo) | implemented, covered by tests in their own folders |
-| CI workflow `.github/workflows/scanner.yml` (analyze, test, executables for three OSes) | written; never seen running |
+| `--help` at top level and for every command (27 commands, grouped) | verified |
+| `scan` on the demo: 39 opportunities shown, 43 with `--all`, 17 `safe`; `--no-lib-match` 38; `--repeated` adds 1 cluster; `--resolve` 40; `--fail-on warning` exit 0; `--low-priority low` and `skip` 35 | verified |
+| `libmatch` on the demo: finds the planted `distinctBy` copy as `safe` (inlining round trip) that no catalog rule covers; 7 library findings agree with catalog rules | verified |
+| `dupes` on the demo: 1 cluster (3 report functions); presets strict, balanced and exploratory run | verified |
+| `fix --dry-run`, `fix` (16 safe fixes in 9 files), `fix --undo`, `fix --safety review` (42 applied) on a copy | verified; after the review run one finding remains (the `distinctBy` statement replacement is reported again), not investigated |
+| Provenance on a git copy: `--branch auto --commit-per rule` gives 9 commits with trailers (real catalog hash), `verify-provenance` ok, `revert --dry-run`, `comments strip --dry-run` | verified (one scenario) |
+| `doctor --json` (checks: sdk, package_config, catalog, config, excludes, low-priority, cache, last-run, versions, libindex, environment, governance; `versions.*`), `explain` (file and rule), `stats`, `search`, `helpers` (now finds the 3 planted helpers) | verified |
+| Resource governor: two simultaneous `scan --lock fail` runs, the second exits 75 naming the holder | verified on Linux |
+| Type-ambiguous rules auto-resolved, with a syntactic fallback when no SDK is found (warning printed) | verified on the demo; the demo has no `pub get` |
+| Strict verification default; `--lenient-verification` and `strictVerification` are wired; footer shows "4 safe rules downgraded (unverified)" | verified. Coverage: 246 of 250 declared-safe patterns proven (`VERIFICATION.md`); `catalog --list` at load prints 244 verified, 4 downgraded (the two counts differ by de-duplicated rules) |
+| Embedded catalog and library index in the AOT executable: 1524 entries, 543 matchable rules, 256 ids, 1102 util members, catalog hash `#24e26015`, identical to the disk copy | verified |
+| State directory gateway (refuses symlinks and escapes, HMAC-sealed caches) | in code and unit tests; not attacked end to end |
+| Tests: `dart test` is the fast suite (about 45 s, about 2,100 tests exist); `-P all -j 1` runs everything; `-P ci` | structure documented in `tool/scanner/test/README.md`; the full suite was not re-run for this page |
 
-## 2. Experimental or unproven
+## 3. Measured results (with caveats)
 
-- The VS Code extension (`extension/`) has never been run inside VS Code.
-- `--resolve` has only been tried on small projects.
-- The equivalence verifier executes generated Dart with no network or filesystem isolation; it is opt-in only.
-- Reports of drift from `verify-provenance`: see below.
+- Dogfood on 15 real codebases (10 apps, 5 packages, 1,873 kLOC; `DOGFOOD.md`): 0.72 catalog findings per kLOC at the default display tier (20 to 1 spread across apps), measured before the precision fixes.
+- Catalog precision after the fixes: 95 percent (38 of 40, 2 unsure) on a fresh sample from five of those codebases (`DOGFOOD_FIXES.md`). Hand-labelled by the same party that made the fixes, plus or minus 7 points; type-ambiguous rules now sit below the display tier, so some true hits are hidden until the type is resolved.
+- Library match: exact tier 11 of 11 sampled (five in test code); near tier 2 of 22 and mostly silent or noisy on real apps (8 findings in 1.87 million lines at the default preset).
+- `dupes`: precision about 52 percent on a strict reading after the noise filters, up from 10 percent (figure from the fix commit; the labelled sample is not archived).
+- Benchmarks are on planted copies made with the same normalisation the detectors use, so they flatter them: library-match member-correct recall 69 percent on 403 mutated util members (catalog alone 14 percent; 100 percent of suggested calls correct); clone-injection recall on this repo's `lib`: type 1 46 percent, type 2 61 percent, whole functions 77 percent, partial blocks 32 percent, 0 decoy false positives, type 3 not measured (about 23 samples per type, under 20 points is noise). These benchmark figures were not re-run for this page.
 
-## 3. Known problems
+## 4. Known problems and limits
 
-- The strict-verification opt-out (`strictVerification: false`, `--lenient-verification`) exists in `lib/src/verify/apply_verification.dart` but is not wired to the config file or the CLI. Pending.
-- Top-level `saropa_scan --help` lists only 6 of the 24 commands.
-- Without `--resolve` the matcher is purely syntactic: the demo's custom `Stack` class is flagged as `list.lastOrNull` with a `safe` fix.
-- Provenance trailers store the SHA-256 of empty input as the catalog hash (`e3b0c442...`); `verify-provenance` reports DRIFTED for files touched by a later scan commit of the same run; `revert --dry-run --rule` etc. work, but the drift message is misleading.
-- `helpers` reports nothing for the demo's two planted redundant helpers.
-- `doctor` reports scanner version 0.2.0 (cache constant) while `--version` says 0.1.0, and looks for `assets/catalog` relative to the working directory.
-- Duplicate detector recall (injection benchmark, this repo's `lib`, seed 1, 12 per operator, run 2026-12-01; about 23 samples per type, differences under 20 points are noise): clone type 1 found 46% (67% counting partial), type 2 found 61% (65%); whole functions 77%, partial blocks 32%; 0 decoy false positives. Type 3 operators were not generated for this source root, so type 3 is unmeasured today (last published number: 16%).
-- `fix` also applies the hidden low-confidence findings when run with `--safety review`.
+- Never run on Windows or macOS; the governor's platform code is parser-tested on canned text only. CI for three operating systems is written, never seen running.
+- The extension has run in a real extension host only under code-server (headless), not desktop VS Code.
+- Matching is syntactic unless a type is resolved. A default `scan` still flags the demo's custom `Stack` as `list.lastOrNull` with a `safe` fix; `scan --resolve` drops it. `--resolve` has only been used on small projects.
+- Library duplicates are rare in well-factored code (8 candidates in 15 real codebases at the default preset).
+- Hash engines miss differently structured re-implementations: 0 of 40 hand-written cases at the default preset (catalog rules 2 of 40).
+- About a third of real catalog findings are one-token swaps (`?? []`, `isBetween`); a rule can match one clause of a longer `&&` chain; a rule can propose replacing a util's own helper when the library itself is scanned.
+- `dupes` is much better on whole functions than partial blocks.
+- Execution (`catalog --verify`, `verify-equivalence`) has no network or filesystem isolation (opt-in only).
+- `--max-cpu` is duty cycling, not a cap; `--max-memory` sees the whole process.
+- The security re-check (`research/16_security_recheck.md`) predates part of the fixes; items beyond the state-directory gateway were not re-audited here.
+- `fix --safety review` also applies the hidden low-confidence findings.
 
-## 4. Design only (nothing or little built)
+## 5. Open decisions for the owner
 
-`plans/scanner/dupes/01-09`, `plans/scanner/research/01-14`, `WOW_FEATURES_2.md`, `INTEGRATION_AND_OVERLAP.md`, `METRICS_LINTS_INTEGRATION.md`, `DEADCODE_DESIGN.md` (dead-code detection is not a command), a daemon/LSP, a rule DSL v2, release binaries and pub.dev publishing (`ROLLOUT.md`).
+- Scope against other Saropa extensions (metrics and dead code versus saropa_lints); how findings are shared (a diagnostics envelope with source `saropa_dart_utils` is agreed in principle, not built; see `RESPONSE_saropa_lints_package_api.md`).
+- Whether to hide the near tier of the library match by default, or keep it behind `--preset loose`.
+- Whether to add the utils the dogfood run found missing (`startsWithIgnoreCase`, `startsWithAnyOf`, `isBlank`, `daysBetween`, `associateBy`; `UTIL_GAPS.md`); rules wait for the utils.
+- Rule DSL v2 or keep JSON seeds; daemon or LSP now or later; whether the unified hash engine (`--engine ulf`, reserved) replaces the classic clone detector (needs a benchmark gate first).
 
-## 5. Next steps
+## 6. Next steps
 
-1. Wire `strictVerification` / `--lenient-verification` (or remove the mention).
-2. List all commands in the top-level help.
-3. Fix the catalog hash in provenance trailers and the drift report for same-run commits.
-4. Improve block-level duplicate recall; add type 3 operators to the benchmark.
-5. Run the full test suite on a quiet tree and record the count here; dogfood on other Saropa repos (`ROLLOUT.md` phase 1).
-6. Run the extension in VS Code.
-
-## 6. Open decisions for the owner
-
-Scope against other Saropa extensions (metrics and dead code vs saropa_lints); rule DSL v2 or keep JSON seeds; daemon/LSP now or later; what to build first for duplicates.
+1. Run the full test suite on a quiet tree (`dart test -P all -j 1`) and record the count here.
+2. Run the executable and the extension on Windows and macOS; fix what breaks.
+3. Run the extension in desktop VS Code.
+4. Re-run the 15-codebase dogfood with the current build (auto-resolve, noise filters) and label the samples independently of the fixer.
+5. Normalise control-flow variants (early return versus ternary, loop forms) so differently structured re-implementations can match; use `bench/human/` as the regression set.
+6. Whole-conjunction matching for `isBetween` and `isCloseTo`; skip self-definitions when the scanned package is the util source.
+7. Release pipeline (`RELEASE_PIPELINE.md`) run once on GitHub; pub.dev publishing (`ROLLOUT.md`).

@@ -18,7 +18,7 @@ Every planted spot carries a `// DEMO:` comment on the line above it:
 `test/e2e/e2e_test.dart` derives its expectations from these markers and also
 compares against `test/e2e/golden/`.
 
-## Planted opportunities (37 findings shown, 41 with `--all`; default config)
+## Planted opportunities (39 findings shown, 43 with `--all`; default config)
 
 * (a) Catalog idioms (most in `lib/`, 5 in `test/` + `example/`; the numbers below drop the hidden low-confidence ones, see (g)):
   * string: `capitalize`, `containsIgnoreCase`, `ensurePrefix`, `ensureSuffix`,
@@ -32,21 +32,26 @@ compares against `test/e2e/golden/`.
   * num: `percentageOf`, `isInteger`, `lerp` (`lib/numbers/num_helpers.dart`)
 * (b) Project-local helpers reimplementing utils: `upperFirst` and
   `isSameCalendarDay` in `lib/utils/local_helpers.dart` (both are flagged by
-  the idiom rules inside their bodies). `saropa_scan helpers --root demo` does not
-  report them yet (it prints "No redundant helpers found"); that is a known gap.
+  the idiom rules inside their bodies), plus `sameDay` in `lib/dates/date_helpers.dart`.
+  `saropa_scan helpers --root demo` reports 3 redundant helpers.
+* (b2) Copies of util members: `lib/utils/copied_utils.dart` holds `removeHtmlComments`
+  (caught by the catalog rule `string.removeAll`) and `uniqueBy`, a copy of
+  `distinctBy` that no catalog rule covers; the library match finds it
+  (`lib.iterable.distinctBy`, `safe`, proven by an inlining round trip). `saropa_scan libmatch demo` runs just that stage.
 * (c) Duplicate cluster: `renderOrders` / `renderInvoices` / `renderRefunds`
   (21 lines each, only the column name, threshold and label differ) in
-  `lib/reports/report_*.dart`. `dupes` also reports a second, small cluster of
-  the repeated same-day comparison expression (`isSameDay` pattern).
+  `lib/reports/report_*.dart`. `dupes` reports this one cluster; the small
+  same-day comparison expression cluster that older builds also printed is now
+  removed by the noise filters (tiny expression clusters).
 * (d) Negatives (11): one-sided lowercase `contains`, appended-suffix lookalike of
   `ensurePrefix`, `replaceAll(x, '*')`, `first` instead of `last`, `map` that keeps
   keys, same-month compare, next-midnight, Friday/Saturday weekend, `int.tryParse`,
   clamp to 1, and a custom `Stack` class in `lib/core/containers.dart`
-  (that last one is still a scanner false positive without `--resolve`:
-  `lib/core/containers.dart:18` is reported as `list.lastOrNull`; see
-  `test/e2e/KNOWN_ISSUES.md` #1. With `--resolve` the analyzer sees that `Stack`
-  is not a list and drops it, but that needs `dart pub get`, which the demo
-  cannot do without Flutter).
+  (that last one is still a scanner false positive in a default scan:
+  `lib/core/containers.dart:18` is reported as `list.lastOrNull` with a `safe`
+  fix; see `test/e2e/KNOWN_ISSUES.md` #1. `scan demo --resolve` drops it, with a
+  warning that package types stay unresolved because the demo cannot run
+  `dart pub get` without Flutter).
 * (e) Suppressed (3): `lastUser`, `shout`, `requireName` in
   `user_repository.dart` / `validators.dart` (previous-line, same-line bare, and
   rule-specific forms).
@@ -56,8 +61,9 @@ compares against `test/e2e/golden/`.
   `--low-priority low` demotes them (confidence x0.5, safe fixes become review),
   which pushes most of them under the 0.5 display threshold (they are hidden and
   counted), and `--low-priority skip` does not scan them at all.
-* (g) Hidden by default: four findings with confidence below 0.5 (`string.orEmpty`
-  x2, `list.addNotNull` x2) appear only with `--all`.
+* (g) Hidden by default: four findings with confidence below 0.5 appear only with
+  `--all`. The demo has no `pubspec.lock`, so the footer says `saropa_dart_utils`
+  is not a dependency and suggestions assume you adopt it.
 
 ## Commands and expected output
 
@@ -68,20 +74,28 @@ Captured on 2026-12-01 with a compiled executable (`saropa_scan` below stands fo
 
 ```
 saropa_scan scan demo
-  # 37 findings in 12 files (15 scanned), 4 hidden low-confidence (--all to show), 37 fixable, ...  exit 1
-  # (14 of the 37 are [fix:safe], the rest [fix:review])
-saropa_scan scan demo --all                         # 41 findings in 12 files, exit 1
-saropa_scan scan demo --fail-on warning             # same 37 findings printed, exit 0 (all demo findings are info)
-saropa_scan scan demo --low-priority low            # 33 findings in 10 files, 8 hidden (test/example demoted), exit 1
-saropa_scan scan demo --low-priority skip           # 33 findings in 10 files (13 scanned), exit 1
+  # 39 opportunities in 13 files (16 scanned), 4 hidden low-confidence (--all to show), 39 fixable, ... exit 1
+  # footer: library match: 1 finding(s), 7 agreed with catalog rules, 1102 util members; 4 safe rules downgraded (unverified)
+  # (17 of the 39 are [fix:safe], the rest [fix:review])
+saropa_scan scan demo --all                         # 43 opportunities in 13 files, exit 1
+saropa_scan scan demo --no-lib-match                # 38 (the distinctBy copy needs the library match)
+saropa_scan scan demo --repeated                    # the 39 plus "1 repeated-code cluster worth extracting in 3 files"
+saropa_scan scan demo --resolve --all               # 40: the custom Stack class is dropped
+saropa_scan scan demo --lenient-verification        # same findings; the 4 unverified safe rules stay [fix:safe]
+saropa_scan scan demo --fail-on warning             # same findings printed, exit 0 (all demo findings are info)
+saropa_scan scan demo --low-priority low            # 35 in 11 files, 8 hidden (test/example demoted), exit 1
+saropa_scan scan demo --low-priority skip           # 35 in 11 files (14 scanned), exit 1
 saropa_scan scan demo -f sarif -o out.sarif
-saropa_scan fix demo --dry-run                      # diff on stdout; "Would apply 14 fix(es) in 9 file(s); 27 skipped."
-saropa_scan fix demo                                # applies those 14 (safe tier); re-scan: 23 findings left (+4 hidden)
+saropa_scan libmatch demo                           # 1 finding (distinctBy), 1 proven safe; 5 already covered by the catalog
+saropa_scan dupes demo                              # 1 cluster: the 3-file render copies (--preset strict calls them near-duplicates)
+saropa_scan fix demo --dry-run                      # diff on stdout; "Would apply 16 fix(es) in 9 file(s); 26 skipped."
+saropa_scan fix demo                                # applies those 16 (safe tier); re-scan: 23 findings left (+4 hidden)
 saropa_scan fix demo --undo                         # restores the previous state ("Undone.")
-saropa_scan fix demo --safety review                # "Applied 41 fix(es) in 12 file(s); 0 skipped."; re-scan: 0 findings, exit 0
-saropa_scan dupes demo                              # 6 findings: the 3-file render cluster + a small expression cluster, exit 1
-saropa_scan doctor --root demo                      # environment, catalog, config, excludes, cache report
-saropa_scan stats demo                              # "Adoption 0.0%  [0 adopted, 41 still replaceable]" before fixing
+saropa_scan fix demo --safety review                # "Applied 42 fix(es) in 13 file(s); 0 skipped."; re-scan: 1 finding left (the distinctBy statement replacement is reported again)
+saropa_scan doctor --root demo --json               # ok, 0 blockers, 2 warnings (SDK constraint vs the util package, no package_config.json); versions.* fields
+saropa_scan explain demo/lib/formatting/text_format.dart:7   # which rule matched and why
+saropa_scan stats demo                              # "Adoption 0.0%  [0 adopted, 42 still replaceable]" before fixing
+saropa_scan search "capitalize first letter"        # capitalize, capitalizeWords, ... (needs CAPABILITIES.md; pass --capabilities outside the repo)
 ```
 
 Notes:
@@ -89,16 +103,17 @@ Notes:
 - Applied fixes leave a comment above each changed line, for example
   `// saropa_scan: string.ensurePrefix (was: path.startsWith('/') ? path : '/' + path) [71d4a60]`
   (`saropa_scan comments strip demo` removes them; `--comment off` never writes them).
-- The 14 safe fixes are `datetime.isSameDay` (3), `iterable.countWhere` (3), `iterable.none` (2),
-  `list.lastOrNull` (2), `string.containsIgnoreCase` (2), `string.ensurePrefix`, `string.ensureSuffix`.
+- The 16 safe fixes of `fix demo` are `datetime.isSameDay` (3), `iterable.countWhere` (3), `iterable.none` (2),
+  `list.lastOrNull` (2), `string.containsIgnoreCase` (2), `datetime.isWeekend`, `datetime.startOfDay`, `string.ensurePrefix`, `string.ensureSuffix`.
   A `safe` rule only stays safe when `verification.json` proves it (see the README, Safety model).
 - With git: `git init` the copy, commit, then `saropa_scan fix demo --commit-per rule --branch auto`
-  makes one commit per rule on a `saropa-scan/<timestamp>` branch (7 commits for the safe tier);
-  `verify-provenance --root demo` and `revert --rule <id> --root demo` work on them.
+  makes one commit per rule on a `saropa-scan/<timestamp>` branch (9 commits for the safe tier;
+  add `.saropa_scan/` to `.gitignore` and commit it first, since `--git` needs a clean tree);
+  `verify-provenance --root demo` (reports `ok`) and `revert --rule <id> --root demo --dry-run` work on them.
 - The compiled executable and `dart run` give the same findings for the demo; the catalog hash in the
-  summary line (`#8d4bcbc4` at the time of writing) tells you which catalog copy was used.
+  summary line (`#24e26015`, 543 rules, at the time of writing) tells you which catalog copy was used.
 
-Run the end-to-end tests with `dart test test/e2e`; regenerate goldens with
-`UPDATE_GOLDEN=1 dart test test/e2e`. The catalog is read live, so adding or
+Run the end-to-end tests with `dart test test/e2e -P all` (they are tagged slow, so a plain `dart test` skips them); regenerate goldens with
+`UPDATE_GOLDEN=1 dart test test/e2e -P all`. The catalog is read live, so adding or
 changing rules can change the goldens; review the diff, then regenerate. The numbers in this file were captured on 2026-12-01 and change when rules or demo code change; if they
 disagree with a fresh run, trust the run and update this file.
