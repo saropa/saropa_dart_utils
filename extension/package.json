@@ -17,6 +17,20 @@
     "workspaceContains:pubspec.yaml",
     "workspaceContains:*/pubspec.yaml"
   ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%capabilities.untrusted.description%",
+      "restrictedConfigurations": [
+        "saropaScanner.command",
+        "saropaScanner.scannerPath"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "%capabilities.virtual.description%"
+    }
+  },
   "main": "./dist/extension.js",
   "scripts": {
     "verify:nls": "node scripts/verify-nls.mjs",
@@ -123,12 +137,14 @@
         "saropaScanner.command": {
           "type": "string",
           "default": "dart run saropa_scan:saropa_scan",
-          "description": "%config.command.description%"
+          "description": "%config.command.description%",
+          "scope": "machine"
         },
         "saropaScanner.scannerPath": {
           "type": "string",
           "default": "",
-          "description": "%config.scannerPath.description%"
+          "description": "%config.scannerPath.description%",
+          "scope": "machine"
         },
         "saropaScanner.minConfidence": {
           "type": "number",

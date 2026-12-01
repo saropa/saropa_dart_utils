@@ -1,6 +1,7 @@
 /** Adoption trend from `.saropa_scan/history/*.json` (pure parsing + async fs reader; never blocks the host). */
 import * as fs from 'fs/promises';
 import * as path from 'path';
+import { MAX_JSON_BYTES } from '../core/safe-path';
 import { TrendPoint } from './report-model';
 
 const MAX_HISTORY_FILES = 30;
@@ -24,7 +25,12 @@ export function parseHistoryEntry(name: string, json: unknown): TrendPoint | und
 }
 
 async function readEntry(dir: string, name: string): Promise<TrendPoint | undefined> {
-  try { return parseHistoryEntry(name, JSON.parse(await fs.readFile(path.join(dir, name), 'utf8'))); } catch { return undefined; }
+  try {
+    const file = path.join(dir, name);
+    const st = await fs.lstat(file);
+    if (!st.isFile() || st.size > MAX_JSON_BYTES) { return undefined; }
+    return parseHistoryEntry(name, JSON.parse(await fs.readFile(file, 'utf8')));
+  } catch { return undefined; }
 }
 
 export async function readTrend(root: string): Promise<TrendPoint[]> {

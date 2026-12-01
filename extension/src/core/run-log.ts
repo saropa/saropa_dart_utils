@@ -1,6 +1,8 @@
 /** Run-log and last_run.json helpers for the .saropa_scan project directory. */
 import * as fs from 'fs';
 import * as path from 'path';
+import { isFinding } from './cli';
+import { isInsideRoot, readJsonCapped } from './safe-path';
 import { Finding } from './types';
 
 export const LOG_DIR = '.saropa_scan';
@@ -16,12 +18,12 @@ export function appendRunLog(root: string, line: string, now = new Date()): void
 
 /** Read the CLI-written last_run.json; accepts an array or {findings:[]}. Returns undefined if absent/corrupt. */
 export function readLastRun(root: string): Finding[] | undefined {
-  try {
-    const raw = JSON.parse(fs.readFileSync(path.join(logDir(root), 'last_run.json'), 'utf8')) as unknown;
-    if (Array.isArray(raw)) {return raw as Finding[];}
-    const f = (raw as { findings?: unknown })?.findings;
-    return Array.isArray(f) ? (f as Finding[]) : undefined;
-  } catch { return undefined; }
+  // .saropa_scan/ is repo-controlled: size-capped, regular-file-only, and every entry schema- and path-validated.
+  const file = path.join(logDir(root), 'last_run.json');
+  if (!isInsideRoot(root, file)) { return undefined; }
+  const raw = readJsonCapped(file);
+  const list = Array.isArray(raw) ? raw : (raw as { findings?: unknown } | undefined)?.findings;
+  return Array.isArray(list) ? list.filter(isFinding) : undefined;
 }
 
 export function writeLastRun(root: string, findings: Finding[], now = new Date()): void {
@@ -37,7 +39,7 @@ export function writeLastRun(root: string, findings: Finding[], now = new Date()
 export function reportPath(root: string): string | undefined {
   for (const n of ['report.html', 'last_run.html']) {
     const p = path.join(logDir(root), n);
-    if (fs.existsSync(p)) {return p;}
+    if (fs.existsSync(p) && isInsideRoot(root, p)) {return p;}
   }
   return undefined;
 }

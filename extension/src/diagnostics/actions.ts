@@ -1,12 +1,15 @@
 /** Quick fixes, ignore comments and bulk WorkspaceEdit building. */
 import * as vscode from 'vscode';
+import { isSafeRelativePath } from '../core/safe-path';
 import { FindingStore } from '../core/store';
 import { Finding, Range0, Safety } from '../core/types';
 import { IGNORE_PREFIX, planFixEdits, planIgnoreEdit, replacementTitle, safetyAllowed } from '../core/mapping';
 
 export const toVsRange = (r: Range0): vscode.Range => new vscode.Range(r.startLine, r.startChar, r.endLine, r.endChar);
 
+/** Findings come from CLI output (untrusted): refuse any path that is not workspace-relative. */
 export function fileUri(root: string, file: string): vscode.Uri {
+  if (!isSafeRelativePath(file)) { throw new Error(`Refused unsafe path from scanner output: ${file}`); }
   return vscode.Uri.joinPath(vscode.Uri.file(root), file);
 }
 

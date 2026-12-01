@@ -34,5 +34,7 @@
   "view.clusters.name": "Duplicate Clusters",
   "view.explorerRules.name": "Saropa Scanner",
   "viewContainer.title": "Saropa Scanner",
-  "viewsWelcome.empty": "No findings yet.\n[Scan Workspace](command:saropaScanner.scanWorkspace)\n[Open Run Screen](command:saropaScanner.openExecution)\n[Open Settings Screen](command:saropaScanner.openConfig)"
+  "viewsWelcome.empty": "No findings yet.\n[Scan Workspace](command:saropaScanner.scanWorkspace)\n[Open Run Screen](command:saropaScanner.openExecution)\n[Open Settings Screen](command:saropaScanner.openConfig)",
+  "capabilities.untrusted.description": "Scanning runs an external command, so it is disabled until you trust this workspace. The command and scannerPath settings are machine-scoped and ignored from workspace settings. Use Manage Workspace Trust to enable it.",
+  "capabilities.virtual.description": "The scanner runs a local Dart process against files on disk and cannot work in virtual workspaces."
 }

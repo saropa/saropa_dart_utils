@@ -1,4 +1,5 @@
 /** Pure CLI helpers: command splitting, argument builders, output parsing, debounce. */
+import { isSafeRelativePath } from './safe-path';
 import { Finding, FixOptions, ScanOptions } from './types';
 
 export function splitCommand(cmd: string): string[] {
@@ -68,7 +69,7 @@ export function isFinding(v: unknown): v is Finding {
   if (!v || typeof v !== 'object') {return false;}
   const o = v as Record<string, unknown>;
   const r = o.range as Record<string, unknown> | undefined;
-  return typeof o.ruleId === 'string' && typeof o.file === 'string' && typeof o.message === 'string' &&
+  return typeof o.ruleId === 'string' && typeof o.file === 'string' && isSafeRelativePath(o.file) && typeof o.message === 'string' &&
     !!r && typeof r.startLine === 'number' && typeof r.startCol === 'number' &&
     typeof r.endLine === 'number' && typeof r.endCol === 'number';
 }

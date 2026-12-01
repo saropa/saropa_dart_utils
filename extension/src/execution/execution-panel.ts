@@ -1,6 +1,7 @@
 /** Execution screen panel wiring (vscode side): streams ScanService state to the webview. */
 import * as vscode from 'vscode';
-import { getSettings } from '../core/vscode-settings';
+import { ScannerClient } from '../core/types';
+import { getSettings, workspaceRoot } from '../core/vscode-settings';
 import { ScanService } from '../scan/scan-service';
 import { throttle } from '../scan/safeguards';
 import { ScreenDef, ScreenPanel } from '../webview/screen-panel';
@@ -9,9 +10,10 @@ import { ExecutionOut, executionState, handleExecutionMessage } from './executio
 
 export const EXECUTION_VIEW_TYPE = 'saropaScanner.execution';
 
-export function openExecutionPanel(ctx: vscode.ExtensionContext, service: ScanService, findingCount: () => number): void {
+export function openExecutionPanel(ctx: vscode.ExtensionContext, service: ScanService, findingCount: () => number, client: ScannerClient): void {
   const deps = {
-    progress: () => service.progress, findings: findingCount, safety: () => getSettings().safetyLevel,
+    progress: () => service.progress, findings: findingCount, safety: () => getSettings().safetyLevel, trusted: () => vscode.workspace.isTrusted,
+    command: () => client.previewCommand?.(workspaceRoot(), 'scan') ?? '',
     start: (a: 'scan' | 'fix' | 'dupes') => { void service.run(a); }, cancel: () => service.cancel(),
   };
   let unsub: (() => void) | undefined;

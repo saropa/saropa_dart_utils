@@ -1,13 +1,15 @@
 /** Real ScannerClient: async-spawns the Dart CLI (never blocks the extension host) and parses stderr progress. */
 import { spawn } from 'child_process';
 import * as path from 'path';
-import { buildDupesArgs, buildExcludeArgs, buildFixArgs, buildScanArgs, parseFindings, splitCommand } from './cli';
+import { buildDupesArgs, buildExcludeArgs, buildFixArgs, buildScanArgs, parseFindings } from './cli';
+import { planSpawn, validateScannerPath } from './spawn-safety';
+import { assertTrusted } from './trust';
 import { ProgressLineBuffer } from '../progress/progress-events';
 import {
-  CancelToken, FixOptions, FixResult, ProgressSink, ScanOptions, ScanResult, ScannerClient,
+  CancelToken, FixOptions, ScanAction, FixResult, ProgressSink, ScanOptions, ScanResult, ScannerClient,
 } from './types';
 
-export interface CliConfig { command: string; scannerPath: string }
+export interface CliConfig { command: string; scannerPath: string; isTrusted?: () => boolean }
 interface RunOut { stdout: string; stderr: string; code: number }
 
 /** Cap on retained stdout/stderr text so a huge report cannot exhaust extension-host memory. */
@@ -18,11 +20,15 @@ export class CliScannerClient implements ScannerClient {
 
   private run(args: string[], root: string, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
     const cfg = this.getConfig();
-    const [exe, ...base] = splitCommand(cfg.command);
-    if (!exe) { return Promise.reject(new Error('saropaScanner.command is empty')); }
+    try { assertTrusted(cfg.isTrusted); } catch (e) { return Promise.reject(e); }
+    const plan = planSpawn(cfg.command, args);
+    if (!plan.ok) { return Promise.reject(new Error(plan.error)); }
+    const pathError = validateScannerPath(cfg.scannerPath);
+    if (pathError) { return Promise.reject(new Error(pathError)); }
     const cwd = cfg.scannerPath ? path.resolve(root, cfg.scannerPath) : root;
     return new Promise((resolve, reject) => {
-      const child = spawn(exe, [...base, ...args], { cwd, shell: process.platform === 'win32' });
+      // Never a shell: args stay an array so file names such as `a&calc.dart` are inert on every platform.
+      const child = spawn(plan.exe, plan.args, { cwd, shell: false, windowsHide: true });
       let stdout = ''; let stderr = '';
       const lines = new ProgressLineBuffer((e) => onProgress?.(e), (l) => { stderr += `${l}\n`; });
       child.stdout.on('data', (d: Buffer) => { if (stdout.length < MAX_CAPTURE) { stdout += d.toString(); } });
@@ -31,6 +37,13 @@ export class CliScannerClient implements ScannerClient {
       child.on('error', reject);
       child.on('close', (code) => { lines.end(); resolve({ stdout, stderr, code: code ?? 2 }); });
     });
+  }
+
+  previewCommand(root: string, action: ScanAction): string {
+    const cfg = this.getConfig();
+    const sample = action === 'fix' ? ['fix', root] : [action, root];
+    const plan = planSpawn(cfg.command, sample);
+    return plan.ok ? plan.display : `Invalid command: ${plan.error ?? ''}`;
   }
 
   private async findings(args: string[], opts: ScanOptions, token: CancelToken, on?: ProgressSink): Promise<ScanResult> {

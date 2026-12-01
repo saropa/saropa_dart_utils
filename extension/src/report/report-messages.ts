@@ -1,4 +1,5 @@
 /** Report screen message protocol and pure handler. Untrusted file paths are validated before opening. */
+import { isSafeRelativePath } from '../core/safe-path';
 import { EXPORT_FORMATS, ExportFormat } from './report-export';
 import { DEFAULT_FILTER, ReportFilter, ReportModel, SeverityFilter } from './report-model';
 
@@ -17,12 +18,7 @@ export interface ReportDeps {
   export(format: ExportFormat, filter: ReportFilter): Promise<string>;
 }
 
-/** Workspace-relative paths only: reject absolute paths, drive letters, NULs and `..` segments. */
-export function isSafeRelativePath(p: string): boolean {
-  if (!p || p.length > 1024 || p.includes('\0')) { return false; }
-  if (/^([a-zA-Z]:)?[\\/]/.test(p)) { return false; }
-  return !p.split(/[\\/]/).includes('..');
-}
+export { isSafeRelativePath };
 
 const SEVERITIES: readonly string[] = ['all', 'info', 'warning'];
 

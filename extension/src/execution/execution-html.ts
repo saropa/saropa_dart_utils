@@ -27,6 +27,8 @@ function render(m) {
   $('cached').textContent = String(p.cached || 0);
   $('findings').textContent = String(m.findings);
   $('safety').textContent = m.safety;
+  $('command').textContent = m.command || '-';
+  if (!m.trusted) { $('status').textContent = 'Workspace not trusted: scanning is disabled. Use Manage Workspace Trust.'; $('status').className = 'err'; }
 }
 window.addEventListener('message', (ev) => {
   const m = ev.data;
@@ -55,6 +57,7 @@ export function buildExecutionHtml(nonce: string, cspSource: string): string {
   <span class="muted">Cache hits</span><span id="cached">0</span>
   <span class="muted">Findings</span><span id="findings">0</span>
   <span class="muted">Fix safety</span><span id="safety">safe</span>
+  <span class="muted">Command</span><span id="command" style="font-family:var(--mono);word-break:break-all">-</span>
 </div>`;
   return buildShell({ title: 'Saropa Scanner Run', nonce, cspSource, css: CSS, body, script: SCRIPT });
 }

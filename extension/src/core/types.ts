@@ -54,4 +54,6 @@ export interface ScannerClient {
   excludeList(workspaceRoot: string, token: CancelToken): Promise<string[]>;
   excludeAdd(workspaceRoot: string, glob: string, token: CancelToken): Promise<void>;
   excludeRemove(workspaceRoot: string, glob: string, token: CancelToken): Promise<void>;
+  /** The exact command line that would be spawned for `args` (shown in the Execution screen), or the validation error. */
+  previewCommand?(workspaceRoot: string, action: ScanAction): string;
 }

@@ -1,5 +1,6 @@
 /** Orchestrates scan/dupes/fix runs: cancels the previous run, tracks progress state, updates the store. No vscode. */
 import * as path from 'path';
+import { UNTRUSTED_MESSAGE } from '../core/trust';
 import { Token } from '../core/cancel-token';
 import { filterFindings, isCluster } from '../core/mapping';
 import { ScannerSettings } from '../core/settings';
@@ -17,6 +18,8 @@ export interface ServiceDeps {
   settings: () => ScannerSettings;
   excludes: () => string[];
   log: (line: string) => void;
+  /** Workspace Trust gate; when it returns false no run starts. Omitted in tests. */
+  isTrusted?: () => boolean;
 }
 
 export class ScanService {
@@ -54,6 +57,7 @@ export class ScanService {
   async run(action: ScanAction, file?: string): Promise<void> {
     const root = this.d.root();
     if (!root) { this.set({ ...idleState(), error: 'Open a workspace folder first.' }); return; }
+    if (this.d.isTrusted && !this.d.isTrusted()) { this.set({ ...idleState(), error: UNTRUSTED_MESSAGE }); return; }
     this.current?.cancel();
     const token = new Token();
     this.current = token;

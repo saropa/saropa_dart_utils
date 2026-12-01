@@ -2,6 +2,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { resolveInsideWorkspace } from '../core/safe-path';
 import { FindingStore } from '../core/store';
 import { getSettings, workspaceRoot } from '../core/vscode-settings';
 import { ScreenDef, ScreenPanel } from '../webview/screen-panel';
@@ -19,8 +20,9 @@ export function openReportPanel(ctx: vscode.ExtensionContext, store: FindingStor
   const controller = new ReportController({
     model,
     open: async (file, line, col) => {
-      const uri = vscode.Uri.joinPath(vscode.Uri.file(workspaceRoot()), file);
-      const ed = await vscode.window.showTextDocument(uri);
+      const real = resolveInsideWorkspace(workspaceRoot(), file);
+      if (!real) { void vscode.window.showWarningMessage('Saropa Scanner: refused to open a path outside the workspace.'); return; }
+      const ed = await vscode.window.showTextDocument(vscode.Uri.file(real));
       const pos = new vscode.Position(line - 1, col - 1);
       ed.selection = new vscode.Selection(pos, pos);
       ed.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
