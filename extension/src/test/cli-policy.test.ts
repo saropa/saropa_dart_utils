@@ -35,6 +35,12 @@ describe('CLI discovery order', () => {
     const last = await discoverCli(files([], { downloadDeclined: true }));
     expect(last).toMatchObject({ source: 'dart-run', exe: 'dart', args: ['run', 'saropa_scan:saropa_scan'] }); expect(last.warning).toBeTruthy();
   });
+  // Guards joinLike: a backslash (Windows) base must keep backslashes on every host, independent of the host OS path module.
+  it('joins paths in the base path separator style', async () => {
+    const win = 'C:\\ext\\bin\\win32-x64\\saropa_scan.exe';
+    expect(await discoverCli(files([win], { platform: 'win32', extensionPath: 'C:\\ext' }))).toMatchObject({ source: 'bundled', exe: win });
+    expect(await discoverCli(files(['/ext/bin/linux-x64/saropa_scan'], { extensionPath: '/ext/' }))).toMatchObject({ source: 'bundled', exe: '/ext/bin/linux-x64/saropa_scan' });
+  });
   it('windows names and asset keys', async () => {
     expect(await discoverCli(files(['/ext/bin/win32-x64/saropa_scan.exe'], { platform: 'win32' }))).toMatchObject({ source: 'bundled' });
     expect(assetKey('darwin', 'arm64')).toBe('macos-arm64'); expect(assetKey('win32', 'x64')).toBe('windows-x64'); expect(assetKey('linux', 'x64')).toBe('linux-x64');

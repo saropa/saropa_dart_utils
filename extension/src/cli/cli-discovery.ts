@@ -45,13 +45,20 @@ export const platformKey = (platform: string, arch: string): string => `${platfo
 export const assetKey = (platform: string, arch: string): string => `${platform === 'darwin' ? 'macos' : platform === 'win32' ? 'windows' : platform}-${arch}`;
 export const exeName = (platform: string): string => (platform === 'win32' ? 'saropa_scan.exe' : 'saropa_scan');
 
+/**
+ * Join using the separator style of `base` rather than the host OS. `path.join` on a Windows host rewrites posix bases
+ * ('/ext') to backslashes, so discovery results (and injected `isFile`/`listDir` lookups) differed by host. A base containing a
+ * backslash is a Windows path and keeps win32 joining; anything else joins posix-style. Real Windows paths (drive-letter paths) are unchanged.
+ */
+const joinLike = (base: string, ...parts: string[]): string => (base.includes('\\') ? path.win32 : path.posix).join(base, ...parts);
+
 /** Highest-versioned cache directory containing the binary, or undefined. */
 async function cachedBinary(d: DiscoveryDeps): Promise<string | undefined> {
   if (!d.storagePath) { return undefined; }
-  const root = path.join(d.storagePath, 'cli');
+  const root = joinLike(d.storagePath, 'cli');
   const versions = (await d.listDir(root)).sort((a, b) => compareVersions(b, a) ?? b.localeCompare(a));
   for (const v of versions) {
-    const p = path.join(root, v, exeName(d.platform));
+    const p = joinLike(root, v, exeName(d.platform));
     if (await d.isFile(p)) { return p; }
   }
   return undefined;
@@ -85,7 +92,7 @@ export async function discoverCli(d: DiscoveryDeps): Promise<CliResolution> {
       ? { source: 'setting', exe: setting, args: [], display: `saropaUtils.cli.path (${setting})` }
       : { source: 'setting', exe: setting, args: [], display: `saropaUtils.cli.path (${setting})`, warning: `saropaUtils.cli.path does not point to a file: ${setting}` };
   }
-  const bundled = path.join(d.extensionPath, 'bin', platformKey(d.platform, d.arch), exeName(d.platform));
+  const bundled = joinLike(d.extensionPath, 'bin', platformKey(d.platform, d.arch), exeName(d.platform));
   if (await d.isFile(bundled)) { return { source: 'bundled', exe: bundled, args: [], display: `bundled with the extension (${platformKey(d.platform, d.arch)})` }; }
   const onPath = await d.which(exeName(d.platform));
   if (onPath) { return { source: 'path', exe: onPath, args: [], display: `on PATH (${onPath})` }; }
