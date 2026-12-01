@@ -12,6 +12,7 @@ import 'cache.dart';
 import 'catalog/catalog.dart';
 import 'config.dart';
 import 'discovery.dart';
+import 'governor/governor.dart';
 import 'progress.dart';
 import 'provenance/comments.dart';
 import 'match/matcher.dart';
@@ -31,6 +32,8 @@ class ScanOptions {
     this.useGitignore = true,
     this.progress,
     this.cancel,
+    this.governor,
+    this.maxFileBytes = defaultMaxFileBytes,
   });
 
   final String root;
@@ -56,6 +59,51 @@ class ScanOptions {
 
   /// Cooperative cancellation ([runScanAsync] only).
   final CancelToken? cancel;
+
+  /// Resource governor session ([runScanAsync] only): pool size, per-batch
+  /// throttling (`--max-cpu`), memory budget (`--max-memory`), polite mode.
+  final GovernorSession? governor;
+
+  /// Source files larger than this are skipped with a "skipped: too large" error.
+  final int maxFileBytes;
+
+  /// Copy with some fields replaced (keeps new fields from being dropped by wrappers).
+  ScanOptions copyWith({List<String>? paths, String? baselinePath, bool clearBaseline = false, bool? useCache, bool quiet = false}) => ScanOptions(
+        root: root,
+        paths: paths ?? this.paths,
+        config: config,
+        minConfidence: minConfidence,
+        changedSince: changedSince,
+        baselinePath: clearBaseline ? null : (baselinePath ?? this.baselinePath),
+        jobs: jobs,
+        useCache: useCache ?? this.useCache,
+        useGitignore: useGitignore,
+        progress: quiet ? null : progress,
+        cancel: cancel,
+        governor: governor,
+        maxFileBytes: maxFileBytes,
+      );
+}
+
+/// Default per-file size cap of the main scan path (bytes).
+const int defaultMaxFileBytes = 4 * 1024 * 1024;
+
+/// Bracket nesting deeper than this is skipped (analyzer / ULF recursion protection).
+const int maxNestingDepth = 1500;
+
+/// Max bracket nesting depth of [src] (cheap linear pass; ignores strings and comments).
+int bracketDepth(String src) {
+  var d = 0;
+  var max = 0;
+  for (var i = 0; i < src.length; i++) {
+    final c = src.codeUnitAt(i);
+    if (c == 0x28 || c == 0x5B || c == 0x7B) {
+      if (++d > max) max = d;
+    } else if ((c == 0x29 || c == 0x5D || c == 0x7D) && d > 0) {
+      d--;
+    }
+  }
+  return max;
 }
 
 /// Outcome of a scan.
@@ -70,6 +118,7 @@ class ScanResult {
     this.prefilteredFiles = 0,
     this.cancelled = false,
     this.cancelReason,
+    this.incomplete = false,
   });
 
   final List<Finding> findings;
@@ -85,6 +134,9 @@ class ScanResult {
   final int prefilteredFiles;
   final bool cancelled;
   final String? cancelReason;
+
+  /// True when the memory budget stopped the scan early: results may be incomplete.
+  final bool incomplete;
 }
 
 /// Default worker count: cores - 1, at least 1.
@@ -100,7 +152,8 @@ const int _stSkipped = 2;
 const int _stError = 3;
 
 class _Env {
-  _Env(this.root, this.severities, this.ignoreRules, this.minConf);
+  _Env(this.root, this.severities, this.ignoreRules, this.minConf, [this.maxBytes = defaultMaxFileBytes]);
+  final int maxBytes;
   final String root;
   final Map<String, String> severities;
   final Set<String> ignoreRules;
@@ -113,15 +166,22 @@ class _Env {
 /// message (syntax errors, partial results) for the errors list.
 List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cachedHash) {
   try {
-    final bytes = File(p.join(env.root, rel)).readAsBytesSync();
+    final file = File(p.join(env.root, rel));
+    // Cap before reading: a multi-GB file must never be loaded.
+    final size = file.lengthSync();
+    final limit = env.maxBytes < CatalogMatcher.maxSourceChars ? env.maxBytes : CatalogMatcher.maxSourceChars;
+    if (size > limit) {
+      return <Object?>[rel, null, _stError, '$rel: skipped: too large ($size bytes, limit $limit)'];
+    }
+    final bytes = file.readAsBytesSync();
     final h = contentHash(bytes);
     if (cachedHash != null && cachedHash == h) return <Object?>[rel, h, _stHit, null];
-    if (bytes.length > CatalogMatcher.maxSourceChars) {
-      return <Object?>[rel, null, _stError, '$rel: skipped: too large (${bytes.length} bytes, limit ${CatalogMatcher.maxSourceChars})'];
-    }
     // Provenance comments `(was: ...)` are blanked (same length/offsets) so a
     // rescan never re-matches the original code quoted inside them.
     final src = maskProvenanceComments(utf8.decode(bytes));
+    if (bracketDepth(src) > maxNestingDepth) {
+      return <Object?>[rel, null, _stError, '$rel: skipped: too deeply nested (over $maxNestingDepth bracket levels)'];
+    }
     if (!m.mayMatchTokens(src, ignoreRules: env.ignoreRules, severities: env.severities)) {
       return <Object?>[rel, h, _stSkipped, const <Map<String, dynamic>>[]];
     }
@@ -169,6 +229,7 @@ void _workerMain(List<Object?> init) {
     ((init[3]! as Map).cast<String, String>()),
     ((init[4]! as List).cast<String>()).toSet(),
     init[5]! as double,
+    init[6]! as int,
   );
   final matcher = CatalogMatcher(catalog);
   final rp = ReceivePort();
@@ -195,6 +256,7 @@ ScanResult _assemble(
   int cached = 0,
   int prefiltered = 0,
   CancelToken? cancel,
+  bool incomplete = false,
 }) {
   final minConf = o.minConfidence ?? o.config.minConfidence;
   final findings = <Finding>[];
@@ -226,7 +288,8 @@ ScanResult _assemble(
   sw.stop();
   return ScanResult(
     findings: result,
-    filesScanned: (cancel?.isCancelled ?? false) ? perFile.where((e) => e != null).length : files.length,
+    incomplete: incomplete,
+    filesScanned: ((cancel?.isCancelled ?? false) || incomplete) ? perFile.where((e) => e != null).length : files.length,
     suppressedByBaseline: suppressed,
     errors: errors,
     elapsed: sw.elapsed,
@@ -244,7 +307,7 @@ ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
   final errors = <String>[];
   final files = discoverFiles(o, errors);
   final minConf = o.minConfidence ?? o.config.minConfidence;
-  final env = _Env(o.root, o.config.severities, o.config.ignoreRules, minConf);
+  final env = _Env(o.root, o.config.severities, o.config.ignoreRules, minConf, o.maxFileBytes);
   final perFile = List<List<Finding>?>.filled(files.length, null);
   var pre = 0;
   for (var i = 0; i < files.length; i++) {
@@ -278,7 +341,7 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
   progress.advance('discover', files.length, files.length, force: true);
 
   final minConf = o.minConfidence ?? o.config.minConfidence;
-  final env = _Env(o.root, o.config.severities, o.config.ignoreRules, minConf);
+  final env = _Env(o.root, o.config.severities, o.config.ignoreRules, minConf, o.maxFileBytes);
   final cache = o.useCache
       ? ScanCache.open(o.root, catalogKey: catalogHash(catalog), configKey: configHash(o.config, minConf))
       : null;
@@ -288,7 +351,8 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
   var done = 0;
   var cached = 0;
   var pre = 0;
-  final jobs = o.jobs ?? defaultJobs();
+  final gov = o.governor;
+  final jobs = gov?.plan.maxJobs ?? o.jobs ?? defaultJobs(); // pool ceiling; --jobs N fixes it
   final batchSize = n >= parallelMinFiles ? (n / (jobs * 8)).ceil().clamp(8, 64) : 64;
   final batches = <List<List<Object?>>>[];
   for (var i = 0; i < n; i += batchSize) {
@@ -324,46 +388,71 @@ Future<ScanResult> runScanAsync(ScanOptions o, List<CatalogEntry> catalog) async
   }
 
   progress.beginPhase('scan', total: n);
+  var incomplete = false;
   try {
     if (n < parallelMinFiles || jobs <= 1) {
       final matcher = CatalogMatcher(catalog);
       for (var b = 0; b < batches.length; b++) {
         if (cancel?.isCancelled ?? false) break;
+        final batchWatch = Stopwatch()..start();
         consume(b, _processBatch(matcher, env, batches[b]));
+        final adv = gov == null ? null : await gov.onBatch(BatchStats(elapsed: batchWatch.elapsed, done: done, total: n));
+        if (adv != null) {
+          if (adv.stop) {
+            incomplete = true;
+            break;
+          }
+          if (adv.sleepMs > 0) await Future<void>.delayed(Duration(milliseconds: adv.sleepMs));
+        }
         await Future<void>.delayed(Duration.zero); // let signals / timers run
       }
     } else {
-      await _runPool(
+      incomplete = await _runPool(
         catalog: catalog,
         env: env,
         batches: batches,
         jobs: jobs,
         cancel: cancel,
         onBatch: consume,
+        governor: gov,
+        totalFiles: n,
+        doneFiles: () => done,
       );
     }
   } finally {
     cache?.save(o.root);
   }
+  if (incomplete || (gov?.incomplete ?? false)) {
+    incomplete = true;
+    errors.add('results may be incomplete (memory budget reached; scanned $done of $n files)');
+  }
   errors.sort();
-  return _assemble(o, files, perFile, errors, sw, cached: cached, prefiltered: pre, cancel: cancel);
+  return _assemble(o, files, perFile, errors, sw, cached: cached, prefiltered: pre, cancel: cancel, incomplete: incomplete);
 }
 
-Future<void> _runPool({
+/// Runs the worker pool; returns true when the governor stopped it early (incomplete results).
+Future<bool> _runPool({
   required List<CatalogEntry> catalog,
   required _Env env,
   required List<List<List<Object?>>> batches,
   required int jobs,
   required CancelToken? cancel,
   required void Function(int batchIdx, List<List<Object?>> results) onBatch,
+  GovernorSession? governor,
+  int totalFiles = 0,
+  int Function()? doneFiles,
 }) async {
   final nWorkers = jobs.clamp(1, batches.length);
   final catalogJson = <Map<String, dynamic>>[for (final e in catalog) e.toJson()];
   final isolates = <Isolate>[];
   final ports = <ReceivePort>[];
+  final sends = List<SendPort?>.filled(nWorkers, null);
+  final startedAt = List<Stopwatch?>.filled(nWorkers, null);
+  final gate = governor == null ? null : WorkerGate(governor);
   final all = Completer<void>();
   var next = 0;
   var completed = 0;
+  var stopped = false;
 
   void finish([Object? error]) {
     if (all.isCompleted) return;
@@ -374,30 +463,53 @@ Future<void> _runPool({
     }
   }
 
-  void feed(SendPort w) {
-    if (cancel?.isCancelled ?? false) return;
-    if (next < batches.length) {
-      final b = next++;
-      w.send(<Object?>[b, batches[b]]);
+  void feed(int i) {
+    final w = sends[i];
+    if (w == null || stopped || (cancel?.isCancelled ?? false) || next >= batches.length) return;
+    if (gate != null && !gate.admit(i)) return; // parked until the governor's limit allows it
+    final b = next++;
+    startedAt[i] = Stopwatch()..start();
+    w.send(<Object?>[b, batches[b]]);
+  }
+
+  Future<void> handleResult(int i, int batchIdx, List<List<Object?>> results) async {
+    onBatch(batchIdx, results);
+    completed++;
+    if (completed == batches.length) {
+      finish();
+      return;
+    }
+    final adv = governor == null
+        ? null
+        : await governor.onBatch(BatchStats(
+            elapsed: startedAt[i]?.elapsed ?? Duration.zero,
+            done: doneFiles?.call() ?? 0,
+            total: totalFiles,
+            busyWorkers: gate?.busy,
+          ));
+    if (adv != null && adv.stop) {
+      stopped = true;
+      finish();
+      return;
+    }
+    if (adv != null && adv.sleepMs > 0) await Future<void>.delayed(Duration(milliseconds: adv.sleepMs));
+    final wake = gate?.done() ?? const <int>[];
+    feed(i);
+    for (final w in wake) {
+      feed(w);
     }
   }
 
   for (var i = 0; i < nWorkers; i++) {
     final rp = ReceivePort();
     ports.add(rp);
-    SendPort? wp;
+    final idx = i;
     rp.listen((Object? msg) {
       if (msg is SendPort) {
-        wp = msg;
-        feed(msg);
+        sends[idx] = msg;
+        feed(idx);
       } else if (msg is List && msg.length == 2 && msg[0] is int) {
-        onBatch(msg[0] as int, (msg[1]! as List).cast<List<Object?>>());
-        completed++;
-        if (completed == batches.length) {
-          finish();
-        } else if (wp != null) {
-          feed(wp!);
-        }
+        unawaited(handleResult(idx, msg[0] as int, (msg[1]! as List).cast<List<Object?>>()).catchError((Object e) => finish(e)));
       } else if (msg is List && msg.length == 2 && msg[0] is String) {
         finish(StateError('scan worker failed: ${msg[0]}'));
       }
@@ -411,10 +523,12 @@ Future<void> _runPool({
         env.severities,
         env.ignoreRules.toList(),
         env.minConf,
+        env.maxBytes,
       ],
       onError: rp.sendPort,
     ));
   }
+  await governor?.workersSpawned(); // lowers the new threads' priority
   if (cancel != null) {
     unawaited(cancel.whenCancelled.then((_) => finish()));
   }
@@ -428,6 +542,7 @@ Future<void> _runPool({
       rp.close();
     }
   }
+  return stopped;
 }
 
 /// Relative (`/`) paths of the `.dart` files to scan.

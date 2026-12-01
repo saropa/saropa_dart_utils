@@ -68,3 +68,30 @@ For `finding_builder.dart` (not edited here): `related` should append
   (up to 40 stored), `includeTests`, `crossFileOnly`, `minOccurrences`,
   `minInterest` can change without a rescan; lowering `minStatements` or
   `minTokens`, or raising abstraction, needs one.
+
+
+## Noise filters (on by default)
+
+Implemented in `lib/src/clones/noise/`, driven by `CloneOptions` fields; the
+detector applies them (file filters before the graph is built, cluster filters
+before subsumption). `CloneDetector.lastNoise` is a `NoiseStats` (per-reason
+counts and examples; `describe()` / `toJson()`).
+
+| Flag | `copyWith` |
+|---|---|
+| `--no-noise-filter` | `noiseFilters: false` (master switch; raw engine) |
+| `--include-generated` | `excludeGenerated: false` (headers, `.g/.freezed/.pb/.gr/.mocks.dart`, l10n, FFI/JNI bindings) |
+| `--low-priority normal` | `excludeLowPriority: false` (test/example/fixtures/test_data/website i18n paths) |
+| `--include-data-tables` | `excludeDataTables: false`, `--data-literal-ratio 0.6` -> `dataLiteralRatio` |
+| `--include-declarative` | `excludeDeclarative: false`, `--declarative-ratio`, `--declarative-min-statements 15` |
+| `--min-expression-tokens 24` | `minExpressionTokens` |
+| `--huge-cluster 25:40` | `hugeClusterMembers`, `hugeClusterMaxTokens` |
+| `--single-file-min-tokens 100` | `singleFileMinTokens` (0 = allow small single-file clusters) |
+| `--why-filtered` | print `runner.stats.noise.describe()` (see below) |
+
+`CloneRunStats` (clone_runner.dart, not edited here) needs one field:
+`NoiseStats noise = NoiseStats();` (import `noise/noise_stats.dart`) and
+`stats.noise = detector.lastNoise;` next to `..clusters = clusters.length;`.
+Also wrap `suggestUtil` calls defensively if desired (it now catches itself).
+`CloneDetector()` built WITHOUT options keeps the raw engine (filters off) so
+`tests_delta/dup_tests.dart` is unchanged.

@@ -25,6 +25,7 @@ import 'report/report.dart';
 import 'runner_api.dart';
 import 'runner_wiring.dart';
 import 'scan.dart';
+import 'state_dir.dart';
 import 'verify/apply_verification.dart';
 import 'verify/verify_cli.dart' show runVerifyCatalog;
 
@@ -95,6 +96,7 @@ void addCommonFlags(ArgParser parser) {
         defaultsTo: 'auto',
         help: 'jsonl = events on stderr; auto = single-line bar on a TTY, silent otherwise')
     ..addOption('jobs', abbr: 'j', help: 'Parallel worker isolates: auto (default, adapts to machine load) or a fixed number')
+    ..addOption('max-file-bytes', help: 'Skip source files larger than this many bytes (default ${defaultMaxFileBytes ~/ (1024 * 1024)} MiB; reported as "skipped: too large")')
     ..addFlag('no-cache', negatable: false, help: 'Ignore and do not write .saropa_scan/cache/')
     ..addFlag('no-gitignore', negatable: false, help: 'Do not honour .gitignore files')
     ..addMultiOption('exclude', help: 'Extra exclude glob (repeatable)')
@@ -109,12 +111,17 @@ class CommonOptions {
       required this.useCache,
       required this.useGitignore,
       required this.excludes,
+      this.maxFileBytes = defaultMaxFileBytes,
       this.governor = const GovernorOptions()});
 
   factory CommonOptions.from(ArgResults res) {
     final int? jobs = parseJobs(res['jobs'] as String?);
     final from = res['exclude-from'] as String?;
+    final mfb = res.options.contains('max-file-bytes') ? res['max-file-bytes'] as String? : null;
+    final maxBytes = mfb == null ? defaultMaxFileBytes : int.tryParse(mfb);
+    if (maxBytes == null || maxBytes < 1024) throw FormatException('--max-file-bytes must be an integer >= 1024, got "$mfb"');
     return CommonOptions(
+      maxFileBytes: maxBytes,
       jobs: jobs,
       useCache: res['no-cache'] != true,
       useGitignore: res['no-gitignore'] != true,
@@ -127,6 +134,7 @@ class CommonOptions {
   final GovernorOptions governor;
 
   final int? jobs;
+  final int maxFileBytes;
   final bool useCache;
   final bool useGitignore;
   final List<String> excludes;
@@ -535,6 +543,8 @@ Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions 
         useGitignore: common.useGitignore,
         progress: progress,
         cancel: cancel,
+        governor: governor,
+        maxFileBytes: common.maxFileBytes,
       ),
       catalog,
       files: files,
@@ -606,9 +616,22 @@ Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions 
       root: root, filesScanned: result.filesScanned, textFooter: false, sections: repeated, meta: meta);
   final outFile = res['output'] as String?;
   if (outFile != null) {
-    File(outFile)
-      ..parent.createSync(recursive: true)
-      ..writeAsStringSync(text);
+    final stateRoot = p.join(p.normalize(p.absolute(root)), '.saropa_scan');
+    final absOut = p.normalize(p.absolute(outFile));
+    if (p.isWithin(stateRoot, absOut)) {
+      // Report outputs inside .saropa_scan go through the state gateway (no symlinks).
+      if (!writeStateText(root, p.relative(absOut, from: stateRoot), text)) {
+        e.writeln('Error: refusing to write $outFile (symlinked .saropa_scan or file).');
+        return 2;
+      }
+    } else if (FileSystemEntity.isLinkSync(absOut)) {
+      e.writeln('Error: refusing to write through symlink $outFile.');
+      return 2;
+    } else {
+      File(outFile)
+        ..parent.createSync(recursive: true)
+        ..writeAsStringSync(text);
+    }
   } else {
     o.write(text);
   }

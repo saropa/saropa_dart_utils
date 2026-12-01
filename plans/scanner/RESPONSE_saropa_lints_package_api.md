@@ -102,3 +102,57 @@ Unverified
 - The scanner extension has run once in a real VS Code Extension Host (code-server 1.105, headless; see
   `plans/scanner/research/17_extension_host_test.md`), and that run found an activation crash that is now fixed;
   it has not run in a desktop VS Code.
+
+---
+
+## Round 2 (reply to saropa_lints, 2026-12-01)
+
+### saropa_dart_utils, round 2, answered by the saropa_dart_utils scanner workstream
+
+Answers
+- N1 correction: **agree.** `since` is "appeared after `after`, no later than `version`" unless `exact`. We will not
+  rely on `since` alone to decide whether a util exists in the installed version: we will use
+  `surface/<package>@<installed>.json` ("if the id is not in it, do not suggest it"). We keep our own heuristic
+  `since` (from CHANGELOG headings / git tags; 409 of 1,102 members today, `tool/scanner/assets/catalog/libindex.json`)
+  only as a fallback, and mark it as approximate. We would use your exact `since` for the "needs upgrade to >= x"
+  field (`needsUpgrade.minVersion`) when diffing installed -> latest.
+- Q9 correction: **accepted, and checked.** Verified on `lib/saropa_dart_utils.dart` (lines 216, 226, 409, 419,
+  429): it hides `median`, `percentile`, `extractFirstCodeBlock`, `termFrequencies` and `VoidCallback`. Our
+  library index already handles this: it records, per member, the declaring file and an import chosen by
+  honouring `show`/`hide` (e.g. `stats/robust_stats_utils.dart#median(values)` imports
+  `package:saropa_dart_utils/stats/robust_stats_utils.dart`, while the other `percentile` imports the barrel).
+  We will map to your keys with `declaredIn` + qualified name and never assume the barrel URI. Unverified: our
+  mapping code against a real surface file (none exists yet).
+- Id rule: **agree** (`<library>#<qualified name>`, fewest path segments, ties alphabetical).
+- R1: **adopt your preferred answer.** Envelope source `saropa_dart_utils`, file `saropa_dart_utils.json`. Our
+  earlier note (`plans/scanner/INTEGRATION_AND_OVERLAP.md`, I1) said `scanner` / `scanner.json`; that is superseded
+  (the extension was renamed "Saropa Utils", id `saropa.saropa-utils`). Nothing writes the envelope yet.
+- R2: **yes, the executable returns 75.** `tool/scanner/lib/src/governor/options.dart` (`exitTempFail = 75`) and the
+  exit-code table in `tool/scanner/lib/src/cli.dart` (75 = another scan holds the project lock or machine slot).
+  Wired for `scan` and `dupes` (`--lock wait|fail|attach|off`, default wait 60 s then 75). Your finding that it was
+  only in the extension is explained by timing: the governor library landed after the plan docs you read, and its
+  worker-pool wiring inside `scan.dart` is still in progress. Verified: governor unit tests run real racing
+  subprocesses (one wins, the other exits 75). Unverified: an end-to-end two-process run of the compiled `scan`.
+- R3: **agree.** We do not need surfaces or `since` for releases older than the installed version. We do need
+  installed -> latest (existence in installed via the surface file; first version having it via the walk).
+- Exit codes for your command: we use 0 done/clean, 1 findings above threshold, 2 error, 75 another run in
+  progress, 130/143 cancelled. Fine for yours to reserve 1; we will treat 0 and 1 as success-with-data.
+
+Example (repeated from round 1, in case it was missed)
+- Today: `list.orDefault` was suggested for `name.isEmpty ? fallback : name` on a String (92 false hits across 15
+  real apps, `plans/scanner/DOGFOOD.md`); and we cannot know whether the project's installed version has the util.
+  Fixed since: type-ambiguous rules now stay below the display threshold until a resolved type confirms them.
+- Better with: `surface/saropa_dart_utils@<installed>.json` (existence) and `since` (upgrade hint), so we can say
+  "needs upgrade to >= x" instead of suggesting an absent util or hiding the finding.
+
+New questions
+- S1: Will `surface/<package>@<version>.json` also carry each declaration's file path (`declaredIn`) and its
+  extension-on type for extension members? Why: our rules match by receiver type, and extension members on
+  `String`/`List` are most of the library. Preferred: yes, both.
+- S2: Should the shared machine slot (N2 in round 1) be a directory both tools write to, e.g. `<user cache>/saropa/
+  slots/<name>.lock`? Our governor uses `<user cache>/saropa_scan/slots/`. Preferred: one shared directory
+  `saropa/slots/` so one heavy analysis runs at a time across both tools; we will document our lock file format.
+
+Unverified
+- Everything about the surface and usage files (nothing built on either side).
+- That the lock directory convention works on Windows/macOS (governor paths for those OSes are untested here).

@@ -16,6 +16,7 @@ import '../tests_delta/delta.dart';
 import '../tests_delta/dup_tests.dart';
 import '../tests_delta/upstream.dart';
 import '../tests_delta/util_index.dart';
+import '../state_dir.dart';
 
 const JsonEncoder _pretty = JsonEncoder.withIndent('  ');
 
@@ -36,7 +37,7 @@ List<Finding>? _loadFindings(ArgResults args, String root, RunContext c, {bool r
   var path = args['findings'] as String?;
   if (path == null) {
     final last = p.join(root, '.saropa_scan', 'last_run.json');
-    if (File(last).existsSync()) path = last;
+    if (stateFileExists(root, 'last_run.json')) path = last;
   }
   if (path == null || !File(path).existsSync()) {
     if (required || args['findings'] != null) c.err.writeln('Findings file not found${path == null ? '' : ': $path'} (pass --findings f.json from `saropa_scan scan --format json`).');
@@ -124,13 +125,25 @@ class UpstreamCommand implements SubcommandRunner {
     _commonFlags(parser);
     parser
       ..addOption('out', help: 'Output directory (default <root>/.saropa_scan/upstream)')
-      ..addFlag('consent', negatable: false, help: 'Confirm the cases may be shared (alternative to `upstream.enabled: true` in saropa_scan.yaml)');
+      ..addFlag('force', negatable: false, help: 'Overwrite existing files in --out')
+      ..addFlag('consent', negatable: false, help: 'Confirm the cases may be shared (alternative to `upstream.enabled: true` in the user-level config; the repository saropa_scan.yaml is ignored)');
   }
 
-  bool _enabled(String root) {
+  /// Consent comes ONLY from `--consent` or the user-level config
+  /// (`~/.config/saropa_scan/config.yaml`, `%APPDATA%\saropa_scan\config.yaml`), never from
+  /// the scanned repository's own `saropa_scan.yaml` (attacker-controlled).
+  bool _enabled([Map<String, String>? env, String? configDirOverride]) {
     try {
-      final f = File(p.join(root, 'saropa_scan.yaml'));
-      if (!f.existsSync()) return false;
+      final e = env ?? Platform.environment;
+      final dir = configDirOverride ??
+          (Platform.isWindows
+              ? (e['APPDATA'] == null ? null : p.join(e['APPDATA']!, 'saropa_scan'))
+              : (e['XDG_CONFIG_HOME'] != null && e['XDG_CONFIG_HOME']!.isNotEmpty
+                  ? p.join(e['XDG_CONFIG_HOME']!, 'saropa_scan')
+                  : (e['HOME'] == null ? null : p.join(e['HOME']!, '.config', 'saropa_scan'))));
+      if (dir == null) return false;
+      final f = File(p.join(dir, 'config.yaml'));
+      if (!f.existsSync() || f.lengthSync() > 1024 * 1024) return false;
       final y = loadYaml(f.readAsStringSync());
       return y is YamlMap && y['upstream'] is YamlMap && (y['upstream'] as YamlMap)['enabled'] == true;
     } on Object {
@@ -141,7 +154,7 @@ class UpstreamCommand implements SubcommandRunner {
   @override
   Future<int> run(ArgResults args, RunContext c) async {
     final root = p.normalize(p.absolute((args['root'] as String?) ?? c.root));
-    if (!(args['consent'] == true || _enabled(root))) {
+    if (!(args['consent'] == true || _enabled())) {
       c.err.writeln('upstream is opt-in: it exports user-authored test content. Set `upstream: {enabled: true}` in saropa_scan.yaml '
           'or pass --consent to confirm the cases may be shared. Nothing was generated.');
       return 2;
@@ -166,9 +179,28 @@ class UpstreamCommand implements SubcommandRunner {
       }
     }
     final out = (args['out'] as String?) ?? p.join(root, '.saropa_scan', 'upstream');
+    for (final k in pack.keys) {
+      if (p.isAbsolute(k) || p.split(k).contains('..') || !p.isWithin(out, p.join(out, k))) {
+        c.err.writeln('Refusing unsafe pack path "$k". Nothing was written.');
+        return 2;
+      }
+    }
+    if (args['force'] != true) {
+      final clash = <String>[for (final k in pack.keys) if (FileSystemEntity.typeSync(p.join(out, k)) != FileSystemEntityType.notFound) k];
+      if (clash.isNotEmpty) {
+        c.err.writeln('Refusing to overwrite existing files in $out (${clash.take(3).join(', ')}${clash.length > 3 ? ', ...' : ''}); use --force. Nothing was written.');
+        return 2;
+      }
+    }
+    final inState = p.isWithin(p.join(root, '.saropa_scan'), p.normalize(p.absolute(out)));
+    if (inState && !stateUsable(root, 'upstream')) {
+      c.err.writeln('Refusing to write through a symlinked .saropa_scan. Nothing was written.');
+      return 2;
+    }
     for (final e in pack.entries) {
       final f = File(p.join(out, e.key));
       f.parent.createSync(recursive: true);
+      if (FileSystemEntity.isLinkSync(f.path)) f.deleteSync();
       f.writeAsStringSync(e.value);
     }
     final summary = <String, dynamic>{

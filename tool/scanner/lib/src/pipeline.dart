@@ -343,19 +343,7 @@ Future<PipelineResult> runPipeline(
         warnings: warnings,
       );
     }
-    opts = ScanOptions(
-      root: options.root,
-      paths: sel.paths,
-      config: options.config,
-      minConfidence: options.minConfidence,
-      changedSince: options.changedSince,
-      baselinePath: options.baselinePath,
-      jobs: options.jobs,
-      useCache: options.useCache,
-      useGitignore: options.useGitignore,
-      progress: options.progress,
-      cancel: options.cancel,
-    );
+    opts = options.copyWith(paths: sel.paths);
   }
   final scan = await runScanAsync(opts, catalog);
   if (scan.cancelled) {
@@ -367,17 +355,7 @@ Future<PipelineResult> runPipeline(
     // baselined catalog finding does not resurface as its libmatch twin; the
     // baseline is applied to the merged list below.
     final full = await runScanAsync(
-      ScanOptions(
-        root: opts.root,
-        paths: opts.paths,
-        config: opts.config,
-        minConfidence: opts.minConfidence,
-        changedSince: opts.changedSince,
-        jobs: opts.jobs,
-        useCache: opts.useCache,
-        useGitignore: opts.useGitignore,
-        cancel: opts.cancel,
-      ),
+      opts.copyWith(clearBaseline: true, quiet: true),
       catalog,
     );
     found = full.findings;

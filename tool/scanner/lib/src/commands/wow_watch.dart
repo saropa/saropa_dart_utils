@@ -14,6 +14,7 @@ import '../runner_api.dart';
 import '../scan.dart';
 import '../wow/incremental_cache.dart';
 import 'wow_support.dart';
+import '../state_dir.dart';
 
 String _clock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
 
@@ -63,7 +64,9 @@ class WatchCommand implements SubcommandRunner {
     unawaited(c.cancel?.whenCancelled.then((_) => requestStop()));
 
     final IncrementalCache cache = IncrementalCache(
-      p.join(root, '.saropa_scan', 'watch_cache.json'),
+      stateUsable(root, 'watch_cache.json')
+          ? p.join(root, '.saropa_scan', 'watch_cache.json')
+          : p.join(Directory.systemTemp.createTempSync('saropa_watch_').path, 'watch_cache.json'),
       fingerprint: 'v$toolVersion:${c.catalog.length}',
     )..load();
 

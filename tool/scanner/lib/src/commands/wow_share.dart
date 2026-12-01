@@ -11,6 +11,7 @@ import 'package:path/path.dart' as p;
 import '../runner_api.dart';
 import '../wow/reverse_suggest.dart';
 import 'wow_support.dart';
+import '../state_dir.dart';
 
 /// Reads (or creates) the per-user pepper: 32 random bytes, hex, mode 0600.
 /// Stored in the user's home (`~/.saropa_scan/share_pepper`) unless
@@ -20,7 +21,7 @@ String loadOrCreatePepper({String? pepperFile, required String root}) {
     if (pepperFile != null) File(pepperFile) else ...<File>[
       if ((Platform.environment['HOME'] ?? Platform.environment['USERPROFILE']) != null)
         File(p.join((Platform.environment['HOME'] ?? Platform.environment['USERPROFILE'])!, '.saropa_scan', 'share_pepper')),
-      File(p.join(root, '.saropa_scan', 'share_pepper')),
+      if (stateUsable(root, 'share_pepper')) File(p.join(root, '.saropa_scan', 'share_pepper')),
     ],
   ];
   for (final File f in candidates) {

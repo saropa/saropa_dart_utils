@@ -39,7 +39,7 @@ class CloneOptions {
     this.excludeDeclarative = true,
     this.declarativeRatio = 0.55,
     this.declarativeMinStatements = 15,
-    this.minExpressionTokens = 30,
+    this.minExpressionTokens = 24,
     this.hugeClusterMembers = 25,
     this.hugeClusterMaxTokens = 40,
     this.singleFileMinTokens = 100,
