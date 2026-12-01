@@ -8,6 +8,7 @@ function el(tag, props, kids) {
   for (const k of Object.keys(props || {})) {
     if (k === 'text') { e.textContent = props[k]; }
     else if (k === 'class') { e.className = props[k]; }
+    else if (k === 'style') { e.style.cssText = props[k]; }
     else if (k.startsWith('on')) { e.addEventListener(k.slice(2), props[k]); }
     else { e.setAttribute(k, props[k]); }
   }

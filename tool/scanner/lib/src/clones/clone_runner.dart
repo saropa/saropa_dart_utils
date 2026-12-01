@@ -72,6 +72,9 @@ class CloneRunner {
     double similarity = 0.85,
     List<String> exclude = const <String>[],
     int relatedLimit = 10,
+    List<String>? files,
+    void Function(String phase, int done, int total, String? file)? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final clusters = await detectClusters(
       root: root,
@@ -79,6 +82,9 @@ class CloneRunner {
       minOccurrences: minOccurrences,
       similarity: similarity,
       exclude: exclude,
+      files: files,
+      onProgress: onProgress,
+      isCancelled: isCancelled,
     );
     return buildFindings(clusters.$1, clusters.$2, relatedLimit: relatedLimit);
   }
@@ -90,6 +96,9 @@ class CloneRunner {
     int minOccurrences = 3,
     double similarity = 0.85,
     List<String> exclude = const <String>[],
+    List<String>? files,
+    void Function(String phase, int done, int total, String? file)? onProgress,
+    bool Function()? isCancelled,
   }) async {
     final patterns = [...defaultCloneExcludes, ...exclude]
         .map(globToRegExp)
@@ -97,44 +106,74 @@ class CloneRunner {
     final rootDir = Directory(root);
     final rootPath = rootDir.absolute.path;
     final rels = <String>[];
-    await for (final e in rootDir.list(recursive: true, followLinks: false)) {
-      if (e is! File || !e.path.endsWith('.dart')) continue;
-      var rel = e.absolute.path.substring(rootPath.length);
-      rel = rel.replaceAll(r'\', '/');
-      if (rel.startsWith('/')) rel = rel.substring(1);
-      if (patterns.any((p) => p.hasMatch(rel))) continue;
-      rels.add(rel);
+    if (files != null) {
+      // Caller already applied excludes / .gitignore (paths relative to root).
+      rels.addAll(files);
+    } else {
+      await for (final e in rootDir.list(recursive: true, followLinks: false)) {
+        if (e is! File || !e.path.endsWith('.dart')) continue;
+        var rel = e.absolute.path.substring(rootPath.length);
+        rel = rel.replaceAll(r'\', '/');
+        if (rel.startsWith('/')) rel = rel.substring(1);
+        if (patterns.any((p) => p.hasMatch(rel))) continue;
+        rels.add(rel);
+      }
     }
     rels.sort();
+    onProgress?.call('extract', 0, rels.length, null);
 
     final sw = Stopwatch()..start();
     final units = <String, FileUnit>{};
     final nJobs = jobs ?? (Platform.numberOfProcessors.clamp(1, 8));
+    var doneFiles = 0;
     if (nJobs <= 1 || rels.length < 64) {
       for (final r in rels) {
+        if (isCancelled?.call() ?? false) break;
         final u = _extractOne(rootPath, r, minStatements);
         if (u != null) units[r] = u;
+        doneFiles++;
+        if (doneFiles % 16 == 0 || doneFiles == rels.length) {
+          onProgress?.call('extract', doneFiles, rels.length, r);
+          await Future<void>.delayed(Duration.zero);
+        }
       }
     } else {
+      // Batches of files, at most nJobs isolates in flight, merged in order.
+      final batchSize = (rels.length / (nJobs * 4)).ceil().clamp(8, 128);
       final chunks = <List<String>>[];
-      final size = (rels.length / nJobs).ceil();
-      for (var i = 0; i < rels.length; i += size) {
-        chunks.add(
-            rels.sublist(i, i + size > rels.length ? rels.length : i + size));
+      for (var i = 0; i < rels.length; i += batchSize) {
+        chunks.add(rels.sublist(
+            i, i + batchSize > rels.length ? rels.length : i + batchSize));
       }
-      final results = await Future.wait(chunks.map((chunk) => Isolate.run(() {
+      final results = List<List<FileUnit>?>.filled(chunks.length, null);
+      var next = 0;
+      Future<void> lane() async {
+        while (next < chunks.length && !(isCancelled?.call() ?? false)) {
+          final idx = next++;
+          final chunk = chunks[idx];
+          results[idx] = await Isolate.run(() {
             final out = <FileUnit>[];
             for (final r in chunk) {
               final u = _extractOne(rootPath, r, minStatements);
               if (u != null) out.add(u);
             }
             return out;
-          })));
+          });
+          doneFiles += chunk.length;
+          onProgress?.call('extract', doneFiles, rels.length, chunk.last);
+        }
+      }
+
+      await Future.wait(<Future<void>>[for (var i = 0; i < nJobs; i++) lane()]);
       for (final list in results) {
+        if (list == null) continue;
         for (final u in list) {
           units[u.path] = u;
         }
       }
+    }
+    if (isCancelled?.call() ?? false) {
+      return (<CloneCluster>[], units);
     }
     stats
       ..files = units.length
@@ -146,7 +185,9 @@ class CloneRunner {
       ..start();
     final detector =
         CloneDetector(minOccurrences: minOccurrences, similarity: similarity);
+    onProgress?.call('clones', 0, 1, null);
     final clusters = detector.detect(units);
+    onProgress?.call('clones', 1, 1, null);
     for (final c in clusters) {
       c.suggestion = suggestUtil(c, units);
     }
