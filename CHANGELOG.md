@@ -46,6 +46,7 @@ Changelog links and the package homepage now point to saropa.com. [log](https://
 
 - Release `[log]` links in `CHANGELOG.md` and `CHANGELOG_HISTORY.md` open the saropa.com changelog pages instead of GitHub, and `CHANGELOG.md` links to the full release history
 - Package homepage is now `https://saropa.com/developers/`
+- README shows code-card screenshots for String, DateTime, List, Number, Map and Async, and its examples use the real `toUnique()` and `AsyncSemaphoreUtils` names
 
 <details><summary>Maintenance</summary>
 

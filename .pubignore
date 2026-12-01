@@ -21,3 +21,5 @@
 # `flutter test` artifacts (a 64 MB test_cache dill, native/unit-test assets)
 # leak into the published tarball. This was the cause of the bloated v1.6.0 archive.
 /build/
+# README code-card screenshots: README loads them from GitHub by absolute URL.
+/assets/cards/

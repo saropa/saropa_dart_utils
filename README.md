@@ -150,6 +150,11 @@ text.isNullOrEmpty;        // true
 "cafe".removeDiacritics();  // "cafe"
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/string_dark.png">
+  <img src="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/string_light.png" width="640" alt="String examples with their output: emoji-safe truncation, word-preserving ellipsis, diacritic removal, email and phone redaction, space compression, grammar article">
+</picture>
+
 ### DateTime Extensions (50+ methods)
 
 ```dart
@@ -176,6 +181,11 @@ birthDate.isUnder13();
 DateTime.now().generateDayList(7);  // Next 7 days
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/datetime_dark.png">
+  <img src="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/datetime_light.png" width="640" alt="DateTime examples with their output: month-end and leap-day arithmetic, age calculation, business days, relative time, ordinal day of month">
+</picture>
+
 ### List Extensions (30+ methods)
 
 ```dart
@@ -190,8 +200,13 @@ DateTime.now().generateDayList(7);  // Next 7 days
 items.addIfNotNull(maybeNull);
 
 // Deduplication
-[1, 2, 2, 3].unique();  // [1, 2, 3]
+[1, 2, 2, 3].toUnique();  // [1, 2, 3]
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/list_dark.png">
+  <img src="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/list_light.png" width="640" alt="List examples with their output: safe index access, deduplication, order-independent equality, most frequent item, exclusion, null-or-empty check">
+</picture>
 
 ### Number Extensions (25+ methods)
 
@@ -208,6 +223,11 @@ items.addIfNotNull(maybeNull);
 12345.countDigits();  // 5
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/number_dark.png">
+  <img src="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/number_light.png" width="640" alt="Number examples with their output: ordinals, compact formatting and parsing, clamping, safe division, percentages">
+</picture>
+
 ### Iterable Extensions (10+ methods)
 
 ```dart
@@ -222,6 +242,11 @@ items.addIfNotNull(maybeNull);
 {'name': 'John', 'age': 30}.formatMap();  // Pretty print
 data.removeKeys(['a', 'c']);
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/map_dark.png">
+  <img src="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/map_light.png" width="640" alt="Map examples with their output: safe nested access, key flattening, deep merge, picking keys, diffing two maps">
+</picture>
 
 ### Bool Extensions (8+ methods)
 
@@ -267,9 +292,14 @@ debouncedSearch();  // call when user types; runs after 300 ms of no further cal
 final result = await retryWithBackoff(() => http.get(uri), maxAttempts: 3);
 
 // Limit concurrency
-final semaphore = AsyncSemaphore(2);
+final semaphore = AsyncSemaphoreUtils(2);
 await semaphore.run(() => heavyWork());
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/async_dark.png">
+  <img src="https://raw.githubusercontent.com/saropa/saropa_dart_utils/main/assets/cards/async_light.png" width="640" alt="Async examples with their output: retry with backoff, timeout with fallback, batched mapping, memoized future">
+</picture>
 
 ### Collections, Graph, Stats, Validation
 
@@ -304,7 +334,7 @@ bool isBirthdayThisMonth = birthDate.isSameMonth(DateTime.now());
 
 // Safe API response handling
 String? city = response['address']?.getChildString('city');
-List<String> tags = (response['tags'] as List?)?.unique() ?? [];
+List<String> tags = (response['tags'] as List?)?.cast<String>().toUnique() ?? [];
 
 // UI text formatting
 String preview = longDescription.truncateWithEllipsis(100);
