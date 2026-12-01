@@ -2,6 +2,8 @@
 library;
 
 import 'block_extractor.dart';
+import 'au/cluster_adapter.dart';
+import 'au/proposal_types.dart';
 import 'clone_models.dart';
 import 'hashing.dart';
 
@@ -60,7 +62,38 @@ List<String> _words(String name) {
 }
 
 /// Builds a [UtilSuggestion] for [cluster]. Returns null if impossible.
+///
+/// Token-level fast path: when all occurrences have the same token length the
+/// differing token positions become parameters. When they do not (Type-3
+/// clusters) the AST anti-unifier (`au/`) is asked first; its proposal is
+/// converted to the legacy shape when it is not refused. The rich result is
+/// available via [proposeForCluster] (see `finding_builder.dart`).
 UtilSuggestion? suggestUtil(CloneCluster cluster, Map<String, FileUnit> files) {
+  final legacy = _suggestUtilTokens(cluster, files);
+  final aligned = _isAligned(cluster, files);
+  if (aligned) return legacy;
+  final prop = proposeForCluster(cluster, files);
+  if (prop != null &&
+      !prop.isRefused &&
+      prop.tier != ProposalTier.suppress &&
+      prop.signature.isNotEmpty) {
+    return proposalToSuggestion(prop);
+  }
+  return legacy;
+}
+
+bool _isAligned(CloneCluster cluster, Map<String, FileUnit> files) {
+  final lens = <int>{};
+  for (final b in cluster.blocks) {
+    final f = files[b.file];
+    if (f == null) return false;
+    lens.add(sliceTokens(f.tokens, b.tokStart, b.tokEnd, struct: false).length);
+  }
+  return lens.length == 1;
+}
+
+UtilSuggestion? _suggestUtilTokens(
+    CloneCluster cluster, Map<String, FileUnit> files) {
   final blocks = cluster.blocks;
   final first = blocks.first;
   final ffile = files[first.file];

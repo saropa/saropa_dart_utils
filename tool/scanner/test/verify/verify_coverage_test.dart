@@ -110,6 +110,7 @@ extension F on String {
         entry('i.none', r'$1.where($A).isEmpty', r'$1.none($A)', 'Iterable'),
         entry('i.nonebad', r'$1.where($A).isNotEmpty', r'$1.none($A)', 'Iterable'),
         entry('m.keys', r'$1.keys.toList()', r'$1.keysList()', 'Map'),
+        entry('x.nd', r'DateTime.now().microsecondsSinceEpoch + $1', r'$1.hashCode', 'int'),
         entry('i.vacuous', r'true', r'$1.constant()', 'Iterable'),
         entry('f.dep', r'$1.trim()', r'$1.viaDep()', 'String', import: 'package:saropa_dart_utils/fl.dart'),
         entry('f.part', r'$1.trim()', r'$1.viaPart()', 'String', import: 'package:saropa_dart_utils/fl.dart'),
@@ -123,6 +124,7 @@ extension F on String {
       expect(st['i.nonebad'], 'diverged');
       expect(st['m.keys'], 'verified', reason: why);
       expect(st['i.vacuous'], 'unverifiable'); // no holes / constant
+      expect(st['x.nd'], 'unverifiable', reason: why);
       expect(st['f.dep'], 'verified-extracted');
       expect(st['f.part'], 'verified-extracted');
       expect(st['f.widget'], 'unverifiable');

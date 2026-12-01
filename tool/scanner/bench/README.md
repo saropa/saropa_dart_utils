@@ -19,3 +19,20 @@ dart run bench/bin/score.dart  --dir /tmp/bench1 [--gate T1=0.95,T2=0.85 --max-d
   (includes the source but covers less), `misattr` (clustered with something else), `miss`.
 - Operators live in `src/mutators.dart` (`operators` list); add one by appending an `Operator`.
 - Cells hold ~12 samples; treat differences under ~20 points as noise.
+
+## Library-duplication benchmark (project code that re-implements saropa_dart_utils)
+
+Design, metrics and baseline: `plans/scanner/dupes/10_library_match_eval.md`.
+
+```
+dart run bench/bin/inject_lib.dart --out /tmp/libbench --seed 1 --lib ../../lib [--verify]
+dart run bench/bin/score_lib.dart  --dir /tmp/libbench --exe build/saropa_scan [--detector both|libmatch|scan] \
+    [--cmd 'saropa_scan libmatch --format json {root}'] [--gate recall=0.5,critical=0] [--json r.json]
+dart run bench/bin/label.dart      --out /tmp/ws1 --n 100 [--detector scan|libmatch]   # worksheet to label
+dart run bench/bin/calibrate.dart  /tmp/ws1.json [more.md ...] --target 0.9           # precision by bucket
+```
+
+`oracle_lib.dart` is a fake detector for self-testing (`--cmd 'dart run bench/bin/oracle_lib.dart {root}'`).
+`src/libmembers.dart` extracts members and holds the mutation operators; `src/detector_io.dart` runs a
+detector command and parses its JSON; `src/lib_denylist.txt` lists members that cannot be re-implemented
+standalone (refresh with `inject_lib.dart --verify --update-denylist`).

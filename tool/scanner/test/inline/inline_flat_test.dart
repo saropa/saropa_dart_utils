@@ -192,4 +192,54 @@ extension X on List<String> {
       }, skip: libDir.existsSync() ? null : 'library not present');
     }
   });
+
+  group('honest limits (documented refusals)', () {
+    test('multi-return helper bound to a variable is not inlined', () {
+      final ix = _snippet('''
+int _pick(int a) { if (a > 0) return 1; return 2; }
+int f(int a) { final r = _pick(a); return r + 1; }
+''');
+      final e = Expander(ix).expand(ix.byName['f']!.single, 1);
+      expect(e.inlined, isEmpty);
+      expect(e.refused.join(), contains('single trailing return'));
+    });
+
+    test('no constant folding: omitted optional parameter leaves dead null checks', () {
+      final ix = _snippet('''
+int _g(int s, [int? e]) { if (e != null && e < s) return 0; return s; }
+int f(int a) { return _g(a); }
+''');
+      final e = Expander(ix).expand(ix.byName['f']!.single, 1);
+      expect(e.text, contains('null != null'));
+    });
+
+    test('call under a conditional is never hoisted (evaluation order)', () {
+      final ix = _snippet('''
+int _h(int a) { final b = a + 1; return b * 2; }
+int f(bool c, int a) { return c ? _h(a) : 0; }
+''');
+      final e = Expander(ix).expand(ix.byName['f']!.single, 1);
+      expect(e.inlined, isEmpty);
+    });
+
+    test('call after an impure sibling is not hoisted', () {
+      final ix = _snippet('''
+int _h(int a) { final b = a + 1; return b * 2; }
+int side() => 1;
+int f(int a) { return side() + _h(a); }
+''');
+      final e = Expander(ix).expand(ix.byName['f']!.single, 1);
+      expect(e.inlined.where((i) => i.endsWith('._h')), isEmpty);
+    });
+
+    test('hoist when earlier operands are pure', () {
+      final ix = _snippet('''
+int _h(int a) { final b = a + 1; return b * 2; }
+int f(int a) { return a + _h(a); }
+''');
+      final f = ix.byName['f']!.single;
+      final flat = _flatHash('int f(int a) { final b = a + 1; return a + b * 2; }');
+      expect(_hashes(Expander(ix), f), contains(flat));
+    });
+  });
 }

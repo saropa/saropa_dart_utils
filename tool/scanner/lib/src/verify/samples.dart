@@ -66,7 +66,8 @@ const int maxCombinations = 600;
 
 const List<String> _strings = <String>[
   "''", "' '", "'a'", "' a '", "'Hello World'", "'hello world'", "'ÀÉ'", "'a,b'", //
-  "'abab'", r"'\n'", "'123'", "'1.5'", "'Abba'", "'abba'", "'  a  b  '", "'a.dart'", "'b.txt'",
+  "'abab'", r"'\n'", "'123'", "'1.5'", "'Abba'", "'abba'", "'  a  b  '", "'a.dart'", "'b.txt'", //
+  "'true'", "'TRUE'", "'False'", "'false'", "' true'", "'yes'",
 ];
 const List<String> _stringArgs = <String>[
   "''", "'a'", "'A'", "'world'", "'WORLD'", "' '", "'b'", "'x'", "'ÀÉ'", "'àé'", "'.'", "'.dart'",

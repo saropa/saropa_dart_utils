@@ -1,6 +1,8 @@
 /// Converts clusters into contract Findings (plain JSON maps).
 library;
 
+import 'au/cluster_adapter.dart';
+import 'au/proposal_types.dart';
 import 'block_extractor.dart';
 import 'clone_models.dart';
 
@@ -12,12 +14,53 @@ String _snippet(FileUnit f, CloneBlock b) {
   return s.length <= 400 ? s : '${s.substring(0, 400)}...';
 }
 
+/// Hole table in a compact form: id, kind, parameter group and the value each
+/// occurrence uses (absent optional gaps are `null`).
+List<Map<String, dynamic>> _holeTable(FunctionProposal p) => [
+      for (final h in p.holes)
+        <String, dynamic>{
+          'id': h.id,
+          'kind': h.kind.name,
+          'group': h.group,
+          'slot': h.slot,
+          'values': [
+            for (final b in h.bindings) b.present ? b.text.trim() : null
+          ],
+        }
+    ];
+
+/// The `cluster.suggestion` JSON. The legacy fields (`name`, `signature`,
+/// `body`, `parameters`, `extensionForm`, `note`) are unchanged; the richer
+/// AU result is added alongside: `tier`, `score`, `refusals`, `holes`,
+/// `proposal` (params with role/default/named, generics, call sites, cost).
+Map<String, dynamic>? _suggestionJson(UtilSuggestion? sug, FunctionProposal? p) {
+  if (sug == null && (p == null || p.isRefused)) return null;
+  final base = (sug ?? proposalToSuggestion(p!)).toJson();
+  if (p == null) return base;
+  return <String, dynamic>{
+    ...base,
+    'tier': p.tier.name,
+    if (p.cost != null) 'score': p.cost!.score,
+    'refusals': [for (final r in p.refusals) r.toJson()],
+    'holes': _holeTable(p),
+    'proposal': p.toJson()..remove('holes'),
+  };
+}
+
 List<Map<String, dynamic>> buildFindings(
     List<CloneCluster> clusters, Map<String, FileUnit> files,
     {int relatedLimit = 10}) {
   final out = <Map<String, dynamic>>[];
+  final cache = AuParseCache();
   for (final c in clusters) {
     final sug = c.suggestion;
+    FunctionProposal? proposal;
+    try {
+      proposal = proposeForCluster(c, files, cache: cache);
+    } catch (_) {
+      proposal = null; // the enrichment must never break reporting
+    }
+    final sugJson = _suggestionJson(sug, proposal);
     final kind = c.nearMiss ? 'near-duplicate' : 'duplicate';
     final ruleId = c.nearMiss ? 'clone.near-duplicate' : 'clone.duplicate';
     final hash = c.blocks.first.structHash.substring(0, 16);
@@ -37,7 +80,11 @@ List<Map<String, dynamic>> buildFindings(
             '${sug.parameters.map((p) => '${p.type} ${p.name}').join(', ')})');
       }
     }
-    for (final b in c.blocks) {
+    for (var bi = 0; bi < c.blocks.length; bi++) {
+      final b = c.blocks[bi];
+      final site = proposal != null && !proposal.isRefused
+          ? proposal.callSites.where((s) => s.occurrence == bi).firstOrNull
+          : null;
       out.add(<String, dynamic>{
         'kind': kind,
         'ruleId': ruleId,
@@ -61,7 +108,8 @@ List<Map<String, dynamic>> buildFindings(
           'score': c.score,
           'blockKind': c.blocks.first.kind.name,
           'similarity': c.similarity,
-          if (sug != null) 'suggestion': sug.toJson(),
+          if (sugJson != null) 'suggestion': sugJson,
+          if (site != null) 'callSite': site.text,
         },
       });
     }

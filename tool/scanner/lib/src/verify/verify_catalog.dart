@@ -476,6 +476,11 @@ Future<void> _execute(
         continue;
       }
       final int bad = m['diverged'] as int;
+      final int nondet = (m['nondeterministic'] as int?) ?? 0;
+      if ((m['samples'] as int) == 0 && nondet > 0) {
+        j.outcome = VerifyOutcome(ruleId: j.entry.id, pattern: j.entry.pattern, status: 'unverifiable', reason: 'every sample was non-deterministic (original differs from itself)');
+        continue;
+      }
       final int? distinct = m['distinct'] as int?;
       if (bad == 0 && distinct != null && distinct < 2 && (m['samples'] as int) > 0) {
         j.outcome = VerifyOutcome(

@@ -33,6 +33,12 @@ String norm(Object? v) {
   return '${v.runtimeType}:$v';
 }
 
+/// Busy-waits so a clock-seeded original changes before it is re-evaluated.
+void spin() {
+  final Stopwatch sw = Stopwatch()..start();
+  while (sw.elapsedMilliseconds < 3) {}
+}
+
 String show(Object? Function() f) {
   try {
     return norm(f());
@@ -78,6 +84,7 @@ String generateEntrySource({
     if (prefix != null && !RegExp(r'^[A-Za-z_][A-Za-z0-9_]{0,30}$').hasMatch(prefix)) throw ArgumentError.value(raw, 'extraImports');
     if (seen.add(raw)) b.writeln("import '${requireAllowedImport(uri, packages: packages)}'${prefix == null ? '' : ' as $prefix'};");
   }
+  final bool usesNow = s.original.contains('.now()') || s.replacement.contains('.now()');
   final String sig = s.params.map((HoleSpec h) => '${h.type} ${h.variable}').join(', ');
   final String args = s.params.map((HoleSpec h) => _copyOf(h, s.statement)).join(', ');
   if (s.statement) {
@@ -98,6 +105,7 @@ String generateEntrySource({
   b
     ..writeln('  int total = 0;')
     ..writeln('  int bad = 0;')
+    ..writeln('  int nondet = 0;')
     ..writeln('  final Set<String> seen = <String>{};')
     ..writeln('  String? first;')
     ..writeln('  final List<Map<String, Object?>> div = <Map<String, Object?>>[];');
@@ -112,6 +120,7 @@ String generateEntrySource({
     ..writeln('  first ??= a;')
     ..writeln('  if (seen.length < 100) seen.add(a);')
     ..writeln('  if (a != r) {')
+    ..writeln(usesNow ? '    spin();\n    if (show(() => _o($args)) != a) { total--; nondet++; continue; }' : '')
     ..writeln('    bad++;')
     ..writeln('    if (div.length < 5) {')
     ..writeln('      div.add(<String, Object?>{')
@@ -125,7 +134,7 @@ String generateEntrySource({
     b.writeln('  }');
   }
   b
-    ..writeln("  return <String, Object?>{'samples': total, 'diverged': bad, 'divergences': div, 'distinct': seen.length, 'first': first};")
+    ..writeln("  return <String, Object?>{'samples': total, 'diverged': bad, 'divergences': div, 'distinct': seen.length, 'first': first, 'nondeterministic': nondet};")
     ..writeln('}');
   return b.toString();
 }
