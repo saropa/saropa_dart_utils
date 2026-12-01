@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:analyzer/dart/analysis/features.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
 
+import '../nesting_guard.dart';
 import 'node_table.dart';
 import 'ulf_hasher.dart';
 import 'ulf_options.dart';
@@ -59,6 +60,9 @@ class UlfCorpus {
   List<String> get canon => hasher.canon;
   final List<UlfFile> files = <UlfFile>[];
   int parseFailures = 0;
+
+  /// Files not read: over the size cap ("skipped: too large").
+  final List<String> skippedLarge = <String>[];
   int totalLines = 0;
   int totalBytes = 0;
   final Stopwatch parseWatch = Stopwatch();
@@ -74,8 +78,19 @@ class UlfCorpus {
   }
 
   /// Adds every file under [root]. [repeat] re-adds the same sources (scale tests).
-  void addRoot(String root, {bool lib = false, int repeat = 1}) {
-    final list = listDartFiles(root);
+  void addRoot(String root, {bool lib = false, int repeat = 1, int maxFileBytes = 4 * 1024 * 1024}) {
+    final list = <String>[];
+    for (final f in listDartFiles(root)) {
+      try {
+        if (File(f).lengthSync() > maxFileBytes) {
+          skippedLarge.add(f);
+          continue;
+        }
+      } on Object {
+        continue;
+      }
+      list.add(f);
+    }
     for (var r = 0; r < repeat; r++) {
       for (final f in list) {
         addFile(f, File(f).readAsStringSync(), lib: lib);
@@ -84,6 +99,11 @@ class UlfCorpus {
   }
 
   void addFile(String path, String source, {bool lib = false}) {
+    // A flat 10k-term `a+a+...` chain is 10k AST levels deep: the recursive hasher would overflow.
+    if (nestingProblem(source) != null) {
+      parseFailures++;
+      return;
+    }
     parseWatch.start();
     final res = parseString(
       content: source,

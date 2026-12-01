@@ -26,6 +26,7 @@ class RunContext {
     this.jobs,
     this.useCache = true,
     this.useGitignore = true,
+    this.maxFileBytes = 4 * 1024 * 1024,
   }) : progress = progress ?? ProgressReporter.none();
 
   /// Project root (directory holding saropa_scan.yaml / pubspec.yaml).
@@ -45,6 +46,9 @@ class RunContext {
   final int? jobs;
   final bool useCache;
   final bool useGitignore;
+
+  /// `--max-file-bytes`: source files larger than this are skipped ("skipped: too large").
+  final int maxFileBytes;
 }
 
 /// A CLI subcommand.

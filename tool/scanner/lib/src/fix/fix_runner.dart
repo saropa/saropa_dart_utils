@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../catalog/catalog.dart' show isAllowedFixImportUri;
 import 'diff.dart';
 import 'fix_types.dart';
 import 'imports.dart';
@@ -223,6 +224,10 @@ class FixRunner {
         for (final String ep in resolved[i]!.map((_Edit e) => e.path).toSet()) {
           if (libraryFor(ep) != path) continue;
           for (final String uri in f.addImports) {
+            if (!isAllowedFixImportUri(uri)) {
+              fail[i] = 'import not allowed (only package:saropa_dart_utils/ URIs)';
+              continue;
+            }
             final ({Set<String> symbols, Set<int> by}) cur =
                 m[uri] ?? (symbols: <String>{}, by: <int>{});
             cur.symbols.addAll(f.importSymbols[uri] ?? const <String>[]);

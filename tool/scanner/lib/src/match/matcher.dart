@@ -226,7 +226,9 @@ class CatalogMatcher {
       }
       if (ok) return true;
     }
+    final huge = _regex.isNotEmpty && hasHugeLine(source);
     for (final (e, re) in _regex) {
+      if (huge) break; // regex cannot be interrupted: never run it over a minified-size line
       if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
       if (re.hasMatch(source)) return true;
     }
@@ -258,7 +260,8 @@ class CatalogMatcher {
       final a = _anchors[i];
       if (a == null || a.every(seen.contains)) return true;
     }
-    for (var i = 0; i < _regex.length; i++) {
+    final huge = _regex.isNotEmpty && hasHugeLine(source);
+    for (var i = 0; i < _regex.length && !huge; i++) {
       final (e, re) = _regex[i];
       if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
       final lit = _regexLit[i];
@@ -374,7 +377,9 @@ class CatalogMatcher {
           cands.add(_Cand(f, from, to, MatchedFinding(f, e, m.captures, ro, rl, rr)));
         }
       }
-      if (error == null) {
+      if (error == null && _regex.isNotEmpty && hasHugeLine(source)) {
+        error = 'regex rules skipped: a line is longer than $maxRegexLineChars chars';
+      } else if (error == null) {
         for (var ri = 0; ri < _regex.length; ri++) {
           final (e, re) = _regex[ri];
           if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
@@ -509,7 +514,7 @@ class CatalogMatcher {
     if (e.replacement != null && e.replacement!.isNotEmpty) {
       final newText = applyTemplate(e.replacement!, caps);
       if (_syntaxOk(newText)) {
-        final needsImport = e.import.isNotEmpty && !(_hasImport[e.import] ??= source.contains(e.import));
+        final needsImport = e.import.isNotEmpty && isAllowedFixImportUri(e.import) && !(_hasImport[e.import] ??= source.contains(e.import));
         // A hole the pattern repeats (`g().isNotEmpty ? g().last : null`) is evaluated twice by the
         // original code but once by the replacement: only equivalent when it has no side effects.
         var safety = e.safety;
@@ -614,7 +619,7 @@ const int maxCatalogRegexLength = 600;
 /// with `(?<!\w)` so a long identifier-character run is scanned once, not
 /// once per start offset.
 RegExp? compileCatalogRegex(String pattern) {
-  if (pattern.length > maxCatalogRegexLength || hasNestedQuantifier(pattern)) return null;
+  if (pattern.length > maxCatalogRegexLength || hasNestedQuantifier(pattern) || hasRiskyRegexShape(pattern)) return null;
   var p = pattern;
   if (RegExp(r'^\(?\\w[+*]').hasMatch(p)) p = '(?<!\\w)$p';
   try {
@@ -622,6 +627,167 @@ RegExp? compileCatalogRegex(String pattern) {
   } on FormatException {
     return null;
   }
+}
+
+/// Longest line a regex rule is run against (regex matching cannot be interrupted).
+const int maxRegexLineChars = 10000;
+
+/// True when [source] has a line longer than [maxRegexLineChars].
+bool hasHugeLine(String source) {
+  var run = 0;
+  for (var i = 0; i < source.length; i++) {
+    if (source.codeUnitAt(i) == 0x0A) {
+      run = 0;
+    } else if (++run > maxRegexLineChars) {
+      return true;
+    }
+  }
+  return false;
+}
+
+class _RxNode {
+  _RxNode(this.text);
+  final String text; // literal char, escape, class, `.` or `(` for a group
+  int min = 1;
+  int max = 1; // -1 = unbounded
+  List<List<_RxNode>> alts = const <List<_RxNode>>[];
+  bool get repeated => max == -1 || max > 1;
+  bool get wildcard => text == '.' || RegExp(r'^\\[wWsSdD]$').hasMatch(text) || (text.startsWith('[') && (text.startsWith('[^') || text.length > 12));
+}
+
+/// Conservative static ReDoS check (Dart's RegExp cannot be interrupted). True when [pattern]
+/// has: alternation with overlapping alternatives inside a repeated group (`(a|a)*`, `(a|aa)+`),
+/// a counted/unbounded repeated group that contains an unbounded quantifier (`(.*a){25}`),
+/// a `{n,}` / `{n,m}` counted repeat over a wildcard with n or m above 10, or more than three
+/// unbounded wildcard quantifiers (polynomial blow-up).
+bool hasRiskyRegexShape(String pattern) {
+  var i = 0;
+  var wildStars = 0;
+  var risky = false;
+  var depth = 0;
+
+  List<List<_RxNode>> parseAlts() {
+    final alts = <List<_RxNode>>[<_RxNode>[]];
+    while (i < pattern.length) {
+      final c = pattern[i];
+      if (c == ')') break;
+      if (c == '|') {
+        alts.add(<_RxNode>[]);
+        i++;
+        continue;
+      }
+      _RxNode node;
+      if (c == '\\') {
+        node = _RxNode(i + 1 < pattern.length ? pattern.substring(i, i + 2) : c);
+        i += 2;
+      } else if (c == '[') {
+        final st = i++;
+        if (i < pattern.length && pattern[i] == '^') i++;
+        if (i < pattern.length && pattern[i] == ']') i++;
+        while (i < pattern.length && pattern[i] != ']') {
+          if (pattern[i] == '\\') i++;
+          i++;
+        }
+        i++;
+        node = _RxNode(pattern.substring(st, i > pattern.length ? pattern.length : i));
+      } else if (c == '(') {
+        i++;
+        if (i + 1 < pattern.length && pattern[i] == '?') {
+          final m = RegExp(r'\?(?:[:=!]|<[=!]|<[A-Za-z_]\w*>)').matchAsPrefix(pattern, i);
+          if (m != null) i = m.end;
+        }
+        node = _RxNode('(');
+        if (++depth > 40) {
+          risky = true;
+          return alts;
+        }
+        node.alts = parseAlts();
+        depth--;
+        i++; // ')'
+      } else {
+        node = _RxNode(c);
+        i++;
+      }
+      if (i < pattern.length) {
+        final q = pattern[i];
+        if (q == '*' || q == '+' || q == '?') {
+          node
+            ..min = q == '+' ? 1 : 0
+            ..max = q == '?' ? 1 : -1;
+          i++;
+        } else if (q == '{') {
+          final m = RegExp(r'\{(\d+)(,(\d*))?\}').matchAsPrefix(pattern, i);
+          if (m != null) {
+            node.min = int.parse(m.group(1)!);
+            node.max = m.group(2) == null ? node.min : (m.group(3)!.isEmpty ? -1 : int.parse(m.group(3)!));
+            i = m.end;
+          }
+        }
+        if (i < pattern.length && pattern[i] == '?' && node.max != 1) i++; // lazy
+      }
+      alts.last.add(node);
+    }
+    return alts;
+  }
+
+  bool overlaps(List<List<_RxNode>> alts) {
+    // Leading plain literal characters of each alternative (stops at the first non-literal / quantified node).
+    List<String> lits(List<_RxNode> alt) {
+      final out = <String>[];
+      for (final n in alt) {
+        if (n.text.length != 1 || n.text == '.' || n.text == '(' || n.min != 1 || n.max != 1) break;
+        out.add(n.text);
+      }
+      return out;
+    }
+
+    for (var a = 0; a < alts.length; a++) {
+      if (alts[a].isEmpty || alts[a].first.min == 0) return true; // can match the empty string
+      for (var b = a + 1; b < alts.length; b++) {
+        if (alts[b].isEmpty || alts[b].first.min == 0) return true;
+        final la = lits(alts[a]);
+        final lb = lits(alts[b]);
+        if (la.isEmpty || lb.isEmpty) return true; // classes / groups / wildcards: assume overlap
+        final k = la.length < lb.length ? la.length : lb.length;
+        var same = true;
+        for (var j = 0; j < k; j++) {
+          if (la[j] != lb[j]) {
+            same = false;
+            break;
+          }
+        }
+        if (same) return true; // equal or one is a prefix of the other
+      }
+    }
+    return false;
+  }
+
+  bool hasUnbounded(List<List<_RxNode>> alts) {
+    for (final alt in alts) {
+      for (final n in alt) {
+        if (n.max == -1 || (n.max > 1 && n.text != '(')) return true;
+        if (n.text == '(' && (n.repeated || hasUnbounded(n.alts))) return true;
+      }
+    }
+    return false;
+  }
+
+  void walk(List<List<_RxNode>> alts) {
+    for (final alt in alts) {
+      for (final n in alt) {
+        if (n.max == -1 && (n.text == '.' || n.text == r'\S' || n.text == r'\W' || n.text.startsWith('[^'))) wildStars++;
+        if (n.wildcard && (n.max == -1 ? n.min > 10 : n.max > 1000)) risky = true;
+        if (n.text == '(') {
+          if (n.repeated && n.alts.length > 1 && overlaps(n.alts)) risky = true;
+          if (n.repeated && hasUnbounded(n.alts)) risky = true;
+          walk(n.alts);
+        }
+      }
+    }
+  }
+
+  walk(parseAlts());
+  return risky || wildStars > 3;
 }
 
 /// True when some group (or the whole alternation) containing a `+`, `*` or

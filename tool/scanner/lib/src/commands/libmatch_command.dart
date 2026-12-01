@@ -11,7 +11,7 @@ import 'package:path/path.dart' as p;
 import '../catalog/catalog.dart' show defaultCatalogDir;
 import '../libmatch/libmatch.dart';
 import '../models.dart';
-import '../report/report.dart' show render, toJsonDocument;
+import '../report/report.dart' show libmatchSummary, render, resolveSummary, toJsonDocument;
 import '../runner_api.dart';
 import '../scan.dart';
 

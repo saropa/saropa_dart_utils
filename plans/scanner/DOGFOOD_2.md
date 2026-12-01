@@ -93,3 +93,12 @@ dupes balanced (15 clusters, first occurrence each): **7 TP / 5 unsure / 3 FP = 
 4. Dupes: drop clusters whose parameters are all `dynamic`, expression-kind clusters of widget constructors, and `dispose`/`registerForRestoration`-style lists; keep function and >=3-file statement clusters.
 5. Teach resolve a Flutter-less fallback (stub Flutter/freezed types) or document that Flutter apps need `flutter pub get`; re-run Butterfly/aves/immich with a Flutter SDK to measure the real recall loss of the 252 unresolved.
 6. Re-check the behaviour-changing suggestions (`average`, `add(Duration)`, `startOfDay` on UTC) with a labelled sample before treating 93% as the final precision.
+
+## Fixed after this run
+- dupes `--include-tests` and `--low-priority normal` now lift BOTH the CLI exclude set and the noise filter's low-priority path filter (`excludeLowPriority: false`); test: a duplicate only in `test/` is reported with either flag, not by default.
+- Added `--no-noise-filter`, `--include-generated`, `--why-filtered` to `dupes` (text: per-reason counts on stderr; json: top-level `noise` object from `CloneRunStats.noise`).
+- JSON (`scan`, `dupes`, `libmatch`) carries `summary.resolve {confirmed, dropped, unresolved, hiddenTypeAmbiguous}` and `summary.libmatch {exact, near, dropped}`; the text footer reads the same counts. `hiddenTypeAmbiguous` is 0 with `--all` (nothing is hidden), by design.
+- libmatch skips an extension member whose whole body is the matched util (own helper, riverpod `cast<T>`), an enclosing member with the util's name, and files under `lib/` of a package that defines the matched member.
+- libmatch near tier: default view shows exact/literal copies plus near copies with similarity >= 0.95; the rest are held back and counted ("N near matches hidden: use --preset loose"; shown by `--preset loose` / `--include-unproven`). Injected-corpus recall (bench/bin/score_lib.dart, libmatch): exact-tier unchanged (same results with `--include-unproven` before and after: 42% member-correct, 10 near); default view 38% -> 35% only because 4 near copies are now hidden; decoy precision 99% -> 100%.
+- No `DBG` output in lib/ or bin/; test asserts a default scan's stderr has no `DBG` and no JSONL lines.
+- Also: 4 MiB `--max-file-bytes` cap applied to dupes / scan --repeated / ulf index ("skipped: too large"); libmatch fix imports are filtered through `isAllowedImportUri`.

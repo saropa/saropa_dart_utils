@@ -12,6 +12,8 @@ import 'cache.dart';
 import 'catalog/catalog.dart';
 import 'config.dart';
 import 'discovery.dart';
+import 'fix/journal.dart' show atomicWrite, safeProjectPath;
+import 'nesting_guard.dart';
 import 'governor/governor.dart';
 import 'progress.dart';
 import 'provenance/comments.dart';
@@ -89,7 +91,6 @@ class ScanOptions {
 const int defaultMaxFileBytes = 4 * 1024 * 1024;
 
 /// Bracket nesting deeper than this is skipped (analyzer / ULF recursion protection).
-const int maxNestingDepth = 1500;
 
 /// Max bracket nesting depth of [src] (cheap linear pass; ignores strings and comments).
 int bracketDepth(String src) {
@@ -179,8 +180,9 @@ List<Object?> _processFile(CatalogMatcher m, _Env env, String rel, String? cache
     // Provenance comments `(was: ...)` are blanked (same length/offsets) so a
     // rescan never re-matches the original code quoted inside them.
     final src = maskProvenanceComments(utf8.decode(bytes));
-    if (bracketDepth(src) > maxNestingDepth) {
-      return <Object?>[rel, null, _stError, '$rel: skipped: too deeply nested (over $maxNestingDepth bracket levels)'];
+    final nesting = nestingProblem(src);
+    if (nesting != null) {
+      return <Object?>[rel, null, _stError, '$rel: skipped: too deeply nested ($nesting)'];
     }
     if (!m.mayMatchTokens(src, ignoreRules: env.ignoreRules, severities: env.severities)) {
       return <Object?>[rel, h, _stSkipped, const <Map<String, dynamic>>[]];
@@ -622,14 +624,18 @@ Set<String> loadBaseline(String path) {
 }
 
 /// Writes a baseline of [findings].
-void writeBaseline(String path, List<Finding> findings) {
+///
+/// With [root] the real path must stay inside the project root and may not
+/// traverse a symlink (throws [UnsafePathException], a [FileSystemException]).
+void writeBaseline(String path, List<Finding> findings, {String? root}) {
   final fps = occurrenceFingerprints(findings).toSet().toList()..sort();
-  File(path)
-    ..parent.createSync(recursive: true)
-    ..writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{
-          'version': 1,
-          'fingerprints': fps,
-        })}\n');
+  final text = '${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{
+        'version': 1,
+        'fingerprints': fps,
+      })}\n';
+  final target = root == null ? path : safeProjectPath(root, p.absolute(path));
+  Directory(p.dirname(target)).createSync(recursive: true);
+  atomicWrite(target, utf8.encode(text));
 }
 
 /// Low-priority view of [f]: info severity, scaled confidence, fixes need review.

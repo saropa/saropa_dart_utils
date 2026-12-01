@@ -95,7 +95,10 @@ class UlfCommand implements SubcommandRunner {
       // a package root: index lib/ only (mirrors what scan/dupes analyse)
       projDir = p.join(projDir, 'lib');
     }
-    corpus.addRoot(projDir, repeat: repeat);
+    corpus.addRoot(projDir, repeat: repeat, maxFileBytes: c.maxFileBytes);
+    for (final f in corpus.skippedLarge) {
+      c.err.writeln('$f: skipped: too large (over ${c.maxFileBytes} bytes; see --max-file-bytes)');
+    }
     final ix = UlfIndex(corpus);
     final level = _level(args['level'] as String);
     final minTok = int.parse(args['min-tokens'] as String);

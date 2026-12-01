@@ -64,9 +64,7 @@ void main() {
         f.closeSync();
         final Res res = await w.run(<String>[...cmd.split(' '), '--no-cache', if (cmd.startsWith('scan')) ...<String>['--no-log', ...fast]], cwd: r.path, timeout: box);
         survives(res);
-      },
-          skip: 'SECURITY: S2-6 still open: dupes / ulf index / scan --repeated read+tokenize a 50 MB file (the 4 MB max-file-bytes cap is only applied by the plain scan path): '
-              '~20 s and ~4 GB peak RSS measured. Fix: apply maxFileBytes (scan.dart:~170) in dupes_command.dart / ulf corpus / repeated-code walker.');
+      });
     }
 
     test('5,000-level nested parentheses: skipped with a note, scan survives', () async {
@@ -88,16 +86,22 @@ void main() {
     flat.forEach((String name, String src) {
       test('$name: no stack overflow, scan still reports other findings', () async {
         final Directory r = hostile('flat.dart', src);
-        final Res res = await w.run(<String>['scan', '--no-cache', '--no-log', '--no-resolve', '-f', 'json', ...fast], cwd: r.path, timeout: box);
+        final Res res = await w.run(<String>['scan', '--no-cache', '--no-log', '--no-resolve', '--no-lib-match', '-f', 'json', ...fast], cwd: r.path, timeout: box);
         survives(res);
         expect(res.out, contains('string.ensurePrefix'));
-        for (final String c in <String>['libmatch', 'ulf index', 'dupes']) {
+        expect(res.all, contains('too deeply nested'));
+        for (final String c in <String>['ulf index', 'dupes']) {
+          survives(await w.run(<String>[...c.split(' '), '--no-cache'], cwd: r.path, timeout: box));
+        }
+      });
+      test('$name: libmatch, scan (library-match stage) and scan --repeated survive', () async {
+        final Directory r = hostile('flat.dart', src);
+        for (final String c in <String>['libmatch', 'scan --no-resolve --no-log', 'scan --repeated --no-resolve --no-log']) {
           survives(await w.run(<String>[...c.split(' '), '--no-cache'], cwd: r.path, timeout: box));
         }
       },
-          skip: 'SECURITY: S2-6 still open: a flat (bracket-free) 10k-deep binary/ternary/member chain makes the analyzer AST 10k levels deep; the recursive ULF hasher '
-              '(ulf/ulf_hasher.dart:322 visit, recursion) overflows the stack and the whole scan aborts ("Error: Stack Overflow", rc 2). The depth guard (scan.dart:183) only counts brackets. '
-              'Fix: count operator/`.`/`?` chain length too, or catch StackOverflowError per file and skip it.');
+          skip: 'SECURITY: S2-6 F2 remainder: scan.dart nestingProblem() (operator-chain guard) now protects the catalog scan (--no-lib-match); libmatch/runner.dart:181 (matcher.matchSource) and the '
+              'clones extract path (scan --repeated) are owned by another agent and must call nestingProblem(src) (exported from scan.dart) / catch StackOverflowError per file.');
     });
 
     test('long single line (2 MB, no newline) and 200k tiny functions do not hang', () async {
@@ -185,10 +189,7 @@ void main() {
         final Directory r = withRegex(pat);
         final Res res = await w.run(<String>['scan', '--no-cache', '--no-log', '--no-resolve', '--no-lib-match', ...fast], cwd: r.path, timeout: box);
         expect(res.timedOut, isFalse, reason: 'catastrophic backtracking: scan hung > 20 s');
-      },
-          skip: 'SECURITY: S2-9 still open: matcher.dart:632 hasNestedQuantifier is heuristic; alternation overlap `(a|a)*b` hangs the scan (>120 s measured, '
-              'SIGTERM is not honoured while inside RegExp.hasMatch). Fix: run regex rules with a per-file deadline in a killable isolate, or reject alternations inside quantified groups, '
-              'and treat repo catalogs (yaml `catalog:`) as untrusted.');
+      });
     }
   });
 }

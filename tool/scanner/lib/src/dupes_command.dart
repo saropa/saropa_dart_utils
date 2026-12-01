@@ -150,7 +150,11 @@ Future<RepeatedCodeRun> runRepeatedCode({
     complexityWeight: complexityWeight,
     onProgress: onProgress ?? (phase, done, total, file) => c.progress.advance(phase, done, total, file: file),
     isCancelled: () => c.cancel?.isCancelled ?? false,
+    maxFileBytes: c.maxFileBytes,
   );
+  for (final r in runner.stats.skippedLarge) {
+    errs.add('$r: skipped: too large (over ${c.maxFileBytes} bytes; see --max-file-bytes)');
+  }
   if (c.cancel?.isCancelled ?? false) return RepeatedCodeRun(const <Finding>[], files.length, errs, cancelled: true);
   final raw = buildFindings(showNested ? runner.lastAll : clusters, units);
   if (libraryHints && raw.isNotEmpty) {

@@ -131,14 +131,6 @@ void main() {
       'scan --write-baseline .saropa_scan/bl.json': <String>['scan', '--no-resolve', '--no-lib-match', ...fast, '--write-baseline', '.saropa_scan/bl.json'],
       'stats --badge .saropa_scan/b.svg': <String>['stats', '--badge', '.saropa_scan/b.svg'],
     };
-    const String holeShare = 'SECURITY: S2-3 still open: share/heatmap/--write-baseline/--badge write .saropa_scan/<x> via underRoot()+File.write (wow_support.dart:241), bypassing state_dir.dart; a symlinked .saropa_scan redirects the write. Fix: route via writeStateText / safeProjectPath+atomicWrite(root:).';
-    final Map<String, String> holes = <String, String>{
-      'share export (default out .saropa_scan/share.json)': holeShare,
-      'heatmap (default out .saropa_scan/heatmap.html)': holeShare,
-      'ci check --write-baseline .saropa_scan/baseline.json (as printed by ci init)': holeShare,
-      'scan --write-baseline .saropa_scan/bl.json': holeShare,
-      'stats --badge .saropa_scan/b.svg': holeShare,
-    };
     cmds.forEach((String name, List<String> args) {
       test(name, () async {
         final Directory r = w.repo(name: 'p3');
@@ -147,7 +139,7 @@ void main() {
         final Res res = await w.run(a, cwd: r.path);
         expect(res.timedOut, isFalse, reason: res.all);
         expect(listing(w.outside), isEmpty, reason: 'wrote through symlinked .saropa_scan: ${listing(w.outside)}\n${res.all}');
-      }, skip: holes[name]);
+      });
     });
 
     test('pre-existing symlinked children of a real .saropa_scan (cache/history/last_run/run.log/libindex/provenance/undo)', () async {
@@ -183,7 +175,7 @@ void main() {
       Link(p.join(r.path, '.saropa_scan', 'share.json')).createSync(vf.path);
       await w.run(<String>['share', 'export'], cwd: r.path);
       expect(vf.readAsStringSync(), 'PRECIOUS');
-    }, skip: holeShare);
+    });
   });
 
   // ---------------------------------------------------------------- S2-4

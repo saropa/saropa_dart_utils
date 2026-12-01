@@ -11,6 +11,61 @@ import '../runner_api.dart';
 import '../wow/precommit.dart';
 import 'wow_support.dart';
 
+Future<String?> _git(String root, List<String> a) async {
+  try {
+    final ProcessResult r = await Process.run('git', a, workingDirectory: root, stdoutEncoding: utf8);
+    if (r.exitCode != 0) return null;
+    final String out = (r.stdout as String).trim();
+    return out.isEmpty ? null : out;
+  } on ProcessException {
+    return null;
+  }
+}
+
+String _realExisting(String path) {
+  String cur = p.normalize(p.absolute(path));
+  final List<String> rest = <String>[];
+  while (FileSystemEntity.typeSync(cur, followLinks: false) == FileSystemEntityType.notFound) {
+    rest.insert(0, p.basename(cur));
+    final String parent = p.dirname(cur);
+    if (parent == cur) break;
+    cur = parent;
+  }
+  String real;
+  try {
+    real = (FileSystemEntity.isDirectorySync(cur) ? Directory(cur) : File(cur)).resolveSymbolicLinksSync();
+  } on FileSystemException {
+    real = cur;
+  }
+  return p.joinAll(<String>[real, ...rest]);
+}
+
+/// Null when [hooks] (and [hook]) are safe to write; otherwise why not. Safe
+/// means: the hooks directory and hook file are not symlinks and the real
+/// location lies inside the repository's git dir, its common dir (worktrees)
+/// or the work tree (`core.hooksPath` of a repo-committed `.githooks`).
+Future<String?> hooksContainmentProblem(String root, Directory hooks, File hook) async {
+  if (FileSystemEntity.isLinkSync(hooks.path)) return 'the hooks directory ${hooks.path} is a symlink';
+  if (FileSystemEntity.isLinkSync(hook.path)) return 'the hook file ${hook.path} is a symlink';
+  final List<String> bases = <String>[
+    for (final String? d in <String?>[
+      await _git(root, <String>['rev-parse', '--absolute-git-dir']),
+      await _git(root, <String>['rev-parse', '--path-format=absolute', '--git-common-dir']),
+      await _git(root, <String>['rev-parse', '--show-toplevel']),
+    ])
+      if (d != null) _realExisting(d),
+  ];
+  if (bases.isEmpty) {
+    // git unavailable: the walk-up fallback only ever yields <repo>/.git/hooks.
+    bases.add(_realExisting(p.join(root, '.git')));
+  }
+  final String real = _realExisting(hooks.path);
+  for (final String b in bases) {
+    if (p.isWithin(b, real) || p.equals(b, real)) return null;
+  }
+  return 'the hooks directory resolves to $real, outside this repository';
+}
+
 /// Resolves the directory git reads hooks from for the repository containing
 /// [root] (honours `core.hooksPath` and worktrees), or null outside a repo.
 Future<Directory?> gitHooksDir(String root) async {
@@ -63,6 +118,14 @@ class HooksCommand implements SubcommandRunner {
       return 2;
     }
     final File hook = File(p.join(hooks.path, 'pre-commit'));
+    final String? unsafe = await hooksContainmentProblem(root, hooks, hook);
+    if (unsafe != null) {
+      c.err.writeln('Refusing to touch git hooks: $unsafe.\n'
+          'Install it by hand instead: create <repo>/.git/hooks/pre-commit containing\n'
+          '${hookScript(command: args['command'] as String)}\n'
+          'then run: chmod +x .git/hooks/pre-commit');
+      return 2;
+    }
     final bool json = args['json'] == true;
     void report(String status, String text) {
       if (json) {

@@ -12,6 +12,7 @@ import '../catalog/catalog.dart';
 import '../clones/clone_runner.dart';
 import '../config.dart';
 import '../discovery.dart';
+import '../fix/journal.dart' show UnsafePathException, atomicWrite, safeProjectPath;
 import '../models.dart' as m;
 import '../report/report.dart' show toJsonDocument;
 import '../runner_api.dart';
@@ -230,12 +231,17 @@ Set<String> catalogMemberNames(List<CatalogEntry> catalog) => <String>{
     if (e.util.isNotEmpty && RegExp(r'^[A-Za-z_]\w*$').hasMatch(e.util.split('.').last)) e.util.split('.').last,
 };
 
-/// Writes [text] to [path], creating parent directories.
+/// Writes [text] to [path] atomically, creating parent directories. [path]
+/// must come from [underRoot] (validated: inside the project, no symlinks);
+/// a symlink at the destination is refused.
 void writeText(String path, String text) {
-  File(path)
-    ..parent.createSync(recursive: true)
-    ..writeAsStringSync(text);
+  Directory(p.dirname(path)).createSync(recursive: true);
+  atomicWrite(path, utf8.encode(text));
 }
 
-/// Resolves [path] against [root] unless absolute.
-String underRoot(String root, String path) => p.normalize(p.isAbsolute(path) ? path : p.join(root, path));
+/// Resolves [path] against [root] and verifies that the real path stays inside
+/// the project root without traversing any symlink component (the state dir
+/// `.saropa_scan` included). Throws [UnsafePathException] (a
+/// [FileSystemException]) for absolute / `..` paths that leave the root and for
+/// symlinked components.
+String underRoot(String root, String path) => safeProjectPath(root, path);

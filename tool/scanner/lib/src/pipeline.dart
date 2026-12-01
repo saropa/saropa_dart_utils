@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 import 'catalog/catalog.dart';
 import 'catalog/util_version.dart';
 import 'libmatch/libmatch.dart';
+import 'report/report.dart' show libmatchSummary;
 import 'fix/journal.dart' show UnsafePathException, safeProjectPath;
 import 'match/matcher.dart';
 import 'match/suppress.dart';
@@ -133,8 +134,22 @@ class LibMatchSummary {
     this.corroborated = 0,
     this.suppressed = 0,
     this.flutterSuppressed = 0,
+    this.exact = 0,
+    this.near = 0,
+    this.hiddenNear = 0,
+    this.ownDefinitionsSkipped = 0,
     this.error,
   });
+
+  /// Shown findings by tier (`exact` = exact/literal copies) and near copies held back by the
+  /// default similarity gate / dropped as the util's own definition.
+  final int exact;
+  final int near;
+  final int hiddenNear;
+  final int ownDefinitionsSkipped;
+
+  /// `summary.libmatch` (JSON): `dropped` = hidden near matches + own definitions skipped.
+  Map<String, dynamic> toSummaryJson() => libmatchSummary(exact: exact, near: near, dropped: hiddenNear + ownDefinitionsSkipped);
 
   final bool ran;
   final String indexOrigin;
@@ -160,6 +175,10 @@ class LibMatchSummary {
         'found': found,
         'corroboratedCatalogFindings': corroborated,
         'suppressedByCatalog': suppressed,
+        'exact': exact,
+        'near': near,
+        'hiddenNear': hiddenNear,
+        'ownDefinitionsSkipped': ownDefinitionsSkipped,
         if (error != null) 'error': error,
       };
 
@@ -168,7 +187,8 @@ class LibMatchSummary {
     if (error != null) return 'library match NOT run: $error';
     final src = indexNote.isEmpty ? '' : ' ($indexNote)';
     return 'library match: $found finding(s), ${corroborated + suppressed} agreed with catalog rules, '
-        '$members util members$src';
+        '$members util members$src'
+        '${hiddenNear > 0 ? '; $hiddenNear near matches hidden: use `saropa_scan libmatch --preset loose`' : ''}';
   }
 }
 
@@ -313,6 +333,10 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
     corroborated: m.corroborated,
     suppressed: m.suppressed,
     flutterSuppressed: run.flutterSuppressed,
+    exact: m.libFindings.where((f) => (f['libmatch'] as Map?)?['tier'] != 'near').length,
+    near: m.libFindings.where((f) => (f['libmatch'] as Map?)?['tier'] == 'near').length,
+    hiddenNear: run.hiddenNear.length,
+    ownDefinitionsSkipped: run.selfSkipped,
   );
   return (_annotate(merged, catalog, index, project), summary);
 }

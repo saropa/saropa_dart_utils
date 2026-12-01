@@ -18,6 +18,9 @@ import 'similarity/options.dart';
 import 'similarity/stable_ids.dart';
 import 'similarity/subsume.dart';
 
+/// Same 4 MiB default as the plain scan (`--max-file-bytes`).
+const int defaultCloneMaxFileBytes = 4 * 1024 * 1024;
+
 const List<String> defaultCloneExcludes = <String>[
   '**/.dart_tool/**',
   '**/.git/**',
@@ -58,6 +61,9 @@ RegExp globToRegExp(String glob) {
 /// Timing / size info of the last run.
 class CloneRunStats {
   int files = 0;
+
+  /// Files not read because they exceed `maxFileBytes` ("skipped: too large").
+  final List<String> skippedLarge = <String>[];
   int blocks = 0;
   int candidatePairs = 0;
   int clusters = 0;
@@ -204,6 +210,7 @@ class CloneRunner {
     String? graphPath,
     String? registryPath,
     double? graphFloor,
+    int maxFileBytes = defaultCloneMaxFileBytes,
   }) async {
     // A resolved option set (preset + overrides) supersedes the legacy knobs.
     final o = options ??
@@ -232,6 +239,17 @@ class CloneRunner {
       }
     }
     rels.sort();
+    // A huge file would take seconds and gigabytes to tokenize: skip it before reading.
+    stats.skippedLarge.clear();
+    rels.removeWhere((r) {
+      try {
+        if (File('$rootPath/$r').lengthSync() <= maxFileBytes) return false;
+      } on Object {
+        return false;
+      }
+      stats.skippedLarge.add(r);
+      return true;
+    });
     onProgress?.call('extract', 0, rels.length, null);
 
     final sw = Stopwatch()..start();

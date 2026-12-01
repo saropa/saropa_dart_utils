@@ -2,6 +2,7 @@
 /// implementation and derives the exact call that replaces it.
 library;
 
+import '../verify/exec_sandbox.dart' show isAllowedImportUri;
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart' show sha1;
@@ -111,7 +112,8 @@ class LibFinding {
                     'newText': replacement,
                   },
                 ],
-                'addImports': <String>[member.importUri],
+                // A hostile index must not inject imports: only allow-listed URIs reach a fix.
+                'addImports': <String>[if (isAllowedImportUri(member.importUri)) member.importUri],
                 'importSymbols': <String>[member.container.isEmpty ? member.name : member.container],
               },
         'related': const <Map<String, dynamic>>[],

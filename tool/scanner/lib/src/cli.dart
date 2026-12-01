@@ -423,6 +423,7 @@ Future<int> _runRunner(SubcommandRunner r, ArgResults res, String root, ScanConf
       jobs: common.jobs,
       useCache: common.useCache,
       useGitignore: common.useGitignore,
+      maxFileBytes: common.maxFileBytes,
     ),
   );
 }
@@ -589,6 +590,7 @@ Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions 
       jobs: common.jobs,
       useCache: common.useCache,
       useGitignore: common.useGitignore,
+      maxFileBytes: common.maxFileBytes,
     );
     final rr = await runRepeatedCode(
       target: absTarget,
@@ -613,8 +615,19 @@ Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions 
     'safeRulesDowngradedUnverified': load.unprovenDowngraded,
     'hiddenTypeAmbiguous': pr.hiddenTypeAmbiguous,
   };
+  final rs0 = pr.resolveStats;
   final text = render(format, findings,
-      root: root, filesScanned: result.filesScanned, textFooter: false, sections: repeated, meta: meta);
+      root: root,
+      filesScanned: result.filesScanned,
+      textFooter: false,
+      sections: repeated,
+      meta: meta,
+      resolve: resolveSummary(
+          confirmed: rs0?.confirmed ?? 0,
+          dropped: rs0?.dropped ?? 0,
+          unresolved: rs0?.unresolved ?? 0,
+          hiddenTypeAmbiguous: pr.hiddenTypeAmbiguous),
+      libmatch: pr.libMatch?.toSummaryJson() ?? libmatchSummary());
   final outFile = res['output'] as String?;
   if (outFile != null) {
     final stateRoot = p.join(p.normalize(p.absolute(root)), '.saropa_scan');
@@ -637,7 +650,7 @@ Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions 
     o.write(text);
   }
   final wb = res['write-baseline'] as String?;
-  if (wb != null) writeBaseline(wb, pr.all);
+  if (wb != null) writeBaseline(wb, pr.all, root: root);
 
   final failOn = (res['fail-on'] as String?) ?? cfg.failOn;
   final code = _exitCode(result, findings, failOn);
@@ -653,9 +666,9 @@ Future<int> _scanBody(ArgResults res, String root, String target, CommonOptions 
       utilsHeadline: true,
     )}.');
     final rs = pr.resolveStats;
-    if (rs != null && (rs.unresolved > 0 || rs.dropped > 0)) {
-      e.writeln('type check: ${rs.confirmed} confirmed, ${rs.dropped} dropped (wrong receiver type)'
-          '${rs.unresolved > 0 ? ', ${rs.unresolved} unresolved (confidence lowered, fixes need review; run `dart pub get` in the project for exact types)' : ''}.');
+    if (rs != null) {
+      final line = renderResolveLine(resolveSummary(confirmed: rs.confirmed, dropped: rs.dropped, unresolved: rs.unresolved));
+      if (line != null) e.writeln(line);
     }
     final lm = pr.libMatch;
     e.writeln(lm != null ? '${lm.footer}.' : 'library match: off (${res['no-lib-match'] == true ? '--no-lib-match' : 'libMatch: false'}).');

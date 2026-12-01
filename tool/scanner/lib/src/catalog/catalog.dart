@@ -125,10 +125,18 @@ Future<Directory> diskCatalogDir() async {
 /// Locates `assets/catalog` of this package (`SAROPA_SCAN_CATALOG` wins).
 Future<Directory> defaultCatalogDir() async => explicitCatalogDir() ?? await diskCatalogDir();
 
+final RegExp _fixImportRe = RegExp(r'^package:saropa_dart_utils/[A-Za-z0-9_./-]+\.dart$');
+
+/// True when [uri] may be written into user source by `fix`: only
+/// `package:saropa_dart_utils/<path>.dart` with characters in `[A-Za-z0-9_./-]`
+/// (no quotes, newlines, `..`, other packages or `dart:` libraries).
+bool isAllowedFixImportUri(String uri) =>
+    uri.length <= 200 && _fixImportRe.hasMatch(uri) && !uri.contains('..') && !uri.contains('//');
+
 /// Loads every `*.json` in [dir] (`{ "entries": [...] }` or a bare list).
 /// Entries in later files (sorted by name) with the same id+pattern replace
 /// earlier ones.
-List<CatalogEntry> loadCatalog(Directory dir) {
+List<CatalogEntry> loadCatalog(Directory dir, {List<String>? warnings}) {
   if (!dir.existsSync()) return <CatalogEntry>[];
   final files = dir
       .listSync()
@@ -136,11 +144,14 @@ List<CatalogEntry> loadCatalog(Directory dir) {
       .where((f) => f.path.endsWith('.json'))
       .toList()
     ..sort((a, b) => a.path.compareTo(b.path));
-  return loadCatalogTexts(files.map((f) => f.readAsStringSync()));
+  return loadCatalogTexts(files.map((f) => f.readAsStringSync()), warnings: warnings);
 }
 
 /// Same merge rules as [loadCatalog] over already-read JSON documents.
-List<CatalogEntry> loadCatalogTexts(Iterable<String> texts) {
+///
+/// Rules whose `import` is not an allowed fix import (see [isAllowedFixImportUri])
+/// are rejected here, with a line added to [warnings].
+List<CatalogEntry> loadCatalogTexts(Iterable<String> texts, {List<String>? warnings}) {
   final byKey = <String, CatalogEntry>{};
   for (final text in texts) {
     final decoded = jsonDecode(text);
@@ -148,6 +159,11 @@ List<CatalogEntry> loadCatalogTexts(Iterable<String> texts) {
     final list = decoded is Map ? decoded['entries'] as List<dynamic> : decoded as List<dynamic>;
     for (final e in list) {
       final entry = CatalogEntry.fromJson(e as Map<String, dynamic>);
+      if (entry.import.isNotEmpty && !isAllowedFixImportUri(entry.import)) {
+        warnings?.add('Rejected catalog rule ${entry.id}: import is not an allowed '
+            'package:saropa_dart_utils/ URI (${jsonEncode(entry.import)}).');
+        continue;
+      }
       byKey['${entry.id}|${entry.matcher}|${entry.pattern}'] = entry;
     }
   }
@@ -217,7 +233,7 @@ Future<LoadedCatalog> resolveCatalog({
   final explicit = dir != null;
   dir ??= await diskCatalogDir();
   if (dir.existsSync()) {
-    base = loadCatalog(dir);
+    base = loadCatalog(dir, warnings: warnings);
     origin = dir.path;
     final f = File(p.join(dir.path, 'verification.json'));
     if (f.existsSync()) report = readReport(f.readAsStringSync());
@@ -234,7 +250,7 @@ Future<LoadedCatalog> resolveCatalog({
   if (report != null && applyReport != null) base = applyReport(base, report);
   final byKey = <String, CatalogEntry>{for (final e in base) '${e.id}|${e.matcher}|${e.pattern}': e};
   for (final d in overlayDirs) {
-    for (final e in loadCatalog(d)) {
+    for (final e in loadCatalog(d, warnings: warnings)) {
       byKey['${e.id}|${e.matcher}|${e.pattern}'] = e;
     }
   }
