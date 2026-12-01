@@ -128,7 +128,6 @@ class _V extends GeneralizingAstVisitor<void> {
   _V(this.text, this.spans);
   final String text;
   final List<(int, int)> spans;
-  final List<Statement> stack = <Statement>[];
 
   @override
   void visitSingleStringLiteral(SingleStringLiteral node) {
@@ -229,12 +228,12 @@ CommentAugmentation augmentWithProvenanceComments(
     }
     final List<(String, int, int, String, String?)> mine =
         es.where(((String, int, int, String, String?) e) => e.$1 == file).toList();
-    final EolAware eolA = EolAware(detectEol(c.text));
+    final String eol = detectEol(c.text);
     bool allNoop = true;
     final List<String> befores = <String>[], afters = <String>[];
     for (final (String, int, int, String, String?) e in mine) {
       final String cur = c.text.substring(e.$2, e.$3);
-      final String nt = normalizeEol(e.$4, eolA.eol);
+      final String nt = normalizeEol(e.$4, eol);
       if (cur != nt) allNoop = false;
       befores.add(cur);
       afters.add(e.$4);
@@ -300,7 +299,7 @@ CommentAugmentation augmentWithProvenanceComments(
     final _Ctx c = ctx(first.file)!;
     final String text = first.site.eol
         ? '  ${lines.first}'
-        : '${lines.map((String l) => '${first.site.indent}$l\n').join()}';
+        : lines.map((String l) => '${first.site.indent}$l\n').join();
     final (int line, int col) lc = _lineCol(c, first.site.offset);
     for (final _Plan p in g) {
       final Map<String, dynamic> f = Map<String, dynamic>.of(out[p.findingIndex]);
@@ -326,12 +325,6 @@ CommentAugmentation augmentWithProvenanceComments(
     }
   }
   return CommentAugmentation(out, notes, commented);
-}
-
-/// Tiny holder so the EOL is detected once per finding.
-class EolAware {
-  EolAware(this.eol);
-  final String eol;
 }
 
 (int, int) _lineCol(_Ctx c, int off) {
@@ -387,8 +380,7 @@ _Site? _chooseSite(_Ctx c, int start, int end, bool wantEol) {
 bool _alreadyCommented(_Ctx c, _Site s, String tag) {
   final int line = c.lineOf(s.offset);
   final int from = line - 3 < 0 ? 0 : line - 3;
-  final int to = s.eol ? line : (line + 1 < c.starts.length ? line : line);
-  for (int l = from; l <= to; l++) {
+  for (int l = from; l <= line; l++) {
     final String t = c.text.substring(c.starts[l], c.lineEnd(l));
     if (t.contains('saropa_scan:') && t.contains('[$tag]')) return true;
   }

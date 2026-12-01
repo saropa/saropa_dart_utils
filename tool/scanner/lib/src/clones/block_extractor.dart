@@ -195,6 +195,7 @@ void _processFunction(
     name = fn.name?.lexeme ?? fn.returnType.name;
   }
   if (body == null || body is EmptyFunctionBody) return;
+  if (body is BlockFunctionBody && _trivialFunction(fn, body.block)) return;
 
   // Interest filtering applies at realistic block sizes; callers that drop
   // minStatements below 4 explicitly ask for fine-grained blocks.
@@ -264,8 +265,7 @@ void _processFunction(
 
   // Whole function.
   if (body is BlockFunctionBody &&
-      body.block.statements.length >= minStatements &&
-      !_trivialFunction(fn, body.block)) {
+      body.block.statements.length >= minStatements) {
     // Start at the first real token: `fn.offset` would include the doc
     // comment, which is not part of the clone.
     add(BlockKind.function, toks.first.offset, fn.end, 0, toks.length,
