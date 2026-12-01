@@ -1,0 +1,1411 @@
+{
+  "version": 1,
+  "tool": "saropa_scan",
+  "toolVersion": "0.1.0",
+  "root": "/home/user/saropa_dart_utils/tool/scanner/demo",
+  "summary": {
+    "total": 39,
+    "filesScanned": 15,
+    "fixable": 39,
+    "bySeverity": {
+      "info": 39
+    },
+    "byRule": {
+      "iterable.none": 2,
+      "iterable.countWhere": 3,
+      "iterable.flatten": 1,
+      "iterable.sumBy": 1,
+      "iterable.containsAll": 1,
+      "map.invert": 1,
+      "map.mapValues": 1,
+      "list.lastOrNull": 2,
+      "iterable.whereNotNull": 1,
+      "iterable.takeLast": 1,
+      "datetime.startOfDay": 1,
+      "datetime.isWeekend": 1,
+      "datetime.addDays": 3,
+      "datetime.addHours": 1,
+      "datetime.isSameDay": 3,
+      "string.capitalize": 2,
+      "string.containsIgnoreCase": 2,
+      "string.ensurePrefix": 1,
+      "string.ensureSuffix": 1,
+      "string.removeAll": 1,
+      "string.wordCount": 1,
+      "list.orDefault": 2,
+      "list.orEmpty": 1,
+      "num.percentageOf": 1,
+      "num.isInteger": 1,
+      "num.lerp": 1,
+      "string.isNumeric": 1,
+      "string.isPalindrome": 1
+    }
+  },
+  "findings": [
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.none",
+      "file": "example/main.dart",
+      "range": {
+        "startLine": 9,
+        "startCol": 17,
+        "endLine": 9,
+        "endCol": 46
+      },
+      "severity": "info",
+      "message": "Consider iterable.none(predicate). Replace with `names.none((n) => n == 'zzz')`.",
+      "snippet": "!names.any((n) => n == 'zzz')",
+      "hash": "b94377f5b3f36fc6929771060a61a18744086cd9",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "example/main.dart",
+            "range": {
+              "startLine": 9,
+              "startCol": 17,
+              "endLine": 9,
+              "endCol": 46
+            },
+            "newText": "names.none((n) => n == 'zzz')"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_none_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.countWhere",
+      "file": "lib/collections/list_tools.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 10,
+        "endLine": 7,
+        "endCol": 39
+      },
+      "severity": "info",
+      "message": "Consider iterable.countWhere(predicate). Replace with `xs.countWhere((x) => x > 0)`.",
+      "snippet": "xs.where((x) => x > 0).length",
+      "hash": "d20bbc944aed49b46c27ebe509780211a949197f",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/collections/list_tools.dart",
+            "range": {
+              "startLine": 7,
+              "startCol": 10,
+              "endLine": 7,
+              "endCol": 39
+            },
+            "newText": "xs.countWhere((x) => x > 0)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.flatten",
+      "file": "lib/collections/list_tools.dart",
+      "range": {
+        "startLine": 13,
+        "startCol": 10,
+        "endLine": 13,
+        "endCol": 31
+      },
+      "severity": "info",
+      "message": "Consider iterable.flatten(). Replace with `rows.flatten()`.",
+      "snippet": "rows.expand((r) => r)",
+      "hash": "ff5c03d4723cd01a521ada12179354501b0c8a38",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/collections/list_tools.dart",
+            "range": {
+              "startLine": 13,
+              "startCol": 10,
+              "endLine": 13,
+              "endCol": 31
+            },
+            "newText": "rows.flatten()"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_flatten_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.85
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.sumBy",
+      "file": "lib/collections/list_tools.dart",
+      "range": {
+        "startLine": 19,
+        "startCol": 10,
+        "endLine": 19,
+        "endCol": 36
+      },
+      "severity": "info",
+      "message": "Consider iterable.sumBy(selector) (reduce throws on an empty collection; sumBy does not). Replace with `xs.sumBy((e) => e)`.",
+      "snippet": "xs.reduce((a, b) => a + b)",
+      "hash": "d5ad5bf36eaefb6e95dd564f73fcdb22c7b89d87",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/collections/list_tools.dart",
+            "range": {
+              "startLine": 19,
+              "startCol": 10,
+              "endLine": 19,
+              "endCol": 36
+            },
+            "newText": "xs.sumBy((e) => e)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_sum_by_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.6
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.containsAll",
+      "file": "lib/collections/list_tools.dart",
+      "range": {
+        "startLine": 25,
+        "startCol": 10,
+        "endLine": 25,
+        "endCol": 47
+      },
+      "severity": "info",
+      "message": "Consider iterable.containsAll(other). Replace with `have.containsAll(wanted)`.",
+      "snippet": "wanted.every((w) => have.contains(w))",
+      "hash": "48fda1aeb233835566a20f1990cfdb83545776af",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/collections/list_tools.dart",
+            "range": {
+              "startLine": 25,
+              "startCol": 10,
+              "endLine": 25,
+              "endCol": 47
+            },
+            "newText": "have.containsAll(wanted)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.7
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "map.invert",
+      "file": "lib/collections/map_tools.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 10,
+        "endLine": 7,
+        "endCol": 41
+      },
+      "severity": "info",
+      "message": "Consider map.invert(). Replace with `m.invert()`.",
+      "snippet": "m.map((k, v) => MapEntry(v, k))",
+      "hash": "af7b529bdaefed5f7602f2518f54558f9ca1fc3f",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/collections/map_tools.dart",
+            "range": {
+              "startLine": 7,
+              "startCol": 10,
+              "endLine": 7,
+              "endCol": 41
+            },
+            "newText": "m.invert()"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/map/map_invert_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "map.mapValues",
+      "file": "lib/collections/map_tools.dart",
+      "range": {
+        "startLine": 13,
+        "startCol": 10,
+        "endLine": 13,
+        "endCol": 44
+      },
+      "severity": "info",
+      "message": "Consider map.mapValues((v) => ...). Replace with `m.mapValues((v) => '$v')`.",
+      "snippet": "m.map((k, v) => MapEntry(k, '$v'))",
+      "hash": "ae947d01d95b9adbfbf82b5287c844e9e1aeff1c",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/collections/map_tools.dart",
+            "range": {
+              "startLine": 13,
+              "startCol": 10,
+              "endLine": 13,
+              "endCol": 44
+            },
+            "newText": "m.mapValues((v) => '$v')"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/map/map_transform_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.7
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "list.lastOrNull",
+      "file": "lib/core/containers.dart",
+      "range": {
+        "startLine": 18,
+        "startCol": 12,
+        "endLine": 18,
+        "endCol": 48
+      },
+      "severity": "info",
+      "message": "Consider list.lastOrNull. Replace with `stack.lastOrNull`.",
+      "snippet": "stack.isNotEmpty ? stack.last : null",
+      "hash": "18e7fad2ade525405f42fa53ddf63512aa9776a7",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/core/containers.dart",
+            "range": {
+              "startLine": 18,
+              "startCol": 12,
+              "endLine": 18,
+              "endCol": 48
+            },
+            "newText": "stack.lastOrNull"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/list/list_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.countWhere",
+      "file": "lib/data/user_repository.dart",
+      "range": {
+        "startLine": 18,
+        "startCol": 12,
+        "endLine": 18,
+        "endCol": 55
+      },
+      "severity": "info",
+      "message": "Consider iterable.countWhere(predicate). Replace with `_users.countWhere((u) => u.email != null)`.",
+      "snippet": "_users.where((u) => u.email != null).length",
+      "hash": "758bf98b96311ed09df3e5f93821a98e7c9d4508",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/data/user_repository.dart",
+            "range": {
+              "startLine": 18,
+              "startCol": 12,
+              "endLine": 18,
+              "endCol": 55
+            },
+            "newText": "_users.countWhere((u) => u.email != null)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.none",
+      "file": "lib/data/user_repository.dart",
+      "range": {
+        "startLine": 24,
+        "startCol": 12,
+        "endLine": 24,
+        "endCol": 46
+      },
+      "severity": "info",
+      "message": "Consider iterable.none(predicate). Replace with `_users.none((u) => u.name == name)`.",
+      "snippet": "!_users.any((u) => u.name == name)",
+      "hash": "4f82b2f85e7fb06ceedd0538af3b1c369dc9397b",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/data/user_repository.dart",
+            "range": {
+              "startLine": 24,
+              "startCol": 12,
+              "endLine": 24,
+              "endCol": 46
+            },
+            "newText": "_users.none((u) => u.name == name)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_none_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.whereNotNull",
+      "file": "lib/data/user_repository.dart",
+      "range": {
+        "startLine": 32,
+        "startCol": 12,
+        "endLine": 32,
+        "endCol": 47
+      },
+      "severity": "info",
+      "message": "Consider iterable.whereNotNull(). Replace with `nicknames().whereNotNull()`.",
+      "snippet": "nicknames().where((n) => n != null)",
+      "hash": "62aef41051c5d821a7f9b7ca717ccb15cb5cd9f8",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/data/user_repository.dart",
+            "range": {
+              "startLine": 32,
+              "startCol": 12,
+              "endLine": 32,
+              "endCol": 47
+            },
+            "newText": "nicknames().whereNotNull()"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_map_not_null_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.85
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.takeLast",
+      "file": "lib/data/user_repository.dart",
+      "range": {
+        "startLine": 38,
+        "startCol": 12,
+        "endLine": 38,
+        "endCol": 45
+      },
+      "severity": "info",
+      "message": "Consider iterable.takeLast(n) (clamps; manual sublist throws when n exceeds length). Replace with `_users.takeLast(3)`.",
+      "snippet": "_users.sublist(_users.length - 3)",
+      "hash": "212e1075af6bd7527ec96d7f4fccf82275ebc3dd",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/data/user_repository.dart",
+            "range": {
+              "startLine": 38,
+              "startCol": 12,
+              "endLine": 38,
+              "endCol": 45
+            },
+            "newText": "_users.takeLast(3)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_more_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.8
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.startOfDay",
+      "file": "lib/dates/date_helpers.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 10,
+        "endLine": 7,
+        "endCol": 42
+      },
+      "severity": "info",
+      "message": "Consider dateTime.startOfDay. Replace with `d.startOfDay`.",
+      "snippet": "DateTime(d.year, d.month, d.day)",
+      "hash": "870451dae1a6ca96f702742acb8a89016fa02e76",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/dates/date_helpers.dart",
+            "range": {
+              "startLine": 7,
+              "startCol": 10,
+              "endLine": 7,
+              "endCol": 42
+            },
+            "newText": "d.startOfDay"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.isWeekend",
+      "file": "lib/dates/date_helpers.dart",
+      "range": {
+        "startLine": 13,
+        "startCol": 10,
+        "endLine": 13,
+        "endCol": 72
+      },
+      "severity": "info",
+      "message": "Consider dateTime.isWeekend. Replace with `d.isWeekend`.",
+      "snippet": "d.weekday == DateTime.saturday || d.weekday == DateTime.sunday",
+      "hash": "d31e3a1e028da9e2dba43d539b82a5a2adf29f5f",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/dates/date_helpers.dart",
+            "range": {
+              "startLine": 13,
+              "startCol": 10,
+              "endLine": 13,
+              "endCol": 72
+            },
+            "newText": "d.isWeekend"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.addDays",
+      "file": "lib/dates/date_helpers.dart",
+      "range": {
+        "startLine": 19,
+        "startCol": 10,
+        "endLine": 19,
+        "endCol": 34
+      },
+      "severity": "info",
+      "message": "Consider dateTime.addDays(n). Replace with `d.addDays(n)`.",
+      "snippet": "d.add(Duration(days: n))",
+      "hash": "5074770a857401bc2cd0e26ec4398898d72188b4",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/dates/date_helpers.dart",
+            "range": {
+              "startLine": 19,
+              "startCol": 10,
+              "endLine": 19,
+              "endCol": 34
+            },
+            "newText": "d.addDays(n)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.7
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.addHours",
+      "file": "lib/dates/date_helpers.dart",
+      "range": {
+        "startLine": 25,
+        "startCol": 10,
+        "endLine": 25,
+        "endCol": 35
+      },
+      "severity": "info",
+      "message": "Consider dateTime.addHours(n). Replace with `d.addHours(n)`.",
+      "snippet": "d.add(Duration(hours: n))",
+      "hash": "d7a6a045f0dc6ef0c9928b2c87fac5ba444da66f",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/dates/date_helpers.dart",
+            "range": {
+              "startLine": 25,
+              "startCol": 10,
+              "endLine": 25,
+              "endCol": 35
+            },
+            "newText": "d.addHours(n)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.8
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.isSameDay",
+      "file": "lib/dates/date_helpers.dart",
+      "range": {
+        "startLine": 31,
+        "startCol": 10,
+        "endLine": 31,
+        "endCol": 66
+      },
+      "severity": "info",
+      "message": "Consider dateTime.isSameDay(other). Replace with `a.isSameDay(b)`.",
+      "snippet": "a.year == b.year && a.month == b.month && a.day == b.day",
+      "hash": "604522e6af31b4e95cbe83db07d4821964e0d217",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/dates/date_helpers.dart",
+            "range": {
+              "startLine": 31,
+              "startCol": 10,
+              "endLine": 31,
+              "endCol": 66
+            },
+            "newText": "a.isSameDay(b)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.95
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.addDays",
+      "file": "lib/dates/date_helpers.dart",
+      "range": {
+        "startLine": 43,
+        "startCol": 10,
+        "endLine": 43,
+        "endCol": 46
+      },
+      "severity": "info",
+      "message": "Consider date.addDays(n); note the manual constructor drops the time of day, addDays keeps it. Replace with `d.addDays(1)`.",
+      "snippet": "DateTime(d.year, d.month, d.day + 1)",
+      "hash": "d201ed25fedd8dbbe15c219627da458960415f0d",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/dates/date_helpers.dart",
+            "range": {
+              "startLine": 43,
+              "startCol": 10,
+              "endLine": 43,
+              "endCol": 46
+            },
+            "newText": "d.addDays(1)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.62
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.capitalize",
+      "file": "lib/formatting/text_format.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 10,
+        "endLine": 7,
+        "endCol": 45
+      },
+      "severity": "info",
+      "message": "Consider string.capitalize() (safe on empty strings; the manual form throws on \"\"). Replace with `s.capitalize()`.",
+      "snippet": "s[0].toUpperCase() + s.substring(1)",
+      "hash": "725785c4e7785da09d392b36e7e8b6b227da9353",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/formatting/text_format.dart",
+            "range": {
+              "startLine": 7,
+              "startCol": 10,
+              "endLine": 7,
+              "endCol": 45
+            },
+            "newText": "s.capitalize()"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_case_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.containsIgnoreCase",
+      "file": "lib/formatting/text_format.dart",
+      "range": {
+        "startLine": 13,
+        "startCol": 10,
+        "endLine": 13,
+        "endCol": 63
+      },
+      "severity": "info",
+      "message": "Consider string.containsIgnoreCase(other). Replace with `haystack.containsIgnoreCase(needle)`.",
+      "snippet": "haystack.toLowerCase().contains(needle.toLowerCase())",
+      "hash": "eec3302ef5b8066e3ea5295f1abbd4d3e63303d6",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/formatting/text_format.dart",
+            "range": {
+              "startLine": 13,
+              "startCol": 10,
+              "endLine": 13,
+              "endCol": 63
+            },
+            "newText": "haystack.containsIgnoreCase(needle)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_analysis_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.ensurePrefix",
+      "file": "lib/formatting/text_format.dart",
+      "range": {
+        "startLine": 19,
+        "startCol": 10,
+        "endLine": 19,
+        "endCol": 50
+      },
+      "severity": "info",
+      "message": "Consider string.ensurePrefix(prefix). Replace with `path.ensurePrefix('/')`.",
+      "snippet": "path.startsWith('/') ? path : '/' + path",
+      "hash": "e47733eaa43c69e8ff6cf1d1fb4acee76f86276e",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/formatting/text_format.dart",
+            "range": {
+              "startLine": 19,
+              "startCol": 10,
+              "endLine": 19,
+              "endCol": 50
+            },
+            "newText": "path.ensurePrefix('/')"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_lower_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.95
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.ensureSuffix",
+      "file": "lib/formatting/text_format.dart",
+      "range": {
+        "startLine": 25,
+        "startCol": 10,
+        "endLine": 25,
+        "endCol": 48
+      },
+      "severity": "info",
+      "message": "Consider string.ensureSuffix(suffix). Replace with `path.ensureSuffix('/')`.",
+      "snippet": "path.endsWith('/') ? path : path + '/'",
+      "hash": "a8ecb7d342224efae969de2d2a82e72dfd73166c",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/formatting/text_format.dart",
+            "range": {
+              "startLine": 25,
+              "startCol": 10,
+              "endLine": 25,
+              "endCol": 48
+            },
+            "newText": "path.ensureSuffix('/')"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_lower_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.95
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.removeAll",
+      "file": "lib/formatting/text_format.dart",
+      "range": {
+        "startLine": 31,
+        "startCol": 10,
+        "endLine": 31,
+        "endCol": 35
+      },
+      "severity": "info",
+      "message": "Consider string.removeAll(pattern). Replace with `phone.removeAll('-')`.",
+      "snippet": "phone.replaceAll('-', '')",
+      "hash": "c7a09f060beba748ffa0e938e4ee0352f551a569",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/formatting/text_format.dart",
+            "range": {
+              "startLine": 31,
+              "startCol": 10,
+              "endLine": 31,
+              "endCol": 35
+            },
+            "newText": "phone.removeAll('-')"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.8
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.wordCount",
+      "file": "lib/formatting/text_format.dart",
+      "range": {
+        "startLine": 37,
+        "startCol": 10,
+        "endLine": 37,
+        "endCol": 36
+      },
+      "severity": "info",
+      "message": "Consider string.wordCount(). Replace with `sentence.wordCount()`.",
+      "snippet": "sentence.split(' ').length",
+      "hash": "a8b80756b667c185614683718de3b0954f4d9bd1",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/formatting/text_format.dart",
+            "range": {
+              "startLine": 37,
+              "startCol": 10,
+              "endLine": 37,
+              "endCol": 36
+            },
+            "newText": "sentence.wordCount()"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_words_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.5
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "list.orDefault",
+      "file": "lib/models/user.dart",
+      "range": {
+        "startLine": 23,
+        "startCol": 12,
+        "endLine": 23,
+        "endCol": 40
+      },
+      "severity": "info",
+      "message": "Consider list.orDefault(fallback): the list itself, or the fallback when empty. Replace with `shown.orDefault(name)`.",
+      "snippet": "shown.isEmpty ? name : shown",
+      "hash": "252b93a88cdfb3eac2921f12f100cb66d29e2efa",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/models/user.dart",
+            "range": {
+              "startLine": 23,
+              "startCol": 12,
+              "endLine": 23,
+              "endCol": 40
+            },
+            "newText": "shown.orDefault(name)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/list/list_lower_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.5
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "list.orEmpty",
+      "file": "lib/models/user.dart",
+      "range": {
+        "startLine": 29,
+        "startCol": 12,
+        "endLine": 29,
+        "endCol": 22
+      },
+      "severity": "info",
+      "message": "Consider list.orEmpty(). Replace with `tags.orEmpty()`.",
+      "snippet": "tags ?? []",
+      "hash": "838a9065b60b91732ee8f9669af66d9b49a8a1a5",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/models/user.dart",
+            "range": {
+              "startLine": 29,
+              "startCol": 12,
+              "endLine": 29,
+              "endCol": 22
+            },
+            "newText": "tags.orEmpty()"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/list/list_default_empty_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.7
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.isSameDay",
+      "file": "lib/models/user.dart",
+      "range": {
+        "startLine": 35,
+        "startCol": 12,
+        "endLine": 35,
+        "endCol": 104
+      },
+      "severity": "info",
+      "message": "Consider dateTime.isSameDay(other). Replace with `createdAt.isSameDay(other)`.",
+      "snippet": "createdAt.year == other.year && createdAt.month == other.month && createdAt.day == other.day",
+      "hash": "0a0f051b9367f578abaefe6ea8333c52bae3b1cb",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/models/user.dart",
+            "range": {
+              "startLine": 35,
+              "startCol": 12,
+              "endLine": 35,
+              "endCol": 104
+            },
+            "newText": "createdAt.isSameDay(other)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.95
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "list.lastOrNull",
+      "file": "lib/models/user.dart",
+      "range": {
+        "startLine": 42,
+        "startCol": 12,
+        "endLine": 42,
+        "endCol": 46
+      },
+      "severity": "info",
+      "message": "Consider list.lastOrNull. Replace with `list.lastOrNull`.",
+      "snippet": "list.isNotEmpty ? list.last : null",
+      "hash": "07d5ad6fc16eb59cdf053f0898d565a4478d2108",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/models/user.dart",
+            "range": {
+              "startLine": 42,
+              "startCol": 12,
+              "endLine": 42,
+              "endCol": 46
+            },
+            "newText": "list.lastOrNull"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/list/list_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "num.percentageOf",
+      "file": "lib/numbers/num_helpers.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 10,
+        "endLine": 7,
+        "endCol": 39
+      },
+      "severity": "info",
+      "message": "Consider num.percentageOf(total) (guards division by zero). Replace with `part.percentageOf(total)`.",
+      "snippet": "total == 0 ? 0 : part / total",
+      "hash": "f87e3f5608bf361aea52c4aa288683eef31f6674",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/numbers/num_helpers.dart",
+            "range": {
+              "startLine": 7,
+              "startCol": 10,
+              "endLine": 7,
+              "endCol": 39
+            },
+            "newText": "part.percentageOf(total)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/num/num_more_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.8
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "num.isInteger",
+      "file": "lib/numbers/num_helpers.dart",
+      "range": {
+        "startLine": 13,
+        "startCol": 10,
+        "endLine": 13,
+        "endCol": 32
+      },
+      "severity": "info",
+      "message": "Consider num.isInteger. Replace with `x.isInteger`.",
+      "snippet": "x == x.roundToDouble()",
+      "hash": "8aa9d394a45079280a68978c9b899815b38b6a03",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/numbers/num_helpers.dart",
+            "range": {
+              "startLine": 13,
+              "startCol": 10,
+              "endLine": 13,
+              "endCol": 32
+            },
+            "newText": "x.isInteger"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/num/num_more_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.85
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "num.lerp",
+      "file": "lib/numbers/num_helpers.dart",
+      "range": {
+        "startLine": 19,
+        "startCol": 10,
+        "endLine": 19,
+        "endCol": 25
+      },
+      "severity": "info",
+      "message": "Consider lerp(a, b, t). Replace with `lerp(a, b, t)`.",
+      "snippet": "a + (b - a) * t",
+      "hash": "d662a7bd7ed4d91c9bde70537371bed74d0dce51",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/numbers/num_helpers.dart",
+            "range": {
+              "startLine": 19,
+              "startCol": 10,
+              "endLine": 19,
+              "endCol": 25
+            },
+            "newText": "lerp(a, b, t)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/num/num_lerp_utils.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.7
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.capitalize",
+      "file": "lib/utils/local_helpers.dart",
+      "range": {
+        "startLine": 10,
+        "startCol": 10,
+        "endLine": 10,
+        "endCol": 45
+      },
+      "severity": "info",
+      "message": "Consider string.capitalize() (safe on empty strings; the manual form throws on \"\"). Replace with `s.capitalize()`.",
+      "snippet": "s[0].toUpperCase() + s.substring(1)",
+      "hash": "725785c4e7785da09d392b36e7e8b6b227da9353",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/utils/local_helpers.dart",
+            "range": {
+              "startLine": 10,
+              "startCol": 10,
+              "endLine": 10,
+              "endCol": 45
+            },
+            "newText": "s.capitalize()"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_case_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.isSameDay",
+      "file": "lib/utils/local_helpers.dart",
+      "range": {
+        "startLine": 16,
+        "startCol": 10,
+        "endLine": 16,
+        "endCol": 66
+      },
+      "severity": "info",
+      "message": "Consider dateTime.isSameDay(other). Replace with `a.isSameDay(b)`.",
+      "snippet": "a.year == b.year && a.month == b.month && a.day == b.day",
+      "hash": "604522e6af31b4e95cbe83db07d4821964e0d217",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "lib/utils/local_helpers.dart",
+            "range": {
+              "startLine": 16,
+              "startCol": 10,
+              "endLine": 16,
+              "endCol": 66
+            },
+            "newText": "a.isSameDay(b)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.95
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.isNumeric",
+      "file": "lib/validation/validators.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 10,
+        "endLine": 7,
+        "endCol": 36
+      },
+      "severity": "info",
+      "message": "Consider string.isNumeric(). Replace with `s.isNumeric()`.",
+      "snippet": "double.tryParse(s) != null",
+      "hash": "8c3ef7909c3b7ded24e8466e52b351ce452cba71",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/validation/validators.dart",
+            "range": {
+              "startLine": 7,
+              "startCol": 10,
+              "endLine": 7,
+              "endCol": 36
+            },
+            "newText": "s.isNumeric()"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_number_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.6
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.isPalindrome",
+      "file": "lib/validation/validators.dart",
+      "range": {
+        "startLine": 13,
+        "startCol": 10,
+        "endLine": 13,
+        "endCol": 42
+      },
+      "severity": "info",
+      "message": "Consider string.isPalindrome(). Replace with `s.isPalindrome(ignoreCase: false)`.",
+      "snippet": "s == s.split('').reversed.join()",
+      "hash": "6797cffc9a7fe45e3e683fc7aec1982ae2cb3cfc",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/validation/validators.dart",
+            "range": {
+              "startLine": 13,
+              "startCol": 10,
+              "endLine": 13,
+              "endCol": 42
+            },
+            "newText": "s.isPalindrome(ignoreCase: false)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_more_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.8
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "list.orDefault",
+      "file": "lib/validation/validators.dart",
+      "range": {
+        "startLine": 19,
+        "startCol": 10,
+        "endLine": 19,
+        "endCol": 32
+      },
+      "severity": "info",
+      "message": "Consider list.orDefault(fallback): the list itself, or the fallback when empty. Replace with `xs.orDefault(null)`.",
+      "snippet": "xs.isEmpty ? null : xs",
+      "hash": "29331f11d8093f34d1d830841329716e5a0a7b02",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "lib/validation/validators.dart",
+            "range": {
+              "startLine": 19,
+              "startCol": 10,
+              "endLine": 19,
+              "endCol": 32
+            },
+            "newText": "xs.orDefault(null)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/list/list_lower_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.5
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "iterable.countWhere",
+      "file": "test/user_test.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 20,
+        "endLine": 7,
+        "endCol": 62
+      },
+      "severity": "info",
+      "message": "Consider iterable.countWhere(predicate). Replace with `users.countWhere((u) => u.email != null)`.",
+      "snippet": "users.where((u) => u.email != null).length",
+      "hash": "27eae118098cacf9fef084e3ef417263ca4ddc94",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "test/user_test.dart",
+            "range": {
+              "startLine": 7,
+              "startCol": 20,
+              "endLine": 7,
+              "endCol": 62
+            },
+            "newText": "users.countWhere((u) => u.email != null)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/iterable/iterable_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "string.containsIgnoreCase",
+      "file": "test/user_test.dart",
+      "range": {
+        "startLine": 9,
+        "startCol": 15,
+        "endLine": 9,
+        "endCol": 65
+      },
+      "severity": "info",
+      "message": "Consider string.containsIgnoreCase(other). Replace with `'Hello'.containsIgnoreCase('he')`.",
+      "snippet": "'Hello'.toLowerCase().contains('he'.toLowerCase())",
+      "hash": "3af23928105f22f53910d8c3ffaf7b7d13a58e48",
+      "fix": {
+        "safety": "safe",
+        "edits": [
+          {
+            "file": "test/user_test.dart",
+            "range": {
+              "startLine": 9,
+              "startCol": 15,
+              "endLine": 9,
+              "endCol": 65
+            },
+            "newText": "'Hello'.containsIgnoreCase('he')"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/string/string_analysis_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.9
+    },
+    {
+      "kind": "replaceable",
+      "ruleId": "datetime.addDays",
+      "file": "test/user_test.dart",
+      "range": {
+        "startLine": 11,
+        "startCol": 20,
+        "endLine": 11,
+        "endCol": 57
+      },
+      "severity": "info",
+      "message": "Consider dateTime.addDays(n). Replace with `DateTime.now().addDays(1)`.",
+      "snippet": "DateTime.now().add(Duration(days: 1))",
+      "hash": "e638714ecce4680c289b9f2a09e89ef39eca9674",
+      "fix": {
+        "safety": "review",
+        "edits": [
+          {
+            "file": "test/user_test.dart",
+            "range": {
+              "startLine": 11,
+              "startCol": 20,
+              "endLine": 11,
+              "endCol": 57
+            },
+            "newText": "DateTime.now().addDays(1)"
+          }
+        ],
+        "addImports": [
+          "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
+        ]
+      },
+      "related": [],
+      "confidence": 0.7
+    }
+  ]
+}

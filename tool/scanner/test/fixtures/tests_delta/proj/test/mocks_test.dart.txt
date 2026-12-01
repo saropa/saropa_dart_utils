@@ -1,0 +1,13 @@
+import 'package:acme_app/u.dart';
+import 'package:mockito/mockito.dart';
+import 'package:test/test.dart';
+
+import 'mocks_test.mocks.dart';
+
+void main() {
+  test('blank is stubbed in repository', () {
+    final repo = MockRepo();
+    when(repo.isBlank('')).thenReturn(blank(''));
+    expect(blank(''), isTrue);
+  });
+}

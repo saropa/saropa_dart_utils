@@ -1,0 +1,7 @@
+import 'package:test/test.dart';
+
+import '../lib/u.dart';
+
+void main() {
+  test('names of the empty kind', () => expect(emptyName(''), isTrue));
+}

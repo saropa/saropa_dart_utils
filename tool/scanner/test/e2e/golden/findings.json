@@ -1,0 +1,380 @@
+[
+  {
+    "ruleId": "string.orEmpty",
+    "file": "example/main.dart",
+    "line": 7,
+    "col": 17,
+    "severity": "info",
+    "confidence": 0.4,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "iterable.none",
+    "file": "example/main.dart",
+    "line": 9,
+    "col": 17,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "iterable.countWhere",
+    "file": "lib/collections/list_tools.dart",
+    "line": 7,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "iterable.flatten",
+    "file": "lib/collections/list_tools.dart",
+    "line": 13,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.85,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "iterable.sumBy",
+    "file": "lib/collections/list_tools.dart",
+    "line": 19,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.6,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "iterable.containsAll",
+    "file": "lib/collections/list_tools.dart",
+    "line": 25,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.7,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "list.addNotNull",
+    "file": "lib/collections/list_tools.dart",
+    "line": 33,
+    "col": 5,
+    "severity": "info",
+    "confidence": 0.3,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "map.invert",
+    "file": "lib/collections/map_tools.dart",
+    "line": 7,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "map.mapValues",
+    "file": "lib/collections/map_tools.dart",
+    "line": 13,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.7,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "list.addNotNull",
+    "file": "lib/data/user_repository.dart",
+    "line": 12,
+    "col": 5,
+    "severity": "info",
+    "confidence": 0.3,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "iterable.countWhere",
+    "file": "lib/data/user_repository.dart",
+    "line": 18,
+    "col": 12,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "iterable.none",
+    "file": "lib/data/user_repository.dart",
+    "line": 24,
+    "col": 12,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "iterable.whereNotNull",
+    "file": "lib/data/user_repository.dart",
+    "line": 32,
+    "col": 12,
+    "severity": "info",
+    "confidence": 0.85,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "iterable.takeLast",
+    "file": "lib/data/user_repository.dart",
+    "line": 38,
+    "col": 12,
+    "severity": "info",
+    "confidence": 0.8,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "datetime.startOfDay",
+    "file": "lib/dates/date_helpers.dart",
+    "line": 7,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.93,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "datetime.isWeekend",
+    "file": "lib/dates/date_helpers.dart",
+    "line": 13,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.93,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "datetime.addDays",
+    "file": "lib/dates/date_helpers.dart",
+    "line": 19,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.7,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "datetime.addHours",
+    "file": "lib/dates/date_helpers.dart",
+    "line": 25,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.8,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "datetime.isSameDay",
+    "file": "lib/dates/date_helpers.dart",
+    "line": 31,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.95,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "string.capitalize",
+    "file": "lib/formatting/text_format.dart",
+    "line": 7,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "string.containsIgnoreCase",
+    "file": "lib/formatting/text_format.dart",
+    "line": 13,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "string.ensurePrefix",
+    "file": "lib/formatting/text_format.dart",
+    "line": 19,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.95,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "string.ensureSuffix",
+    "file": "lib/formatting/text_format.dart",
+    "line": 25,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.95,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "string.removeAll",
+    "file": "lib/formatting/text_format.dart",
+    "line": 31,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.8,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "string.wordCount",
+    "file": "lib/formatting/text_format.dart",
+    "line": 37,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.5,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "string.orEmpty",
+    "file": "lib/models/user.dart",
+    "line": 22,
+    "col": 19,
+    "severity": "info",
+    "confidence": 0.4,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "list.orEmpty",
+    "file": "lib/models/user.dart",
+    "line": 29,
+    "col": 12,
+    "severity": "info",
+    "confidence": 0.7,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "datetime.isSameDay",
+    "file": "lib/models/user.dart",
+    "line": 35,
+    "col": 12,
+    "severity": "info",
+    "confidence": 0.95,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "list.lastOrNull",
+    "file": "lib/models/user.dart",
+    "line": 42,
+    "col": 12,
+    "severity": "info",
+    "confidence": 0.9500000000000001,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "num.percentageOf",
+    "file": "lib/numbers/num_helpers.dart",
+    "line": 7,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.8,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "num.isInteger",
+    "file": "lib/numbers/num_helpers.dart",
+    "line": 13,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.85,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "num.lerp",
+    "file": "lib/numbers/num_helpers.dart",
+    "line": 19,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.7,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "string.removeAll",
+    "file": "lib/utils/copied_utils.dart",
+    "line": 6,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.8,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "lib.iterable.distinctBy",
+    "file": "lib/utils/copied_utils.dart",
+    "line": 11,
+    "col": 3,
+    "severity": "info",
+    "confidence": 0.97,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "string.capitalize",
+    "file": "lib/utils/local_helpers.dart",
+    "line": 10,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "datetime.isSameDay",
+    "file": "lib/utils/local_helpers.dart",
+    "line": 16,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.95,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "string.isNumeric",
+    "file": "lib/validation/validators.dart",
+    "line": 7,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.6,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "string.isPalindrome",
+    "file": "lib/validation/validators.dart",
+    "line": 13,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.8,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "list.nullIfEmpty",
+    "file": "lib/validation/validators.dart",
+    "line": 19,
+    "col": 10,
+    "severity": "info",
+    "confidence": 0.7,
+    "fixSafety": "review"
+  },
+  {
+    "ruleId": "iterable.countWhere",
+    "file": "test/user_test.dart",
+    "line": 7,
+    "col": 20,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "string.containsIgnoreCase",
+    "file": "test/user_test.dart",
+    "line": 9,
+    "col": 15,
+    "severity": "info",
+    "confidence": 0.9,
+    "fixSafety": "safe"
+  },
+  {
+    "ruleId": "datetime.addDays",
+    "file": "test/user_test.dart",
+    "line": 11,
+    "col": 20,
+    "severity": "info",
+    "confidence": 0.7,
+    "fixSafety": "review"
+  }
+]

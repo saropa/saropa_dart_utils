@@ -1,0 +1,87 @@
+# CI for the saropa_scan package (tool/scanner). Path-filtered; also reusable by release-scanner.yml.
+# Builds AOT binaries per platform, smoke-tests each, and uploads binary + .sha256 as artifacts.
+name: scanner
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [main]
+    paths: ['tool/scanner/**', 'extension/package.json', '.github/workflows/scanner.yml']
+  pull_request:
+    branches: [main]
+    paths: ['tool/scanner/**', 'extension/package.json', '.github/workflows/scanner.yml']
+  workflow_call:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tool/scanner
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1.8.2
+      - uses: actions/cache@v4
+        with:
+          path: ~/.pub-cache
+          key: pub-${{ runner.os }}-${{ hashFiles('tool/scanner/pubspec.yaml') }}
+          restore-keys: pub-${{ runner.os }}-
+      - run: dart pub get
+      - run: dart analyze
+      - name: Embedded catalog is up to date
+        run: |
+          dart run tool/gen_embed.dart
+          git diff --exit-code -- lib/src/catalog/builtin_catalog.g.dart
+      - name: Version coherence (pubspec == source const == extension scannerVersion)
+        run: dart run tool/package_release.dart check-versions
+      # -j 2 and a timeout keep the full suite from saturating small runners.
+      - run: timeout 20m dart test -j 2
+      - id: ver
+        run: |
+          echo "version=$(sed -n 's/^version: *//p' pubspec.yaml | head -1)" >> "$GITHUB_OUTPUT"
+
+  exe:
+    needs: test
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux-x64 }
+          - { os: ubuntu-24.04-arm, platform: linux-arm64 } # free for public repos only; drop the row for private repos
+          - { os: macos-15-intel, platform: macos-x64 }
+          - { os: macos-latest, platform: macos-arm64 }
+          - { os: windows-latest, platform: windows-x64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: tool/scanner
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dart-lang/setup-dart@v1.8.2
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.os == 'Windows' && '~\AppData\Local\Pub\Cache' || '~/.pub-cache' }}
+          key: pub-${{ matrix.platform }}-${{ hashFiles('tool/scanner/pubspec.yaml') }}
+      - run: dart pub get
+      - run: dart compile exe bin/saropa_scan.dart -o build/saropa_scan
+      - name: Exe version matches pubspec
+        run: dart run tool/package_release.dart check-versions --exe "$PWD/build/saropa_scan${{ runner.os == 'Windows' && '.exe' || '' }}"
+      - name: Smoke test (from a different cwd)
+        run: tool/release/smoke_test.sh "$PWD/build/saropa_scan${{ runner.os == 'Windows' && '.exe' || '' }}" "$PWD/demo"
+      - name: Name binary + SHA-256
+        run: |
+          ver="$(sed -n 's/^version: *//p' pubspec.yaml | head -1)"
+          dart run tool/package_release.dart checksum "build/saropa_scan${{ runner.os == 'Windows' && '.exe' || '' }}" dist "$ver" "${{ matrix.platform }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: saropa_scan-${{ matrix.platform }}
+          path: tool/scanner/dist/*
+          if-no-files-found: error

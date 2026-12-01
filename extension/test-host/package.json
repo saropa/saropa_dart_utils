@@ -1,0 +1,14 @@
+{
+  "name": "saropa-utils-test-host",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Real VS Code extension-host integration tests for the Saropa Utils extension (not shipped).",
+  "scripts": {
+    "test": "node run.mjs",
+    "test:untrusted": "node run.mjs --untrusted",
+    "setup": "node setup-host.mjs"
+  },
+  "devDependencies": {
+    "mocha": "^10.8.2"
+  }
+}

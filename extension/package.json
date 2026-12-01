@@ -1,0 +1,491 @@
+{
+  "name": "saropa-utils",
+  "displayName": "%extension.displayName%",
+  "description": "%extension.description%",
+  "version": "0.2.0",
+  "publisher": "saropa",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/saropa/saropa_dart_utils.git",
+    "directory": "extension"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Linters",
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "workspaceContains:pubspec.yaml",
+    "workspaceContains:*/pubspec.yaml"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%capabilities.untrusted.description%",
+      "restrictedConfigurations": [
+        "saropaUtils.command",
+        "saropaUtils.scannerPath",
+        "saropaUtils.cli.path",
+        "saropaUtils.changedSince",
+        "saropaUtils.fix.git",
+        "saropaUtils.fix.commitPer",
+        "saropaUtils.fix.comment"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": false,
+      "description": "%capabilities.virtual.description%"
+    }
+  },
+  "main": "./dist/extension.js",
+  "scripts": {
+    "verify:nls": "node scripts/verify-nls.mjs",
+    "check-types": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "compile": "npm run verify:nls && npm run check-types && node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "package": "npm run verify:nls && node esbuild.js --production",
+    "vscode:prepublish": "npm run package",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "vsix": "vsce package",
+    "vsix:universal": "vsce package --out saropa-utils-universal.vsix",
+    "vsix:win32-x64": "vsce package --target win32-x64 --out saropa-utils-win32-x64.vsix",
+    "vsix:linux-x64": "vsce package --target linux-x64 --out saropa-utils-linux-x64.vsix",
+    "vsix:linux-arm64": "vsce package --target linux-arm64 --out saropa-utils-linux-arm64.vsix",
+    "vsix:darwin-x64": "vsce package --target darwin-x64 --out saropa-utils-darwin-x64.vsix",
+    "vsix:darwin-arm64": "vsce package --target darwin-arm64 --out saropa-utils-darwin-arm64.vsix"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "eslint": "^9.0.0",
+    "typescript": "^5.4.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^2.0.0",
+    "esbuild": "^0.24.0"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "saropaUtils.findOpportunities",
+        "title": "%command.findOpportunities.title%",
+        "category": "%category.scanner%",
+        "icon": "$(lightbulb)"
+      },
+      {
+        "command": "saropaUtils.scanWorkspace",
+        "title": "%command.scanWorkspace.title%",
+        "category": "%category.scanner%",
+        "icon": "$(search)"
+      },
+      {
+        "command": "saropaUtils.scanFile",
+        "title": "%command.scanFile.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.runDupes",
+        "title": "%command.runDupes.title%",
+        "category": "%category.scanner%",
+        "icon": "$(files)"
+      },
+      {
+        "command": "saropaUtils.fixAllSafe",
+        "title": "%command.fixAllSafe.title%",
+        "category": "%category.scanner%",
+        "icon": "$(wand)"
+      },
+      {
+        "command": "saropaUtils.openHtmlReport",
+        "title": "%command.openHtmlReport.title%",
+        "category": "%category.scanner%",
+        "icon": "$(book)"
+      },
+      {
+        "command": "saropaUtils.showRunLog",
+        "title": "%command.showRunLog.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.refreshCatalog",
+        "title": "%command.refreshCatalog.title%",
+        "category": "%category.scanner%",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "saropaUtils.doctor",
+        "title": "%command.doctor.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.explainFinding",
+        "title": "%command.explainFinding.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.cancel",
+        "title": "%command.cancel.title%",
+        "category": "%category.scanner%",
+        "icon": "$(debug-stop)"
+      },
+      {
+        "command": "saropaUtils.revealFinding",
+        "title": "%command.revealFinding.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.openReport",
+        "title": "%command.openReport.title%",
+        "category": "%category.scanner%",
+        "icon": "$(graph)"
+      },
+      {
+        "command": "saropaUtils.excludeAdd",
+        "title": "%command.excludeAdd.title%",
+        "category": "%category.scanner%",
+        "icon": "$(exclude)"
+      },
+      {
+        "command": "saropaUtils.openSettings",
+        "title": "%command.openSettings.title%",
+        "category": "%category.scanner%",
+        "icon": "$(settings-gear)"
+      },
+      {
+        "command": "saropaUtils.groupBy",
+        "title": "%command.groupBy.title%",
+        "category": "%category.scanner%",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "saropaUtils.excludeList",
+        "title": "%command.excludeList.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.fixFinding",
+        "title": "%command.fixFinding.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.checkVersions",
+        "title": "%command.checkVersions.title%",
+        "category": "%category.scanner%",
+        "icon": "$(versions)"
+      },
+      {
+        "command": "saropaUtils.addPackage",
+        "title": "%command.addPackage.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.upgradePackage",
+        "title": "%command.upgradePackage.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.upgradeThenFix",
+        "title": "%command.upgradeThenFix.title%",
+        "category": "%category.scanner%"
+      },
+      {
+        "command": "saropaUtils.downloadCli",
+        "title": "%command.downloadCli.title%",
+        "category": "%category.scanner%",
+        "icon": "$(cloud-download)"
+      }
+    ],
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "saropaUtils.command": {
+          "type": "string",
+          "default": "dart run saropa_scan:saropa_scan",
+          "description": "%config.command.description%",
+          "scope": "machine"
+        },
+        "saropaUtils.scannerPath": {
+          "type": "string",
+          "default": "",
+          "description": "%config.scannerPath.description%",
+          "scope": "machine"
+        },
+        "saropaUtils.minConfidence": {
+          "type": "number",
+          "default": 0.7,
+          "description": "%config.minConfidence.description%",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "saropaUtils.safetyLevel": {
+          "type": "string",
+          "default": "safe",
+          "description": "%config.safetyLevel.description%",
+          "enum": [
+            "safe",
+            "review"
+          ]
+        },
+        "saropaUtils.lowPriority.mode": {
+          "type": "string",
+          "default": "low",
+          "description": "%config.lowPriority.mode.description%",
+          "enum": [
+            "skip",
+            "low",
+            "normal"
+          ]
+        },
+        "saropaUtils.lowPriority.globs": {
+          "type": "array",
+          "default": [
+            "**/test/**",
+            "**/integration_test/**",
+            "**/*_test.dart",
+            "**/example/**",
+            "**/benchmark/**",
+            "**/tool/**"
+          ],
+          "description": "%config.lowPriority.globs.description%",
+          "items": {
+            "type": "string"
+          }
+        },
+        "saropaUtils.jobs": {
+          "type": "number",
+          "default": 0,
+          "description": "%config.jobs.description%",
+          "minimum": 0
+        },
+        "saropaUtils.dupes.complexityWeight": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.dupes.complexityWeight.description%"
+        },
+        "saropaUtils.fix.comment": {
+          "type": "string",
+          "default": "brief",
+          "description": "%config.fix.comment.description%",
+          "enum": [
+            "off",
+            "brief",
+            "full"
+          ],
+          "scope": "machine"
+        },
+        "saropaUtils.fix.git": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.fix.git.description%",
+          "scope": "machine"
+        },
+        "saropaUtils.fix.commitPer": {
+          "type": "string",
+          "default": "run",
+          "description": "%config.fix.commitPer.description%",
+          "enum": [
+            "rule",
+            "cluster",
+            "run"
+          ],
+          "scope": "machine"
+        },
+        "saropaUtils.exclude": {
+          "type": "array",
+          "default": [
+            "**/build/**",
+            "**/.dart_tool/**",
+            "**/*.g.dart"
+          ],
+          "description": "%config.exclude.description%",
+          "items": {
+            "type": "string"
+          }
+        },
+        "saropaUtils.scanOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.scanOnSave.description%"
+        },
+        "saropaUtils.scanOnSaveDebounceMs": {
+          "type": "number",
+          "default": 800,
+          "description": "%config.scanOnSaveDebounceMs.description%"
+        },
+        "saropaUtils.changedSince": {
+          "type": "string",
+          "default": "",
+          "description": "%config.changedSince.description%",
+          "scope": "machine"
+        },
+        "saropaUtils.maxFiles": {
+          "type": "number",
+          "default": 20000,
+          "description": "%config.maxFiles.description%"
+        },
+        "saropaUtils.maxFindings": {
+          "type": "number",
+          "default": 5000,
+          "description": "%config.maxFindings.description%"
+        },
+        "saropaUtils.minFreeMemoryMb": {
+          "type": "number",
+          "default": 256,
+          "description": "%config.minFreeMemoryMb.description%",
+          "minimum": 0
+        },
+        "saropaUtils.cli.path": {
+          "type": "string",
+          "default": "",
+          "description": "%config.cli.path.description%",
+          "scope": "machine"
+        },
+        "saropaUtils.politeMode": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.politeMode.description%"
+        },
+        "saropaUtils.scanOnSave.includeRepeatedCode": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.scanOnSaveIncludeRepeated.description%"
+        },
+        "saropaUtils.versionNudge.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.versionNudge.description%"
+        },
+        "saropaUtils.versionCheck.pubDev": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.versionCheck.description%",
+          "scope": "machine"
+        }
+      }
+    },
+    "views": {
+      "explorer": [
+        {
+          "id": "saropaUtils.findings",
+          "name": "%view.findings.name%",
+          "visibility": "collapsed",
+          "when": "saropaUtils.isDartProject"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "saropaUtils.findings",
+        "contents": "%viewsWelcome.empty%",
+        "when": "saropaUtils.isDartProject"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "saropaUtils.revealFinding",
+          "when": "false"
+        },
+        {
+          "command": "saropaUtils.fixFinding",
+          "when": "false"
+        },
+        {
+          "command": "saropaUtils.scanFile",
+          "when": "resourceLangId == dart"
+        },
+        {
+          "command": "saropaUtils.upgradeThenFix",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "saropaUtils.findOpportunities",
+          "when": "view == saropaUtils.findings",
+          "group": "navigation@1"
+        },
+        {
+          "command": "saropaUtils.groupBy",
+          "when": "view == saropaUtils.findings",
+          "group": "navigation@2"
+        },
+        {
+          "command": "saropaUtils.openReport",
+          "when": "view == saropaUtils.findings",
+          "group": "navigation@3"
+        },
+        {
+          "command": "saropaUtils.openSettings",
+          "when": "view == saropaUtils.findings",
+          "group": "navigation@4"
+        },
+        {
+          "command": "saropaUtils.fixAllSafe",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@1"
+        },
+        {
+          "command": "saropaUtils.runDupes",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@2"
+        },
+        {
+          "command": "saropaUtils.openHtmlReport",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@3"
+        },
+        {
+          "command": "saropaUtils.refreshCatalog",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@4"
+        },
+        {
+          "command": "saropaUtils.showRunLog",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@5"
+        },
+        {
+          "command": "saropaUtils.scanWorkspace",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@0"
+        },
+        {
+          "command": "saropaUtils.checkVersions",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@6"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "saropaUtils.scanFile",
+          "when": "resourceLangId == dart",
+          "group": "saropaUtils@1"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "saropaUtils.scanFile",
+          "when": "resourceExtname == .dart",
+          "group": "saropaUtils@1"
+        },
+        {
+          "command": "saropaUtils.excludeAdd",
+          "group": "saropaUtils@2"
+        }
+      ]
+    },
+    "taskDefinitions": [
+      {
+        "type": "saropaUtils.pub",
+        "properties": {}
+      }
+    ]
+  },
+  "scannerVersion": "0.1.0"
+}

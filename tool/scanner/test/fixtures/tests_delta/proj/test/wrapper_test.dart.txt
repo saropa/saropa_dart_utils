@@ -1,0 +1,6 @@
+import 'package:acme_app/u.dart';
+import 'package:test/test.dart';
+
+void main() {
+  test('emptyName for empty', () => expect(emptyName(''), isTrue));
+}

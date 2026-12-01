@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "tool": "saropa_scan",
+  "findings": [
+    {
+      "kind": "replaceable",
+      "ruleId": "string.isNullOrEmpty",
+      "file": "lib/u.dart",
+      "range": {"startLine": 2, "startCol": 20, "endLine": 2, "endCol": 51},
+      "severity": "info",
+      "message": "Consider s.isNullOrEmpty",
+      "snippet": "s == null || s.trim().isEmpty",
+      "hash": "abc12345",
+      "fix": {"safety": "safe", "edits": [{"file": "lib/u.dart", "range": {"startLine": 2, "startCol": 20, "endLine": 2, "endCol": 51}, "newText": "s.isNullOrEmpty"}], "addImports": ["package:saropa_dart_utils/string/string_extensions.dart"]},
+      "related": [],
+      "confidence": 0.9
+    }
+  ]
+}

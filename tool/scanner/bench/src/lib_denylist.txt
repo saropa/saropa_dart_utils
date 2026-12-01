@@ -1,0 +1,23 @@
+# Members that cannot be re-implemented standalone (references to non-core types,
+# package-only helpers, recursion through the extension). One member id per line.
+# Maintained with: dart run bench/bin/inject_lib.dart --out DIR --verify --update-denylist
+list/list_string_extensions.dart#NullableListStringExtensions.toLowerCase
+string/string_between_extensions.dart#StringBetweenExtensions.betweenBrackets
+string/levenshtein_utils.dart#LevenshteinUtils.ratio
+num/math_utils.dart#lcm
+iterable/comparable_iterable_extensions.dart#ComparableIterableExtensions.smallestOccurrence
+list/list_default_empty_extensions.dart#ListSecondThirdExtension.secondOrNull
+parsing/flatten_explode_utils.dart#explode
+list/list_extensions.dart#ListExtensions.equalsIgnoringOrder
+string/string_text_extensions.dart#StringTextExtensions.firstWord
+datetime/date_time_week_extensions.dart#DateTimeWeekInMonthExtensions.toIsoWeekString
+list/list_string_extensions.dart#NullableListStringExtensions.toUpperCase
+parsing/parsing_more_utils.dart#isValidUrlLoose
+string/string_text_extensions.dart#StringTextExtensions.secondWord
+string/string_analysis_extensions.dart#StringAnalysisExtensions.endsWithAny
+iterable/comparable_iterable_extensions.dart#ComparableIterableExtensions.biggestOccurrence
+num/num_iterable_extensions.dart#NumIterableSumExtensions.average
+datetime/date_time_intl_date_display_extensions.dart#DateTimeIntlDateDisplayExtensions.formatByLocale
+datetime/date_time_intl_date_display_extensions.dart#DateTimeIntlDateDisplayExtensions.fullDateDisplay
+list/list_default_empty_extensions.dart#ListSecondThirdExtension.thirdOrNull
+list/list_lower_extensions.dart#ListSingleExtension.singleOrNull

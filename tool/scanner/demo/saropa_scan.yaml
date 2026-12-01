@@ -1,0 +1,13 @@
+# Demo configuration.
+include:
+  - lib
+  - test
+  - example
+# Low-priority code is treated like normal code by default in this demo so the
+# planted findings are reported at full strength; the e2e tests and README also
+# run with `--low-priority low` to show the demoted behaviour.
+lowPriorityMode: normal
+lowPriority:
+  - test/**
+  - example/**
+failOn: info

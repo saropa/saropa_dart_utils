@@ -1,0 +1,7 @@
+{"event":"start","phases":["discover","scan","apply"]}
+{"event":"progress","phase":"discover","done":15,"total":15,"elapsedMs":1,"etaMs":0,"cached":0}
+{"event":"progress","phase":"scan","done":0,"total":15,"elapsedMs":15,"etaMs":null,"cached":0}
+{"event":"progress","phase":"scan","done":15,"total":15,"file":"test/user_test.dart","elapsedMs":35,"etaMs":0,"cached":0}
+{"event":"progress","phase":"apply","done":0,"total":1,"elapsedMs":36,"etaMs":null,"cached":0}
+{"event":"progress","phase":"apply","done":1,"total":1,"elapsedMs":42,"etaMs":0,"cached":0}
+{"event":"done","summary":{"files":15,"cached":0,"applied":16,"changedFiles":9,"skipped":28,"dryRun":true},"elapsedMs":42}

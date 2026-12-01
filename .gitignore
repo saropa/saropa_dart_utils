@@ -104,3 +104,9 @@ coverage/
 # Personal task-completion workflow guide (not part of the published package)
 bugs/FINISH_GUIDE.md
 bugs/lints.json
+
+# Scanner binaries copied in by the release workflow (never committed)
+extension/bin/
+
+# Scanner run output (cache, history, logs): never committed
+.saropa_scan/

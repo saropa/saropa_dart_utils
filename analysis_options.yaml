@@ -26,6 +26,7 @@ analyzer:
     - "build/**"
     - "dependency_overrides/**"
     - "example/**"
+    - "tool/scanner/demo/**"
     - "ios/**"
     - "ktlint"
     - "lib/generated_plugin_registrant.dart"

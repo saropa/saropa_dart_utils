@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "source": "rules added from plans/scanner/DOGFOOD.md missed-idiom families and false-positive fixes (tool/scanner/test/catalog/dogfood_rules_test.dart)",
+  "entries": [
+    {
+      "id": "iterable.groupBy",
+      "util": "GeneralIterableExtensions.groupBy",
+      "pattern": "for (final $1 in $2) { $3.putIfAbsent($4, () => []).add($1); }",
+      "receiverType": "Iterable",
+      "confidence": 0.6,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider iterable.groupBy((e) => key): this loop builds a Map<K, List<T>> by hand.",
+      "notes": "Fresh map only: groupBy returns a new map, so a loop that adds into a pre-filled or shared map is not a drop-in (use `map.addAll` or keep the loop). Message-only, no automatic fix.",
+      "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
+    },
+    {
+      "id": "iterable.groupBy",
+      "util": "GeneralIterableExtensions.groupBy",
+      "pattern": "for (final $1 in $2) $3.putIfAbsent($4, () => []).add($1);",
+      "receiverType": "Iterable",
+      "confidence": 0.6,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider iterable.groupBy((e) => key): this loop builds a Map<K, List<T>> by hand.",
+      "notes": "Fresh map only: groupBy returns a new map, so a loop that adds into a pre-filled or shared map is not a drop-in (use `map.addAll` or keep the loop). Message-only, no automatic fix.",
+      "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
+    },
+    {
+      "id": "iterable.groupBy",
+      "util": "GeneralIterableExtensions.groupBy",
+      "pattern": "for (final $1 in $2) { $3.putIfAbsent($4, () => <$5>[]).add($1); }",
+      "receiverType": "Iterable",
+      "confidence": 0.6,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider iterable.groupBy((e) => key): this loop builds a Map<K, List<T>> by hand.",
+      "notes": "Fresh map only: groupBy returns a new map, so a loop that adds into a pre-filled or shared map is not a drop-in (use `map.addAll` or keep the loop). Message-only, no automatic fix.",
+      "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
+    },
+    {
+      "id": "iterable.groupByTransform",
+      "util": "IterableGroupByTransformExtensions.groupByTransform",
+      "pattern": "for (final $1 in $2) { $3.putIfAbsent($4, () => []).add($1.$5); }",
+      "receiverType": "Iterable",
+      "confidence": 0.55,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider iterable.groupByTransform((e) => key, (e) => value): this loop builds a Map<K, List<V>> by hand.",
+      "notes": "Fresh map only: groupBy returns a new map, so a loop that adds into a pre-filled or shared map is not a drop-in (use `map.addAll` or keep the loop). Message-only, no automatic fix.",
+      "import": "package:saropa_dart_utils/iterable/iterable_group_by_extensions.dart"
+    },
+    {
+      "id": "iterable.groupByTransform",
+      "util": "IterableGroupByTransformExtensions.groupByTransform",
+      "pattern": "for (final $1 in $2) $3.putIfAbsent($4, () => []).add($1.$5);",
+      "receiverType": "Iterable",
+      "confidence": 0.55,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider iterable.groupByTransform((e) => key, (e) => value): this loop builds a Map<K, List<V>> by hand.",
+      "notes": "Fresh map only: groupBy returns a new map, so a loop that adds into a pre-filled or shared map is not a drop-in (use `map.addAll` or keep the loop). Message-only, no automatic fix.",
+      "import": "package:saropa_dart_utils/iterable/iterable_group_by_extensions.dart"
+    },
+    {
+      "id": "iterable.groupByTransform",
+      "util": "IterableGroupByTransformExtensions.groupByTransform",
+      "pattern": "for (final $1 in $2) { $3.putIfAbsent($4, () => []).add($5($1)); }",
+      "receiverType": "Iterable",
+      "confidence": 0.55,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider iterable.groupByTransform((e) => key, (e) => value): this loop builds a Map<K, List<V>> by hand.",
+      "notes": "Fresh map only: groupBy returns a new map, so a loop that adds into a pre-filled or shared map is not a drop-in (use `map.addAll` or keep the loop). Message-only, no automatic fix.",
+      "import": "package:saropa_dart_utils/iterable/iterable_group_by_extensions.dart"
+    },
+    {
+      "id": "object.mapNonNull",
+      "util": "NullableWhen.mapNonNull",
+      "pattern": "$1 == null ? null : $2($1)",
+      "replacement": "$1.mapNonNull((value) => $2(value))",
+      "receiverType": "",
+      "guards": {
+        "receiverIsPlainIdentifier": [
+          "$1"
+        ],
+        "holeIsSideEffectFree": [
+          "$2"
+        ]
+      },
+      "confidence": 0.45,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider nullable.mapNonNull((v) => f(v)) instead of the manual null check.",
+      "notes": "Same result: null stays null, otherwise f(value). The receiver is evaluated once instead of twice. Constructor and function calls both work in the closure; prefer a tear-off when f is a plain function. Below the default tier: the ternary is idiomatic and the closure form is longer; useful mainly when f is a function tear-off. Plain-identifier receivers only (a dynamic receiver such as json[k] cannot call an extension).",
+      "import": "package:saropa_dart_utils/object/nullable_more_extensions.dart"
+    },
+    {
+      "id": "object.mapNonNull",
+      "util": "NullableWhen.mapNonNull",
+      "pattern": "$1 != null ? $2($1) : null",
+      "replacement": "$1.mapNonNull((value) => $2(value))",
+      "receiverType": "",
+      "guards": {
+        "receiverIsPlainIdentifier": [
+          "$1"
+        ],
+        "holeIsSideEffectFree": [
+          "$2"
+        ]
+      },
+      "confidence": 0.45,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider nullable.mapNonNull((v) => f(v)) instead of the manual null check.",
+      "notes": "Same result: null stays null, otherwise f(value). The receiver is evaluated once instead of twice. Constructor and function calls both work in the closure; prefer a tear-off when f is a plain function. Below the default tier: the ternary is idiomatic and the closure form is longer; useful mainly when f is a function tear-off. Plain-identifier receivers only (a dynamic receiver such as json[k] cannot call an extension).",
+      "import": "package:saropa_dart_utils/object/nullable_more_extensions.dart"
+    },
+    {
+      "id": "string.capitalize",
+      "util": "StringCaseExtensions.capitalize",
+      "pattern": "$1.isEmpty ? $1 : $1[0].toUpperCase() + $1.substring(1)",
+      "replacement": "$1.capitalize()",
+      "receiverType": "String",
+      "guards": {
+        "holeIsSideEffectFree": [
+          "$1"
+        ]
+      },
+      "confidence": 0.95,
+      "safety": "safe",
+      "matcher": "tokens",
+      "message": "Consider string.capitalize(): upper-cases the first character.",
+      "notes": "Identical including the empty string (the util returns the empty receiver unchanged).",
+      "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
+    },
+    {
+      "id": "string.capitalize",
+      "util": "StringCaseExtensions.capitalize",
+      "pattern": "$1.isNotEmpty ? $1[0].toUpperCase() + $1.substring(1) : ''",
+      "replacement": "$1.capitalize()",
+      "receiverType": "String",
+      "guards": {
+        "holeIsSideEffectFree": [
+          "$1"
+        ]
+      },
+      "confidence": 0.95,
+      "safety": "safe",
+      "matcher": "tokens",
+      "message": "Consider string.capitalize(): upper-cases the first character.",
+      "notes": "Identical including the empty string.",
+      "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
+    },
+    {
+      "id": "string.capitalize",
+      "util": "StringCaseExtensions.capitalize",
+      "pattern": "$1[0].toUpperCase() + $1.substring(1).toLowerCase()",
+      "replacement": "$1.capitalize(makeLowerCaseRemaining: true)",
+      "receiverType": "String",
+      "confidence": 0.85,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider string.capitalize(makeLowerCaseRemaining: true).",
+      "notes": "Empty string: the manual form throws RangeError, the util returns the empty string.",
+      "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
+    },
+    {
+      "id": "string.capitalize",
+      "util": "StringCaseExtensions.capitalize",
+      "pattern": "$1.substring(0, 1).toUpperCase() + $1.substring(1).toLowerCase()",
+      "replacement": "$1.capitalize(makeLowerCaseRemaining: true)",
+      "receiverType": "String",
+      "confidence": 0.85,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider string.capitalize(makeLowerCaseRemaining: true).",
+      "notes": "Empty string: the manual form throws RangeError, the util returns the empty string.",
+      "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
+    },
+    {
+      "id": "list.takeSafe",
+      "util": "ListExtensions.takeSafe",
+      "pattern": "$1.sublist(0, min($2, $1.length))",
+      "replacement": "$1.takeSafe($2, ignoreZeroOrLess: false)",
+      "receiverType": "List",
+      "guards": {
+        "holeIsSideEffectFree": [
+          "$1",
+          "$2"
+        ]
+      },
+      "confidence": 0.65,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider list.takeSafe(n, ignoreZeroOrLess: false): clamps the count to the list length.",
+      "notes": "Equal for n >= 0 (takeSafe returns the receiver itself when the list is empty instead of a copy); a negative n returns [] instead of throwing.",
+      "import": "package:saropa_dart_utils/list/list_extensions.dart"
+    },
+    {
+      "id": "list.takeSafe",
+      "util": "ListExtensions.takeSafe",
+      "pattern": "$1.sublist(0, math.min($2, $1.length))",
+      "replacement": "$1.takeSafe($2, ignoreZeroOrLess: false)",
+      "receiverType": "List",
+      "guards": {
+        "holeIsSideEffectFree": [
+          "$1",
+          "$2"
+        ]
+      },
+      "confidence": 0.65,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider list.takeSafe(n, ignoreZeroOrLess: false): clamps the count to the list length.",
+      "notes": "Equal for n >= 0 (takeSafe returns the receiver itself when the list is empty instead of a copy); a negative n returns [] instead of throwing.",
+      "import": "package:saropa_dart_utils/list/list_extensions.dart"
+    },
+    {
+      "id": "list.takeSafe",
+      "util": "ListExtensions.takeSafe",
+      "pattern": "$1.sublist(0, min($1.length, $2))",
+      "replacement": "$1.takeSafe($2, ignoreZeroOrLess: false)",
+      "receiverType": "List",
+      "guards": {
+        "holeIsSideEffectFree": [
+          "$1",
+          "$2"
+        ]
+      },
+      "confidence": 0.65,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider list.takeSafe(n, ignoreZeroOrLess: false): clamps the count to the list length.",
+      "notes": "Equal for n >= 0 (takeSafe returns the receiver itself when the list is empty instead of a copy); a negative n returns [] instead of throwing.",
+      "import": "package:saropa_dart_utils/list/list_extensions.dart"
+    },
+    {
+      "id": "double.isCloseTo",
+      "util": "DoubleCloseToExtensions.isCloseTo",
+      "pattern": "($1 - $2).abs() < epsilon",
+      "replacement": "$1.isCloseTo($2, absoluteTolerance: epsilon)",
+      "receiverType": "double",
+      "confidence": 0.6,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider double.isCloseTo(other, absoluteTolerance: eps) (NaN-safe).",
+      "notes": "Named/tiny tolerance means float equality, so isCloseTo fits; it also applies a 1e-9 relative tolerance and `<=` instead of `<`, so results differ at the boundary and for large magnitudes. Generic thresholds (hit-test radii) stay on the low-confidence rule.",
+      "import": "package:saropa_dart_utils/double/double_close_to_extensions.dart"
+    },
+    {
+      "id": "double.isCloseTo",
+      "util": "DoubleCloseToExtensions.isCloseTo",
+      "pattern": "($1 - $2).abs() < tolerance",
+      "replacement": "$1.isCloseTo($2, absoluteTolerance: tolerance)",
+      "receiverType": "double",
+      "confidence": 0.6,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider double.isCloseTo(other, absoluteTolerance: eps) (NaN-safe).",
+      "notes": "Named/tiny tolerance means float equality, so isCloseTo fits; it also applies a 1e-9 relative tolerance and `<=` instead of `<`, so results differ at the boundary and for large magnitudes. Generic thresholds (hit-test radii) stay on the low-confidence rule.",
+      "import": "package:saropa_dart_utils/double/double_close_to_extensions.dart"
+    },
+    {
+      "id": "double.isCloseTo",
+      "util": "DoubleCloseToExtensions.isCloseTo",
+      "pattern": "($1 - $2).abs() < precisionErrorTolerance",
+      "replacement": "$1.isCloseTo($2, absoluteTolerance: precisionErrorTolerance)",
+      "receiverType": "double",
+      "confidence": 0.65,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider double.isCloseTo(other, absoluteTolerance: eps) (NaN-safe).",
+      "notes": "Named/tiny tolerance means float equality, so isCloseTo fits; it also applies a 1e-9 relative tolerance and `<=` instead of `<`, so results differ at the boundary and for large magnitudes. Generic thresholds (hit-test radii) stay on the low-confidence rule.",
+      "import": "package:saropa_dart_utils/double/double_close_to_extensions.dart"
+    },
+    {
+      "id": "double.isCloseTo",
+      "util": "DoubleCloseToExtensions.isCloseTo",
+      "pattern": "($1 - $2).abs() < 1e-6",
+      "replacement": "$1.isCloseTo($2, absoluteTolerance: 1e-6)",
+      "receiverType": "double",
+      "confidence": 0.65,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider double.isCloseTo(other, absoluteTolerance: eps) (NaN-safe).",
+      "notes": "Named/tiny tolerance means float equality, so isCloseTo fits; it also applies a 1e-9 relative tolerance and `<=` instead of `<`, so results differ at the boundary and for large magnitudes. Generic thresholds (hit-test radii) stay on the low-confidence rule.",
+      "import": "package:saropa_dart_utils/double/double_close_to_extensions.dart"
+    },
+    {
+      "id": "double.isCloseTo",
+      "util": "DoubleCloseToExtensions.isCloseTo",
+      "pattern": "($1 - $2).abs() < 1e-9",
+      "replacement": "$1.isCloseTo($2, absoluteTolerance: 1e-9)",
+      "receiverType": "double",
+      "confidence": 0.65,
+      "safety": "review",
+      "matcher": "tokens",
+      "message": "Consider double.isCloseTo(other, absoluteTolerance: eps) (NaN-safe).",
+      "notes": "Named/tiny tolerance means float equality, so isCloseTo fits; it also applies a 1e-9 relative tolerance and `<=` instead of `<`, so results differ at the boundary and for large magnitudes. Generic thresholds (hit-test radii) stay on the low-confidence rule.",
+      "import": "package:saropa_dart_utils/double/double_close_to_extensions.dart"
+    }
+  ]
+}

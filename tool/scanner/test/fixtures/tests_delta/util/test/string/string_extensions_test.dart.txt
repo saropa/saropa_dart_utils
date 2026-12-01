@@ -1,0 +1,11 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:saropa_dart_utils/string/string_extensions.dart';
+
+void main() {
+  group('isNullOrEmpty', () {
+    test('1. should return true when empty', () => expect(''.isNullOrEmpty, isTrue));
+    test('2. should return false when text', () => expect('abc'.isNullOrEmpty, isFalse));
+    test('3. should return false for a single space', () => expect(' '.isNullOrEmpty, isFalse));
+    test('4. should return true when null', () => expect((null as String?).isNullOrEmpty, isTrue));
+  });
+}

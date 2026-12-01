@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "tool": "saropa_scan",
+  "toolVersion": "0.1.0",
+  "root": "/home/user/saropa_dart_utils/tool/scanner/demo",
+  "summary": {
+    "total": 6,
+    "filesScanned": 15,
+    "fixable": 0,
+    "bySeverity": {
+      "info": 6
+    },
+    "byRule": {
+      "clone.duplicate": 6
+    }
+  },
+  "findings": [
+    {
+      "kind": "duplicate",
+      "ruleId": "clone.duplicate",
+      "file": "lib/reports/report_invoices.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 1,
+        "endLine": 24,
+        "endCol": 2
+      },
+      "severity": "info",
+      "message": "Duplicate function repeated 3x across 3 file(s); consider extracting `sharedRender` (params: String text0, double factor1, String writelnArg)",
+      "snippet": "String renderInvoices(List<Map<String, Object?>> rows, String title) {\n  final buffer = StringBuffer();\n  var count = 0;\n  var sum = 0.0;\n  buffer.writeln('== $title ==');\n  for (final row in rows) {\n    final amount = (row['total'] as num?)?.toDouble() ?? 0.0;\n    if (amount < 1.00) {\n      continue;\n    }\n    count++;\n    sum += amount;\n    buffer.writeln('${row['id']}: ${amount.toStringAsFixed(...",
+      "hash": "59f0677b060d5832",
+      "fix": null,
+      "related": [
+        {
+          "file": "lib/reports/report_orders.dart",
+          "range": {
+            "startLine": 7,
+            "startCol": 1,
+            "endLine": 24,
+            "endCol": 2
+          }
+        },
+        {
+          "file": "lib/reports/report_refunds.dart",
+          "range": {
+            "startLine": 7,
+            "startCol": 1,
+            "endLine": 24,
+            "endCol": 2
+          }
+        }
+      ],
+      "confidence": 1.0
+    },
+    {
+      "kind": "duplicate",
+      "ruleId": "clone.duplicate",
+      "file": "lib/reports/report_orders.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 1,
+        "endLine": 24,
+        "endCol": 2
+      },
+      "severity": "info",
+      "message": "Duplicate function repeated 3x across 3 file(s); consider extracting `sharedRender` (params: String text0, double factor1, String writelnArg)",
+      "snippet": "String renderOrders(List<Map<String, Object?>> rows, String title) {\n  final buffer = StringBuffer();\n  var count = 0;\n  var sum = 0.0;\n  buffer.writeln('== $title ==');\n  for (final row in rows) {\n    final amount = (row['amount'] as num?)?.toDouble() ?? 0.0;\n    if (amount < 0.01) {\n      continue;\n    }\n    count++;\n    sum += amount;\n    buffer.writeln('${row['id']}: ${amount.toStringAsFixed(2...",
+      "hash": "59f0677b060d5832",
+      "fix": null,
+      "related": [
+        {
+          "file": "lib/reports/report_invoices.dart",
+          "range": {
+            "startLine": 7,
+            "startCol": 1,
+            "endLine": 24,
+            "endCol": 2
+          }
+        },
+        {
+          "file": "lib/reports/report_refunds.dart",
+          "range": {
+            "startLine": 7,
+            "startCol": 1,
+            "endLine": 24,
+            "endCol": 2
+          }
+        }
+      ],
+      "confidence": 1.0
+    },
+    {
+      "kind": "duplicate",
+      "ruleId": "clone.duplicate",
+      "file": "lib/reports/report_refunds.dart",
+      "range": {
+        "startLine": 7,
+        "startCol": 1,
+        "endLine": 24,
+        "endCol": 2
+      },
+      "severity": "info",
+      "message": "Duplicate function repeated 3x across 3 file(s); consider extracting `sharedRender` (params: String text0, double factor1, String writelnArg)",
+      "snippet": "String renderRefunds(List<Map<String, Object?>> rows, String title) {\n  final buffer = StringBuffer();\n  var count = 0;\n  var sum = 0.0;\n  buffer.writeln('== $title ==');\n  for (final row in rows) {\n    final amount = (row['refund'] as num?)?.toDouble() ?? 0.0;\n    if (amount < 0.50) {\n      continue;\n    }\n    count++;\n    sum += amount;\n    buffer.writeln('${row['id']}: ${amount.toStringAsFixed(...",
+      "hash": "59f0677b060d5832",
+      "fix": null,
+      "related": [
+        {
+          "file": "lib/reports/report_invoices.dart",
+          "range": {
+            "startLine": 7,
+            "startCol": 1,
+            "endLine": 24,
+            "endCol": 2
+          }
+        },
+        {
+          "file": "lib/reports/report_orders.dart",
+          "range": {
+            "startLine": 7,
+            "startCol": 1,
+            "endLine": 24,
+            "endCol": 2
+          }
+        }
+      ],
+      "confidence": 1.0
+    },
+    {
+      "kind": "duplicate",
+      "ruleId": "clone.duplicate",
+      "file": "lib/dates/date_helpers.dart",
+      "range": {
+        "startLine": 31,
+        "startCol": 10,
+        "endLine": 31,
+        "endCol": 48
+      },
+      "severity": "info",
+      "message": "Duplicate expression repeated 3x across 2 file(s); consider extracting `sharedBlock` (params: dynamic a, dynamic b)",
+      "snippet": "a.year == b.year && a.month == b.month",
+      "hash": "4cf4d9ecde55014c",
+      "fix": null,
+      "related": [
+        {
+          "file": "lib/dates/date_helpers.dart",
+          "range": {
+            "startLine": 37,
+            "startCol": 10,
+            "endLine": 37,
+            "endCol": 48
+          }
+        },
+        {
+          "file": "lib/utils/local_helpers.dart",
+          "range": {
+            "startLine": 16,
+            "startCol": 10,
+            "endLine": 16,
+            "endCol": 48
+          }
+        }
+      ],
+      "confidence": 1.0
+    },
+    {
+      "kind": "duplicate",
+      "ruleId": "clone.duplicate",
+      "file": "lib/dates/date_helpers.dart",
+      "range": {
+        "startLine": 37,
+        "startCol": 10,
+        "endLine": 37,
+        "endCol": 48
+      },
+      "severity": "info",
+      "message": "Duplicate expression repeated 3x across 2 file(s); consider extracting `sharedBlock` (params: dynamic a, dynamic b)",
+      "snippet": "a.year == b.year && a.month == b.month",
+      "hash": "4cf4d9ecde55014c",
+      "fix": null,
+      "related": [
+        {
+          "file": "lib/dates/date_helpers.dart",
+          "range": {
+            "startLine": 31,
+            "startCol": 10,
+            "endLine": 31,
+            "endCol": 48
+          }
+        },
+        {
+          "file": "lib/utils/local_helpers.dart",
+          "range": {
+            "startLine": 16,
+            "startCol": 10,
+            "endLine": 16,
+            "endCol": 48
+          }
+        }
+      ],
+      "confidence": 1.0
+    },
+    {
+      "kind": "duplicate",
+      "ruleId": "clone.duplicate",
+      "file": "lib/utils/local_helpers.dart",
+      "range": {
+        "startLine": 16,
+        "startCol": 10,
+        "endLine": 16,
+        "endCol": 48
+      },
+      "severity": "info",
+      "message": "Duplicate expression repeated 3x across 2 file(s); consider extracting `sharedBlock` (params: dynamic a, dynamic b)",
+      "snippet": "a.year == b.year && a.month == b.month",
+      "hash": "4cf4d9ecde55014c",
+      "fix": null,
+      "related": [
+        {
+          "file": "lib/dates/date_helpers.dart",
+          "range": {
+            "startLine": 31,
+            "startCol": 10,
+            "endLine": 31,
+            "endCol": 48
+          }
+        },
+        {
+          "file": "lib/dates/date_helpers.dart",
+          "range": {
+            "startLine": 37,
+            "startCol": 10,
+            "endLine": 37,
+            "endCol": 48
+          }
+        }
+      ],
+      "confidence": 1.0
+    }
+  ]
+}

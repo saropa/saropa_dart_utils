@@ -1,0 +1,7 @@
+{"event":"start","phases":["discover","extract","clones"]}
+{"event":"progress","phase":"discover","done":15,"total":15,"elapsedMs":1,"etaMs":0,"cached":0}
+{"event":"progress","phase":"extract","done":0,"total":15,"elapsedMs":1,"etaMs":null,"cached":0}
+{"event":"progress","phase":"extract","done":15,"total":15,"file":"test/user_test.dart","elapsedMs":4,"etaMs":0,"cached":0}
+{"event":"progress","phase":"clones","done":0,"total":1,"elapsedMs":4,"etaMs":null,"cached":0}
+{"event":"progress","phase":"clones","done":1,"total":1,"elapsedMs":5,"etaMs":0,"cached":0}
+{"event":"done","summary":{"files":15,"findings":6,"exitCode":1},"elapsedMs":6}

@@ -1,0 +1,11 @@
+note: low-priority glob `example/**` (mode normal)
+example/main.dart:9
+  normalised: empty = ! names . any ( ( n ) => n == STR ) ;
+  rule iterable.none
+    [normalise] tokens 29..42: ! names . any ( ( n ) => n == STR )
+    [match] pattern `!$1.any($A)` (7 tokens, matcher tokens)
+    [holes] $1 = `names`
+    [holes] $A = `(n) => n == 'zzz'`
+    [guard] boundary ok (findMatches accepted token before/after)
+    [confidence] 0.9 = catalog value (no runtime adjustment recorded; see 14_explainability.md Gap 1)
+    [safety] tier safe = catalog value; import package:saropa_dart_utils/iterable/iterable_none_extensions.dart

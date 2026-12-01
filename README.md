@@ -341,7 +341,32 @@ String preview = longDescription.truncateWithEllipsis(100);
 String itemCount = "item".pluralize(cart.length);  // "item" or "items"
 ```
 
-## Finding opportunities in your project
+## Finding opportunities with saropa_scan (optional tooling)
+
+`saropa_scan` is a separate, optional developer tool that lives in this repo. Its main job is to find places in your code where a `saropa_dart_utils` call could replace hand-written code. It also finds repeated code worth extracting, which is useful with or without this package. It is **not** part of the published `saropa_dart_utils` package (`/tool/` and `/extension/` are listed in `.pubignore`), so adding the library to your app does not pull it in. You run it from a checkout of this repository.
+
+What it does:
+
+- **Finds hand-written code a `saropa_dart_utils` call replaces** (for example `name[0].toUpperCase() + name.substring(1)` → `name.capitalize()`), with a confidence score and a safety tier per suggestion.
+- **Finds repeated code** with `dupes` (or `scan --repeated`): near-identical code in your project that should become one shared function. It works even when your project does not use `saropa_dart_utils`.
+- **Fixes with undo and provenance**: `fix` applies safe fixes (try `--dry-run` first), records a run journal so `fix --undo` can revert it, and can leave a provenance comment at each fixed site.
+- **VS Code extension "Saropa Utils"** (`extension/`, id `saropa.saropa-utils`): a companion that shows both kinds of result as two peer groups in one view, in the Problems panel with quick fixes, and in the status bar (for example `12 utils · 5 repeated`). It can also suggest adding or upgrading `saropa_dart_utils` in your project, always showing the exact command first. See [extension/README.md](extension/README.md).
+
+Where it lives: the CLI is in [`tool/scanner`](tool/scanner) (see its [README](tool/scanner/README.md) and [user guide](tool/scanner/docs/USER_GUIDE.md)); the extension is in [`extension/`](extension/).
+
+Run it in three commands (needs the Dart SDK; the executable is `saropa_scan`, run `dart run saropa_scan:saropa_scan --help` to list every command):
+
+```bash
+cd tool/scanner && dart pub get
+dart run saropa_scan:saropa_scan scan /path/to/your/project --repeated
+dart run saropa_scan:saropa_scan fix /path/to/your/project --dry-run
+```
+
+Drop `--repeated` to scan for `saropa_dart_utils` opportunities only. For a faster, Dart-free start, `dart compile exe bin/saropa_scan.dart -o saropa_scan` builds a standalone binary.
+
+Status: pre-release (scanner 0.1.0, extension 0.2.0), not published to pub.dev or the VS Code Marketplace. The extension has run once in a real VS Code 1.105 extension host (through `code-server`, with a trusted and an untrusted workspace), but never in the Electron desktop app and not on Windows or macOS; its download flow has not been tried against a real release, and the release pipeline has not run. Findings are suggestions: review them before applying anything beyond the `safe` tier.
+
+### Older script: suggest_saropa_utils
 
 A CLI tool scans Dart files and suggests places where `saropa_dart_utils` can replace boilerplate (e.g. `name[0].toUpperCase() + name.substring(1)` → `name.capitalize()`, `items.sublist(items.length - n)` → `items.takeLast(n)`, `s ?? ''` → `s.orEmpty()`). Every suggestion is audited against the real API and checked not to degrade your code — it will not push you toward getters like `isNullOrEmpty` that defeat Dart's null promotion. Run from this repo:
 

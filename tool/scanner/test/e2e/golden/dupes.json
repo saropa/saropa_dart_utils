@@ -1,0 +1,149 @@
+[
+  {
+    "ruleId": "clone.duplicate",
+    "file": "lib/reports/report_invoices.dart",
+    "range": {
+      "startLine": 7,
+      "startCol": 1,
+      "endLine": 24,
+      "endCol": 2
+    },
+    "message": "Duplicate function repeated 3x across 3 file(s); consider extracting `sharedRender` (params: String text0, double factor1, String writelnArg)",
+    "related": [
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 7,
+          "startCol": 1,
+          "endLine": 24,
+          "endCol": 2
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 7,
+          "startCol": 1,
+          "endLine": 24,
+          "endCol": 2
+        }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "clone.duplicate",
+    "file": "lib/reports/report_orders.dart",
+    "range": {
+      "startLine": 7,
+      "startCol": 1,
+      "endLine": 24,
+      "endCol": 2
+    },
+    "message": "Duplicate function repeated 3x across 3 file(s); consider extracting `sharedRender` (params: String text0, double factor1, String writelnArg)",
+    "related": [
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 7,
+          "startCol": 1,
+          "endLine": 24,
+          "endCol": 2
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 7,
+          "startCol": 1,
+          "endLine": 24,
+          "endCol": 2
+        }
+      },
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_refunds.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      }
+    ]
+  },
+  {
+    "ruleId": "clone.duplicate",
+    "file": "lib/reports/report_refunds.dart",
+    "range": {
+      "startLine": 7,
+      "startCol": 1,
+      "endLine": 24,
+      "endCol": 2
+    },
+    "message": "Duplicate function repeated 3x across 3 file(s); consider extracting `sharedRender` (params: String text0, double factor1, String writelnArg)",
+    "related": [
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 7,
+          "startCol": 1,
+          "endLine": 24,
+          "endCol": 2
+        }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 7,
+          "startCol": 1,
+          "endLine": 24,
+          "endCol": 2
+        }
+      },
+      {
+        "file": "lib/reports/report_invoices.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      },
+      {
+        "file": "lib/reports/report_orders.dart",
+        "range": {
+          "startLine": 8,
+          "startCol": 3,
+          "endLine": 23,
+          "endCol": 28
+        }
+      }
+    ]
+  }
+]
