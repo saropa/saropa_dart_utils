@@ -30,7 +30,11 @@ Standalone: `dart run lib/src/verify/verify_cli.dart [--repo-root <saropa_dart_u
 Needs: a `dart` on PATH / the running VM, the repo root, and network or pub cache for
 third-party packages the util libraries import (`--no-fetch-packages` to stay offline).
 Util libraries that import Flutter (`package:flutter`, `material_ui`, `dart:ui`) cannot run on
-the plain VM and are reported `unverifiable`.
+the plain VM: when the member under test is pure they are verified from a member-pruned copy and
+reported `verified-extracted` (see 2b); otherwise `unverifiable`. Hole types are inferred from the real
+signature of the replacement member (`signatures.dart`, analyzer parser only), so no Flutter SDK is needed.
+Results where every sample yields the same value, or every sample is non-deterministic, are reported
+`unverifiable` (inconclusive) rather than `verified`.
 
 ## 2. Load-time application (POLICY: strict by default)
 
