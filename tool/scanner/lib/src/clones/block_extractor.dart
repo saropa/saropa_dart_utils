@@ -83,7 +83,10 @@ bool _isInteresting(List<NormToken> toks, int lo, int hi, bool expression) {
     return false;
   }
   if (idents.length < _minDistinctIdents) return false;
-  return kinds.length / meaningful >= _minTokenDiversity;
+  // Diversity is judged on at most the first 60 tokens' worth of volume so
+  // long (legitimately repetitive) bodies are not penalised for their length.
+  final scale = meaningful < 60 ? meaningful : 60;
+  return kinds.length >= _minTokenDiversity * scale;
 }
 
 /// True when the source span starts on something that cannot begin a
@@ -193,6 +196,9 @@ void _processFunction(
   }
   if (body == null || body is EmptyFunctionBody) return;
 
+  // Interest filtering applies at realistic block sizes; callers that drop
+  // minStatements below 4 explicitly ask for fine-grained blocks.
+  final strict = minStatements >= 4;
   final toks = normalizer.normalize(fn);
   if (toks.isEmpty) return;
   final base = unit.tokens.length;
@@ -229,8 +235,9 @@ void _processFunction(
       {int blockId = -1, int windowStart = -1, bool isFunction = false}) {
     if (hi <= lo) return;
     if (_degenerateSpan(unit.source, off, end)) return;
-    if (!_isInteresting(
-        unit.tokens, base + lo, base + hi, kind == BlockKind.expression)) {
+    if (strict &&
+        !_isInteresting(
+            unit.tokens, base + lo, base + hi, kind == BlockKind.expression)) {
       return;
     }
     final b = CloneBlock(

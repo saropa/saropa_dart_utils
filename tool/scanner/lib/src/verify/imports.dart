@@ -119,29 +119,67 @@ Map<String, Map<String, String>> _readPackageConfig(File cfg, String baseDir) {
   return out;
 }
 
-/// Resolves third-party [packages] to package_config entries using, in order,
-/// the repo's own `.dart_tool/package_config.json`, the local pub cache and
-/// (when [fetch]) a throwaway `dart pub get` of the missing packages using the
-/// constraints from the repo pubspec. Unresolvable ones are returned in `missing`.
+/// Resolves third-party [packages] (and their transitive dependencies) to
+/// package_config entries. Order: the repo's own `.dart_tool/package_config.json`
+/// (complete), else a throwaway `dart pub get` project built from the repo
+/// pubspec constraints (network, then `--offline`), else a pub-cache scan
+/// (no transitive deps). Unresolvable packages are returned in `missing`.
 Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolvePackages(
   Set<String> packages,
   String repoRoot, {
   bool fetch = true,
   String? dartExe,
 }) async {
+  if (packages.isEmpty) return (found: <String, Map<String, String>>{}, missing: <String>{});
+  final File cfg = File(p.join(repoRoot, '.dart_tool', 'package_config.json'));
+  if (cfg.existsSync()) {
+    final Map<String, Map<String, String>> all = _readPackageConfig(cfg, p.join(repoRoot, '.dart_tool'));
+    if (packages.every(all.containsKey)) return (found: all, missing: <String>{});
+  }
+  final Directory tmp = Directory.systemTemp.createTempSync('saropa_verify_deps_');
+  try {
+    final File rootPub = File(p.join(repoRoot, 'pubspec.yaml'));
+    final String rootSrc = rootPub.existsSync() ? rootPub.readAsStringSync() : '';
+    final StringBuffer y = StringBuffer()
+      ..writeln('name: saropa_verify_deps')
+      ..writeln('environment:')
+      ..writeln('  sdk: ">=3.0.0 <4.0.0"')
+      ..writeln('dependencies:');
+    for (final String pkg in packages) {
+      final RegExpMatch? m = RegExp('^  ${RegExp.escape(pkg)}:\\s*([\\^>=<0-9][^\\s#]*)', multiLine: true).firstMatch(rootSrc);
+      y.writeln('  $pkg: ${m != null ? "'${m.group(1)}'" : 'any'}');
+    }
+    File(p.join(tmp.path, 'pubspec.yaml')).writeAsStringSync(y.toString());
+    final File gen = File(p.join(tmp.path, '.dart_tool', 'package_config.json'));
+    for (final List<String> args in <List<String>>[
+      if (fetch) <String>['pub', 'get'],
+      <String>['pub', 'get', '--offline'],
+    ]) {
+      try {
+        final ProcessResult r = await Process.run(dartExe ?? Platform.resolvedExecutable, args, workingDirectory: tmp.path)
+            .timeout(const Duration(minutes: 3));
+        if (r.exitCode == 0 && gen.existsSync()) {
+          final Map<String, Map<String, String>> got = _readPackageConfig(gen, p.join(tmp.path, '.dart_tool'));
+          return (found: got, missing: packages.where((String k) => !got.containsKey(k)).toSet());
+        }
+      } on Object {
+        // try the next strategy
+      }
+    }
+  } finally {
+    try {
+      tmp.deleteSync(recursive: true);
+    } on Object {
+      // best effort
+    }
+  }
+  // Last resort: scan the pub cache (no transitive dependencies).
   final Map<String, Map<String, String>> found = <String, Map<String, String>>{};
   final Set<String> missing = <String>{};
-  final File cfg = File(p.join(repoRoot, '.dart_tool', 'package_config.json'));
-  final Map<String, Map<String, String>> fromConfig =
-      cfg.existsSync() ? _readPackageConfig(cfg, p.join(repoRoot, '.dart_tool')) : <String, Map<String, String>>{};
   final String home = Platform.environment['HOME'] ?? '';
   final String cache = Platform.environment['PUB_CACHE'] ?? p.join(home, '.pub-cache');
   final Directory hosted = Directory(p.join(cache, 'hosted'));
   for (final String pkg in packages) {
-    if (fromConfig.containsKey(pkg)) {
-      found[pkg] = fromConfig[pkg]!;
-      continue;
-    }
     Directory? best;
     if (hosted.existsSync()) {
       for (final Directory host in hosted.listSync().whereType<Directory>()) {
@@ -162,43 +200,6 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
         'packageUri': 'lib/',
         'languageVersion': _languageVersionOf(best),
       };
-    }
-  }
-  if (missing.isNotEmpty && fetch) {
-    final Directory tmp = Directory.systemTemp.createTempSync('saropa_verify_deps_');
-    try {
-      final File rootPub = File(p.join(repoRoot, 'pubspec.yaml'));
-      final String rootSrc = rootPub.existsSync() ? rootPub.readAsStringSync() : '';
-      final StringBuffer y = StringBuffer()
-        ..writeln('name: saropa_verify_deps')
-        ..writeln('environment:')
-        ..writeln('  sdk: ">=3.0.0 <4.0.0"')
-        ..writeln('dependencies:');
-      for (final String pkg in missing) {
-        final RegExpMatch? m = RegExp('^  ${RegExp.escape(pkg)}:\\s*([\\^>=<0-9][^\\s#]*)', multiLine: true).firstMatch(rootSrc);
-        y.writeln('  $pkg: ${m != null ? "'${m.group(1)}'" : 'any'}');
-      }
-      File(p.join(tmp.path, 'pubspec.yaml')).writeAsStringSync(y.toString());
-      final ProcessResult r = await Process.run(dartExe ?? Platform.resolvedExecutable, <String>['pub', 'get'], workingDirectory: tmp.path)
-          .timeout(const Duration(minutes: 3));
-      final File gen = File(p.join(tmp.path, '.dart_tool', 'package_config.json'));
-      if (r.exitCode == 0 && gen.existsSync()) {
-        final Map<String, Map<String, String>> got = _readPackageConfig(gen, p.join(tmp.path, '.dart_tool'));
-        for (final String pkg in missing.toList()) {
-          if (got.containsKey(pkg)) {
-            found[pkg] = got[pkg]!;
-            missing.remove(pkg);
-          }
-        }
-      }
-    } on Object {
-      // offline: leave them missing
-    } finally {
-      try {
-        tmp.deleteSync(recursive: true);
-      } on Object {
-        // best effort
-      }
     }
   }
   return (found: found, missing: missing);

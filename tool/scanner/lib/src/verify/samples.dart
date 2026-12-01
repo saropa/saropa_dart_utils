@@ -229,7 +229,7 @@ SynthesisResult synthesise(CatalogEntry e) {
       return '${_elementOf(recvType)}?'.replaceAll('??', '?');
     }
     if (has(r'Duration\(\s*\w+:\s*@K') ||
-        has(r'(?:substring|sublist|take|skip)\([^)]*@K') ||
+        has(r'(?:substring|sublist|take|skip)\((?:[^(),]*,\s*)?@K\b') ||
         has(r'length\s*-\s*@K')) {
       return 'int';
     }
@@ -266,7 +266,9 @@ SynthesisResult synthesise(CatalogEntry e) {
     labs[big].removeLast();
   }
 
-  String subst(String s) => s.replaceAllMapped(_holeRe, (Match m) {
+  // Dart has no unparenthesised lambda parameters: `$2 => ...` becomes `(b2) => ...`.
+  String bare(String s) => s.replaceAllMapped(RegExp(r'(?<![\w$)])\$([1-9A-F])\s*=>'), (Match m) => '(\$${m.group(1)}) =>');
+  String subst(String s) => bare(s).replaceAllMapped(_holeRe, (Match m) {
         final String k = m.group(1)!;
         return binders.contains(k) ? 'b$k' : 'h$k';
       });
