@@ -9,7 +9,7 @@ import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:analyzer/diagnostic/diagnostic.dart';
+import 'package:analyzer/diagnostic/diagnostic.dart' show Severity;
 import 'package:analyzer/error/error.dart';
 import 'package:analyzer/file_system/overlay_file_system.dart';
 import 'package:analyzer/file_system/physical_file_system.dart';
@@ -25,7 +25,7 @@ class TypeCheck {
   final CompilationUnit? pristine;
 }
 
-/// Diagnostic codes that mean types or reachability changed.
+/// AnalysisError codes that mean types or reachability changed.
 bool isSemanticCode(String code) =>
     code.startsWith('undefined_') ||
     const <String>{
@@ -37,7 +37,6 @@ bool isSemanticCode(String code) =>
       'return_of_invalid_type',
       'invalid_override',
       'non_bool_condition',
-      'unchecked_use_of_nullable_value',
       'invocation_of_non_function',
     }.contains(code);
 
@@ -56,10 +55,10 @@ String? _sdkPath() {
   return null;
 }
 
-String _key(Diagnostic e) => '${e.diagnosticCode.name.toLowerCase()}|${e.message}';
+String _key(AnalysisError e) => '${e.errorCode.name.toLowerCase()}|${e.message}';
 
-List<Diagnostic> _gating(List<Diagnostic> all) =>
-    all.where((Diagnostic e) => e.severity == Severity.error || e.severity == Severity.warning).toList();
+List<AnalysisError> _gating(List<AnalysisError> all) =>
+    all.where((AnalysisError e) => e.severity == Severity.error || e.severity == Severity.warning).toList();
 
 /// Edits [source] with the replacement and an import if needed.
 String applyEdit(AssureRequest req) {
@@ -107,11 +106,11 @@ Future<TypeCheck> runTypeCheck(AssureRequest req) async {
     if (after is! ResolvedUnitResult) return TypeCheck(skip('edited file did not resolve'), const <Hazard>[], before.unit);
 
     final Map<String, int> pool = <String, int>{};
-    for (final Diagnostic e in _gating(before.diagnostics)) {
+    for (final AnalysisError e in _gating(before.errors)) {
       pool[_key(e)] = (pool[_key(e)] ?? 0) + 1;
     }
-    final List<Diagnostic> fresh = <Diagnostic>[];
-    for (final Diagnostic e in _gating(after.diagnostics)) {
+    final List<AnalysisError> fresh = <AnalysisError>[];
+    for (final AnalysisError e in _gating(after.errors)) {
       final int n = pool[_key(e)] ?? 0;
       if (n > 0) {
         pool[_key(e)] = n - 1;
@@ -120,10 +119,10 @@ Future<TypeCheck> runTypeCheck(AssureRequest req) async {
       }
     }
     final List<Hazard> hz = <Hazard>[];
-    final List<String> details = fresh.map((Diagnostic e) => '${e.diagnosticCode.name.toLowerCase()}: ${e.message}').toList();
+    final List<String> details = fresh.map((AnalysisError e) => '${e.errorCode.name.toLowerCase()}: ${e.message}').toList();
     var semantic = false;
-    for (final Diagnostic e in fresh) {
-      final String c = e.diagnosticCode.name.toLowerCase();
+    for (final AnalysisError e in fresh) {
+      final String c = e.errorCode.name.toLowerCase();
       final bool sem = isSemanticCode(c);
       semantic |= sem;
       hz.add(Hazard('new-diagnostic:$c', sem ? HazardSeverity.hard : HazardSeverity.review, e.message, layer: 'L2'));

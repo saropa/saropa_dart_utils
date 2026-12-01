@@ -97,6 +97,7 @@ class AssureRequest {
     required this.end,
     required this.replacement,
     this.utilSource,
+    this.utilIsMember,
     this.filePath,
     this.projectRoot,
     this.importUri,
@@ -122,6 +123,9 @@ class AssureRequest {
   /// Source of the util (function, extension member or getter) being called;
   /// without it L1 is skipped (REVIEW cap).
   final String? utilSource;
+
+  /// Override for extension/class-member util (receiver form); inferred when null.
+  final bool? utilIsMember;
 
   /// Absolute path of the file (needed for L2/L5).
   final String? filePath;

@@ -36,7 +36,8 @@ WrappedSnippet wrapSnippet(String snippet) {
   final bool stmt = t.endsWith(';') || t.endsWith('}');
   final String text = '$snippetPrefix${stmt ? t : '$t;'}\n}\n';
   final r = parseString(content: text, throwIfDiagnostics: false);
-  return WrappedSnippet(text, snippetPrefix.length, !stmt, r.unit, r.errors.isNotEmpty);
+  final bool errs = r.errors.any((e) => !const <String>{'break_outside_of_loop', 'continue_outside_of_loop', 'continue_label_invalid', 'break_label_on_switch_member'}.contains(e.errorCode.name.toLowerCase()));
+  return WrappedSnippet(text, snippetPrefix.length, !stmt, r.unit, errs);
 }
 
 /// Source slice of [n] in a wrapped snippet.

@@ -1,0 +1,41 @@
+import 'package:acme_app/u.dart';
+import 'package:test/test.dart';
+
+void main() {
+  group('five variants', () {
+    test('a', () => expect(blank('a'), isFalse));
+    test('b', () => expect(blank('b'), isFalse));
+    test('c', () => expect(blank('c'), isFalse));
+    test('d', () => expect(blank('d'), isFalse));
+    test('e', () => expect(blank('e'), isFalse));
+  });
+  group('three variants', () {
+    test('x1', () => expect(blank('1'), isFalse));
+    test('x2', () => expect(blank('2'), isFalse));
+    test('x3', () => expect(blank('3'), isFalse));
+  });
+  group('different matchers', () {
+    test('m1', () => expect(blank('q'), isFalse));
+    test('m2', () => expect(blank('q'), isTrue));
+    test('m3', () => expect(blank('q'), isNull));
+    test('m4', () => expect(blank('q'), isNotNull));
+  });
+  group('mock verify', () {
+    test('v1', () {
+      when(repo.a('1')).thenReturn(1);
+      expect(blank('1'), isFalse);
+    });
+    test('v2', () {
+      when(repo.a('2')).thenReturn(1);
+      expect(blank('2'), isFalse);
+    });
+    test('v3', () {
+      when(repo.a('3')).thenReturn(1);
+      expect(blank('3'), isFalse);
+    });
+    test('v4', () {
+      when(repo.a('4')).thenReturn(1);
+      expect(blank('4'), isFalse);
+    });
+  });
+}

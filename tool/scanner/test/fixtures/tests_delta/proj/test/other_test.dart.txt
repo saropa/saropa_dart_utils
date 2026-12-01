@@ -1,0 +1,7 @@
+import 'package:test/test.dart';
+
+bool blank(String s) => s.isEmpty;
+
+void main() {
+  test('own blank helper', () => expect(blank(''), isTrue));
+}

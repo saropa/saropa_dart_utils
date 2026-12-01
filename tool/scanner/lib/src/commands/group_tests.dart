@@ -2,5 +2,9 @@
 library;
 
 import '../runner_api.dart';
+import 'tests_command.dart';
 
-Map<String, SubcommandRunner> testsCommands() => <String, SubcommandRunner>{};
+Map<String, SubcommandRunner> testsCommands() => <String, SubcommandRunner>{
+      'tests': TestsCommand(),
+      'upstream': UpstreamCommand(),
+    };

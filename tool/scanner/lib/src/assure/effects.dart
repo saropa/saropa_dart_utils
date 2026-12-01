@@ -76,7 +76,7 @@ List<Hazard> analyzeEffects(AssureRequest req, {CompilationUnit? resolved}) {
         hz.add(Hazard('eager-operand', HazardSeverity.hard,
             'right operand of `${sc.op}` is side-effecting and lazily evaluated in the original but becomes an eagerly evaluated argument'));
       } else if (!replIds.isNotEmpty || !_hasOp(req.replacement, sc.op)) {
-        hz.add(Hazard('lazy-operand-moved', HazardSeverity.review, 'short-circuit `${sc.op}` with a side-effecting operand is not visibly preserved in the replacement'));
+        hz.add(Hazard('lazy-operand-moved', HazardSeverity.unknown, 'short-circuit `${sc.op}` with a call operand is not visibly preserved in the replacement: laziness holds only if the util body keeps it'));
       }
     }
   }

@@ -117,10 +117,11 @@ extension F on String {
       ];
       final VerificationReport rep = await verifyEntries(es, repoRoot: root.path, fetchPackages: false, batchSize: 20, allowExec: true);
       final Map<String, String> st = <String, String>{for (final VerifyOutcome o in rep.outcomes) o.ruleId: o.status};
-      expect(st['s.rp'], 'verified');
+      final String why = rep.outcomes.map((VerifyOutcome o) => '${o.ruleId}: ${o.status} ${o.reason ?? ''}').join('\n');
+      expect(st['s.rp'], 'verified', reason: why);
       expect(st['i.none'], 'verified');
       expect(st['i.nonebad'], 'diverged');
-      expect(st['m.keys'], 'verified');
+      expect(st['m.keys'], 'verified', reason: why);
       expect(st['i.vacuous'], 'unverifiable'); // no holes / constant
       expect(st['f.dep'], 'verified-extracted');
       expect(st['f.part'], 'verified-extracted');

@@ -83,19 +83,6 @@ const List<String> _dates = <String>[
   'DateTime(2024, 6, 15)', 'DateTime(2024, 6, 16)', 'DateTime(2024, 6, 22)', 'DateTime(2024, 6, 23)',
   'DateTime(1900, 1, 1)', 'DateTime(2100, 12, 31)',
 ];
-const List<String> _intLists = <String>[
-  '<int>[]', '<int>[1]', '<int>[1, 2, 3]', '<int>[3, 1, 2]', '<int>[0, 0]', '<int>[-1, 2, 5, 4]', //
-];
-const List<String> _stringLists = <String>[
-  '<String>[]', "<String>['a']", "<String>['a', 'b']", "<String>['.dart', '.txt']", "<String>['', 'x']", //
-];
-const List<String> _nullableIntLists = <String>['<int?>[]', '<int?>[null]', '<int?>[1, null, 2]', '<int?>[1, 2]'];
-const List<String> _nestedLists = <String>[
-  '<List<int>>[]', '<List<int>>[<int>[1], <int>[2, 3]]', '<List<int>>[<int>[], <int>[1]]', '<List<int>>[<int>[]]', //
-];
-const List<String> _maps = <String>[
-  '<String, int>{}', "<String, int>{'a': 1}", "<String, int>{'a': 1, 'b': 2}", "<String, int>{'a': 1, 'b': 1}", //
-];
 
 // ---------------------------------------------------------------------------
 // Type-driven sample generation

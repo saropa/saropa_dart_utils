@@ -93,7 +93,7 @@ String generateEntrySource({
   for (final HoleSpec h in s.params) {
     b
       ..writeln('  final List<${h.type}> s${h.key} = <${h.type}>[${h.literals.join(', ')}];')
-      ..writeln('  final List<String> n${h.key} = <String>[${h.labels.map(jsonEncode).join(', ')}];');
+      ..writeln('  final List<String> n${h.key} = <String>[${h.labels.map((String l) => jsonEncode(l).replaceAll(r'$', r'\$')).join(', ')}];');
   }
   b
     ..writeln('  int total = 0;')

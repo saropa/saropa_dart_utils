@@ -72,7 +72,7 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
   final Directory work = freshTempDir('assure_l4_');
   try {
     final File f = File(p.join(work.path, 'probe.dart'))..writeAsStringSync(src.toString());
-    final String pkgs = p.join(req.projectRoot ?? '.', '.dart_tool', 'package_config.json');
+    final String pkgs = p.absolute(p.join(req.projectRoot ?? '.', '.dart_tool', 'package_config.json'));
     final SandboxResult res = await runSandboxed(
       Platform.resolvedExecutable,
       <String>['run', if (File(pkgs).existsSync()) '--packages=$pkgs', f.path],

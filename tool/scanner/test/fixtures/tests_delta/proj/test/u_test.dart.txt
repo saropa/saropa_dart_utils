@@ -1,0 +1,18 @@
+import 'package:acme_app/u.dart';
+import 'package:test/test.dart';
+
+void main() {
+  group('blank', () {
+    test('blank returns true for empty string', () => expect(blank(''), isTrue));
+    test('blank returns false for text', () {
+      expect(blank('abc'), isFalse);
+    });
+    test('blank handles unicode', () => expect(blank('café'), isFalse));
+    test('blank treats a space as blank', () => expect(blank(' '), isTrue));
+    test('blank other text', () => expect(blank('xyz'), isFalse));
+    test('blank with variable input', () {
+      final input = DateTime.now().toString();
+      expect(blank(input), isFalse);
+    });
+  });
+}

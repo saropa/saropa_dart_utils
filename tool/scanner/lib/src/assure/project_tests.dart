@@ -118,7 +118,7 @@ Future<TestOutcome> defaultTestRunner(AssureRequest req) async {
     final Set<String>? b1 = await _runTests(tmp.path, sel, req.layerTimeout);
     if (b1 == null) return TestOutcome(selected: sel, baselineFailures: const <String>[], newFailures: const <String>[], covered: covered, timedOut: true, note: 'baseline timed out');
     final Set<String>? b2 = await _runTests(tmp.path, sel, req.layerTimeout);
-    final Set<String> flaky = b2 == null ? <String>{} : b1.symmetricDifference(b2);
+    final Set<String> flaky = b2 == null ? <String>{} : <String>{...b1.difference(b2), ...b2.difference(b1)};
     final File target = File(p.join(tmp.path, p.relative(absFile, from: absRoot)));
     target.writeAsStringSync(applyEdit(req));
     final Set<String>? after = await _runTests(tmp.path, sel, req.layerTimeout);

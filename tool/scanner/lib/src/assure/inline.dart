@@ -171,8 +171,9 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   List<Expression> positional = <Expression>[];
   final Map<String, Expression> named = <String, Expression>{};
   ArgumentList? al;
+  final bool member = req.utilIsMember ?? (util.isMember || (util.isGetter && (call is PropertyAccess || call is PrefixedIdentifier)) || util.bodySource.contains('this'));
   if (call is MethodInvocation) {
-    receiver = util.isMember ? call.target : null;
+    receiver = member ? call.target : null;
     al = call.argumentList;
   } else if (call is PropertyAccess) {
     receiver = call.target;
@@ -181,7 +182,7 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   } else if (call is FunctionExpressionInvocation) {
     al = call.argumentList;
   }
-  if (util.isMember && receiver == null) return inconclusive('member util called without a receiver (implicit this)');
+  if (member && receiver == null) return inconclusive('member util called without a receiver (implicit this)');
   for (final Expression a in al?.arguments ?? const <Expression>[]) {
     if (a is NamedExpression) {
       named[a.name.label.name] = a.expression;
@@ -299,7 +300,7 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
     }
   }
   // this / implicit this.
-  if (util.isMember && receiver != null) {
+  if (member && receiver != null) {
     final String rtext = _paren(receiver, sliceOf(rw, receiver));
     final _ThisFinder tf = _ThisFinder(paramNames.union(locals));
     body.accept(tf);
@@ -327,7 +328,9 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   int ce = call.end;
   var spliceStart = cs;
   // For member calls with a receiver the call node already includes the receiver.
-  final String inlinedExpr = '($bodyText)';
+  final AstNode? par = call.parent;
+  final bool noParen = par is ExpressionStatement || par is ReturnStatement || par is ArgumentList || par is NamedExpression || par is VariableDeclaration || par is ParenthesizedExpression || par is ListLiteral || par is InterpolationExpression || par is ExpressionFunctionBody || par is AwaitExpression && false;
+  final String inlinedExpr = noParen ? bodyText : '($bodyText)';
   final String spliced = replText.replaceRange(spliceStart, ce, inlinedExpr);
   final int bodyStartInText = rw.prefixLen;
   final int endTrim = spliced.lastIndexOf('}');

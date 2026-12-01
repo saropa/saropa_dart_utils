@@ -1,0 +1,6 @@
+# Members that cannot be re-implemented standalone (references to non-core types,
+# package-only helpers, recursion through the extension). One member id per line.
+# Maintained with: dart run bench/bin/inject_lib.dart --out DIR --verify --update-denylist
+list/list_string_extensions.dart#NullableListStringExtensions.toLowerCase
+string/string_between_extensions.dart#StringBetweenExtensions.betweenBrackets
+string/levenshtein_utils.dart#LevenshteinUtils.ratio
