@@ -133,6 +133,7 @@ class _ExtractGroup {
   final Set<String> protected = <String>{};
   ExtractedLibrary? lib;
   final Map<String, String> failures = <String, String>{};
+  List<_ExtractGroup>? deps;
   String get name => 'x$index.dart';
 }
 
@@ -170,6 +171,7 @@ Future<VerificationReport> verifyEntries(
   final List<VerifyOutcome> outcomes = <VerifyOutcome>[];
   final List<_Job> jobs = <_Job>[];
   final List<_Job> blockedJobs = <_Job>[];
+  sigs.filesDeclaring(''); // index the whole util package (also collects typedefs)
   int skipped = 0;
   final Map<String, ImportClosure> closures = <String, ImportClosure>{};
   final Map<String, PreparedLibrary?> prepared = <String, PreparedLibrary?>{};
@@ -205,6 +207,10 @@ Future<VerificationReport> verifyEntries(
     final List<String> extras = <String>[
       if (pl != null) ...pl.imports.where((String u) => u.split(' as ').first != e.import),
       'dart:typed_data',
+      if (RegExp(r'\bgroupBy\(|firstWhereOrNull\(').hasMatch(e.pattern)) 'package:collection/collection.dart',
+      if (RegExp(r'(?<![\w.])Random\(').hasMatch(e.pattern)) 'dart:math',
+      if (e.pattern.contains('math.Random(')) 'dart:math as math',
+      ..._usedUtilImports(e, sigs, closures, repoRoot, pkg),
     ];
     if (c.blockedBy != null) {
       final SigMember? t = sr.synthesis!.target;
@@ -231,19 +237,42 @@ Future<VerificationReport> verifyEntries(
     return VerificationReport(outcomes, 'not run', skipped);
   }
 
-  // Group Flutter-bound jobs by util file for member-pruned extraction.
+  // Group Flutter-bound jobs by util file for member-pruned extraction; also
+  // discover Flutter-bound in-package libraries they import (extracted too).
   final Map<String, _ExtractGroup> groups = <String, _ExtractGroup>{};
+  _ExtractGroup groupFor(String path) => groups.putIfAbsent(path, () => _ExtractGroup(path, groups.length));
   for (final _Job j in blockedJobs) {
-    final String path = sigs.pathOf(j.entry.import)!;
-    final _ExtractGroup g = groups.putIfAbsent(path, () => _ExtractGroup(path, groups.length));
+    final _ExtractGroup g = groupFor(sigs.pathOf(j.entry.import)!);
     g.jobs.add(j);
     g.protected.add(_memberKey(j.synthesis.target!));
+  }
+  final List<_ExtractGroup> order = <_ExtractGroup>[];
+  final Set<String> visiting = <String>{};
+  void discover(_ExtractGroup g) {
+    if (g.deps != null || !visiting.add(g.filePath)) return;
+    g.deps = <_ExtractGroup>[];
+    prepareLibrary(g.filePath, repoRoot, pkg, localFor: (String uri) {
+      final String? path = sigs.pathOf(uri);
+      if (path == null || !File(path).existsSync()) return null;
+      final _ExtractGroup dg = groupFor(path);
+      g.deps!.add(dg);
+      return dg.name;
+    });
+    for (final _ExtractGroup d in List<_ExtractGroup>.of(g.deps!)) {
+      discover(d);
+    }
+    order.add(g);
+  }
+
+  for (final _ExtractGroup g in List<_ExtractGroup>.of(groups.values)) {
+    discover(g);
   }
 
   // Resolve third-party packages for all jobs once.
   final Set<String> needed = <String>{
     for (final _Job j in jobs) ...closures[j.entry.import]!.packages,
-    for (final _ExtractGroup g in groups.values) ...(prep(g.jobs.first.entry.import)?.packages ?? <String>{}),
+    for (final _ExtractGroup g in groups.values) ...(prepareLibrary(g.filePath, repoRoot, pkg)?.packages ?? <String>{}),
+    if (jobs.any((_Job j) => j.extras.contains('package:collection/collection.dart')) || blockedJobs.any((_Job j) => j.extras.contains('package:collection/collection.dart'))) 'collection',
   };
   final ({Map<String, Map<String, String>> found, Set<String> missing}) pk =
       await resolvePackages(needed, repoRoot, fetch: fetchPackages, dartExe: exe, trustRepoPackageConfig: trustRepoPackageConfig);
@@ -266,9 +295,9 @@ Future<VerificationReport> verifyEntries(
   final String version = _dartVersion(exe);
   final Map<String, String> libSources = <String, String>{};
   if (groups.isNotEmpty) {
-    await _extractAll(groups.values.toList(), prep, repoRoot, pkg, pk, exe, version, timeZone, batchTimeout, log);
-    for (final _ExtractGroup g in groups.values) {
-      final String why = 'util library needs Flutter/web (${g.jobs.first.blockedBy})';
+    await _extractAll(order, libSources, repoRoot, pkg, pk, exe, version, timeZone, batchTimeout, log);
+    for (final _ExtractGroup g in groups.values.where((_ExtractGroup g) => g.jobs.isNotEmpty)) {
+      final String why = 'util library needs Flutter/web (${g.jobs.isEmpty ? '' : g.jobs.first.blockedBy})';
       for (final _Job j in g.jobs) {
         final String key = _memberKey(j.synthesis.target!);
         final Set<String> miss = (prep(j.entry.import)?.packages ?? <String>{}).intersection(pk.missing);
@@ -280,7 +309,6 @@ Future<VerificationReport> verifyEntries(
           outcomes.add(VerifyOutcome(ruleId: j.entry.id, pattern: j.entry.pattern, status: 'unverifiable', reason: '$why; the member itself depends on Flutter: ${g.failures[key]}'));
         } else {
           j.localLib = g.name;
-          libSources[g.name] = g.lib!.source!;
           runnable.add(j);
         }
       }
@@ -317,6 +345,27 @@ Future<VerificationReport> verifyEntries(
     return c != 0 ? c : a.pattern.compareTo(b.pattern);
   });
   return VerificationReport(outcomes, version, skipped);
+}
+
+/// `package:` URIs of util libraries (other than the entry's own) that declare
+/// helpers the PATTERN calls (e.g. `isSameDay` from a sibling extension file).
+List<String> _usedUtilImports(CatalogEntry e, SigIndex sigs, Map<String, ImportClosure> closures, String repoRoot, String pkg) {
+  final String? own = sigs.pathOf(e.import);
+  final Set<String> names = <String>{
+    for (final RegExpMatch m in RegExp(r'(?:\.|(?<![\w$]))([A-Za-z_]\w*)\s*(?:<[^()<>]*>)?\(').allMatches(e.pattern)) m.group(1)!,
+  };
+  final Set<String> out = <String>{};
+  for (final String n in names) {
+    final Set<String> files = sigs.filesDeclaring(n);
+    if (files.isEmpty || files.length > 3 || (own != null && files.contains(own))) continue;
+    for (final String f in files) {
+      final String rel = p.posix.joinAll(p.split(p.relative(f, from: p.join(repoRoot, 'lib'))));
+      final String uri = 'package:$pkg/$rel';
+      final ImportClosure c = closures.putIfAbsent(uri, () => scanClosure(uri, repoRoot, pkg));
+      if (c.blockedBy == null && isAllowedImportUri(uri)) out.add(uri);
+    }
+  }
+  return out.toList()..sort();
 }
 
 String _dartVersion(String exe) {
@@ -369,8 +418,8 @@ Future<void> _runBatch(
         packages: allowedPkgs,
         localLibs: <String>[if (j.localLib != null) j.localLib!],
       ));
-      if (j.localLib != null) File(p.join(dir.path, j.localLib!)).writeAsStringSync(libSources[j.localLib!]!);
     }
+    libSources.forEach((String name, String src) => File(p.join(dir.path, name)).writeAsStringSync(src));
     await _execute(batch, List<int>.generate(batch.length, (int i) => i), dir, cfgFile, exe, timeZone, timeout, 0);
   } finally {
     try {
@@ -427,6 +476,17 @@ Future<void> _execute(
         continue;
       }
       final int bad = m['diverged'] as int;
+      final int? distinct = m['distinct'] as int?;
+      if (bad == 0 && distinct != null && distinct < 2 && (m['samples'] as int) > 0) {
+        j.outcome = VerifyOutcome(
+          ruleId: j.entry.id,
+          pattern: j.entry.pattern,
+          status: 'unverifiable',
+          samples: m['samples'] as int,
+          reason: 'inconclusive: all ${m['samples']} samples produced the same result (${m['first']}), so equivalence was not exercised',
+        );
+        continue;
+      }
       j.outcome = VerifyOutcome(
         ruleId: j.entry.id,
         pattern: j.entry.pattern,
@@ -475,7 +535,7 @@ Future<void> _execute(
 
 Future<void> _extractAll(
   List<_ExtractGroup> groups,
-  PreparedLibrary? Function(String) prep,
+  Map<String, String> libSources,
   String repoRoot,
   String pkg,
   ({Map<String, Map<String, String>> found, Set<String> missing}) pk,
@@ -501,6 +561,7 @@ Future<void> _extractAll(
       log?.call('extract ${p.relative(g.filePath, from: repoRoot)}');
       final RegExp errRe = RegExp('x${g.index}\\.dart:(\\d+):(\\d+): Error: ([^\\n]*)');
       Future<List<CheckError>> check(String src) async {
+        libSources.forEach((String name, String text) => File(p.join(dir.path, name)).writeAsStringSync(text));
         File(p.join(dir.path, g.name)).writeAsStringSync(src);
         File(p.join(dir.path, 'x${g.index}_check.dart')).writeAsStringSync("import '${g.name}';\nvoid main() {}\n");
         try {
@@ -526,7 +587,18 @@ Future<void> _extractAll(
         protected: g.protected,
         check: check,
         protectedFailures: g.failures,
+        localFor: (String uri) {
+          for (final _ExtractGroup d in g.deps ?? <_ExtractGroup>[]) {
+            if (d.lib?.source != null && d.name.isNotEmpty) {
+              final String? path = SigIndex(repoRoot, pkg).pathOf(uri);
+              if (path == d.filePath) return d.name;
+            }
+          }
+          return null;
+        },
       );
+      final String? out = g.lib?.source;
+      if (out != null) libSources[g.name] = out;
     }
   } finally {
     try {
