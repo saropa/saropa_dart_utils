@@ -118,8 +118,11 @@ void main() {
       }
       final failing = PriorityController(runner: (e, a) async => null);
       final r2 = await failing.apply(PriorityLevel.low);
-      expect(r2.applied, isFalse);
-      expect(r2.detail, contains('unavailable'));
+      // A process that already runs at or below the target priority (e.g. started under `nice`)
+      // legitimately counts as applied even when the renice command is unavailable.
+      final alreadyLow = (PriorityController.currentNice() ?? 0) >= 10;
+      expect(r2.applied, alreadyLow);
+      if (!alreadyLow) expect(r2.detail, contains('unavailable'));
       expect((await PriorityController().apply(PriorityLevel.normal)).applied, isFalse);
     });
 
