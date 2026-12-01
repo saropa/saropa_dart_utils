@@ -1,0 +1,38 @@
+# CI for the VS Code extension (extension/). Path-filtered.
+name: extension
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [main]
+    paths: ['extension/**', '.github/workflows/extension.yml']
+  pull_request:
+    branches: [main]
+    paths: ['extension/**', '.github/workflows/extension.yml']
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extension
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: extension/package-lock.json
+      - run: npm ci
+      - run: npm run compile
+      - run: npm run lint
+      - run: npm test
+      - run: npx --no-install vsce package --no-dependencies -o saropa-dart-utils-scanner.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: extension/*.vsix
+          if-no-files-found: error

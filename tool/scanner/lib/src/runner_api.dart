@@ -11,6 +11,7 @@ import 'package:args/args.dart';
 import 'catalog/catalog.dart';
 import 'config.dart';
 import 'models.dart';
+import 'progress.dart';
 
 /// Shared state handed to every subcommand.
 class RunContext {
@@ -20,7 +21,12 @@ class RunContext {
     required this.catalog,
     required this.out,
     required this.err,
-  });
+    ProgressReporter? progress,
+    this.cancel,
+    this.jobs,
+    this.useCache = true,
+    this.useGitignore = true,
+  }) : progress = progress ?? ProgressReporter.none();
 
   /// Project root (directory holding saropa_scan.yaml / pubspec.yaml).
   final String root;
@@ -28,6 +34,17 @@ class RunContext {
   final List<CatalogEntry> catalog;
   final StringSink out;
   final StringSink err;
+
+  /// Progress sink (`--progress`); silent by default.
+  final ProgressReporter progress;
+
+  /// Set when SIGINT/SIGTERM arrived; runners should stop promptly.
+  final CancelToken? cancel;
+
+  /// `--jobs` (null = cores - 1).
+  final int? jobs;
+  final bool useCache;
+  final bool useGitignore;
 }
 
 /// A CLI subcommand.
