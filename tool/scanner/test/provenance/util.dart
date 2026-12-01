@@ -74,6 +74,7 @@ Directory makeRepo(Map<String, String> files, {bool commit = true, String name =
   git(d.path, <String>['config', 'user.name', 'T']);
   git(d.path, <String>['config', 'user.email', 't@example.com']);
   git(d.path, <String>['config', 'commit.gpgsign', 'false']);
+  git(d.path, <String>['config', 'gpg.format', 'openpgp']);
   files.forEach((String p, String c) {
     File('${d.path}/$p')
       ..createSync(recursive: true)
@@ -96,3 +97,51 @@ String g(String? y) {
   return y ?? '';
 }
 ''';
+
+/// Findings for every occurrence of [needle] in lib/**.dart under [root].
+List<Map<String, dynamic>> scanDir(Directory root, String rule, String needle, String newText,
+    {String safety = 'safe', String dir = 'lib'}) {
+  final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
+  final Directory d = Directory('${root.path}/$dir');
+  if (!d.existsSync()) return out;
+  final List<File> files = d.listSync(recursive: true).whereType<File>().where((File f) => f.path.endsWith('.dart')).toList()
+    ..sort((File a, File b) => a.path.compareTo(b.path));
+  for (final File f in files) {
+    final String text = f.readAsStringSync();
+    final String rel = f.path.substring(root.path.length + 1).replaceAll(r'\', '/');
+    int from = 0;
+    while (true) {
+      final int i = text.indexOf(needle, from);
+      if (i < 0) break;
+      out.add(finding(rel, text, needle, newText, rule: rule, safety: safety, from: from));
+      from = i + needle.length;
+    }
+  }
+  return out;
+}
+
+ProvenanceConfig gitCfg({
+  CommitPer per = CommitPer.run,
+  bool branch = false,
+  bool allowDirty = false,
+  SignMode sign = SignMode.auto,
+  CommentMode comment = CommentMode.brief,
+  bool notes = true,
+  List<String> coAuthors = const <String>[],
+}) =>
+    ProvenanceConfig(
+      comment: comment,
+      git: GitOptions(
+        enabled: true,
+        branch: branch,
+        commitPer: per,
+        allowDirty: allowDirty,
+        sign: sign,
+        notes: notes,
+        coAuthors: coAuthors,
+      ),
+    );
+
+void write(Directory d, String rel, String content) => File('${d.path}/$rel')
+  ..createSync(recursive: true)
+  ..writeAsStringSync(content);

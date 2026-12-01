@@ -279,7 +279,7 @@ class GitSession {
 
     final bool unborn = !(await _git(<String>['rev-parse', '--verify', '-q', 'HEAD'])).ok;
 
-    final GitResult ls = await _git(<String>['ls-files', '-z', '--stage']);
+    final GitResult ls = await _git(<String>['ls-files', '-z', '--stage', '--full-name']);
     final Set<String> tracked = <String>{};
     final List<String> subs = <String>[];
     for (final String rec in ls.stdout.split('\u0000')) {
@@ -306,7 +306,7 @@ class GitSession {
     );
     _ctx = ctx;
 
-    final Set<String> dirty = await _dirtyPaths();
+    final Set<String> dirty = await _dirtyPaths(ignoreStagedNew: unborn);
     if (!options.allowDirty && dirty.isNotEmpty) {
       final List<String> l = dirty.toList()..sort();
       throw GitProvenanceError(
@@ -329,15 +329,17 @@ class GitSession {
   }
 
   /// Dirty tracked paths (staged or not), repo-relative.
-  Future<Set<String>> _dirtyPaths() async {
+  Future<Set<String>> _dirtyPaths({bool ignoreStagedNew = false}) async {
     final GitResult st = await _git(<String>['status', '--porcelain=v1', '-z', '--untracked-files=no']);
     final Set<String> out = <String>{};
     final List<String> parts = st.stdout.split('\u0000');
     for (int i = 0; i < parts.length; i++) {
       final String r = parts[i];
       if (r.length < 4) continue;
-      out.add(r.substring(3));
       final String x = r[0], y = r[1];
+      // Before the first commit every staged file is "new"; that alone is not
+      // a local modification of the file.
+      if (!(ignoreStagedNew && x == 'A' && y == ' ')) out.add(r.substring(3));
       if (x == 'R' || x == 'C' || y == 'R' || y == 'C') {
         i++; // next record is the origin path
         if (i < parts.length && parts[i].isNotEmpty) out.add(parts[i]);
@@ -458,9 +460,14 @@ class GitSession {
     }
     excluded.forEach((String f, String why) => warnings.add('not committed: $f ($why)'));
 
+    // Pathspecs are interpreted relative to the working directory (the scan
+    // root), so commands use root-relative paths; repo-relative ones are only
+    // for blob lookups and comparisons with git's own (top-relative) output.
     String? manifestRepo;
-    if (step.manifestRelPath != null && options.commitManifest) manifestRepo = repoPath(step.manifestRelPath!);
-    final List<String> paths = <String>[...repoToRoot.keys.toList()..sort(), if (manifestRepo != null) manifestRepo];
+    if (step.manifestRelPath != null && options.commitManifest && repoPath(step.manifestRelPath!) != null) {
+      manifestRepo = _normalize(step.manifestRelPath!);
+    }
+    final List<String> paths = <String>[...repoToRoot.values.toList()..sort(), if (manifestRepo != null) manifestRepo];
     if (repoToRoot.isEmpty) {
       warnings.add('nothing committable in step ${step.stepId}');
       return CommitOutcome(
@@ -532,7 +539,7 @@ class GitSession {
             hint: 'Fix your signing setup (gpg agent / ssh key), or re-run with --sign never. '
                 'Undo the unsigned edits with: saropa_scan fix --undo');
       }
-      if (RegExp(r'hook', caseSensitive: false).hasMatch(err)) {
+      if (RegExp(r'hook', caseSensitive: false).hasMatch(err) || await _hasCommitHooks()) {
         throw GitProvenanceError(GitErrorCode.hookRejected,
             'a git hook rejected the commit; working-tree changes are intact.\n${c.stderr.trim()}${c.stdout.trim().isEmpty ? '' : '\n${c.stdout.trim()}'}',
             hint: 'Fix what the hook reports and commit the files yourself, or undo with: saropa_scan fix --undo');
@@ -591,6 +598,19 @@ class GitSession {
       hookLeftovers: leftovers,
       hookModifiedCommitted: hookModified..sort(),
     );
+  }
+
+  /// True when a pre-commit / commit-msg / prepare-commit-msg hook exists
+  /// (honours core.hooksPath), so a failed commit is most likely a hook veto.
+  Future<bool> _hasCommitHooks() async {
+    final GitResult r = await _git(<String>['rev-parse', '--git-path', 'hooks']);
+    if (!r.ok) return false;
+    final String h = r.stdout.trim();
+    final String dir = (h.startsWith('/') || RegExp(r'^[A-Za-z]:[\\/]').hasMatch(h)) ? h : '${git.workDir}/$h';
+    for (final String n in <String>['pre-commit', 'commit-msg', 'prepare-commit-msg']) {
+      if (_exists('$dir/$n')) return true;
+    }
+    return false;
   }
 
   Future<void> _unstage(String? manifestRepo, bool unborn) async {
