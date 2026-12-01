@@ -130,6 +130,15 @@ export function planImportEdit(docText: string, importUri: string): TextEdit0 | 
 
 function escapeRe(s: string): string { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
+/**
+ * Only `package:saropa_dart_utils/...` imports with a safe character set are ever inserted into user source:
+ * a hostile finding (repo-supplied catalog or library index) must not be able to add other imports.
+ * Mirrors the scanner's `isAllowedFixImportUri`.
+ */
+export function isAllowedImportUri(uri: string): boolean {
+  return /^package:saropa_dart_utils\/[A-Za-z0-9_./-]+\.dart$/.test(uri) && !uri.includes('..');
+}
+
 /** Edits for one file: finding edits for that file + import edits (once per import). */
 export function planFixEdits(f: Finding, file: string, docText: string): TextEdit0[] {
   if (!f.fix) {return [];}
@@ -138,6 +147,7 @@ export function planFixEdits(f: Finding, file: string, docText: string): TextEdi
   const cliPlacedImports = new Set(
     f.fix.edits.filter((e) => e.file === file && /^\s*import\s/.test(e.newText)).map((e) => e.newText));
   for (const uri of f.fix.addImports ?? []) {
+    if (!isAllowedImportUri(uri)) {continue;}
     if ([...cliPlacedImports].some((t) => t.includes(uri))) {continue;}
     const ie = planImportEdit(docText, uri);
     if (ie) {imports.push(ie);}
