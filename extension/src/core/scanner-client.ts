@@ -5,7 +5,7 @@ import {
   buildDoctorArgs, buildDupesArgs, buildExcludeArgs, buildExplainArgs, buildFixArgs, buildScanArgs, classifyExit,
   parseExcludeList, parseScanReport,
 } from './cli';
-import { planSpawn, validateScannerPath } from './spawn-safety';
+import { planSpawn, validateScannerPath, wrapBatchLauncher } from './spawn-safety';
 import { assertTrusted } from './trust';
 import { ProgressLineBuffer } from '../progress/progress-events';
 import { CliResolution } from '../cli/cli-discovery';
@@ -46,7 +46,7 @@ export class CliScannerClient implements ScannerClient {
     return p;
   }
 
-  private async plan(cfg: CliConfig, args: string[]): Promise<{ exe: string; args: string[]; cwd: string | undefined } | string> {
+  private async plan(cfg: CliConfig, args: string[]): Promise<{ exe: string; args: string[]; cwd: string | undefined; verbatim?: boolean } | string> {
     const r = await cfg.resolve?.();
     if (r && r.source !== 'dart-run' && r.exe) {
       const polite = LONG_RUNNING.has(args[0]) && (cfg.polite?.() ?? true) ? politeArgs(await this.capabilities(r.exe, r.args), true, cfg.jobs?.() ?? 0) : [];
@@ -55,7 +55,13 @@ export class CliScannerClient implements ScannerClient {
     const plan = planSpawn(cfg.command, args);
     if (!plan.ok) { return plan.error ?? 'invalid command'; }
     const pathError = validateScannerPath(cfg.scannerPath);
-    return pathError ?? { exe: plan.exe, args: plan.args, cwd: cfg.scannerPath };
+    if (pathError) { return pathError; }
+    // A bare `dart` on Windows is dart.bat: use the launcher discovery resolved (dart.exe, or the .bat via a validated cmd.exe line).
+    if (r?.source === 'dart-run' && r.exe && plan.exe === 'dart') {
+      const w = wrapBatchLauncher(r.exe, plan.args);
+      return w.ok ? { exe: w.exe, args: w.args, cwd: cfg.scannerPath, verbatim: w.verbatim } : (w.error ?? 'invalid command');
+    }
+    return { exe: plan.exe, args: plan.args, cwd: cfg.scannerPath, verbatim: plan.verbatim };
   }
 
   private async run(args: string[], root: string, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
@@ -65,7 +71,7 @@ export class CliScannerClient implements ScannerClient {
     if (typeof plan === 'string') { throw new Error(plan); }
     const cwd = plan.cwd ? path.resolve(root, plan.cwd) : root;
     const r = await retryWhileBusy<RunOut>({
-      attempt: async () => { const o = await this.spawnOnce({ exe: plan.exe, args: plan.args, cwd }, token, onProgress); return { code: o.code, value: o }; },
+      attempt: async () => { const o = await this.spawnOnce({ exe: plan.exe, args: plan.args, cwd, verbatim: plan.verbatim }, token, onProgress); return { code: o.code, value: o }; },
       sleep: (ms) => sleep(ms, token), cancelled: () => token.cancelled,
       onWait: () => onProgress?.({ event: 'lock', message: 'Another scan is already running (waiting...)' }),
     });
@@ -74,12 +80,12 @@ export class CliScannerClient implements ScannerClient {
     return r.value;
   }
 
-  private spawnOnce(cmd: { exe: string; args: string[]; cwd: string }, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
-    const { exe, args, cwd } = cmd;
+  private spawnOnce(cmd: { exe: string; args: string[]; cwd: string; verbatim?: boolean }, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
+    const { exe, args, cwd, verbatim } = cmd;
     return new Promise((resolve, reject) => {
       // Never a shell: args stay an array so file names such as `a&calc.dart` are inert on every platform.
       // POSIX: own process group so the whole tree can be killed; the child never outlives its request (see dispose()).
-      const child = spawn(exe, args, { cwd, shell: false, windowsHide: true, detached: process.platform !== 'win32' });
+      const child = spawn(exe, args, { cwd, shell: false, windowsHide: true, windowsVerbatimArguments: verbatim === true, detached: process.platform !== 'win32' });
       this.live.add(child);
       let stdout = ''; let stderr = ''; let done: Record<string, unknown> | undefined;
       const lines = new ProgressLineBuffer((e) => { if (e.event === 'done') { done = e.summary; } onProgress?.(e); }, (l) => { stderr += `${l}\n`; });

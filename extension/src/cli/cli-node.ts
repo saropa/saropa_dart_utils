@@ -1,5 +1,5 @@
 /** Node implementations of the injected CLI dependencies: PATH lookup, https download with redirects, SHA-256, process-tree kill. */
-import { ChildProcess, spawn } from 'child_process';
+import { ChildProcess, execFile, spawn } from 'child_process';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as fsp from 'fs/promises';
@@ -17,8 +17,10 @@ export async function isExecutableFile(p: string, platform: string = process.pla
   } catch { return false; }
 }
 
+/** PATH lookup; Windows env copies may spell the variable `Path`. */
 export async function whichOnPath(name: string, env: NodeJS.ProcessEnv = process.env): Promise<string | undefined> {
-  for (const dir of (env.PATH ?? '').split(path.delimiter).filter(Boolean)) {
+  const pathVar = env.PATH ?? env.Path ?? env[Object.keys(env).find((k) => k.toUpperCase() === 'PATH') ?? ''] ?? '';
+  for (const dir of pathVar.split(path.delimiter).filter(Boolean)) {
     const p = path.join(dir, name);
     if (await isExecutableFile(p)) { return p; }
   }
@@ -93,7 +95,7 @@ export function nodeDownloadIo(tmpDir: string, installDir: (version: string) => 
 export function killTree(child: ChildProcess, platform: string = process.platform): void {
   const pid = child.pid;
   if (!pid || child.exitCode !== null) { return; }
-  if (platform === 'win32') { spawn('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' }).on('error', () => child.kill()); return; }
+  if (platform === 'win32') { execFile('taskkill', ['/pid', String(pid), '/T', '/F'], { windowsHide: true }, (err) => { if (err) { try { child.kill(); } catch { /* already gone */ } } }); return; }
   const send = (sig: NodeJS.Signals): void => { try { process.kill(-pid, sig); } catch { try { child.kill(sig); } catch { /* already gone */ } } };
   send('SIGTERM');
   const t = setTimeout(() => { if (child.exitCode === null && child.signalCode === null) { send('SIGKILL'); } }, 3000);

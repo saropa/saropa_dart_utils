@@ -62,6 +62,21 @@ function splitLegacy(cmd: string): { exe: string; args: string[] } {
   return { exe: exe || 'dart', args };
 }
 
+/**
+ * `dart` on Windows is `dart.bat` under Flutter, which cannot be spawned without a shell. Prefer a real `dart.exe` on PATH, then the
+ * one Flutter ships in `bin\\cache\\dart-sdk\\bin`; only if neither exists return the `.bat` (the spawn layer wraps it via cmd.exe
+ * with a validated command line). Other platforms and non-`dart` launchers are returned unchanged.
+ */
+export async function resolveDartLauncher(d: DiscoveryDeps, exe: string): Promise<string> {
+  if (d.platform !== 'win32' || exe.toLowerCase() !== 'dart') { return exe; }
+  const direct = await d.which('dart.exe');
+  if (direct) { return direct; }
+  const bat = await d.which('dart.bat');
+  if (!bat) { return 'dart.exe'; }
+  const sdk = path.win32.join(path.win32.dirname(bat), 'cache', 'dart-sdk', 'bin', 'dart.exe');
+  return (await d.isFile(sdk)) ? sdk : bat;
+}
+
 export async function discoverCli(d: DiscoveryDeps): Promise<CliResolution> {
   const setting = d.settingPath.trim();
   if (setting) {
@@ -78,6 +93,6 @@ export async function discoverCli(d: DiscoveryDeps): Promise<CliResolution> {
   if (cached) { return { source: 'cached', exe: cached, args: [], display: `downloaded copy (${cached})` }; }
   if (!d.downloadDeclined) { return { source: 'download', args: [], display: 'not installed: a download is available' }; }
   const legacy = splitLegacy(d.legacyCommand);
-  return { source: 'dart-run', exe: legacy.exe, args: legacy.args, display: `\`${d.legacyCommand}\` (Dart source fallback)`,
+  return { source: 'dart-run', exe: await resolveDartLauncher(d, legacy.exe), args: legacy.args, display: `\`${d.legacyCommand}\` (Dart source fallback)`,
     warning: 'Using the slow Dart fallback; install the bundled/downloaded scanner or set saropaUtils.cli.path.' };
 }
