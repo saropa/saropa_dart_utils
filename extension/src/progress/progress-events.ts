@@ -7,7 +7,9 @@ export type ProgressEvent =
   | { event: 'progress'; phase: string; done: number; total: number; file?: string;
       elapsedMs?: number; etaMs?: number; cached?: number }
   | { event: 'done'; summary: Record<string, unknown>; elapsedMs?: number }
-  | { event: 'error'; message: string };
+  | { event: 'error'; message: string }
+  /** Governor events (CLI single-flight lock / resource throttle); `message` is shown verbatim when present. */
+  | { event: 'lock' | 'throttle'; message?: string; state?: string };
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
 
@@ -33,6 +35,8 @@ export function parseProgressLine(line: string): ProgressEvent | undefined {
         elapsedMs: num(o.elapsedMs) };
     case 'error':
       return { event: 'error', message: typeof o.message === 'string' ? o.message : 'unknown error' };
+    case 'lock': case 'throttle':
+      return { event: o.event, message: typeof o.message === 'string' ? o.message : undefined, state: typeof o.state === 'string' ? o.state : typeof o.status === 'string' ? o.status : undefined };
     default:
       return undefined;
   }

@@ -25,6 +25,13 @@ class Finding {
     endLine = (r['endLine'] ?? raw['endLine'] ?? startLine) as int;
     ruleId = (raw['ruleId'] ?? raw['rule'] ?? '') as String;
     member = (raw['member'] ?? raw['util'] ?? raw['libMember']) as String?;
+    // libmatch keeps its evidence under `libmatch` (memberId `file#Container.name(params)`).
+    final lm = (raw['libmatch'] as Map?)?.cast<String, dynamic>();
+    final mid = lm?['memberId'] as String?;
+    if (member == null && mid != null) {
+      final paren = mid.indexOf('(');
+      member = paren < 0 ? mid : mid.substring(0, paren);
+    }
     final fix = (raw['fix'] as Map?)?.cast<String, dynamic>();
     safety = ((fix?['safety'] ?? raw['safety'] ?? raw['tier']) as String?)?.toLowerCase();
     for (final e in (fix?['edits'] as List? ?? const [])) {

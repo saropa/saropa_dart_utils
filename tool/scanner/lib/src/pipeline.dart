@@ -9,6 +9,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import 'catalog/catalog.dart';
+import 'catalog/util_version.dart';
+import 'libmatch/libmatch.dart';
 import 'fix/journal.dart' show UnsafePathException, safeProjectPath;
 import 'match/matcher.dart';
 import 'models.dart';
@@ -27,7 +29,15 @@ class PipelineResult {
     required this.hidden,
     this.warnings = const <String>[],
     this.resolved = false,
+    this.libMatch,
+    this.projectUtil = const ProjectUtilInfo(null, 'none'),
   });
+
+  /// Outcome of the library-match stage (null when it was turned off).
+  final LibMatchSummary? libMatch;
+
+  /// The saropa_dart_utils version the scanned project uses.
+  final ProjectUtilInfo projectUtil;
 
   /// Raw engine result (its `findings` are the pre-hiding list).
   final ScanResult scan;
@@ -95,6 +105,193 @@ int exitCodeFor(Iterable<Finding> findings, String failOn) {
   return findings.any((f) => failOn == 'info' || f.severity == 'warning') ? 1 : 0;
 }
 
+
+/// What the library-match stage did (reported in the footer and JSON).
+class LibMatchSummary {
+  LibMatchSummary({
+    this.ran = false,
+    this.indexOrigin = '',
+    this.indexNote = '',
+    this.indexUtilVersion,
+    this.members = 0,
+    this.found = 0,
+    this.corroborated = 0,
+    this.suppressed = 0,
+    this.flutterSuppressed = 0,
+    this.error,
+  });
+
+  final bool ran;
+  final String indexOrigin;
+
+  /// Non-empty when the index was not the prebuilt asset (built on the fly / embedded).
+  final String indexNote;
+  final String? indexUtilVersion;
+  final int members;
+  final int found;
+  final int corroborated;
+  final int suppressed;
+  final int flutterSuppressed;
+
+  /// Why the stage could not run (reported, never silent).
+  final String? error;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'ran': ran,
+        'index': indexOrigin,
+        if (indexNote.isNotEmpty) 'indexNote': indexNote,
+        'indexUtilVersion': indexUtilVersion,
+        'members': members,
+        'found': found,
+        'corroboratedCatalogFindings': corroborated,
+        'suppressedByCatalog': suppressed,
+        if (error != null) 'error': error,
+      };
+
+  /// One footer clause.
+  String get footer {
+    if (error != null) return 'library match NOT run: $error';
+    final src = indexNote.isEmpty ? '' : ' ($indexNote)';
+    return 'library match: $found finding(s), ${corroborated + suppressed} agreed with catalog rules, '
+        '$members util members$src';
+  }
+}
+
+/// Qualified-name / bare-name lookup of `since` over the index.
+class _SinceLookup {
+  _SinceLookup(UtilIndex? index) {
+    if (index == null) return;
+    final byName = <String, Set<String?>>{};
+    for (final m in index.members) {
+      byQualified[m.qualified] = m.since;
+      byId[m.id] = m.since;
+      (byName[m.name] ??= <String?>{}).add(m.since);
+    }
+    for (final e in byName.entries) {
+      if (e.value.length == 1) byBare[e.key] = e.value.first;
+    }
+  }
+  final Map<String, String?> byQualified = <String, String?>{};
+  final Map<String, String?> byId = <String, String?>{};
+  final Map<String, String?> byBare = <String, String?>{};
+
+  String? sinceOf(String util) => byQualified[util] ?? byBare[util];
+}
+
+/// Adds the additive version fields to a utils finding: `utilSince`,
+/// `needsUpgrade` (`>=x` when the project's util is older) / `notInstalled`
+/// (the project does not depend on the package), `fix.requiresUpgrade`.
+Finding annotateUtilVersion(Finding f, {required String? since, required ProjectUtilInfo project}) {
+  final extra = <String, dynamic>{...f.extra};
+  if (since != null) extra['utilSince'] = since;
+  var fix = f.fix;
+  String? need;
+  if (project.source == 'none') {
+    extra['notInstalled'] = true;
+  } else if (since != null) {
+    final c = compareVersions(project.version, since);
+    if (c != null && c < 0) need = '>=$since';
+  }
+  if (need != null) {
+    extra['needsUpgrade'] = need;
+    if (fix != null) {
+      fix = Fix(
+        safety: fix.safety,
+        edits: fix.edits,
+        addImports: fix.addImports,
+        extra: <String, dynamic>{...fix.extra, 'requiresUpgrade': need},
+      );
+    }
+  }
+  return f.copyWith(fix: fix, extra: extra);
+}
+
+/// Runs libmatch next to the catalog scan and merges: catalog findings win,
+/// agreeing libmatch findings corroborate them. Returns the combined list.
+Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
+  required ScanOptions options,
+  required List<Finding> catalogFindings,
+  required List<CatalogEntry> catalog,
+  required ProjectUtilInfo project,
+  List<String> paths = const <String>[],
+  void Function(String)? onWarning,
+}) async {
+  final root = options.root;
+  final load = await loadLibIndex(projectRoot: root, useCache: options.useCache);
+  final index = load.index;
+  if (index == null) {
+    final msg = load.message;
+    onWarning?.call('library match skipped: $msg');
+    return (_annotate(catalogFindings, catalog, null, project), LibMatchSummary(error: msg));
+  }
+  final run = await LibMatchRunner(
+    root: root,
+    index: index,
+    options: LibMatchOptions.preset(LibMatchPreset.balanced),
+    config: options.config,
+    progress: options.progress,
+    cancel: options.cancel,
+    useCache: options.useCache,
+    useGitignore: options.useGitignore,
+  ).run(paths: paths);
+  final cfg = options.config;
+  final lib = <Map<String, dynamic>>[
+    for (final f in run.findings)
+      if (!cfg.ignoreRules.contains(f['ruleId']) &&
+          cfg.severities[f['ruleId']] != 'off' &&
+          ((f['confidence'] as num?) ?? 0) >= cfg.minConfidence)
+        f,
+  ];
+  final cat = <Map<String, dynamic>>[for (final f in catalogFindings) f.toJson()];
+  final m = mergeWithCatalog(cat, lib);
+  final merged = <Finding>[
+    for (final f in m.catalogFindings) Finding.fromJson(f),
+    for (final f in m.libFindings) Finding.fromJson(f),
+  ];
+  final origin = index.origin;
+  final note = origin.startsWith('prebuilt:')
+      ? ''
+      : origin == 'embedded'
+          ? 'util index built into the executable'
+          : 'util index built on the fly from the installed package ($origin)';
+  final summary = LibMatchSummary(
+    ran: true,
+    indexOrigin: origin,
+    indexNote: note,
+    indexUtilVersion: index.data.utilVersion,
+    members: index.members.length,
+    found: m.libFindings.length,
+    corroborated: m.corroborated,
+    suppressed: m.suppressed,
+    flutterSuppressed: run.flutterSuppressed,
+  );
+  return (_annotate(merged, catalog, index, project), summary);
+}
+
+List<Finding> _annotate(List<Finding> findings, List<CatalogEntry> catalog, UtilIndex? index, ProjectUtilInfo project) {
+  final since = _SinceLookup(index);
+  final utilOf = <String, String>{for (final e in catalog) e.id: e.util};
+  return <Finding>[
+    for (final f in findings)
+      if (f.kind != 'replaceable')
+        f
+      else
+        () {
+          final ev = f.extra['libmatch'];
+          String util;
+          String? s;
+          if (ev is Map<String, dynamic>) {
+            util = '${ev['util']}';
+            s = since.byId['${ev['memberId']}'] ?? since.sinceOf(util);
+          } else {
+            util = utilOf[f.ruleId] ?? f.ruleId;
+            s = since.sinceOf(util);
+          }
+          return annotateUtilVersion(f.copyWith(extra: <String, dynamic>{...f.extra, 'util': util}), since: s, project: project);
+        }(),
+  ];
+}
+
 /// Runs the scan then applies the optional post-processing steps.
 ///
 /// * [files] (non-null): scan only these files (see [selectFiles]); an empty
@@ -110,7 +307,9 @@ Future<PipelineResult> runPipeline(
   bool resolve = false,
   double displayConfidence = defaultDisplayConfidence,
   bool showAll = false,
+  bool libMatch = true,
 }) async {
+  final projectUtil = detectProjectUtilVersion(options.root);
   final warnings = <String>[];
   var opts = options;
   if (files != null) {
@@ -152,13 +351,33 @@ Future<PipelineResult> runPipeline(
   if (resolve) {
     found = await resolveFindings(found, options.root, catalog, onWarning: warnings.add, cancel: options.cancel);
   }
+  LibMatchSummary? libSummary;
+  if (libMatch) {
+    final (merged, summary) = await runLibMatchStage(
+      options: opts,
+      catalogFindings: found,
+      catalog: catalog,
+      project: projectUtil,
+      paths: opts.paths,
+      onWarning: warnings.add,
+    );
+    final base = options.baselinePath == null ? const <String>{} : loadBaseline(options.baselinePath!);
+    found = <Finding>[
+      for (final f in merged)
+        if ((options.minConfidence == null || f.confidence >= options.minConfidence!) && !base.contains(f.fingerprint)) f,
+    ];
+    libSummary = summary;
+  } else {
+    found = _annotate(found, catalog, null, projectUtil);
+  }
   final hide = !showAll && options.minConfidence == null;
   final shown = <Finding>[];
   final hidden = <Finding>[];
   for (final f in found) {
     (hide && f.confidence < displayConfidence ? hidden : shown).add(f);
   }
-  return PipelineResult(scan: scan, findings: shown, hidden: hidden, warnings: warnings, resolved: resolve);
+  return PipelineResult(
+      scan: scan, findings: shown, hidden: hidden, warnings: warnings, resolved: resolve, libMatch: libSummary, projectUtil: projectUtil);
 }
 
 /// Receiver-type verification of replaceable findings whose rule declares a

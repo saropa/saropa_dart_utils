@@ -95,14 +95,20 @@ List<Map<String, dynamic>> buildFindings(
         'snippet': _snippet(files[b.file]!, b),
         'hash': hash,
         // Capped: a full list would be O(n^2) output for big clusters.
+        // Sibling members first, then the blocks of the explained (nested)
+        // clusters this one subsumes.
         'related': [
-          for (final o
-              in c.blocks.where((o) => !identical(o, b)).take(relatedLimit))
-            _loc(o)
+          for (final o in c.blocks.where((o) => !identical(o, b)).take(relatedLimit))
+            _loc(o),
+          for (final o in c.childBlocks.take(relatedLimit)) _loc(o),
         ],
         'confidence': c.nearMiss ? c.similarity : 1.0,
         'cluster': <String, dynamic>{
           'id': c.id,
+          'stableId': c.stableId,
+          'independent': c.independent,
+          'similarityLabel': c.similarityLabel,
+          if (c.children.isNotEmpty) 'nested': [for (final k in c.children) k.id],
           'occurrences': c.occurrences,
           'files': files_,
           'score': c.score,

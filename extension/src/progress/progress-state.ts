@@ -16,6 +16,8 @@ export interface ProgressState {
   error?: string;
   summary?: Record<string, unknown>;
   cancelled: boolean;
+  /** Transient notice such as "Another scan is already running (waiting...)". */
+  note?: string;
 }
 
 export const idleState = (): ProgressState => ({
@@ -31,13 +33,17 @@ export function reduceProgress(s: ProgressState, e: ProgressEvent): ProgressStat
     case 'start':
       return { ...s, phases: e.phases, phase: e.phases[0] ?? s.phase, total: e.files ?? s.total };
     case 'progress':
-      return { ...s, phase: e.phase, done: e.done, total: e.total, file: e.file ?? s.file,
+      return { ...s, note: undefined, phase: e.phase, done: e.done, total: e.total, file: e.file ?? s.file,
         elapsedMs: e.elapsedMs ?? s.elapsedMs, etaMs: e.etaMs, cached: e.cached ?? s.cached };
     case 'done':
       return { ...s, running: false, summary: e.summary, elapsedMs: e.elapsedMs ?? s.elapsedMs,
         done: s.total, etaMs: 0, phase: 'done' };
     case 'error':
       return { ...s, running: false, error: e.message };
+    case 'lock':
+      return { ...s, note: e.message ?? (e.state === 'acquired' ? undefined : 'Another scan is already running (waiting...)') };
+    case 'throttle':
+      return { ...s, note: e.message ?? (e.state === 'resumed' ? undefined : 'Throttled: the machine is busy') };
   }
 }
 
@@ -60,7 +66,7 @@ export function describeProgress(s: ProgressState): string {
   const p = percent(s);
   const count = s.total > 0 ? `${s.done}/${s.total}` : `${s.done}`;
   const eta = s.etaMs !== undefined ? ` - ETA ${formatDuration(s.etaMs)}` : '';
-  return `${s.phase} ${count}${p === undefined ? '' : ` (${p}%)`}${eta}`;
+  return `${s.note ? `${s.note} - ` : ''}${s.phase} ${count}${p === undefined ? '' : ` (${p}%)`}${eta}`;
 }
 
 /** Increment (percentage points) to report to withProgress since the previous reported percent. */

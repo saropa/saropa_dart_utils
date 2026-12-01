@@ -21,13 +21,63 @@ Map<String, dynamic> summarize(List<Finding> findings, {int filesScanned = 0}) {
     bySeverity[f.severity] = (bySeverity[f.severity] ?? 0) + 1;
     if (f.fix != null && f.fix!.edits.isNotEmpty) fixable++;
   }
+  final utils = findings.where(isUtilsOpportunity).toList();
+  final byUtil = <String, int>{};
+  var needsUpgrade = 0;
+  for (final f in utils) {
+    final u = utilOf(f);
+    byUtil[u] = (byUtil[u] ?? 0) + 1;
+    if (f.extra['needsUpgrade'] != null) needsUpgrade++;
+  }
+  final clusters = <Object>{
+    for (final f in findings)
+      if (isRepeatedCode(f)) (f.extra['cluster'] is Map ? (f.extra['cluster'] as Map)['id'] : null) ?? f.hash,
+  };
   return <String, dynamic>{
     'total': findings.length,
     'filesScanned': filesScanned,
     'fixable': fixable,
     'bySeverity': bySeverity,
     'byRule': byRule,
+    // Peer headline counters: saropa_dart_utils opportunities and repeated code.
+    'utilsOpportunities': utils.length,
+    'utilsOpportunityFiles': utils.map((f) => f.file).toSet().length,
+    'byUtil': byUtil,
+    'needsUpgrade': needsUpgrade,
+    'repeatedCodeClusters': clusters.length,
   };
+}
+
+/// A place where code could use a `saropa_dart_utils` member.
+bool isUtilsOpportunity(Finding f) => f.kind == 'replaceable';
+
+/// A member of a repeated-code (duplicate / near-duplicate) cluster.
+bool isRepeatedCode(Finding f) => f.kind == 'duplicate' || f.kind == 'near-duplicate';
+
+/// The util a finding recommends (qualified member name), else its rule id.
+String utilOf(Finding f) {
+  final u = f.extra['util'];
+  if (u is String && u.isNotEmpty) return u;
+  final ev = f.extra['libmatch'];
+  if (ev is Map && ev['util'] is String) return ev['util'] as String;
+  return f.ruleId;
+}
+
+/// Headline: utils opportunities first, repeated code second.
+String renderHeadline(List<Finding> findings) {
+  final s = summarize(findings);
+  final n = s['utilsOpportunities'] as int;
+  final m = s['utilsOpportunityFiles'] as int;
+  final k = s['repeatedCodeClusters'] as int;
+  final up = s['needsUpgrade'] as int;
+  final parts = <String>[
+    '$n ${n == 1 ? 'opportunity' : 'opportunities'} to use saropa_dart_utils in $m ${m == 1 ? 'file' : 'files'}'
+        '${up > 0 ? ' ($up need a newer saropa_dart_utils)' : ''}',
+    if (k > 0)
+      '$k repeated-code ${k == 1 ? 'cluster' : 'clusters'} worth extracting in '
+          '${findings.where(isRepeatedCode).map((f) => f.file).toSet().length} files',
+  ];
+  return parts.join('; ');
 }
 
 /// Machine-readable document: `{version, tool, root, summary, findings}`.
@@ -76,13 +126,25 @@ String renderFooter(
   Duration? elapsed,
   String? catalogVersion,
   bool hiddenByDefault = true,
+  bool utilsHeadline = false,
 }) {
   final s = summarize(findings, filesScanned: filesScanned);
   final total = findings.length;
   final files = distinctFiles(findings);
+  final repeatedOnly = findings.isNotEmpty && findings.every(isRepeatedCode);
+  final String lead;
+  if (utilsHeadline) {
+    lead = '${renderHeadline(findings)}${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
+  } else if (repeatedOnly) {
+    final k = s['repeatedCodeClusters'] as int;
+    lead = '$k repeated-code ${k == 1 ? 'cluster' : 'clusters'} worth extracting ($total ${total == 1 ? 'location' : 'locations'}) '
+        'in $files ${files == 1 ? 'file' : 'files'}${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
+  } else {
+    lead = '$total ${total == 1 ? 'finding' : 'findings'} in $files ${files == 1 ? 'file' : 'files'}'
+        '${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
+  }
   final parts = <String>[
-    '$total ${total == 1 ? 'finding' : 'findings'} in $files ${files == 1 ? 'file' : 'files'}'
-        '${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}',
+    lead,
     if (hidden > 0) '$hidden hidden low-confidence${hiddenByDefault ? ' (--all to show)' : ''}',
     '${s['fixable']} fixable',
     if (elapsed != null) '${(elapsed.inMilliseconds / 1000).toStringAsFixed(1)}s',
@@ -91,12 +153,34 @@ String renderFooter(
   return parts.join(', ');
 }
 
-String renderText(List<Finding> findings, {int filesScanned = 0, bool footer = true, bool truncate = true}) {
+const String utilsSectionTitle = 'Opportunities to use saropa_dart_utils';
+const String repeatedSectionTitle = 'Repeated code worth extracting';
+
+/// Findings split into the two peer report sections (others stay with the first).
+(List<Finding>, List<Finding>) splitSections(List<Finding> findings) =>
+    (findings.where((f) => !isRepeatedCode(f)).toList(), findings.where(isRepeatedCode).toList());
+
+String renderText(List<Finding> findings,
+    {int filesScanned = 0, bool footer = true, bool truncate = true, bool sections = false}) {
   final sb = StringBuffer();
-  for (final f in findings) {
+  void line(Finding f) {
     final fixTag = f.fix == null || f.fix!.edits.isEmpty ? '' : ' [fix:${f.fix!.safety}]';
+    final up = f.extra['needsUpgrade'] != null ? ' [needs saropa_dart_utils ${f.extra['needsUpgrade']}]' : '';
     final msg = truncate ? truncateReplacement(f.message) : f.message;
-    sb.writeln('${f.file}:${f.range.startLine}:${f.range.startCol}: ${f.severity}: $msg (${f.ruleId})$fixTag');
+    sb.writeln('${f.file}:${f.range.startLine}:${f.range.startCol}: ${f.severity}: $msg (${f.ruleId})$fixTag$up');
+  }
+
+  if (sections) {
+    final (utils, repeated) = splitSections(findings);
+    sb.writeln('== $utilsSectionTitle (${summarize(utils)['utilsOpportunities']}) ==');
+    utils.forEach(line);
+    if (repeated.isNotEmpty) {
+      sb.writeln();
+      sb.writeln('== $repeatedSectionTitle (${summarize(repeated)['repeatedCodeClusters']} clusters) ==');
+      repeated.forEach(line);
+    }
+  } else {
+    findings.forEach(line);
   }
   if (footer) sb.writeln('${renderFooter(findings, filesScanned: filesScanned)}.');
   return sb.toString();
@@ -183,11 +267,36 @@ String renderSarif(List<Finding> findings) {
 
 String _mdEsc(String s) => s.replaceAll('|', r'\|').replaceAll('\n', ' ');
 
-String renderMarkdown(List<Finding> findings, {int filesScanned = 0}) {
+String renderMarkdown(List<Finding> findings, {int filesScanned = 0, bool sections = false}) {
   final s = summarize(findings, filesScanned: filesScanned);
   final sb = StringBuffer()
     ..writeln('# saropa_scan report')
-    ..writeln()
+    ..writeln();
+  if (sections) {
+    sb
+      ..writeln('**${renderHeadline(findings)}**')
+      ..writeln()
+      ..writeln('- Findings: **${s['total']}** in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s)')
+      ..writeln('- Auto-fixable: **${s['fixable']}**')
+      ..writeln();
+    final (utils, repeated) = splitSections(findings);
+    final byUtil = (s['byUtil'] as Map<String, int>).entries.toList()..sort((a, b) => b.value.compareTo(a.value));
+    sb.writeln('## $utilsSectionTitle (${s['utilsOpportunities']})\n');
+    if (byUtil.isNotEmpty) {
+      sb
+        ..writeln('| saropa_dart_utils member | Opportunities |')
+        ..writeln('| --- | ---: |');
+      for (final e in byUtil) {
+        sb.writeln('| `${e.key}` | ${e.value} |');
+      }
+      sb.writeln();
+    }
+    _mdTable(sb, utils);
+    sb.writeln('\n## $repeatedSectionTitle (${s['repeatedCodeClusters']} clusters)\n');
+    _mdTable(sb, repeated);
+    return sb.toString();
+  }
+  sb
     ..writeln('- Findings: **${s['total']}** in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s)')
     ..writeln('- Auto-fixable: **${s['fixable']}**')
     ..writeln();
@@ -215,13 +324,26 @@ String renderMarkdown(List<Finding> findings, {int filesScanned = 0}) {
   return sb.toString();
 }
 
+void _mdTable(StringBuffer sb, List<Finding> fs) {
+  if (fs.isEmpty) {
+    sb.writeln('None.');
+    return;
+  }
+  sb
+    ..writeln('| Location | Severity | Rule | Message |')
+    ..writeln('| --- | --- | --- | --- |');
+  for (final f in fs) {
+    sb.writeln('| `${f.file}:${f.range.startLine}` | ${f.severity} | `${f.ruleId}` | ${_mdEsc(f.message)} |');
+  }
+}
+
 String _h(String s) => s
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 
-String renderHtml(List<Finding> findings, {int filesScanned = 0}) {
+String renderHtml(List<Finding> findings, {int filesScanned = 0, bool sections = false}) {
   final s = summarize(findings, filesScanned: filesScanned);
   final sb = StringBuffer()
     ..writeln('<!doctype html><html lang="en"><head><meta charset="utf-8">')
@@ -231,7 +353,32 @@ String renderHtml(List<Finding> findings, {int filesScanned = 0}) {
     ..writeln('table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--b);padding:6px 8px;text-align:left;vertical-align:top}')
     ..writeln('code{font-family:ui-monospace,monospace}.warning{color:#b45309}.info{color:#2563eb}')
     ..writeln('</style></head><body><h1>saropa_scan report</h1>')
-    ..writeln('<p>${s['total']} finding(s) in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s); ${s['fixable']} auto-fixable.</p>');
+    ..writeln(sections
+        ? '<p><strong>${_h(renderHeadline(findings))}</strong></p>'
+        : '<p>${s['total']} finding(s) in ${filesScanned > 0 ? filesScanned : distinctFiles(findings)} file(s); ${s['fixable']} auto-fixable.</p>');
+  if (sections) {
+    final (utils, repeated) = splitSections(findings);
+    void table(List<Finding> fs) {
+      if (fs.isEmpty) {
+        sb.writeln('<p>None.</p>');
+        return;
+      }
+      sb.writeln('<table><thead><tr><th>Location</th><th>Severity</th><th>Rule</th><th>Message</th><th>Snippet</th></tr></thead><tbody>');
+      for (final f in fs) {
+        sb.writeln('<tr><td><code>${_h(f.file)}:${f.range.startLine}:${f.range.startCol}</code></td>'
+            '<td class="${_h(f.severity)}">${_h(f.severity)}</td><td><code>${_h(f.ruleId)}</code></td>'
+            '<td>${_h(f.message)}</td><td><code>${_h(f.snippet)}</code></td></tr>');
+      }
+      sb.writeln('</tbody></table>');
+    }
+
+    sb.writeln('<h2>$utilsSectionTitle (${s['utilsOpportunities']})</h2>');
+    table(utils);
+    sb.writeln('<h2>$repeatedSectionTitle (${s['repeatedCodeClusters']} clusters)</h2>');
+    table(repeated);
+    sb.writeln('</body></html>');
+    return sb.toString();
+  }
   if (findings.isEmpty) {
     sb.writeln('<p>No findings.</p></body></html>');
     return sb.toString();
@@ -247,7 +394,8 @@ String renderHtml(List<Finding> findings, {int filesScanned = 0}) {
 }
 
 /// Renders [findings] in [format] (`text|json|jsonl|sarif|md|html`).
-String render(String format, List<Finding> findings, {String root = '', int filesScanned = 0, bool textFooter = true}) {
+String render(String format, List<Finding> findings,
+    {String root = '', int filesScanned = 0, bool textFooter = true, bool sections = false}) {
   switch (format) {
     case 'json':
       return '${renderJson(findings, root: root, filesScanned: filesScanned)}\n';
@@ -256,11 +404,11 @@ String render(String format, List<Finding> findings, {String root = '', int file
     case 'sarif':
       return '${renderSarif(findings)}\n';
     case 'md':
-      return renderMarkdown(findings, filesScanned: filesScanned);
+      return renderMarkdown(findings, filesScanned: filesScanned, sections: sections);
     case 'html':
-      return renderHtml(findings, filesScanned: filesScanned);
+      return renderHtml(findings, filesScanned: filesScanned, sections: sections);
     case 'text':
-      return renderText(findings, filesScanned: filesScanned, footer: textFooter);
+      return renderText(findings, filesScanned: filesScanned, footer: textFooter, sections: sections);
     default:
       throw ArgumentError('Unknown format: $format');
   }

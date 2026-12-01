@@ -207,6 +207,11 @@ Future<void> main(List<String> argv) async {
     ..addOption('members', defaultsTo: '150')
     ..addOption('per-op', defaultsTo: '16')
     ..addOption('decoys', defaultsTo: '100')
+    ..addOption('fn-style',
+        defaultsTo: 'project',
+        allowed: ['project', 'same'],
+        help: 'project: injected function is named my<Member> (a project helper); same: named exactly like the util '
+            '(libmatch then rejects it as possible self recursion)')
     ..addFlag('verify', negatable: false, help: 'run dart analyze on the corpus and list failing members')
     ..addFlag('update-denylist', negatable: false, help: 'with --verify: append failing members to src/lib_denylist.txt');
   final a = p.parse(argv);
@@ -313,11 +318,13 @@ Future<void> main(List<String> argv) async {
     }
   }
 
-  String uniqueFn(LibMember m, Set<String> used) {
-    var n = m.name;
+  final projectNames = a['fn-style'] == 'project';
+  String uniqueFn(LibMember m, Set<String> used, {bool decoy = false}) {
+    final base = projectNames && !decoy ? 'my${_cap(m.name)}' : m.name;
+    var n = base;
     var k = 2;
     while (used.contains(n)) {
-      n = '${m.name}$k';
+      n = '$base$k';
       k++;
     }
     used.add(n);
