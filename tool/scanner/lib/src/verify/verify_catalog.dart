@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../catalog/catalog.dart';
+import 'exec_sandbox.dart';
 import 'harness.dart';
 import 'imports.dart';
 import 'samples.dart';
@@ -133,6 +134,8 @@ Future<VerificationReport> verifyEntries(
   bool fetchPackages = true,
   Duration batchTimeout = const Duration(minutes: 5),
   void Function(String)? log,
+  bool allowExec = false,
+  bool trustRepoPackageConfig = false,
 }) async {
   final String pkg = packageName(repoRoot);
   final String exe = dartExe ?? Platform.resolvedExecutable;
@@ -175,10 +178,18 @@ Future<VerificationReport> verifyEntries(
     jobs.add(_Job(e, sr.synthesis!, <String>[e.import]));
   }
 
+  if (!allowExec) {
+    // Verification runs generated code: refuse unless explicitly allowed.
+    for (final _Job j in jobs) {
+      outcomes.add(VerifyOutcome(ruleId: j.entry.id, pattern: j.entry.pattern, status: 'unverifiable', reason: 'execution disabled (pass allowExec / --allow-exec)'));
+    }
+    return VerificationReport(outcomes, 'not run', skipped);
+  }
+
   // Resolve third-party packages for all jobs once.
   final Set<String> needed = <String>{for (final _Job j in jobs) ...closures[j.entry.import]!.packages};
   final ({Map<String, Map<String, String>> found, Set<String> missing}) pk =
-      await resolvePackages(needed, repoRoot, fetch: fetchPackages, dartExe: exe);
+      await resolvePackages(needed, repoRoot, fetch: fetchPackages, dartExe: exe, trustRepoPackageConfig: trustRepoPackageConfig);
   final List<_Job> runnable = <_Job>[];
   for (final _Job j in jobs) {
     final Set<String> miss = closures[j.entry.import]!.packages.intersection(pk.missing);
@@ -212,7 +223,7 @@ Future<VerificationReport> verifyEntries(
 
 String _dartVersion(String exe) {
   try {
-    final ProcessResult r = Process.runSync(exe, <String>['--version']);
+    final ProcessResult r = Process.runSync(exe, <String>['--version'], includeParentEnvironment: false, environment: scrubbedEnvironment(Directory.systemTemp.path, exe: exe));
     return '${r.stdout}${r.stderr}'.trim();
   } on Object {
     return 'unknown';
@@ -229,7 +240,7 @@ Future<void> _runBatch(
   Duration timeout,
   String dartVersion,
 ) async {
-  final Directory dir = Directory.systemTemp.createTempSync('saropa_verify_');
+  final Directory dir = freshTempDir('saropa_verify_');
   try {
     final RegExpMatch? vm = RegExp(r'(\d+)\.(\d+)\.\d+').firstMatch(dartVersion);
     final String langVersion = vm == null ? '3.5' : '${vm.group(1)}.${vm.group(2)}';
@@ -277,25 +288,33 @@ Future<void> _execute(
   int depth,
 ) async {
   if (indices.isEmpty) return;
-  File(p.join(dir.path, 'main.dart')).writeAsStringSync(generateMain(indices));
-  final Map<String, String> env = <String, String>{if (timeZone != null) 'TZ': timeZone};
-  ProcessResult r;
+  final String nonce = newNonce();
+  File(p.join(dir.path, 'main.dart')).writeAsStringSync(generateMain(indices, nonce: nonce));
+  SandboxResult r;
   try {
-    r = await Process.run(
+    r = await runSandboxed(
       exe,
       <String>['--packages=${cfgFile.path}', p.join(dir.path, 'main.dart')],
-      environment: env,
-    ).timeout(timeout);
+      workingDirectory: dir.path,
+      extraEnv: <String, String>{if (timeZone != null) 'TZ': timeZone},
+      timeout: timeout,
+    );
   } on Object catch (e) {
     for (final int i in indices) {
-      batch[i].outcome = VerifyOutcome(ruleId: batch[i].entry.id, pattern: batch[i].entry.pattern, status: 'error', reason: 'harness did not finish: $e');
+      batch[i].outcome = VerifyOutcome(ruleId: batch[i].entry.id, pattern: batch[i].entry.pattern, status: 'error', reason: 'harness did not start: $e');
     }
     return;
   }
-  final String out = r.stdout as String;
-  final String? line = out.split('\n').cast<String?>().firstWhere((String? l) => l!.startsWith(resultMarker), orElse: () => null);
-  if (line != null) {
-    final Map<String, dynamic> res = jsonDecode(line.substring(resultMarker.length)) as Map<String, dynamic>;
+  if (r.killed) {
+    final String why = r.timedOut ? 'timed out and was killed' : 'exceeded the output limit and was killed';
+    for (final int i in indices) {
+      batch[i].outcome = VerifyOutcome(ruleId: batch[i].entry.id, pattern: batch[i].entry.pattern, status: 'error', reason: 'harness $why');
+    }
+    return;
+  }
+  final String out = r.stdout;
+  final Map<String, dynamic>? res = parseResultLine(out, nonce);
+  if (res != null) {
     for (final int i in indices) {
       final Map<String, dynamic>? m = res['$i'] as Map<String, dynamic>?;
       final _Job j = batch[i];
@@ -361,11 +380,13 @@ Future<VerificationReport> verifyCatalog({
   String? timeZone = 'America/New_York',
   bool fetchPackages = true,
   void Function(String)? log,
+  bool allowExec = false,
+  bool trustRepoPackageConfig = false,
 }) async {
   final String? root = repoRoot ?? findRepoRoot(catalogDir.path);
   if (root == null) throw StateError('cannot locate the saropa_dart_utils package root from ${catalogDir.path}; pass repoRoot');
   final List<CatalogEntry> entries = loadCatalog(catalogDir);
-  final VerificationReport report = await verifyEntries(entries, repoRoot: root, batchSize: batchSize, dartExe: dartExe, timeZone: timeZone, fetchPackages: fetchPackages, log: log);
+  final VerificationReport report = await verifyEntries(entries, repoRoot: root, batchSize: batchSize, dartExe: dartExe, timeZone: timeZone, fetchPackages: fetchPackages, log: log, allowExec: allowExec, trustRepoPackageConfig: trustRepoPackageConfig);
   final Directory out = outDir ?? catalogDir;
   out.createSync(recursive: true);
   File(p.join(out.path, 'verification.json')).writeAsStringSync('${const JsonEncoder.withIndent('  ').convert(report.toJson())}\n');
@@ -420,4 +441,42 @@ String divergenceKind(String original, String replacement) {
   final RegExpMatch? b = RegExp(r'^(?:int|double):(.*)$').firstMatch(replacement);
   if (a != null && b != null && num.tryParse(a.group(1)!) == num.tryParse(b.group(1)!)) return 'num-type';
   return 'value';
+}
+
+/// Extracts and schema-validates the nonce-signed result line from harness
+/// [stdout]. Returns null unless exactly one line carries `@@VERIFY@@<nonce>:`
+/// and its JSON has the expected shape (so forged/duplicated/garbled results
+/// are never trusted).
+Map<String, dynamic>? parseResultLine(String stdout, String nonce) {
+  final String prefix = '$resultMarker$nonce:';
+  final List<String> lines = <String>[for (final String l in stdout.split('\n')) if (l.startsWith(prefix)) l];
+  if (lines.length != 1) return null;
+  try {
+    final Object? j = jsonDecode(lines.single.substring(prefix.length));
+    if (j is! Map<String, dynamic>) return null;
+    for (final MapEntry<String, dynamic> e in j.entries) {
+      if (int.tryParse(e.key) == null) return null;
+      final Object? v = e.value;
+      if (v is! Map<String, dynamic>) return null;
+      if (v.containsKey('error')) {
+        if (v['error'] is! String) return null;
+        continue;
+      }
+      final Object? samples = v['samples'];
+      final Object? diverged = v['diverged'];
+      final Object? divs = v['divergences'];
+      if (samples is! int || diverged is! int || divs is! List<dynamic>) return null;
+      if (samples < 0 || diverged < 0 || diverged > samples || samples > 10000000) return null;
+      if (divs.length > 50) return null;
+      for (final Object? d in divs) {
+        if (d is! Map<String, dynamic>) return null;
+        if (d['original'] is! String || d['replacement'] is! String || d['input'] is! Map<String, dynamic>) return null;
+      }
+      // A divergence count with no evidence, or evidence with count 0, is inconsistent.
+      if ((diverged == 0) != divs.isEmpty) return null;
+    }
+    return j;
+  } on Object {
+    return null;
+  }
 }

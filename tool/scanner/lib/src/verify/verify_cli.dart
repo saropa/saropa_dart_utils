@@ -21,6 +21,8 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
     ..addOption('dart', help: 'dart executable to run harnesses with')
     ..addOption('tz', defaultsTo: 'America/New_York', help: 'TZ for local-DateTime samples (DST edge cases)')
     ..addFlag('fetch-packages', defaultsTo: true, help: 'pub get third-party packages missing from the pub cache')
+    ..addFlag('allow-exec', defaultsTo: false, negatable: false, help: 'REQUIRED: run generated harness code (executes code; no OS sandbox)')
+    ..addFlag('trust-repo-package-config', defaultsTo: false, negatable: false, help: 'resolve third-party packages from the repo .dart_tool/package_config.json')
     ..addFlag('help', abbr: 'h', negatable: false);
   final ArgResults r;
   try {
@@ -43,6 +45,8 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
     timeZone: r.option('tz'),
     fetchPackages: r.flag('fetch-packages'),
     log: (String m) => o.writeln(m),
+    allowExec: r.flag('allow-exec'),
+    trustRepoPackageConfig: r.flag('trust-repo-package-config'),
   );
   final Map<String, dynamic> j = report.toJson();
   o.writeln('verification: ${j['summary']}');

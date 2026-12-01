@@ -97,6 +97,13 @@ class FixRunner {
           problem = 'path outside root: ${e.file}';
           break;
         }
+        try {
+          // Real-path containment: refuses symlinked files/dirs (F1/F2).
+          safeProjectPath(rootAbs, abs);
+        } on UnsafePathException catch (ex) {
+          problem = 'unsafe path (${ex.message}): ${e.file}';
+          break;
+        }
         final _Loaded? l = _load(abs);
         if (l == null) {
           problem = 'cannot read file as UTF-8: ${e.file}';
@@ -300,12 +307,12 @@ class FixRunner {
       final List<String> written = <String>[];
       try {
         for (final String path in changedAbs) {
-          atomicWrite(path, afters[rel(path)]!);
+          atomicWrite(path, afters[rel(path)]!, root: rootAbs);
           written.add(path);
         }
       } on Object {
         for (final String w in written) {
-          atomicWrite(w, originals[rel(w)]!);
+          atomicWrite(w, originals[rel(w)]!, root: rootAbs);
         }
         rethrow;
       }

@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import 'exec_sandbox.dart';
+
 /// Result of scanning one util library's transitive imports.
 class ImportClosure {
   ImportClosure(this.blockedBy, this.packages);
@@ -99,13 +101,37 @@ String _languageVersionOf(Directory pkgDir) {
   return '3.0';
 }
 
-Map<String, Map<String, String>> _readPackageConfig(File cfg, String baseDir) {
+/// Pub cache directory (scanner-side environment, not repo controlled).
+String pubCacheDir() {
+  final String? pc = Platform.environment['PUB_CACHE'];
+  if (pc != null && pc.isNotEmpty) return pc;
+  if (Platform.isWindows) return p.join(Platform.environment['LOCALAPPDATA'] ?? '', 'Pub', 'Cache');
+  return p.join(Platform.environment['HOME'] ?? '', '.pub-cache');
+}
+
+/// True when the `file:` or relative [rootUri] (relative to [baseDir]) resolves
+/// inside [dir].
+bool _rootWithin(String rootUri, String baseDir, String dir) {
+  try {
+    final Uri u = rootUri.startsWith('file:') ? Uri.parse(rootUri) : Uri.directory(p.normalize(p.join(baseDir, rootUri)));
+    if (u.scheme != 'file') return false;
+    final String path = p.normalize(u.toFilePath());
+    return p.isWithin(p.normalize(p.absolute(dir)), path);
+  } on Object {
+    return false;
+  }
+}
+
+/// Reads a package_config.json. With [mustBeWithin], entries whose rootUri
+/// resolves outside that directory (e.g. `file:///etc`, `../..`) are dropped.
+Map<String, Map<String, String>> _readPackageConfig(File cfg, String baseDir, {String? mustBeWithin}) {
   final Map<String, Map<String, String>> out = <String, Map<String, String>>{};
   try {
     final Map<String, dynamic> j = jsonDecode(cfg.readAsStringSync()) as Map<String, dynamic>;
     for (final Object? e in j['packages'] as List<dynamic>) {
       final Map<String, dynamic> m = e! as Map<String, dynamic>;
       String root = m['rootUri'] as String;
+      if (mustBeWithin != null && !_rootWithin(root, baseDir, mustBeWithin)) continue;
       if (!root.startsWith('file:')) root = Uri.directory(p.normalize(p.join(baseDir, root))).toString();
       out[m['name'] as String] = <String, String>{
         'rootUri': root,
@@ -129,11 +155,23 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
   String repoRoot, {
   bool fetch = true,
   String? dartExe,
+  bool trustRepoPackageConfig = false,
 }) async {
   if (packages.isEmpty) return (found: <String, Map<String, String>>{}, missing: <String>{});
+  // Package names come from repo source; only plain identifiers may reach the
+  // generated pubspec (blocks YAML injection such as `x:\n  path: /`).
+  final RegExp nameRe = RegExp(r'^[a-z_][a-z0-9_]{0,63}$');
+  final Set<String> bad = packages.where((String k) => !nameRe.hasMatch(k)).toSet();
+  if (bad.isNotEmpty) {
+    final r = await resolvePackages(packages.difference(bad), repoRoot, fetch: fetch, dartExe: dartExe, trustRepoPackageConfig: trustRepoPackageConfig);
+    return (found: r.found, missing: <String>{...r.missing, ...bad});
+  }
+  // The repo's package_config is attacker-controlled data (rootUri can point
+  // anywhere): only read it when explicitly trusted, and even then only keep
+  // entries that live in the pub cache.
   final File cfg = File(p.join(repoRoot, '.dart_tool', 'package_config.json'));
-  if (cfg.existsSync()) {
-    final Map<String, Map<String, String>> all = _readPackageConfig(cfg, p.join(repoRoot, '.dart_tool'));
+  if (trustRepoPackageConfig && cfg.existsSync()) {
+    final Map<String, Map<String, String>> all = _readPackageConfig(cfg, p.join(repoRoot, '.dart_tool'), mustBeWithin: pubCacheDir());
     if (packages.every(all.containsKey)) return (found: all, missing: <String>{});
   }
   final Directory tmp = Directory.systemTemp.createTempSync('saropa_verify_deps_');
@@ -146,7 +184,7 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
       ..writeln('  sdk: ">=3.0.0 <4.0.0"')
       ..writeln('dependencies:');
     for (final String pkg in packages) {
-      final RegExpMatch? m = RegExp('^  ${RegExp.escape(pkg)}:\\s*([\\^>=<0-9][^\\s#]*)', multiLine: true).firstMatch(rootSrc);
+      final RegExpMatch? m = RegExp('^  ${RegExp.escape(pkg)}:\\s*([\\^>=<0-9][\\^>=<0-9A-Za-z.+\\-]{0,40})\\s*(?:#.*)?\$', multiLine: true).firstMatch(rootSrc);
       y.writeln('  $pkg: ${m != null ? "'${m.group(1)}'" : 'any'}');
     }
     File(p.join(tmp.path, 'pubspec.yaml')).writeAsStringSync(y.toString());
@@ -156,10 +194,19 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
       <String>['pub', 'get', '--offline'],
     ]) {
       try {
-        final ProcessResult r = await Process.run(dartExe ?? Platform.resolvedExecutable, args, workingDirectory: tmp.path)
-            .timeout(const Duration(minutes: 3));
-        if (r.exitCode == 0 && gen.existsSync()) {
-          final Map<String, Map<String, String>> got = _readPackageConfig(gen, p.join(tmp.path, '.dart_tool'));
+        final SandboxResult r = await runSandboxed(
+          dartExe ?? Platform.resolvedExecutable,
+          args,
+          workingDirectory: tmp.path,
+          extraEnv: <String, String>{
+            'PUB_CACHE': pubCacheDir(),
+            for (final String k in <String>['HTTPS_PROXY', 'HTTP_PROXY', 'NO_PROXY', 'https_proxy', 'http_proxy', 'no_proxy', 'SSL_CERT_FILE'])
+              if (Platform.environment[k] != null) k: Platform.environment[k]!,
+          },
+          timeout: const Duration(minutes: 3),
+        );
+        if (!r.killed && r.exitCode == 0 && gen.existsSync()) {
+          final Map<String, Map<String, String>> got = _readPackageConfig(gen, p.join(tmp.path, '.dart_tool'), mustBeWithin: pubCacheDir());
           return (found: got, missing: packages.where((String k) => !got.containsKey(k)).toSet());
         }
       } on Object {
@@ -176,8 +223,7 @@ Future<({Map<String, Map<String, String>> found, Set<String> missing})> resolveP
   // Last resort: scan the pub cache (no transitive dependencies).
   final Map<String, Map<String, String>> found = <String, Map<String, String>>{};
   final Set<String> missing = <String>{};
-  final String home = Platform.environment['HOME'] ?? '';
-  final String cache = Platform.environment['PUB_CACHE'] ?? p.join(home, '.pub-cache');
+  final String cache = pubCacheDir();
   final Directory hosted = Directory(p.join(cache, 'hosted'));
   for (final String pkg in packages) {
     Directory? best;

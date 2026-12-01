@@ -134,7 +134,7 @@ extension U on String {
         entry('s.fl', r'$1.trim()', r'$1.f()', 'String', import: 'package:saropa_dart_utils/fl.dart'),
         entry('s.broken', r'$1.trim()', r'$1.doesNotExist()', 'String'),
       ];
-      final VerificationReport rep = await verifyEntries(es, repoRoot: root.path, fetchPackages: false, batchSize: 10);
+      final VerificationReport rep = await verifyEntries(es, repoRoot: root.path, fetchPackages: false, batchSize: 10, allowExec: true);
       final Map<String, String> st = <String, String>{for (final VerifyOutcome o in rep.outcomes) o.ruleId: o.status};
       expect(st, <String, String>{'s.ok': 'verified', 's.bad': 'diverged', 's.fl': 'unverifiable', 's.broken': 'error'});
       final Map<String, dynamic> j = rep.toJson();
