@@ -2,13 +2,86 @@
 
 <!-- cspell:disable -->
 
-Archived changelog entries for earlier **saropa_dart_utils**.
-For current releases, see [CHANGELOG.md](./CHANGELOG.md).
+Archived changelog entries for earlier **saropa_dart_utils**. For current releases, see [CHANGELOG.md](./CHANGELOG.md).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 **pub.dev** - [saropa_dart_utils](https://pub.dev/packages/saropa_dart_utils)
+
+---
+
+## [1.5.1] - 2026-06-11
+
+Exact length (meters ↔ feet) and weight (kilograms ↔ pounds) unit conversions with full-precision factors, plus English string formatters that handle the 12-inch carry boundary, negative values, and non-finite input.
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-5-1)
+
+### Added
+
+- `LengthConversionUtils` / `WeightConversionUtils` in `lib/num/unit_conversion_utils.dart`: dependency-free `convert*` primitives (NaN/infinity propagate) and `*ToString` formatters. `feetToString` carries rounded inches into feet so it never renders "12 inches", signs negative heights, and falls back safely on NaN/∞.
+- **`String.preventOrphans({int minWrapChars = 4})`** ([string_wrap_extensions.dart](lib/string/string_wrap_extensions.dart)) — typography helper that swaps a breaking space for a non-breaking space (U+00A0) wherever a wrap there would strand a token shorter than `minWrapChars` (a lone `…`, `I`, `(5)`, `the`). Symmetric rule (fuses when EITHER adjacent token is short, anywhere in the line), idempotent, pure-Dart with no dependencies. Splits on a single ASCII space only; code-unit length, not grapheme width.
+
+### Internal
+
+**Documentation**
+
+- Added inline WHY comments inside `LruLfuCacheUtils._evict` ([lru_lfu_cache_utils.dart](lib/collections/lru_lfu_cache_utils.dart)) for the scan, tie-break, and empty-map guard — resolves the publish-audit sparse-comments flag.
+
+**Tests**
+
+- Filled the migrated-util coverage gaps harvested from Saropa Contacts ([TEST-COVERAGE-migrated-utils-from-contacts.md](plans/history/2026.06/2026.06.11/TEST-COVERAGE-migrated-utils-from-contacts.md)): added a `weekOfYear` group (previously untested — only `weekNumber`/`numOfWeeks` were covered) including the documented week-0 boundary; precomposed- and decomposed-accent cases for `String.removeLastChars` (the decomposed case documents that it actually trims by grapheme cluster via `substringSafe`, not by code unit); four/five-element Oxford-comma cases for `List<String>.joinDisplayList`; and `debounceAfterFirst` late-consumer regression + upstream-cancel-on-consumer-cancel cases for `StreamDebounceExtensions`. `MonthUtils`/`WeekdayUtils` were already fully covered, and the harvested nullable-element `joinDisplayList` cases do not apply (the extension is on `List<String>`).
+
+
+---
+
+## [1.5.0]
+
+Ten advanced algorithm utilities from the roadmap-to-700 batch — quote-aware text folding, language detection, TF-IDF keyphrases, line-based redline diffs, Gale–Shapley stable matching, hierarchical clustering, HyperLogLog distinct counts, Pareto frontiers, time-decayed counters, and an LRU/LFU hybrid cache — each its own tree-shakeable file so apps pull in only what they use.
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-5-0)
+
+### Added
+
+- **`foldText` / `unfoldText` / `FoldOptions`** ([text_fold_utils.dart](lib/string/text_fold_utils.dart)) — quote-aware hard-wrap and unwrap for email-reply text: `foldText` wraps each line to `FoldOptions.width` while repeating the leading quote prefix (`> `, `> > `) on every continuation; `unfoldText` merges soft-wrapped continuations back into one logical line per quote level. Words longer than the available width are emitted whole (never split — no infinite loop), blank lines are paragraph boundaries, and quote-depth changes are join boundaries. Roadmap #412.
+- **`detectLanguage` / `LanguageGuess`** ([language_detect_utils.dart](lib/string/language_detect_utils.dart)) — best-effort dominant-language detection over a short string using character-trigram out-of-place rank distance against six compact built-in profiles (en/es/fr/de/it/pt). Returns the closest match with a `0..1` confidence, or `null` when the text is too short (fewer than 3 trigrams) to decide. Heuristic, no data files, Unicode-safe. Roadmap #428.
+- **`extractKeyphrases` / `Keyphrase` / `KeyphraseOptions`** ([keyphrase_utils.dart](lib/string/keyphrase_utils.dart)) — TF-IDF keyphrase extraction over a single document against a corpus, returning the top-K ranked phrases (optional bigrams). Smoothed IDF guards the single-doc div-by-zero case; built-in English stopword filtering; deterministic tie-breaking. (`termFrequencies` is also defined here but hidden from the barrel — the established `text_similarity_utils` export keeps that name; import the file directly to use this one.) Roadmap #432.
+- **`redlineDiff` / `RedlineEntry` / `RedlineOp`** ([redline_utils.dart](lib/string/redline_utils.dart)) — line-based track-changes diff: an LCS alignment classifies each line as unchanged / added / removed / changed (adjacent remove+add runs paired into `changed`), each entry carrying its old and new line numbers. Immutable result, built for diff UIs. Roadmap #433.
+- **`stableMatching` / `StableMatchingPrefs`** ([stable_matching_utils.dart](lib/collections/stable_matching_utils.dart)) — proposer-optimal Gale–Shapley stable matching from two-sided strict preference lists. Handles unequal set sizes and incomplete lists (unranked parties stay unmatched), and throws `ArgumentError` on malformed input. Roadmap #448.
+- **`hierarchicalCluster` / `cutClustersByCount` / `cutClustersByDistance` / `ClusterLinkage`** ([hierarchical_cluster_utils.dart](lib/collections/hierarchical_cluster_utils.dart)) — agglomerative hierarchical clustering on numeric vectors with single / complete / average linkage (Lance–Williams updates), producing a dendrogram you can cut at K clusters or a distance threshold. Default Euclidean distance, pluggable via `VectorDistance`. Small-N intent (naive O(n³)). Roadmap #450.
+- **`HyperLogLogUtils`** ([hyperloglog_utils.dart](lib/collections/hyperloglog_utils.dart)) — HyperLogLog-lite approximate distinct count: configurable precision (`2^p` registers), register-of-leading-zeros over a SplitMix64-mixed hash, harmonic-mean estimator with linear-counting small-range correction, and a pure register-wise `merge`. Roadmap #454.
+- **`paretoFrontier` / `ParetoOptions` / `ParetoDirection`** ([pareto_frontier_utils.dart](lib/collections/pareto_frontier_utils.dart)) — Pareto frontier (dominance filtering) over 2–3 objectives with per-dimension minimize/maximize directions; returns the non-dominated set in original order, retaining duplicates and all-equal points. Roadmap #463.
+- **`TimeDecayCounter`** ([time_decay_counter_utils.dart](lib/collections/time_decay_counter_utils.dart)) — exponential time-decayed counter with O(1) memory via lazy decay (stored value + last-updated millis), a configurable half-life, and explicit injected timestamps (no wall-clock reads, fully deterministic). Defends against out-of-order timestamps. Roadmap #479.
+- **`LruLfuCacheUtils`** ([lru_lfu_cache_utils.dart](lib/collections/lru_lfu_cache_utils.dart)) — bounded cache with hybrid eviction: lowest frequency first, least-recently-used as the tie-breaker. `get`/`put`/`remove`/`length`, with documented behavior for capacity 0/1 and key updates. Roadmap #480.
+
+---
+
+## [1.4.1]
+
+Small ergonomic utilities pulled from the Saropa Contacts adoption review — trailing-character trim, an integer-string predicate, and a natural-language Oxford-comma list join — so the app can delete its hand-rolled local copies.
+[log](https://saropa.com/developers/saropa-dart-utils/changelog/1.x/#v1-4-1)
+
+### Added
+
+- **`String.removeLastChars(int count)`** ([string_manipulation_extensions.dart](lib/string/string_manipulation_extensions.dart)) — drop the last *N* characters, bounds-safe: a zero/negative `count` is a no-op and a `count` at or above `length` returns `''` rather than throwing — so consumers stop hand-rolling the `substring(0, length - n)` guard (Saropa Contacts carried exactly this in `string_utils_local.dart`). Generalizes the existing single-character `removeLastChar`. Counts UTF-16 code units like `String.length`, not graphemes (documented). ENH-001.
+- **`String.isNumber`** ([string_number_extensions.dart](lib/string/string_number_extensions.dart)) — a getter that is `true` when the string parses as an integer via `int.tryParse`, so consumers stop writing `int.tryParse(s) != null` inline. Stricter than the existing `isNumeric()` (which parses as `double`): a decimal (`'4.2'`) or scientific-notation (`'1e3'`) value is `false` here but `true` for `isNumeric()`. Inherits `int.tryParse`'s rules — accepts a leading sign and `0x`/`0X` hex prefix, trims surrounding whitespace, and returns `false` for a magnitude that overflows the native 64-bit `int`. ENH-002.
+- **`List<String>.joinDisplayList(...)`** ([list_string_extensions.dart](lib/list/list_string_extensions.dart)) — join strings into the natural-language form (`'Alice'`, `'Alice and Bob'`, `'Alice, Bob, and Carol'`) instead of `join()`'s bare `a, b, c`. Trims each entry and drops blank/whitespace-only ones, de-duplicates by default (`isUnique`, via the existing `toUnique`), and returns `null` — not `''` — for an effectively-empty input so callers can distinguish "no items". The three joiners (`joiner` / `doubleJoiner` / `lastJoiner`, the last defaulting to the Oxford comma `', and '`) are named params for locale/style control. Reuses `toUnique` + `takeSafe`. ENH-003.
+- **`Iterable<T>.randomElement({int? seed})`** ([iterable_extensions.dart](lib/iterable/iterable_extensions.dart)) — the existing no-arg `randomElement()` gains an optional `seed`, so the pick can be made deterministic (same seed + same iterable → same element) for reproducible demo data and stable widget tests. Routes through the library's own `CommonRandom` RNG, replacing the bare `dart:math` `Random()`. Default (no seed) behavior is unchanged — still a fresh pick each run. Picks by `elementAt`, so the iterable is not materialized to a list. ENH-004.
+- **`String?.compareStringNullable(...)`** ([string_compare_extensions.dart](lib/string/string_compare_extensions.dart)) — a null-tolerant string comparator, the counterpart to the existing `compareDateTimeNullable` for `DateTime?`. Sorting a `List<String?>` (or objects by a nullable string field) no longer needs a hand-rolled `(a ?? '').compareTo(b ?? '')`. Mirrors the DateTime convention — `null` sorts **before** non-null by default — with a `caseSensitive` flag (default case-insensitive) and a `nullsLast` flag to push `null`s to the end. Comparison is `String.compareTo` (UTF-16 code unit, not locale collation; documented). New file, exported from the barrel. ENH-005.
+- **`StreamDebounceExtensions<T> on Stream<T>` — `debounce` / `debounceDistinct` / `debounceAfterFirst`** ([stream_debounce_utils.dart](lib/async/stream_debounce_utils.dart)) — the existing top-level `debounceStream` function gains a chainable extension form so reactive pipelines read as `stream.debounce(d).map(...)`. Plus two variants a database-watch UI needs: `debounceDistinct(d, {equals})` debounces **and** suppresses unchanged values, and `debounceAfterFirst(d)` emits the **first** value instantly then debounces the tail — the correct shape for a `.watch()` stream (Drift, Isar `fireImmediately: true`) where the initial render must be instant but bulk writes should coalesce. `debounceStream` is unchanged (back-compat); its deferred-listen single-subscription controller — which guarantees a late subscriber still receives the first emission (a fixed perpetual-spinner bug) — is now shared by all variants and has a dedicated regression test. ENH-006.
+- **`MonthWeekdayUtils.nthWeekdayOfMonth` / `lastWeekdayOfMonth`** ([month_weekday_utils.dart](lib/datetime/month_weekday_utils.dart)) — static `(year, month)`-keyed weekday-occurrence helpers, the no-seed counterpart to the existing `DateTime.getNthWeekdayOfMonthInYear` instance extension. Calendar-construction code (DST rules, holiday tables) computes occurrences for an arbitrary year/month with no seed `DateTime` to hang the instance call on; these take the year/month explicitly. `nthWeekdayOfMonth(year, month, n, weekday)` returns the *n*th weekday or `null` when it does not exist (a 5th Friday in a 4-Friday month), guarding out-of-range `n`/`month`/`weekday` so an invalid argument can't compute a neighboring month; `lastWeekdayOfMonth(year, month, weekday)` ("last Sunday of October") has no prior equivalent — the extension only counts from the start. Reuses the instance algorithm for the nth case. New file, exported from the barrel. ENH-007.
+- **`parseCsv` + `CsvParseResult` / `CsvRowError`** ([csv_parse_utils.dart](lib/parsing/csv_parse_utils.dart)) — an error-accumulating multi-line CSV parser layered over the existing single-line `parseCsvLine`, for user-facing imports that must report every bad row rather than abort on the first. Splits on `\n` (strips trailing `\r`, skips blank lines), and sends a row to `result.errors` (with 1-based line number, raw line, and reason) instead of `result.rows` on an unterminated quote (odd `"` count) or a column-count mismatch — the expected width coming from `expectedColumns` or, when `hasHeader` is true, the header row. ENH-008 (part 1).
+- **`retryWithPolicy` gains `retryIf`** ([retry_policy_utils.dart](lib/async/retry_policy_utils.dart)) — a `bool Function(Object error)? retryIf` predicate so only transient failures are retried; returning `false` rethrows immediately without consuming the remaining attempts, the delay, or firing `onRetry` (which already existed). `retryWithJitter` is intentionally untouched. ENH-008 (part 2).
+- **`partialRatio` / `tokenSortRatio` / `tokenSetRatio`** ([fuzzy_search_utils.dart](lib/string/fuzzy_search_utils.dart)) — fuzzywuzzy-style standalone string-similarity scores in `[0, 1]`, so a consumer doing single-best-match selection with its own threshold can compute these directly and drop the external `fuzzywuzzy` dependency. (The per-result `score` on `fuzzySearch` was already public — this adds the missing ratio *variants*.) `partialRatio` slides a window for the best substring alignment (`'New York'` vs `'New York City'` → 1.0); `tokenSortRatio` sorts tokens first for order-insensitivity; `tokenSetRatio` compares the shared token core against each side's remainder (forgiving of extra words). All case-insensitive, reusing `LevenshteinUtils.ratio`. ENH-008 (part 3).
+
+### Internal
+
+**Tests**
+
+- **`CsvRowError` direct-construction coverage** ([csv_parse_utils_test.dart](test/parsing/csv_parse_utils_test.dart)) — adds a `CsvRowError` test group asserting all three fields (`lineNumber`, `line`, `message`) and `toString()`. The prior `parseCsv` tests only read `lineNumber`/`message` off returned errors, leaving the `line` field and `toString()` unexercised; this closes that gap.
+
+**Tooling**
+
+- **Publish audit: credit value-class constructors by field reads** ([audit.py](scripts/modules/audit.py)) — the "untested public methods" check matched the constructor's name token in `test/`, so a result/data class only ever built inside library code and returned (e.g. `CsvRowError`, produced by `parseCsv`) was flagged untested even when every field was asserted off the returned instance. The check now credits a constructor as covered when all its declared `final` instance fields are referenced in tests, and still flags the real gap when a field is never read. Internal tooling only — not shipped to package consumers.
+
 
 ---
 
