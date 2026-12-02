@@ -417,59 +417,59 @@
       ],
       "view/title": [
         {
-          "command": "saropaUtils.findOpportunities",
+          "command": "saropaUtils.scanWorkspace",
           "when": "view == saropaUtils.findings",
           "group": "navigation@1"
         },
         {
-          "command": "saropaUtils.groupBy",
+          "command": "saropaUtils.findOpportunities",
           "when": "view == saropaUtils.findings",
           "group": "navigation@2"
         },
         {
-          "command": "saropaUtils.openReport",
+          "command": "saropaUtils.runDupes",
           "when": "view == saropaUtils.findings",
           "group": "navigation@3"
         },
         {
-          "command": "saropaUtils.openSettings",
+          "command": "saropaUtils.fixAllSafe",
           "when": "view == saropaUtils.findings",
           "group": "navigation@4"
         },
         {
-          "command": "saropaUtils.fixAllSafe",
+          "command": "saropaUtils.groupBy",
           "when": "view == saropaUtils.findings",
-          "group": "overflow@1"
+          "group": "navigation@5"
         },
         {
-          "command": "saropaUtils.runDupes",
+          "command": "saropaUtils.openReport",
           "when": "view == saropaUtils.findings",
-          "group": "overflow@2"
+          "group": "navigation@6"
+        },
+        {
+          "command": "saropaUtils.openSettings",
+          "when": "view == saropaUtils.findings",
+          "group": "navigation@7"
         },
         {
           "command": "saropaUtils.openHtmlReport",
           "when": "view == saropaUtils.findings",
-          "group": "overflow@3"
+          "group": "overflow@1"
         },
         {
           "command": "saropaUtils.refreshCatalog",
           "when": "view == saropaUtils.findings",
-          "group": "overflow@4"
+          "group": "overflow@2"
         },
         {
           "command": "saropaUtils.showRunLog",
           "when": "view == saropaUtils.findings",
-          "group": "overflow@5"
-        },
-        {
-          "command": "saropaUtils.scanWorkspace",
-          "when": "view == saropaUtils.findings",
-          "group": "overflow@0"
+          "group": "overflow@3"
         },
         {
           "command": "saropaUtils.checkVersions",
           "when": "view == saropaUtils.findings",
-          "group": "overflow@6"
+          "group": "overflow@4"
         }
       ],
       "editor/context": [

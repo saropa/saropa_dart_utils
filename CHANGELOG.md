@@ -44,6 +44,7 @@ The Saropa Utils findings list now has its own icon in the Activity Bar instead 
 
 ### Changed
 
+- **Extension: more actions surfaced in the findings view** — the empty-state welcome now offers Scan Workspace, Find opportunities, Find repeated code, Fix all safe, Check package versions, Open report and Open Settings (text in `viewsWelcome.empty` in `package.nls.json`). The view title bar now shows Scan Workspace, Find opportunities, Find repeated code and Fix all safe as icons ahead of Group by, Open report and Open Settings (`navigation@1`-`@7`). Overflow keeps Open HTML report, Refresh catalog, Show run log and Check package versions (`overflow@1`-`@4`). Rationale: scans were buried in overflow although they are the first thing a new user needs; `package.json` cannot hold comments, so the reasoning is recorded here. Each command already had a codicon, so no `contributes.commands` change.
 - **Extension: findings view moved to its own Activity Bar container** — `saropaUtils.findings` was a collapsed section under Explorer, easy to miss. It now lives in a dedicated `saropaUtils` container (`contributes.viewsContainers.activitybar`, title key `viewContainer.saropaUtils.title`, icon `media/icon-activitybar.svg`, a single-color `currentColor` SVG as the Activity Bar requires). The view keeps its id, name, `saropaUtils.isDartProject` gate and welcome text, so `saropaUtils.findings.focus` still works. `"visibility": "collapsed"` was dropped because a container's only view cannot be meaningfully collapsed.
 
 ---
