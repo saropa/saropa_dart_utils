@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'package:crypto/crypto.dart';
 
 import 'common.dart';
+import '../json_access.dart'; // jsonReq: shared fail-fast JSON reader
 
 /// SHA-256 of [input] as 64 hex chars.
 String sha256Hex(String input) => sha256.convert(utf8.encode(input)).toString();
@@ -82,15 +83,6 @@ class UtilCandidate {
   };
 }
 
-/// Reads required key [key] from [m] as [T].
-///
-/// Share documents are validated by `validateShareV2` before ranking, so a
-/// missing or mistyped key is a programming error: the cast deliberately still
-/// throws a `TypeError` (unchanged fail-fast behavior). Casting a local value
-/// instead of a literal-indexed map read keeps the access in one audited place
-/// (satisfies `require_null_safe_json_access`) instead of ~17 inline casts.
-T _req<T>(Map<dynamic, dynamic> m, String key) => m[key] as T;
-
 /// Ranks candidates from share documents (one per repo, local included) plus
 /// optional local [findings] used only to attach readable snippets.
 /// score = 3*repos + ln(1+occurrences) + 0.5*ln(1+loc): cross-project repetition dominates.
@@ -104,32 +96,32 @@ List<UtilCandidate> rankCandidates(
       files = <String, int>{},
       loc = <String, int>{};
   for (final Map<String, dynamic> s in shares) {
-    final String repo = _req<String>(s, 'repo');
+    final String repo = jsonReq<String>(s, 'repo');
     for (final dynamic raw in s['entries'] as List<dynamic>) {
       final Map<String, dynamic> e = raw as Map<String, dynamic>;
-      final String h = _req<String>(e, 'hash');
+      final String h = jsonReq<String>(e, 'hash');
       repoSet.putIfAbsent(h, () => <String>{}).add(repo);
       occ.update(
         h,
-        (int v) => v + _req<int>(e, 'occurrences'),
-        ifAbsent: () => _req<int>(e, 'occurrences'),
+        (int v) => v + jsonReq<int>(e, 'occurrences'),
+        ifAbsent: () => jsonReq<int>(e, 'occurrences'),
       );
       files.update(
         h,
-        (int v) => v + _req<int>(e, 'files'),
-        ifAbsent: () => _req<int>(e, 'files'),
+        (int v) => v + jsonReq<int>(e, 'files'),
+        ifAbsent: () => jsonReq<int>(e, 'files'),
       );
       loc.update(
         h,
-        (int v) => math.max(v, _req<int>(e, 'loc')),
-        ifAbsent: () => _req<int>(e, 'loc'),
+        (int v) => math.max(v, jsonReq<int>(e, 'loc')),
+        ifAbsent: () => jsonReq<int>(e, 'loc'),
       );
     }
   }
   final Map<String, String> snip = <String, String>{
     for (final Finding f in localFindings)
       if (f['hash'] is String && f['snippet'] is String)
-        _req<String>(f, 'hash'): _req<String>(f, 'snippet'),
+        jsonReq<String>(f, 'hash'): jsonReq<String>(f, 'snippet'),
   };
   final List<UtilCandidate> out =
       <UtilCandidate>[
@@ -237,7 +229,7 @@ Map<String, dynamic> exportShareV2(
   }
   entries.sort(
     (Map<String, dynamic> a, Map<String, dynamic> b) =>
-        _req<String>(a, 'hash').compareTo(_req<String>(b, 'hash')),
+        jsonReq<String>(a, 'hash').compareTo(jsonReq<String>(b, 'hash')),
   );
   return <String, dynamic>{
     'version': 2,
@@ -305,7 +297,7 @@ ShareRanking rankShares(
       rejected.add(why);
       continue;
     }
-    if (!seenRepos.add(_req<String>(s, 'repo'))) {
+    if (!seenRepos.add(jsonReq<String>(s, 'repo'))) {
       rejected.add('duplicate repo id');
       continue;
     }
@@ -316,8 +308,8 @@ ShareRanking rankShares(
         for (final dynamic e in s['entries'] as List<dynamic>)
           <String, dynamic>{
             'hash': (e as Map)['hash'],
-            'occurrences': math.min(_req<int>(e, 'occurrences'), perRepoCap),
-            'files': math.min(_req<int>(e, 'files'), perRepoCap),
+            'occurrences': math.min(jsonReq<int>(e, 'occurrences'), perRepoCap),
+            'files': math.min(jsonReq<int>(e, 'files'), perRepoCap),
             'loc': e['loc'],
           },
       ],
@@ -327,7 +319,7 @@ ShareRanking rankShares(
   final Map<String, String> snip = <String, String>{
     for (final Finding f in localFindings)
       if (f['hash'] is String && f['snippet'] is String)
-        shareHash(_req<String>(f, 'hash')): _req<String>(f, 'snippet'),
+        shareHash(jsonReq<String>(f, 'hash')): jsonReq<String>(f, 'snippet'),
   };
   final List<UtilCandidate> shown = <UtilCandidate>[
     for (final UtilCandidate u in all)
