@@ -9,6 +9,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:path/path.dart' as p;
 
+import '../json_access.dart'; // jsonReq: lint-clean map reads
 import '../verify/exec_sandbox.dart';
 import 'assure_types.dart';
 import 'typecheck.dart' show applyEdit;
@@ -109,14 +110,14 @@ Future<Set<String>?> _runTests(
       final Object? j = jsonDecode(line);
       if (j is! Map) continue;
       if (j['type'] == 'testStart') {
-        final Map t = j['test'] as Map;
-        names[t['id'] as int] = t['name'] as String;
+        final Map<dynamic, dynamic> t = jsonReq<Map<dynamic, dynamic>>(j, 'test');
+        names[jsonReq<int>(t, 'id')] = jsonReq<String>(t, 'name');
       } else if (j['type'] == 'testDone' &&
           j['hidden'] != true &&
           j['skipped'] != true &&
           j['result'] != 'success') {
-        failed.add(names[j['testID'] as int] ?? '#${j['testID']}');
-      } else if (j['type'] == 'error' && names[j['testID'] as int] == null) {
+        failed.add(names[jsonReq<int>(j, 'testID')] ?? '#${j['testID']}');
+      } else if (j['type'] == 'error' && names[jsonReq<int>(j, 'testID')] == null) {
         failed.add('<load error>');
       }
     } on Object catch (_) {}

@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import '../cli.dart' show findProjectRoot;
+import '../json_access.dart';
 import '../models.dart';
 import '../runner_api.dart';
 import '../tests_delta/delta.dart';
@@ -212,9 +213,10 @@ class UpstreamCommand implements SubcommandRunner {
       final f = File(p.join(dir, 'config.yaml'));
       if (!f.existsSync() || f.lengthSync() > 1024 * 1024) return false;
       final y = loadYaml(f.readAsStringSync());
-      return y is YamlMap &&
-          y['upstream'] is YamlMap &&
-          (y['upstream'] as YamlMap)['enabled'] == true;
+      if (y is! YamlMap) return false;
+      // jsonOpt: absent/wrong-typed `upstream` means disabled, as before.
+      final upstream = jsonOpt<YamlMap>(y, 'upstream');
+      return upstream != null && jsonOpt<Object>(upstream, 'enabled') == true;
     } on Object {
       return false;
     }

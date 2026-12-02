@@ -17,6 +17,7 @@ import 'report/report.dart' show libmatchSummary;
 import 'fix/journal.dart' show UnsafePathException, safeProjectPath;
 import 'match/matcher.dart';
 import 'match/suppress.dart';
+import 'json_access.dart';
 import 'models.dart';
 import 'progress.dart' show CancelToken;
 import 'resolve/lib_resolve.dart';
@@ -320,11 +321,12 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
         }
       });
   bool libSilenced(Map<String, dynamic> f) {
-    final ev = f['libmatch'];
-    final util = ev is Map ? '${ev['util']}' : '';
-    final ids = <String>['${f['ruleId']}', ...?catalogIdsByUtil[util]];
-    final line = ((f['range'] as Map?)?['startLine'] as int?) ?? 0;
-    final sup = suppressionsOf('${f['file']}');
+    final ev = jsonOpt<Map<dynamic, dynamic>>(f, 'libmatch');
+    final util = ev == null ? '' : '${jsonOpt<Object>(ev, 'util')}';
+    final ids = <String>['${jsonOpt<Object>(f, 'ruleId')}', ...?catalogIdsByUtil[util]];
+    final rng = jsonOpt<Map<dynamic, dynamic>>(f, 'range');
+    final line = (rng == null ? null : jsonOpt<int>(rng, 'startLine')) ?? 0;
+    final sup = suppressionsOf('${jsonOpt<Object>(f, 'file')}');
     return ids.any(
       (id) =>
           cfg.ignoreRules.contains(id) ||
@@ -336,7 +338,7 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
   var lib = <Map<String, dynamic>>[
     for (final f in run.findings)
       if (!libSilenced(f) &&
-          ((f['confidence'] as num?) ?? 0) >= cfg.minConfidence)
+          ((jsonOpt<num>(f, 'confidence')) ?? 0) >= cfg.minConfidence)
         f,
   ];
   // Same receiver-type verification the catalog findings get: a util whose receiver
@@ -368,10 +370,10 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
     suppressed: m.suppressed,
     flutterSuppressed: run.flutterSuppressed,
     exact: m.libFindings
-        .where((f) => (f['libmatch'] as Map?)?['tier'] != 'near')
+        .where((f) => _libTier(f) != 'near')
         .length,
     near: m.libFindings
-        .where((f) => (f['libmatch'] as Map?)?['tier'] == 'near')
+        .where((f) => _libTier(f) == 'near')
         .length,
     hiddenNear: run.hiddenNear.length,
     ownDefinitionsSkipped: run.selfSkipped,
@@ -393,12 +395,14 @@ List<Finding> _annotate(
         f
       else
         () {
-          final ev = f.extra['libmatch'];
+          final ev = jsonOpt<Map<String, dynamic>>(f.extra, 'libmatch');
           String util;
           String? s;
-          if (ev is Map<String, dynamic>) {
-            util = '${ev['util']}';
-            s = since.byId['${ev['memberId']}'] ?? since.sinceOf(util);
+          if (ev != null) {
+            util = '${jsonOpt<Object>(ev, 'util')}';
+            s =
+                since.byId['${jsonOpt<Object>(ev, 'memberId')}'] ??
+                since.sinceOf(util);
           } else {
             util = utilOf[f.ruleId] ?? f.ruleId;
             s = since.sinceOf(util);
@@ -833,3 +837,9 @@ String _key(Finding f) =>
 
 Finding _copy(Finding f, {double? confidence, Fix? fix}) =>
     f.copyWith(confidence: confidence, fix: fix);
+
+/// `libmatch.tier` of a finding map, or null when absent / not a map.
+String? _libTier(Map<String, dynamic> f) {
+  final lm = jsonOpt<Map<dynamic, dynamic>>(f, 'libmatch');
+  return lm == null ? null : jsonOpt<String>(lm, 'tier');
+}

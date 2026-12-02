@@ -12,6 +12,7 @@ import 'package:path/path.dart' as p;
 
 import '../libmatch/util_index.dart';
 import 'type_verifier.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 /// Returns the findings (JSON maps) that survive the receiver-type check.
 Future<List<Map<String, dynamic>>> verifyLibFindings(
@@ -36,8 +37,8 @@ Future<List<Map<String, dynamic>>> verifyLibFindings(
   try {
     for (final f in candidates) {
       final expected = _expected(f, recvOf)!;
-      final ev = f['libmatch'] as Map;
-      final text = ((ev['bindings'] as Map?)?['this'] as String?)?.trim() ?? '';
+      final ev = jsonReq<Map>(f, 'libmatch');
+      final text = ((jsonOpt<Map>(ev, 'bindings'))?['this'] as String?)?.trim() ?? '';
       if (text.isEmpty) continue;
       final rel = '${f['file']}';
       final abs = p.normalize(p.join(root, rel));
@@ -49,18 +50,18 @@ Future<List<Map<String, dynamic>>> verifyLibFindings(
         }
       });
       if (src == null) continue;
-      final r = f['range'] as Map;
+      final r = jsonReq<Map>(f, 'range');
       final starts = _lineStarts(src);
       final a = _offset(
         starts,
-        r['startLine'] as int,
-        r['startCol'] as int,
+        jsonReq<int>(r, 'startLine'),
+        jsonReq<int>(r, 'startCol'),
         src.length,
       );
       final b = _offset(
         starts,
-        r['endLine'] as int,
-        r['endCol'] as int,
+        jsonReq<int>(r, 'endLine'),
+        jsonReq<int>(r, 'endCol'),
         src.length,
       );
       if (a == null || b == null || b < a) continue;
@@ -102,7 +103,7 @@ String? _expected(Map<String, dynamic> f, Map<String, String> recvOf) {
   final ev = f['libmatch'];
   if (ev is! Map) return null;
   final t = recvOf['${ev['memberId']}'];
-  if (t == null || ((ev['bindings'] as Map?)?['this'] == null)) return null;
+  if (t == null || ((jsonOpt<Map>(ev, 'bindings'))?['this'] == null)) return null;
   return t;
 }
 

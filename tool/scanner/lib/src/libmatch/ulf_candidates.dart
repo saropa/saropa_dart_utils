@@ -11,6 +11,7 @@ library;
 import '../ulf/node_table.dart';
 import '../ulf/ulf_corpus.dart';
 import 'util_model.dart';
+import '../json_access.dart';
 
 /// Bump when the ULF hasher changes in a way that alters hash values.
 const int ulfHashVersion = 1;
@@ -134,7 +135,8 @@ class UlfLibHashes {
         for (var l = 0; l < kLevels; l++) <int, List<_Ref>>{},
       ];
       var count = 0;
-      for (final e in (j['refs'] as List<dynamic>)) {
+      // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+      for (final e in (jsonReq<List<dynamic>>(j, 'refs'))) {
         final r = e as List<dynamic>;
         final mi = r[0] as int;
         if (mi < 0 || mi >= memberCount) return null;

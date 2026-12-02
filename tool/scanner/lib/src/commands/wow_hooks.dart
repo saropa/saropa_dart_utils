@@ -11,6 +11,10 @@ import '../runner_api.dart';
 import '../wow/precommit.dart';
 import 'wow_support.dart';
 
+/// Default hook invocation; single source for the option default and the
+/// fallback when `args.option` is typed nullable.
+const String _defaultHookCommand = 'dart run saropa_scan';
+
 Future<String?> _git(String root, List<String> a) async {
   try {
     final ProcessResult r = await Process.run(
@@ -135,7 +139,7 @@ class HooksCommand implements SubcommandRunner {
       )
       ..addOption(
         'command',
-        defaultsTo: 'dart run saropa_scan',
+        defaultsTo: _defaultHookCommand,
         help: 'install: how the hook invokes saropa_scan (e.g. a compiled executable path)',
       );
     addRootOption(parser);
@@ -162,7 +166,7 @@ class HooksCommand implements SubcommandRunner {
       c.err.writeln(
         'Refusing to touch git hooks: $unsafe.\n'
         'Install it by hand instead: create <repo>/.git/hooks/pre-commit containing\n'
-        '${hookScript(command: args['command'] as String)}\n'
+        '${hookScript(command: args.option('command') ?? _defaultHookCommand)}\n'
         'then run: chmod +x .git/hooks/pre-commit',
       );
       return 2;
@@ -202,7 +206,7 @@ class HooksCommand implements SubcommandRunner {
       return hook.existsSync() ? 1 : 0;
     }
 
-    final String script = hookScript(command: args['command'] as String);
+    final String script = hookScript(command: args.option('command') ?? _defaultHookCommand);
     final bool force = args['force'] == true;
     if (hook.existsSync() &&
         force &&

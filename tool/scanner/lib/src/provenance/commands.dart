@@ -55,7 +55,8 @@ Future<int> provenanceMain(
             : (r['root'] as String? ?? root ?? '.');
         final StripReport s = stripCommentsInTree(
           dir,
-          dryRun: r['dry-run'] as bool,
+          // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+          dryRun: r.flag('dry-run'),
         );
         if (r['json'] == true) {
           o.writeln(
@@ -91,7 +92,7 @@ Future<int> provenanceMain(
             git ?? ProcessGitClient((r['root'] as String?) ?? root ?? '.');
         final VerifyReport rep = await verifyProvenance(
           g,
-          rev: r['rev'] as String,
+          rev: r.option('rev') ?? '',
           maxCommits: int.tryParse('${r['max-commits']}'),
         );
         o.writeln(r['json'] == true ? jsonEncode(rep.toJson()) : rep.toText());

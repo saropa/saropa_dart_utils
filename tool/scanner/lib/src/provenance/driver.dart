@@ -12,6 +12,7 @@ import 'git_client.dart';
 import 'git_session.dart';
 import 'manifest.dart';
 import 'provenance_config.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 /// A group of findings applied and committed together.
 class FixStep {
@@ -161,7 +162,7 @@ Future<ProvenanceFixReport> runFixWithProvenance({
       for (final Map<String, dynamic> f in findings)
         if (f['fix'] is Map)
           for (final Object? e
-              in ((f['fix'] as Map)['edits'] as List<dynamic>? ?? <dynamic>[]))
+              in ((jsonReq<Map>(f, 'fix'))['edits'] as List<dynamic>? ?? <dynamic>[]))
             if (e is Map) '${e['file'] ?? f['file']}',
     };
     await gs.preflight(targetFiles: targets.toList());
@@ -236,7 +237,7 @@ Future<ProvenanceFixReport> runFixWithProvenance({
           .map((Map<String, dynamic> f) => '${f['ruleId']}')
           .toSet();
       final Set<String> assur = applied.map(assuranceOf).toSet();
-      final int edits = (sealed['edits'] as List<dynamic>).length;
+      final int edits = (jsonReq<List<dynamic>>(sealed, 'edits')).length;
       try {
         co = await gs.commitStep(
           StepSpec(

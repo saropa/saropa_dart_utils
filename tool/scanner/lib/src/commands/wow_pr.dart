@@ -11,6 +11,7 @@ import '../runner_api.dart';
 import '../wow/impact.dart';
 import '../wow/pr_description.dart';
 import 'wow_support.dart';
+import '../json_access.dart';
 
 /// Files recorded by the newest fix run's undo manifest that is not undone,
 /// or null when there is none. Returns (runId, files).
@@ -36,7 +37,8 @@ import 'wow_support.dart';
         files: <String>{
           for (final Object? e in files)
             if (e is Map && e['path'] is String)
-              (e['path'] as String).replaceAll(r'\', '/'),
+              // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+              (jsonReq<String>(e, 'path')).replaceAll(r'\', '/'),
         },
       );
     } on Object {
@@ -118,7 +120,7 @@ class PrDescriptionCommand implements SubcommandRunner {
     List<Map<String, dynamic>> applied = <Map<String, dynamic>>[
       for (final Map<String, dynamic> f in source)
         if (f['fix'] != null &&
-            (((f['fix'] as Map)['edits'] as List?)?.isNotEmpty ?? false))
+            ((jsonReq<Map>(f, 'fix')['edits'] as List?)?.isNotEmpty ?? false))
           f,
     ];
     String basis;

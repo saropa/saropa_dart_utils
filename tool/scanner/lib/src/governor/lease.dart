@@ -14,6 +14,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'platform.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 /// Who holds a lease.
 class LeaseInfo {
@@ -43,13 +44,13 @@ class LeaseInfo {
   );
 
   factory LeaseInfo.fromJson(Map<String, dynamic> j) => LeaseInfo(
-    pid: j['pid'] as int,
-    startedAt: _parseStartedAt(j['startedAt'] as String),
-    command: (j['command'] as String?) ?? '',
-    token: (j['token'] as String?) ?? '',
-    procStart: j['procStart'] as String?,
-    fingerprint: j['fingerprint'] as String?,
-    root: j['root'] as String?,
+    pid: jsonReq<int>(j, 'pid'),
+    startedAt: _parseStartedAt(jsonReq<String>(j, 'startedAt')),
+    command: (jsonOpt<String>(j, 'command')) ?? '',
+    token: (jsonOpt<String>(j, 'token')) ?? '',
+    procStart: jsonOpt<String>(j, 'procStart'),
+    fingerprint: jsonOpt<String>(j, 'fingerprint'),
+    root: jsonOpt<String>(j, 'root'),
   );
 
   /// tryParse + explicit FormatException: a corrupt lease file must fail

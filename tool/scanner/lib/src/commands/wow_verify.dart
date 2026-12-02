@@ -12,6 +12,7 @@ import '../catalog/catalog.dart';
 import '../runner_api.dart';
 import '../wow/equivalence.dart';
 import 'wow_support.dart';
+import '../json_access.dart';
 
 /// Locates a saropa_dart_utils checkout by walking up from [start].
 String? findUtilsPackageRoot(String start) {
@@ -106,8 +107,9 @@ class VerifyEquivalenceCommand implements SubcommandRunner {
     String? original = args['original'] as String?;
     String? replacement = args['replacement'] as String?;
     String type = (args['type'] as String?) ?? '';
-    final String param = args['param'] as String;
-    final List<String> imports = <String>[...(args['import'] as List<String>)];
+    final String param = args.option('param') ?? '';
+    // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+    final List<String> imports = <String>[...(args.multiOption('import'))];
     String id = 'snippet';
 
     if (ruleId != null) {
@@ -145,7 +147,7 @@ class VerifyEquivalenceCommand implements SubcommandRunner {
     }
     if (type.isEmpty) type = 'String?';
 
-    final List<String> samples = args['sample'] as List<String>;
+    final List<String> samples = args.multiOption('sample');
     final EquivalenceCase ec = EquivalenceCase(
       id: id,
       original: original,
@@ -164,7 +166,7 @@ class VerifyEquivalenceCommand implements SubcommandRunner {
     final String? pkgRoot =
         (args['package-root'] as String?) ??
         findUtilsPackageRoot(Directory.current.path);
-    final int secs = int.tryParse(args['timeout'] as String) ?? 60;
+    final int secs = int.tryParse(args.option('timeout') ?? '') ?? 60;
     c.err.writeln(
       'warning: running a generated harness (scrubbed environment, killed after ${secs}s; no network or filesystem isolation).',
     );

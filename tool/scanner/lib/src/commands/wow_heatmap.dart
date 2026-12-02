@@ -58,9 +58,10 @@ class HeatmapCommand implements SubcommandRunner {
     final String html = renderHeatmapHtml(
       loc,
       scan.findings,
-      title: args['title'] as String,
+      // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+      title: args.option('title') ?? '',
     );
-    final String out = userOutput(root, args['output'] as String);
+    final String out = userOutput(root, args.option('output') ?? '');
     writeText(out, html);
 
     final int total = loc.values.fold(0, (int a, int b) => a + b);

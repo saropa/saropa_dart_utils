@@ -7,15 +7,16 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../json_access.dart'; // jsonReq: fail-fast typed JSON reads
 import '../libmatch/lib_matcher.dart';
 import '../libmatch/options.dart';
 import '../libmatch/util_index.dart';
 
 bool _overlaps(Map<String, dynamic> a, Map<String, dynamic> b) {
-  final ra = a['range'] as Map<String, dynamic>,
-      rb = b['range'] as Map<String, dynamic>;
-  return (ra['startLine'] as int) <= (rb['endLine'] as int) &&
-      (rb['startLine'] as int) <= (ra['endLine'] as int);
+  final ra = jsonReq<Map<String, dynamic>>(a, 'range'),
+      rb = jsonReq<Map<String, dynamic>>(b, 'range');
+  return jsonReq<int>(ra, 'startLine') <= jsonReq<int>(rb, 'endLine') &&
+      jsonReq<int>(rb, 'startLine') <= jsonReq<int>(ra, 'endLine');
 }
 
 /// Adds `cluster.libraryHint` and a message suffix to the repeated-code
@@ -30,7 +31,7 @@ void applyLibraryHints(
   try {
     final byFile = <String, List<Map<String, dynamic>>>{};
     for (final f in findings) {
-      (byFile[f['file'] as String] ??= <Map<String, dynamic>>[]).add(f);
+      (byFile[jsonReq<String>(f, 'file')] ??= <Map<String, dynamic>>[]).add(f);
     }
     final matcher = LibMatcher(
       index,
@@ -48,10 +49,10 @@ void applyLibraryHints(
         final lj = lf.toJson();
         for (final f in e.value) {
           if (!_overlaps(lj, f)) continue;
-          final ev = lj['libmatch'] as Map<String, dynamic>;
-          final cl = f['cluster'] as Map<String, dynamic>;
+          final ev = jsonReq<Map<String, dynamic>>(lj, 'libmatch');
+          final cl = jsonReq<Map<String, dynamic>>(f, 'cluster');
           hintByCluster.putIfAbsent(
-            cl['id'] as Object,
+            jsonReq<Object>(cl, 'id'),
             () => <String, dynamic>{
               'util': ev['util'],
               'ruleId': lj['ruleId'],
@@ -63,7 +64,7 @@ void applyLibraryHints(
       }
     }
     for (final f in findings) {
-      final cl = f['cluster'] as Map<String, dynamic>;
+      final cl = jsonReq<Map<String, dynamic>>(f, 'cluster');
       final h = hintByCluster[cl['id']];
       if (h == null) continue;
       cl['libraryHint'] = h;

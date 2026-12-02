@@ -12,6 +12,7 @@ import '../runner_api.dart';
 import '../wow/reverse_suggest.dart';
 import 'wow_support.dart';
 import '../state_dir.dart';
+import '../json_access.dart';
 
 /// Reads (or creates) the per-user pepper: 32 random bytes, hex, mode 0600.
 /// Stored in the user's home (`~/.saropa_scan/share_pepper`) unless
@@ -158,7 +159,8 @@ class ShareCommand implements SubcommandRunner {
       repoName: (args['repo-name'] as String?) ?? p.basename(root),
       pepper: pepper,
     );
-    final List<dynamic> entries = share['entries'] as List<dynamic>;
+    // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+    final List<dynamic> entries = jsonReq<List<dynamic>>(share, 'entries');
     final String text = shareText(share);
     final String path = userOutput(
       root,
@@ -198,7 +200,7 @@ class ShareCommand implements SubcommandRunner {
       );
       return 2;
     }
-    final int? k = int.tryParse(args['k'] as String);
+    final int? k = int.tryParse(args.option('k') ?? '');
     if (k == null || k < kAnonymityMin) {
       c.err.writeln(
         '--k must be an integer >= $kAnonymityMin (a smaller group would let a hash be tied to individual repositories).',
@@ -222,7 +224,7 @@ class ShareCommand implements SubcommandRunner {
           ? const <Map<String, dynamic>>[]
           : parseFindingsText(File(local).readAsStringSync()),
     );
-    final int limit = int.tryParse(args['limit'] as String) ?? 20;
+    final int limit = int.tryParse(args.option('limit') ?? '') ?? 20;
     if (args['json'] == true) {
       c.out.writeln(
         prettyJson.convert(<String, dynamic>{

@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import '../runner_api.dart';
 import '../wow/redundant_helpers.dart';
 import 'wow_support.dart';
+import '../json_access.dart';
 
 /// `saropa_scan helpers [path] [--output findings.json]`.
 class HelpersCommand implements SubcommandRunner {
@@ -62,7 +63,8 @@ class HelpersCommand implements SubcommandRunner {
     }
     // Review tier: a deletion plus call-site rewrites always needs a human look.
     for (final Map<String, dynamic> f in findings) {
-      (f['fix'] as Map<String, dynamic>)['safety'] = 'review';
+      // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+      jsonReq<Map<String, dynamic>>(f, 'fix')['safety'] = 'review';
     }
     final Map<String, dynamic> doc = findingsDocument(
       findings,
@@ -81,7 +83,7 @@ class HelpersCommand implements SubcommandRunner {
       c.out.writeln('No redundant helpers found in ${sources.length} file(s).');
     } else {
       for (final Map<String, dynamic> f in findings) {
-        final Map<dynamic, dynamic> r = f['range'] as Map<dynamic, dynamic>;
+        final Map<dynamic, dynamic> r = jsonReq<Map<dynamic, dynamic>>(f, 'range');
         final int unredirected = (f['unredirectedUses'] as int?) ?? 0;
         c.out.writeln(
           '${f['file']}:${r['startLine']}: ${f['message']}'

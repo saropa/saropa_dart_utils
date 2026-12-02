@@ -13,6 +13,7 @@ import 'catalog/catalog.dart';
 import 'config.dart';
 import 'discovery.dart';
 import 'fix/journal.dart' show atomicWrite, userOutputPath;
+import 'json_access.dart';
 import 'nesting_guard.dart';
 import 'governor/governor.dart';
 import 'progress.dart';
@@ -768,7 +769,7 @@ Set<String> loadBaseline(String path) {
   if (!f.existsSync()) return <String>{};
   final j = jsonDecode(f.readAsStringSync());
   final list = j is Map
-      ? (j['fingerprints'] as List<dynamic>? ?? <dynamic>[])
+      ? (jsonOpt<List<dynamic>>(j, 'fingerprints') ?? <dynamic>[])
       : (j as List<dynamic>);
   return list.map((e) => '$e').toSet();
 }

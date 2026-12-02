@@ -5,6 +5,7 @@ library;
 import 'package:path/path.dart' as p;
 
 import 'delta.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 /// Heuristics that decide whether project data may leave the project.
 class Scrubber {
@@ -156,10 +157,10 @@ String _titleFor(
   List<String> localNames,
   Scrubber s,
 ) {
-  final classes = (c['classes'] as List<dynamic>? ?? <dynamic>[])
+  final classes = (jsonOpt<List<dynamic>>(c, 'classes') ?? <dynamic>[])
       .cast<String>();
-  final out = c['out'] as String;
-  final ins = (c['in'] as List<dynamic>).cast<String>();
+  final out = jsonReq<String>(c, 'out');
+  final ins = (jsonReq<List<dynamic>>(c, 'in')).cast<String>();
   var user = d.test.title.trim();
   for (final n in localNames) {
     user = user.replaceAll(RegExp('\\b${RegExp.escape(n)}\\b'), member);
@@ -225,8 +226,8 @@ List<UpstreamCandidate> collectCandidates(
         ),
       );
       for (final c in d.cases.where((c) => c['status'] == 'novel')) {
-        final ins = (c['in'] as List<dynamic>).cast<String>();
-        final out = c['out'] as String;
+        final ins = (jsonReq<List<dynamic>>(c, 'in')).cast<String>();
+        final out = jsonReq<String>(c, 'out');
         final key = '${ins.join('\u0001')}=>$out';
         if (!(seen[tg.utilId] ??= <String>{}).add(key)) continue;
         if (ins.any(s.isPii) ||
@@ -259,7 +260,7 @@ List<UpstreamCandidate> collectCandidates(
             t,
             ins,
             out,
-            (c['classes'] as List<dynamic>? ?? <dynamic>[]).cast<String>(),
+            (jsonOpt<List<dynamic>>(c, 'classes') ?? <dynamic>[]).cast<String>(),
           ),
         );
       }

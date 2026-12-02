@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../models.dart';
 import '../state_dir.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 const String toolVersion = '0.1.0';
 const JsonEncoder _pretty = JsonEncoder.withIndent('  ');
@@ -39,8 +40,8 @@ Map<String, dynamic> libmatchSummary({
 /// The text-footer clause for [resolveSummary] (null when there is nothing to say); keeps the
 /// text footer and the JSON counts on one source.
 String? renderResolveLine(Map<String, dynamic> r) {
-  final dropped = r['dropped'] as int? ?? 0;
-  final unresolved = r['unresolved'] as int? ?? 0;
+  final dropped = jsonOpt<int>(r, 'dropped') ?? 0;
+  final unresolved = jsonOpt<int>(r, 'unresolved') ?? 0;
   if (dropped == 0 && unresolved == 0) return null;
   return 'type check: ${r['confirmed']} confirmed, $dropped dropped (wrong receiver type)'
       '${unresolved > 0 ? ', $unresolved unresolved (confidence lowered, fixes need review; run `dart pub get` in the project for exact types)' : ''}.';
@@ -74,9 +75,12 @@ Map<String, dynamic> summarize(
       if (isRepeatedCode(f))
         // Cast to Object?: Map<dynamic,dynamic>['id'] is dynamic, which is not
         // assignable to the Set<Object> element type. Falls back to the hash.
-        ((f.extra['cluster'] is Map
-                ? (f.extra['cluster'] as Map)['id']
-                : null) as Object?) ??
+        // jsonOpt: null when cluster is absent/not a Map, then falls back to hash.
+        jsonOpt<Object>(
+              jsonOpt<Map<dynamic, dynamic>>(f.extra, 'cluster') ??
+                  <dynamic, dynamic>{},
+              'id',
+            ) ??
             f.hash,
   };
   return <String, dynamic>{
@@ -108,17 +112,17 @@ String utilOf(Finding f) {
   final u = f.extra['util'];
   if (u is String && u.isNotEmpty) return u;
   final ev = f.extra['libmatch'];
-  if (ev is Map && ev['util'] is String) return ev['util'] as String;
+  if (ev is Map && ev['util'] is String) return jsonReq<String>(ev, 'util');
   return f.ruleId;
 }
 
 /// Headline: utils opportunities first, repeated code second.
 String renderHeadline(List<Finding> findings) {
   final s = summarize(findings);
-  final n = s['utilsOpportunities'] as int;
-  final m = s['utilsOpportunityFiles'] as int;
-  final k = s['repeatedCodeClusters'] as int;
-  final up = s['needsUpgrade'] as int;
+  final n = jsonReq<int>(s, 'utilsOpportunities');
+  final m = jsonReq<int>(s, 'utilsOpportunityFiles');
+  final k = jsonReq<int>(s, 'repeatedCodeClusters');
+  final up = jsonReq<int>(s, 'needsUpgrade');
   final parts = <String>[
     '$n ${n == 1 ? 'opportunity' : 'opportunities'} to use saropa_dart_utils in $m ${m == 1 ? 'file' : 'files'}'
         '${up > 0 ? ' ($up need a newer saropa_dart_utils)' : ''}',
@@ -217,7 +221,7 @@ String renderFooter(
     lead =
         '${renderHeadline(findings)}${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
   } else if (repeatedOnly) {
-    final k = s['repeatedCodeClusters'] as int;
+    final k = jsonReq<int>(s, 'repeatedCodeClusters');
     lead =
         '$k repeated-code ${k == 1 ? 'cluster' : 'clusters'} worth extracting ($total ${total == 1 ? 'location' : 'locations'}) '
         'in $files ${files == 1 ? 'file' : 'files'}${filesScanned > 0 ? ' ($filesScanned scanned)' : ''}';
@@ -411,7 +415,7 @@ String renderMarkdown(
       ..writeln('- Auto-fixable: **${s['fixable']}**')
       ..writeln();
     final (utils, repeated) = splitSections(findings);
-    final byUtil = (s['byUtil'] as Map<String, int>).entries.toList()
+    final byUtil = (jsonReq<Map<String, int>>(s, 'byUtil')).entries.toList()
       ..sort((a, b) => b.value.compareTo(a.value));
     sb.writeln('## $utilsSectionTitle (${s['utilsOpportunities']})\n');
     if (byUtil.isNotEmpty) {
@@ -443,7 +447,7 @@ String renderMarkdown(
   sb
     ..writeln('| Rule | Count |')
     ..writeln('| --- | ---: |');
-  final rules = (s['byRule'] as Map<String, int>).entries.toList()
+  final rules = (jsonReq<Map<String, int>>(s, 'byRule')).entries.toList()
     ..sort((a, b) => b.value.compareTo(a.value));
   for (final e in rules) {
     sb.writeln('| `${e.key}` | ${e.value} |');

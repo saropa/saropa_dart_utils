@@ -1,6 +1,8 @@
 /// Data model of the library reference corpus (one entry per public util member).
 library;
 
+import '../json_access.dart';
+
 /// One formal parameter of a util member.
 class UtilParam {
   const UtilParam({
@@ -12,7 +14,8 @@ class UtilParam {
   });
 
   factory UtilParam.fromJson(Map<String, dynamic> j) => UtilParam(
-    name: j['n'] as String,
+    // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+    name: jsonReq<String>(j, 'n'),
     type: (j['t'] as String?) ?? 'dynamic',
     named: (j['named'] as bool?) ?? false,
     required: (j['req'] as bool?) ?? true,
@@ -90,10 +93,10 @@ class UtilMember {
       lits[idx] = v as String;
     });
     return UtilMember(
-      id: j['id'] as String,
-      category: j['cat'] as String,
-      name: j['name'] as String,
-      kind: UtilKind.values.byName(j['kind'] as String),
+      id: jsonReq<String>(j, 'id'),
+      category: jsonReq<String>(j, 'cat'),
+      name: jsonReq<String>(j, 'name'),
+      kind: UtilKind.values.byName(jsonReq<String>(j, 'kind')),
       container: (j['ctr'] as String?) ?? '',
       receiverType: (j['recv'] as String?) ?? '',
       params: [
@@ -101,8 +104,8 @@ class UtilMember {
           UtilParam.fromJson(p as Map<String, dynamic>),
       ],
       returnType: (j['ret'] as String?) ?? 'dynamic',
-      file: j['file'] as String,
-      importUri: j['import'] as String,
+      file: jsonReq<String>(j, 'file'),
+      importUri: jsonReq<String>(j, 'import'),
       body: (j['body'] as String?) ?? '',
       bodyIsExpr: (j['expr'] as bool?) ?? true,
       isAsync: (j['async'] as bool?) ?? false,

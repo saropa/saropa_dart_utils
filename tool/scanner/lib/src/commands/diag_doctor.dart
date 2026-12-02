@@ -18,6 +18,7 @@ import '../libmatch/util_index_builder.dart' show libIndexVersion;
 import '../discovery.dart';
 import '../explain/explain.dart';
 import '../governor/governor.dart';
+import '../json_access.dart';
 import '../runner_api.dart';
 import 'diag_common.dart';
 
@@ -238,9 +239,9 @@ DoctorCheck _sdk(String root) {
     }
   }
   // Adoption: can the project take saropa_dart_utils?
-  final flutterDep =
-      (pub['dependencies'] is YamlMap) &&
-      ((pub['dependencies'] as YamlMap)['flutter'] != null);
+  // Local binding so the YamlMap test promotes; jsonOpt avoids a raw index.
+  final deps = pub['dependencies'];
+  final flutterDep = deps is YamlMap && jsonOpt<Object>(deps, 'flutter') != null;
   final (lo, hi) = sdk == null ? (null, null) : _range(sdk);
   final need = _parseVer(_utilsSdkMin)!;
   final adopt = <String>[];

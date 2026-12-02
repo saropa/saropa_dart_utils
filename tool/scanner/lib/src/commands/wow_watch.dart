@@ -51,7 +51,8 @@ class WatchCommand implements SubcommandRunner {
   @override
   Future<int> run(ArgResults args, RunContext c) async {
     final String root = rootOf(args, c);
-    final int interval = int.tryParse(args['interval'] as String) ?? -1;
+    // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+    final int interval = int.tryParse(args.option('interval') ?? '') ?? -1;
     if (interval < 50)
       throw const FormatException(
         '--interval must be an integer >= 50 (milliseconds)',

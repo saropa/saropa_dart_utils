@@ -13,6 +13,7 @@ import 'dart:convert';
 import 'git_client.dart';
 import 'git_session.dart' show parseTrailers;
 import 'manifest.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 enum VerifyStatus {
   /// Matches the manifest at the revision.
@@ -228,7 +229,7 @@ Future<VerifyReport> verifyProvenance(
       try {
         final Object? j = jsonDecode(note.stdout);
         if (j is Map && j['hookModified'] is List) {
-          hookMod = (j['hookModified'] as List<dynamic>)
+          hookMod = (jsonReq<List<dynamic>>(j, 'hookModified'))
               .map((Object? e) => '$e')
               .toSet();
         }
@@ -239,11 +240,11 @@ Future<VerifyReport> verifyProvenance(
     final List<MapEntry<String, String>> thisCommitBlobs =
         <MapEntry<String, String>>[];
     for (final Object? fe
-        in (manifest['files'] as List<dynamic>? ?? <dynamic>[])) {
+        in (jsonOpt<List<dynamic>>(manifest, 'files') ?? <dynamic>[])) {
       final Map<String, dynamic> f = fe as Map<String, dynamic>;
       final String path = '${f['path']}';
       files++;
-      final String? want = f['afterBlob'] as String?;
+      final String? want = jsonOpt<String>(f, 'afterBlob');
       if (want == null) {
         issues.add(
           VerifyIssue(

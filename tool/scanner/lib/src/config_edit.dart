@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'config.dart';
+import 'json_access.dart';
 
 final RegExp _keyLine = RegExp(r'^exclude\s*:(.*)$');
 final RegExp _plainSafe = RegExp(r'^[A-Za-z0-9_./\-]+$');
@@ -126,8 +127,11 @@ _Block? _find(List<String> lines) {
 List<String> readExcludes(File file) {
   if (!file.existsSync()) return <String>[];
   final doc = loadYaml(file.readAsStringSync());
-  if (doc is! YamlMap || doc['exclude'] is! YamlList) return <String>[];
-  return <String>[for (final e in doc['exclude'] as YamlList) '$e'];
+  if (doc is! YamlMap) return <String>[];
+  // jsonOpt: null unless `exclude` is a YAML list.
+  final YamlList? list = jsonOpt<YamlList>(doc, 'exclude');
+  if (list == null) return <String>[];
+  return <String>[for (final e in list) '$e'];
 }
 
 /// Adds [glob] to `exclude:`. Returns false when it was already present.

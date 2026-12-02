@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 
+import '../../json_access.dart'; // jsonReq: fail-fast typed JSON reads
 import '../clone_models.dart';
 
 /// Id registry of the previous run.
@@ -36,11 +37,11 @@ class ClusterRegistry {
       if (!f.existsSync()) return null;
       final j = jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
       final out = <String, (String, Set<String>)>{};
-      (j['clusters'] as Map<String, dynamic>).forEach((k, v) {
+      jsonReq<Map<String, dynamic>>(j, 'clusters').forEach((k, v) {
         final m = v as Map<String, dynamic>;
         out[k] = (
-          m['shape'] as String,
-          <String>{...(m['members'] as List).cast<String>()},
+          jsonReq<String>(m, 'shape'),
+          <String>{...jsonReq<List<dynamic>>(m, 'members').cast<String>()},
         );
       });
       return ClusterRegistry(out);

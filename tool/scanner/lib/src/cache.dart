@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 
 import 'catalog/catalog.dart';
 import 'config.dart';
+import 'json_access.dart';
 import 'report/report.dart' show toolVersion;
 import 'state_dir.dart';
 
@@ -85,27 +86,31 @@ class ScanCache {
         final text = readStateText(root, p.join('cache', _fileName(key)));
         if (text != null) {
           final j = jsonDecode(text);
-          if (j is Map && j['v'] == cacheFormatVersion && j['key'] == key) {
-            final files = j['files'];
+          if (j is Map &&
+              jsonOpt<Object>(j, 'v') == cacheFormatVersion &&
+              jsonOpt<Object>(j, 'key') == key) {
+            final files = jsonOpt<Object>(j, 'files');
             if (files is Map) {
               files.forEach((k, v) {
-                if (v is! Map ||
-                    v['h'] is! String ||
-                    v['f'] is! List ||
-                    v['b'] is! String)
-                  return;
-                final body = jsonEncode(v['f']);
-                if (sha256Hex(body) != v['b']) return;
-                if (!verifySeal(v['s'] as String?, <String>[
+                if (v is! Map) return;
+                // jsonOpt: any missing / wrong-typed field rejects the entry
+                // (same outcome as the former `is!` checks).
+                final h = jsonOpt<String>(v, 'h');
+                final f = jsonOpt<List<dynamic>>(v, 'f');
+                final b = jsonOpt<String>(v, 'b');
+                if (h == null || f == null || b == null) return;
+                final body = jsonEncode(f);
+                if (sha256Hex(body) != b) return;
+                if (!verifySeal(jsonOpt<String>(v, 's'), <String>[
                   key,
                   '$k',
-                  v['h'] as String,
-                  v['b'] as String,
+                  h,
+                  b,
                 ], secret: secret))
                   return;
                 entries['$k'] = CacheEntry(
-                  v['h'] as String,
-                  (v['f'] as List<dynamic>)
+                  h,
+                  f
                       .map((e) => (e as Map).cast<String, dynamic>())
                       .toList(),
                 );

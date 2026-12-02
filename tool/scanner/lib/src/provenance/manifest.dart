@@ -17,6 +17,7 @@ import '../fix/journal.dart' show atomicWrite, safeProjectPath;
 import '../fix/text_utils.dart';
 import 'comments.dart' show kProvenanceEditKey;
 import 'hashing.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 const int kManifestSchema = 1;
 
@@ -136,7 +137,7 @@ Map<String, dynamic> buildManifest({
     final String assurance = assuranceOf(fnd);
     assurances.add(assurance);
     rules.add(f.ruleId);
-    final Object? rawEdits = (fnd['fix'] as Map)['edits'];
+    final Object? rawEdits = (jsonReq<Map>(fnd, 'fix'))['edits'];
     for (final Object? re in rawEdits as List<dynamic>) {
       if (re is! Map || re[kProvenanceEditKey] != null) continue;
       final String file = '${re['file'] ?? f.file}'.replaceAll(r'\', '/');
@@ -169,8 +170,8 @@ Map<String, dynamic> buildManifest({
   edits.sort((Map<String, dynamic> a, Map<String, dynamic> b) {
     final int c = '${a['file']}'.compareTo('${b['file']}');
     if (c != 0) return c;
-    final Map<String, int> ra = a['range'] as Map<String, int>,
-        rb = b['range'] as Map<String, int>;
+    final Map<String, int> ra = jsonReq<Map<String, int>>(a, 'range'),
+        rb = jsonReq<Map<String, int>>(b, 'range');
     final int l = ra['startLine']!.compareTo(rb['startLine']!);
     return l != 0 ? l : ra['startCol']!.compareTo(rb['startCol']!);
   });
@@ -251,10 +252,10 @@ String writeManifest(String root, Map<String, dynamic> sealed) {
   ) as Map<String, dynamic>;
   final Map<String, List<int>> before = <String, List<int>>{};
   final Map<String, List<int>> after = <String, List<int>>{};
-  for (final Object? e in m['files'] as List<dynamic>) {
+  for (final Object? e in jsonReq<List<dynamic>>(m, 'files')) {
     final Map<String, dynamic> f = e as Map<String, dynamic>;
-    final String path = f['path'] as String;
-    before[path] = File(p.join(dir.path, f['backup'] as String))
+    final String path = jsonReq<String>(f, 'path');
+    before[path] = File(p.join(dir.path, jsonReq<String>(f, 'backup')))
         .readAsBytesSync();
     after[path] = File(p.join(root, path)).readAsBytesSync();
   }

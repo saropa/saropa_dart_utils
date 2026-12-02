@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../verify/exec_sandbox.dart';
+import '../json_access.dart'; // jsonReq: lint-clean map reads
 import 'common.dart';
 
 /// Default edge-case samples (Dart literals) per parameter type.
@@ -257,8 +258,8 @@ Future<EquivalenceResult> runEquivalence(
         'malformed result',
       );
     }
-    final int n = j['samples'] as int;
-    final List<dynamic> mm = j['mismatches'] as List<dynamic>;
+    final int n = jsonReq<int>(j, 'samples');
+    final List<dynamic> mm = jsonReq<List<dynamic>>(j, 'mismatches');
     if (n < 0 ||
         mm.length > n ||
         mm.any((Object? m) => m is! Map<String, dynamic>)) {

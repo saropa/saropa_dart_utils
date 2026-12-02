@@ -2,6 +2,8 @@
 /// JSON maps per plans/scanner/ARCHITECTURE.md; these wrap just what we need.
 library;
 
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
+
 /// Safety tiers in increasing order of risk.
 const List<String> kSafetyTiers = <String>['safe', 'review', 'unsafe'];
 
@@ -16,10 +18,10 @@ class FixRange {
   const FixRange(this.startLine, this.startCol, this.endLine, this.endCol);
 
   factory FixRange.fromJson(Map<String, dynamic> j) => FixRange(
-    j['startLine'] as int,
-    j['startCol'] as int,
-    j['endLine'] as int,
-    j['endCol'] as int,
+    jsonReq<int>(j, 'startLine'),
+    jsonReq<int>(j, 'startCol'),
+    jsonReq<int>(j, 'endLine'),
+    jsonReq<int>(j, 'endCol'),
   );
 
   final int startLine;
@@ -37,10 +39,10 @@ class FixEdit {
   const FixEdit(this.file, this.range, this.newText, {this.oldText});
 
   factory FixEdit.fromJson(Map<String, dynamic> j) => FixEdit(
-    j['file'] as String,
-    FixRange.fromJson(j['range'] as Map<String, dynamic>),
-    j['newText'] as String,
-    oldText: j['oldText'] as String?,
+    jsonReq<String>(j, 'file'),
+    FixRange.fromJson(jsonReq<Map<String, dynamic>>(j, 'range')),
+    jsonReq<String>(j, 'newText'),
+    oldText: jsonOpt<String>(j, 'oldText'),
   );
 
   final String file;
@@ -67,13 +69,13 @@ class FixFinding {
   static FixFinding? tryParse(int index, Map<String, dynamic> j) {
     final Object? fix = j['fix'];
     if (fix is! Map<String, dynamic>) return null;
-    final String file = (j['file'] as String?) ?? '';
+    final String file = (jsonOpt<String>(j, 'file')) ?? '';
     final Object? rng = j['range'];
     final FixRange range = rng is Map<String, dynamic>
         ? FixRange.fromJson(rng)
         : const FixRange(1, 1, 1, 1);
     final List<FixEdit> edits = <FixEdit>[];
-    for (final Object? e in (fix['edits'] as List<dynamic>?) ?? <dynamic>[]) {
+    for (final Object? e in (jsonOpt<List<dynamic>>(fix, 'edits')) ?? <dynamic>[]) {
       if (e is! Map<String, dynamic>) continue;
       final Map<String, dynamic> m = <String, dynamic>{...e};
       m['file'] ??= file;
@@ -90,16 +92,16 @@ class FixFinding {
     }
     return FixFinding(
       index: index,
-      ruleId: (j['ruleId'] as String?) ?? '',
+      ruleId: (jsonOpt<String>(j, 'ruleId')) ?? '',
       file: file,
       range: range,
-      safety: (fix['safety'] as String?) ?? 'unsafe',
+      safety: (jsonOpt<String>(fix, 'safety')) ?? 'unsafe',
       edits: edits,
-      addImports: ((fix['addImports'] as List<dynamic>?) ?? <dynamic>[])
+      addImports: ((jsonOpt<List<dynamic>>(fix, 'addImports')) ?? <dynamic>[])
           .map((Object? e) => '$e')
           .toList(),
       importSymbols: symbols,
-      snippet: (j['snippet'] as String?) ?? '',
+      snippet: (jsonOpt<String>(j, 'snippet')) ?? '',
     );
   }
 

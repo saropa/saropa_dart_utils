@@ -51,9 +51,10 @@ class ExplainClusterCommand implements SubcommandRunner {
       return 2;
     }
     final id = args.rest.first;
-    final minSt = int.tryParse(args['min-statements'] as String);
-    final minOcc = int.tryParse(args['min-occurrences'] as String);
-    final sim = double.tryParse(args['similarity'] as String);
+    // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+    final minSt = int.tryParse(args.option('min-statements') ?? '');
+    final minOcc = int.tryParse(args.option('min-occurrences') ?? '');
+    final sim = double.tryParse(args.option('similarity') ?? '');
     if (minSt == null || minOcc == null || sim == null) {
       c.err.writeln(
         '--min-statements/--min-occurrences must be integers and --similarity a number.',

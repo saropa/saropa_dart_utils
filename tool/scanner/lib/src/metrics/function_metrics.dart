@@ -4,6 +4,7 @@
 library;
 
 import '../models.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 /// Bump when the definition of a number below changes (part of any cache key).
 const int kMetricsVersion = 2;
@@ -23,12 +24,12 @@ class FunctionMetrics {
   });
 
   factory FunctionMetrics.fromJson(Map<String, dynamic> j) => FunctionMetrics(
-    file: j['file'] as String,
-    name: j['name'] as String,
-    range: Range.fromJson(j['range'] as Map<String, dynamic>),
-    cyclomatic: j['cyclomatic'] as int,
-    loc: j['loc'] as int,
-    points: ((j['points'] as List<dynamic>?) ?? const <dynamic>[]).cast<int>(),
+    file: jsonReq<String>(j, 'file'),
+    name: jsonReq<String>(j, 'name'),
+    range: Range.fromJson(jsonReq<Map<String, dynamic>>(j, 'range')),
+    cyclomatic: jsonReq<int>(j, 'cyclomatic'),
+    loc: jsonReq<int>(j, 'loc'),
+    points: ((jsonOpt<List<dynamic>>(j, 'points')) ?? const <dynamic>[]).cast<int>(),
   );
 
   final String file;
@@ -69,11 +70,11 @@ class FileMetrics {
   });
 
   factory FileMetrics.fromJson(Map<String, dynamic> j) => FileMetrics(
-    file: j['file'] as String,
-    functions: ((j['functions'] as List<dynamic>?) ?? const <dynamic>[])
+    file: jsonReq<String>(j, 'file'),
+    functions: ((jsonOpt<List<dynamic>>(j, 'functions')) ?? const <dynamic>[])
         .map((e) => FunctionMetrics.fromJson(e as Map<String, dynamic>))
         .toList(),
-    parseErrors: (j['parseErrors'] as int?) ?? 0,
+    parseErrors: (jsonOpt<int>(j, 'parseErrors')) ?? 0,
   );
 
   final String file;

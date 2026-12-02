@@ -6,6 +6,8 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import 'json_access.dart';
+
 const String configFileName = 'saropa_scan.yaml';
 
 const List<String> defaultExcludes = <String>[
@@ -134,12 +136,12 @@ class ScanConfig {
     List<String> strs(dynamic v) =>
         v is YamlList ? v.map((e) => '$e').toList() : <String>[];
     final sev = <String, String>{};
-    final rawSev = doc['severities'];
+    final rawSev = jsonOpt<Object>(doc, 'severities');
     if (rawSev is YamlMap) {
       rawSev.forEach((k, v) => sev['$k'] = '$v');
     }
     bool boolKey(String key, bool dflt) {
-      final v = doc[key];
+      final v = jsonOpt<Object>(doc, key);
       if (v == null) return dflt;
       if (v is! bool)
         throw FormatException(
@@ -149,16 +151,16 @@ class ScanConfig {
     }
 
     final dupes = <String, Object>{};
-    final rawDupes = doc['dupes'];
+    final rawDupes = jsonOpt<Object>(doc, 'dupes');
     if (rawDupes is YamlMap) {
       rawDupes.forEach((k, v) {
         if (v is num || v is bool || v is String) dupes['$k'] = v as Object;
       });
     }
     var repeated = false;
-    final rawScan = doc['scan'];
-    if (rawScan is YamlMap && rawScan['repeatedCode'] != null) {
-      final v = rawScan['repeatedCode'];
+    final rawScan = jsonOpt<Object>(doc, 'scan');
+    if (rawScan is YamlMap && jsonOpt<Object>(rawScan, 'repeatedCode') != null) {
+      final v = jsonOpt<Object>(rawScan, 'repeatedCode');
       if (v is! bool)
         throw FormatException(
           'scan.repeatedCode in ${f.path} must be true or false, got "$v"',
@@ -170,18 +172,18 @@ class ScanConfig {
       strictVerification: boolKey('strictVerification', true),
       repeatedCode: repeated,
       dupes: dupes,
-      include: strs(doc['include']),
-      exclude: <String>[...defaultExcludes, ...strs(doc['exclude'])],
+      include: strs(jsonOpt<Object>(doc, 'include')),
+      exclude: <String>[...defaultExcludes, ...strs(jsonOpt<Object>(doc, 'exclude'))],
       severities: sev,
-      ignoreRules: strs(doc['ignore']).toSet(),
-      minConfidence: ((doc['minConfidence'] as num?) ?? 0).toDouble(),
-      failOn: (doc['failOn'] as String?) ?? 'info',
-      catalogDirs: strs(doc['catalog']),
-      lowPriority: doc['lowPriority'] is YamlList
-          ? strs(doc['lowPriority'])
+      ignoreRules: strs(jsonOpt<Object>(doc, 'ignore')).toSet(),
+      minConfidence: (jsonOpt<num>(doc, 'minConfidence') ?? 0).toDouble(),
+      failOn: jsonOpt<String>(doc, 'failOn') ?? 'info',
+      catalogDirs: strs(jsonOpt<Object>(doc, 'catalog')),
+      lowPriority: jsonOpt<Object>(doc, 'lowPriority') is YamlList
+          ? strs(jsonOpt<Object>(doc, 'lowPriority'))
           : defaultLowPriority,
-      lowPriorityMode: (doc['lowPriorityMode'] as String?) ?? 'low',
-      lowPriorityFactor: ((doc['lowPriorityFactor'] as num?) ?? 0.5).toDouble(),
+      lowPriorityMode: jsonOpt<String>(doc, 'lowPriorityMode') ?? 'low',
+      lowPriorityFactor: (jsonOpt<num>(doc, 'lowPriorityFactor') ?? 0.5).toDouble(),
     );
   }
 }

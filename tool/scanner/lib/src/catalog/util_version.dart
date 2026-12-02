@@ -9,6 +9,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
+import '../json_access.dart';
 import 'catalog.dart' show builtinCatalogTexts, defaultCatalogDir;
 
 /// File next to the catalog seeds recording what the catalog was built for.
@@ -225,7 +226,7 @@ ProjectUtilInfo? _fromPackageConfig(String root) {
     final m = e as Map<String, dynamic>;
     if (m['name'] != 'saropa_dart_utils') continue;
     final dir = Uri.directory(p.dirname(cfg.path))
-        .resolve(m['rootUri'] as String)
+        .resolve(jsonReq<String>(m, 'rootUri'))
         .toFilePath();
     final v = readPubspecVersion(dir);
     if (v != null)

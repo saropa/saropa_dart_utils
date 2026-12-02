@@ -10,6 +10,7 @@ import 'package:yaml/yaml.dart';
 import 'config.dart';
 import 'fix/fix_runner.dart';
 import 'fix/journal.dart' show restoreJournal;
+import 'json_access.dart';
 import 'models.dart';
 import 'provenance/provenance.dart';
 import 'report/report.dart';
@@ -23,8 +24,13 @@ Map<dynamic, dynamic>? _provenanceYaml(String root) {
     final File f = File(p.join(root, 'saropa_scan.yaml'));
     if (!f.existsSync()) return null;
     final Object? doc = loadYaml(f.readAsStringSync());
-    if (doc is YamlMap && doc['provenance'] is Map) {
-      return doc['provenance'] as Map<dynamic, dynamic>;
+    if (doc is YamlMap) {
+      // jsonOpt: null when `provenance` is absent or not a map.
+      final Map<dynamic, dynamic>? prov = jsonOpt<Map<dynamic, dynamic>>(
+        doc,
+        'provenance',
+      );
+      if (prov != null) return prov;
     }
   } on Object {
     // A broken config file is reported by the scan itself.
@@ -87,7 +93,7 @@ class FixCommand implements SubcommandRunner {
   Future<int> run(ArgResults args, RunContext c) async {
     if (args['undo'] == true) {
       try {
-        restoreJournal(c.root, runId: args['run-id'] as String?);
+        restoreJournal(c.root, runId: args.option('run-id'));
         c.out.writeln('Undone.');
         return 0;
       } on Object catch (e) {
@@ -111,15 +117,15 @@ class FixCommand implements SubcommandRunner {
     );
     final ScanConfig config = args['low-priority'] == null
         ? c.config
-        : c.config.copyWith(lowPriorityMode: args['low-priority'] as String);
+        : c.config.copyWith(lowPriorityMode: args.option('low-priority')!);
     final target = args.rest.isNotEmpty
         ? p.normalize(p.absolute(args.rest.first))
         : c.root;
     final bool dryRun = args['dry-run'] == true;
-    final String safety = args['safety'] as String;
-    final Set<String>? rules = (args['rule'] as List<String>).isEmpty
+    final String safety = args.option('safety')!;
+    final Set<String>? rules = (args.multiOption('rule')).isEmpty
         ? null
-        : (args['rule'] as List<String>).toSet();
+        : (args.multiOption('rule')).toSet();
     c.progress.start(<String>['discover', 'scan', 'apply']);
 
     Future<ScanResult> scanOnce() => runScanAsync(

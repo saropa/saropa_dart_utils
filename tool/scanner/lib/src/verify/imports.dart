@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../json_access.dart'; // jsonReq: lint-clean map reads
 import 'exec_sandbox.dart';
 
 /// Result of scanning one util library's transitive imports.
@@ -163,18 +164,18 @@ Map<String, Map<String, String>> _readPackageConfig(
   try {
     final Map<String, dynamic> j =
         jsonDecode(cfg.readAsStringSync()) as Map<String, dynamic>;
-    for (final Object? e in j['packages'] as List<dynamic>) {
+    for (final Object? e in jsonReq<List<dynamic>>(j, 'packages')) {
       final Map<String, dynamic> m = e! as Map<String, dynamic>;
-      String root = m['rootUri'] as String;
+      String root = jsonReq<String>(m, 'rootUri');
       if (mustBeWithin != null && !_rootWithin(root, baseDir, mustBeWithin))
         continue;
       if (!root.startsWith('file:'))
         root = Uri.directory(p.normalize(p.join(baseDir, root))).toString();
-      out[m['name'] as String] = <String, String>{
+      out[jsonReq<String>(m, 'name')] = <String, String>{
         'rootUri': root,
         'packageUri': (m['packageUri'] as String?) ?? 'lib/',
         if (m['languageVersion'] != null)
-          'languageVersion': m['languageVersion'] as String,
+          'languageVersion': jsonReq<String>(m, 'languageVersion'),
       };
     }
   } on Object {

@@ -18,6 +18,7 @@ import 'clones/similarity/graph.dart' show formatSweep;
 import 'clones/similarity/options.dart';
 import 'config.dart';
 import 'discovery.dart';
+import 'json_access.dart';
 import 'libmatch/util_index.dart';
 import 'models.dart';
 import 'pipeline.dart' show exitCodeFor;
@@ -32,7 +33,7 @@ import 'state_dir.dart';
 CloneOptions buildCloneOptions(ArgResults? args, ScanConfig config) {
   final cfg = config.dupes;
   String? str(String key) =>
-      args != null && args.options.contains(key) ? args[key] as String? : null;
+      args != null && args.options.contains(key) ? args.option(key) : null;
   bool flag(String key) =>
       args != null && args.options.contains(key) && args[key] == true;
 
@@ -76,7 +77,8 @@ CloneOptions buildCloneOptions(ArgResults? args, ScanConfig config) {
 
   final presetName =
       str('preset') ??
-      (cfg['preset'] is String ? cfg['preset'] as String : null);
+      // jsonOpt: null unless the YAML value is a String.
+      jsonOpt<String>(cfg, 'preset');
   if (presetName != null && !CloneOptions.presetNames.contains(presetName)) {
     throw FormatException(
       'preset must be one of ${CloneOptions.presetNames.join(', ')}, got "$presetName"',
@@ -112,9 +114,7 @@ CloneOptions buildCloneOptions(ArgResults? args, ScanConfig config) {
         cfgInt('largeBlockTokens', 1),
     ignoreLiterals: flag('ignore-literals')
         ? true
-        : (cfg['ignoreLiterals'] is bool
-              ? cfg['ignoreLiterals'] as bool
-              : null),
+        : jsonOpt<bool>(cfg, 'ignoreLiterals'),
     ignoreIdentifiers: flag('ignore-identifiers') ? true : null,
     ignoreTypes: flag('ignore-types') ? true : null,
     callOrderSignificant: flag('call-order-insensitive') ? false : null,
@@ -410,14 +410,14 @@ class CoreDupesCommand implements SubcommandRunner {
     final cancel = c.cancel;
     final minConf = args['min-confidence'] == null
         ? null
-        : double.tryParse(args['min-confidence'] as String);
+        : double.tryParse(args.option('min-confidence')!);
     if (args['min-confidence'] != null &&
         (minConf == null || minConf < 0 || minConf > 1)) {
       throw const FormatException(
         '--min-confidence must be a number between 0 and 1',
       );
     }
-    final engine = args['engine'] as String;
+    final engine = args.option('engine')!;
     if (engine != 'classic') {
       c.err.writeln(
         'Error: --engine $engine is not available in this build. Supported engines: classic. '
@@ -432,7 +432,7 @@ class CoreDupesCommand implements SubcommandRunner {
         ? null
         : p.join(target, '.saropa_scan');
 
-    final sweepSpec = args['sweep'] as String?;
+    final sweepSpec = args.option('sweep');
     if (sweepSpec != null)
       return _sweep(
         sweepSpec,
@@ -444,7 +444,7 @@ class CoreDupesCommand implements SubcommandRunner {
             args['include-tests'] == true ||
             (args['low-priority'] ?? c.config.lowPriorityMode) == 'normal',
       );
-    final pair = args['explain-pair'] as String?;
+    final pair = args.option('explain-pair');
     if (pair != null) return _explain(pair, args, target, options, c);
 
     c.progress.start(<String>['discover', 'extract', 'clones']);
@@ -455,7 +455,7 @@ class CoreDupesCommand implements SubcommandRunner {
         target: target,
         c: c,
         options: options,
-        lowPriorityMode: args['low-priority'] as String?,
+        lowPriorityMode: args.option('low-priority'),
         complexityWeight: args['no-complexity-weight'] != true,
         writeState: !noLog,
         showNested: args['show-nested'] == true,
@@ -479,7 +479,7 @@ class CoreDupesCommand implements SubcommandRunner {
     for (final e in run.errors) {
       c.err.writeln('warning: $e');
     }
-    final format = args['format'] as String;
+    final format = args.option('format')!;
     final whyFiltered = args['why-filtered'] == true;
     c.out.write(
       render(
@@ -503,7 +503,7 @@ class CoreDupesCommand implements SubcommandRunner {
         '${options.minOccurrencesLarge} occurrences for substantial blocks, ${options.minOccurrencesSmall} for small].',
       );
     }
-    final failOn = (args['fail-on'] as String?) ?? c.config.failOn;
+    final failOn = (args.option('fail-on')) ?? c.config.failOn;
     final code = exitCodeFor(findings, failOn);
     if (!noLog) {
       ProjectLog(c.root).record(
@@ -526,7 +526,7 @@ class CoreDupesCommand implements SubcommandRunner {
 
   bool _isPairArg(ArgResults args) =>
       args['explain-pair'] != null &&
-      !(args['explain-pair'] as String).contains(',') &&
+      !(args.option('explain-pair')!).contains(',') &&
       args.rest.length == 1;
 
   Future<int> _sweep(

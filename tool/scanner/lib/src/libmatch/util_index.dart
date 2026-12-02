@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../catalog/catalog.dart' show builtinCatalogTexts, defaultCatalogDir;
+import '../json_access.dart';
 import 'options.dart';
 import 'tokens.dart';
 import 'ulf_candidates.dart';
@@ -251,8 +252,9 @@ String? installedUtilsLib(String projectRoot) {
     for (final e in (doc['packages'] as List<dynamic>? ?? const <dynamic>[])) {
       final m = e as Map<String, dynamic>;
       if (m['name'] != 'saropa_dart_utils') continue;
-      final rootUri = m['rootUri'] as String;
-      final pkgUri = (m['packageUri'] as String?) ?? 'lib/';
+      // jsonReq keeps fail-fast on a malformed package_config entry.
+      final rootUri = jsonReq<String>(m, 'rootUri');
+      final pkgUri = jsonOpt<String>(m, 'packageUri') ?? 'lib/';
       final base = Uri.directory(p.dirname(cfg.path));
       final root = base.resolve(rootUri);
       final lib = root.resolve(pkgUri);

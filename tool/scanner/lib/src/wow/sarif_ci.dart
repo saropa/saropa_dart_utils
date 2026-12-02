@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import '../report/report.dart' as rep;
 import 'common.dart';
+import '../json_access.dart'; // jsonReq: lint-clean map reads
 
 String _level(Finding f) => f['severity'] == 'warning' ? 'warning' : 'note';
 
@@ -58,7 +59,7 @@ Map<String, dynamic> _result(Finding f) {
             'startLine': sl,
             'startColumn': (r['startCol'] as int?) ?? 1,
             'endLine': findingEndLine(f),
-            if (r['endCol'] is int) 'endColumn': r['endCol'] as int,
+            if (r['endCol'] is int) 'endColumn': jsonReq<int>(r, 'endCol'),
           },
         },
       },

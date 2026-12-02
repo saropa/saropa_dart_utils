@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'common.dart';
+import '../json_access.dart'; // jsonReq: lint-clean map reads
 
 /// Cache file format version; bump to invalidate everything. Also pass the
 /// catalog/tool version as [fingerprint] so rule changes invalidate results.
@@ -28,11 +29,11 @@ class IncrementalCache {
       final Map<String, dynamic> j =
           jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
       if (j['version'] != 1 || j['fingerprint'] != fingerprint) return;
-      (j['files'] as Map<String, dynamic>).forEach((String k, dynamic v) {
+      jsonReq<Map<String, dynamic>>(j, 'files').forEach((String k, dynamic v) {
         final Map<String, dynamic> m = v as Map<String, dynamic>;
         _files[k] = (
-          hash: m['hash'] as String,
-          findings: (m['findings'] as List<dynamic>).cast<Finding>(),
+          hash: jsonReq<String>(m, 'hash'),
+          findings: jsonReq<List<dynamic>>(m, 'findings').cast<Finding>(),
         );
       });
     } on Object {

@@ -157,10 +157,10 @@ class CommonOptions {
   });
 
   factory CommonOptions.from(ArgResults res) {
-    final int? jobs = parseJobs(res['jobs'] as String?);
-    final from = res['exclude-from'] as String?;
+    final int? jobs = parseJobs(res.option('jobs'));
+    final from = res.option('exclude-from');
     final mfb = res.options.contains('max-file-bytes')
-        ? res['max-file-bytes'] as String?
+        ? res.option('max-file-bytes')
         : null;
     final maxBytes = mfb == null ? defaultMaxFileBytes : int.tryParse(mfb);
     if (maxBytes == null || maxBytes < 1024)
@@ -173,7 +173,7 @@ class CommonOptions {
       useCache: res['no-cache'] != true,
       useGitignore: res['no-gitignore'] != true,
       excludes: <String>[
-        ...(res['exclude'] as List<String>),
+        ...(res.multiOption('exclude')),
         if (from != null) ...readExcludeFile(from),
       ],
       governor: res.options.contains('lock')
@@ -517,7 +517,7 @@ Future<int> _dispatch(
     cfg,
     root,
     parser.options.containsKey('catalog-dir')
-        ? res['catalog-dir'] as String?
+        ? res.option('catalog-dir')
         : null,
     lenient: res['lenient-verification'] == true,
   );
@@ -529,7 +529,7 @@ Future<int> _dispatch(
     return 2;
   }
   final catalog = load.entries;
-  final progress0 = progressFor(res['progress'] as String?, e);
+  final progress0 = progressFor(res.option('progress'), e);
   _Gov? gov;
   if (r.name == 'dupes') {
     gov = await _acquireGovernor('dupes', root, common, e, progress0, <String>[
@@ -718,7 +718,7 @@ Future<int> _scan(
   }
   final root = findProjectRoot(target);
   final common = CommonOptions.from(res);
-  final govProgress = progressFor(res['progress'] as String?, e);
+  final govProgress = progressFor(res.option('progress'), e);
   final gov = await _acquireGovernor(
     'scan',
     root,
@@ -764,15 +764,15 @@ Future<int> _scanBody(
   CancelToken cancel,
   GovernorSession? governor,
 ) async {
-  final cfg0 = ScanConfig.load(root, path: res['config'] as String?);
+  final cfg0 = ScanConfig.load(root, path: res.option('config'));
   final cfg = cfg0.copyWith(
-    lowPriorityMode: res['low-priority'] as String?,
+    lowPriorityMode: res.option('low-priority'),
     exclude: <String>[...cfg0.exclude, ...common.excludes],
   );
   final load = await _loadCatalog(
     cfg,
     root,
-    res['catalog-dir'] as String?,
+    res.option('catalog-dir'),
     lenient: res['lenient-verification'] == true,
   );
   for (final w in load.loaded.warnings) {
@@ -788,7 +788,7 @@ Future<int> _scanBody(
       ? <String>[]
       : <String>[absTarget];
 
-  final minConfStr = res['min-confidence'] as String?;
+  final minConfStr = res.option('min-confidence');
   final minConf = minConfStr == null ? null : double.tryParse(minConfStr);
   if (minConfStr != null && (minConf == null || minConf < 0 || minConf > 1)) {
     throw FormatException(
@@ -796,16 +796,16 @@ Future<int> _scanBody(
     );
   }
   List<String>? files;
-  final filesFrom = res['files-from'] as String?;
-  final filesOpt = res['files'] as List<String>;
+  final filesFrom = res.option('files-from');
+  final filesOpt = res.multiOption('files');
   if (filesOpt.isNotEmpty || filesFrom != null) {
     files = <String>[
       ...filesOpt,
       if (filesFrom != null) ...readFileList(filesFrom),
     ];
   }
-  final format = res['format'] as String;
-  final progress = progressFor(res['progress'] as String?, e);
+  final format = res.option('format')!;
+  final progress = progressFor(res.option('progress'), e);
   final libMatch = res['no-lib-match'] != true && cfg.libMatch;
   final repeated = res['repeated'] == true || cfg.repeatedCode;
   progress.start(<String>['discover', 'scan']);
@@ -817,8 +817,8 @@ Future<int> _scanBody(
         paths: scanPaths,
         config: cfg,
         minConfidence: minConf,
-        changedSince: res['changed-since'] as String?,
-        baselinePath: res['baseline'] as String?,
+        changedSince: res.option('changed-since'),
+        baselinePath: res.option('baseline'),
         jobs: common.jobs,
         useCache:
             common.useCache &&
@@ -920,7 +920,7 @@ Future<int> _scanBody(
     ),
     libmatch: pr.libMatch?.toSummaryJson() ?? libmatchSummary(),
   );
-  final outFile = res['output'] as String?;
+  final outFile = res.option('output');
   if (outFile != null) {
     final stateRoot = p.join(p.normalize(p.absolute(root)), '.saropa_scan');
     final absOut = p.normalize(p.absolute(outFile));
@@ -943,10 +943,10 @@ Future<int> _scanBody(
   } else {
     o.write(text);
   }
-  final wb = res['write-baseline'] as String?;
+  final wb = res.option('write-baseline');
   if (wb != null) writeBaseline(wb, pr.all, root: root);
 
-  final failOn = (res['fail-on'] as String?) ?? cfg.failOn;
+  final failOn = (res.option('fail-on')) ?? cfg.failOn;
   final code = _exitCode(result, findings, failOn);
   // Footer on stderr so stdout stays a clean list of findings. Skipped under
   // `--progress jsonl`: stderr is then pure JSON lines and `done` has the totals.
@@ -1092,7 +1092,7 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
     );
     return 0;
   }
-  final explicit = res['catalog-dir'] as String?;
+  final explicit = res.option('catalog-dir');
   final dir = explicit != null
       ? Directory(explicit)
       : await defaultCatalogDir();
@@ -1120,12 +1120,12 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
       dir.path,
       '--allow-exec',
       '--batch-size',
-      res['batch-size'] as String,
+      res.option('batch-size')!,
       if (res['repo-root'] != null) ...<String>[
         '--repo-root',
-        res['repo-root'] as String,
+        res.option('repo-root')!,
       ],
-      if (res['dart'] != null) ...<String>['--dart', res['dart'] as String],
+      if (res['dart'] != null) ...<String>['--dart', res.option('dart')!],
       if (res['trust-repo-package-config'] == true)
         '--trust-repo-package-config',
     ], out: sink);
@@ -1146,7 +1146,7 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
     return 0;
   }
   if (res['refresh'] == true) {
-    var libPath = res['lib'] as String?;
+    var libPath = res.option('lib');
     if (libPath == null) {
       var d = p.normalize(p.absolute(dir.path));
       for (var i = 0; i < 6 && libPath == null; i++) {
@@ -1284,9 +1284,9 @@ int _exclude(List<String> rest, StringSink o, StringSink e) {
     return res['help'] == true ? 0 : 2;
   }
   final root = res['root'] != null
-      ? p.normalize(p.absolute(res['root'] as String))
+      ? p.normalize(p.absolute(res.option('root')!))
       : findProjectRoot(Directory.current.path);
-  final file = configFileFor(root, path: res['config'] as String?);
+  final file = configFileFor(root, path: res.option('config'));
   final sub = res.rest.first;
   final glob = res.rest.length > 1 ? res.rest[1] : null;
   switch (sub) {

@@ -2,6 +2,7 @@
 library;
 
 import 'package:args/args.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 /// How much a replacement comment says.
 enum CommentMode {
@@ -227,7 +228,8 @@ class ProvenanceConfig {
         commitManifest: g.commitManifest,
         coAuthors: <String>[
           ...g.coAuthors,
-          ...(r['co-author'] as List<String>),
+          // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+          ...(r.multiOption('co-author')),
         ],
       ),
     );
@@ -237,14 +239,14 @@ class ProvenanceConfig {
 GitOptions _gitFromMap(Map<dynamic, dynamic> m) => GitOptions(
   enabled: m['enabled'] == true,
   branch: m['branch'] == true || m['branch'] is String,
-  branchName: m['branch'] is String ? m['branch'] as String : null,
+  branchName: m['branch'] is String ? jsonReq<String>(m, 'branch') : null,
   commitPer: CommitPer.parse(m['commitPer']),
   allowDirty: m['allowDirty'] == true,
   sign: SignMode.parse(m['sign']),
-  signKey: m['signKey'] as String?,
+  signKey: jsonOpt<String>(m, 'signKey'),
   notes: m['notes'] != false,
   commitManifest: m['commitManifest'] != false,
   coAuthors: (m['coAuthors'] is List)
-      ? (m['coAuthors'] as List<dynamic>).map((Object? e) => '$e').toList()
+      ? (jsonReq<List<dynamic>>(m, 'coAuthors')).map((Object? e) => '$e').toList()
       : const <String>[],
 );

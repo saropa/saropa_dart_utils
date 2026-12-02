@@ -15,6 +15,7 @@ import 'package:path/path.dart' as p;
 import '../catalog/catalog.dart' show builtinCatalogTexts, defaultCatalogDir;
 import 'literals.dart';
 import 'test_parser.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 const String utilTestsIndexFile = 'util_tests_index.json';
 
@@ -96,18 +97,18 @@ class UtilTestsIndex {
   }
 
   static UtilTestsIndex fromJson(Map<String, dynamic> j) {
-    final files = ((j['files'] as List<dynamic>?) ?? <dynamic>[])
+    final files = ((jsonOpt<List<dynamic>>(j, 'files')) ?? <dynamic>[])
         .cast<String>();
     final ms = <String, UtilMemberTests>{};
-    ((j['members'] as Map<String, dynamic>?) ?? <String, dynamic>{}).forEach((
+    ((jsonOpt<Map<String, dynamic>>(j, 'members')) ?? <String, dynamic>{}).forEach((
       k,
       v,
     ) {
       final m = v as Map<String, dynamic>;
       ms[k] = UtilMemberTests(
-        ((m['cls'] as List<dynamic>?) ?? <dynamic>[]).cast<String>().toSet(),
+        ((jsonOpt<List<dynamic>>(m, 'cls')) ?? <dynamic>[]).cast<String>().toSet(),
         <UtilCase>[
-          for (final c in (m['c'] as List<dynamic>? ?? <dynamic>[]))
+          for (final c in (jsonOpt<List<dynamic>>(m, 'c') ?? <dynamic>[]))
             UtilCase(
               (c as List<dynamic>)[0] as String,
               c[1] as String,
@@ -119,7 +120,7 @@ class UtilTestsIndex {
       );
     });
     return UtilTestsIndex(
-      utilVersion: (j['utilVersion'] as String?) ?? '',
+      utilVersion: (jsonOpt<String>(j, 'utilVersion')) ?? '',
       members: ms,
     );
   }

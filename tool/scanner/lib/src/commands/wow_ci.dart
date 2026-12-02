@@ -204,13 +204,14 @@ class CiCommand implements SubcommandRunner {
 
   int _init(ArgResults args, RunContext c, String root) {
     final String yaml = ciWorkflowYaml(
-      exe: args['exe'] as String,
-      baseline: args['baseline'] as String,
-      dartVersion: args['dart-version'] as String,
+      // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+      exe: args.option('exe') ?? '',
+      baseline: args.option('baseline') ?? '',
+      dartVersion: args.option('dart-version') ?? '',
       toolDir: args['tool-dir'] as String?,
-      failOn: args['fail-on'] as String,
+      failOn: args.option('fail-on') ?? '',
     );
-    final String path = underRoot(root, args['workflow'] as String);
+    final String path = underRoot(root, args.option('workflow') ?? '');
     final String wfDir = p.join(underRoot(root, '.github'), 'workflows');
     if (!p.isWithin(wfDir, path) || !RegExp(r'\.ya?ml$').hasMatch(path)) {
       c.err.writeln(
@@ -272,7 +273,7 @@ class CiCommand implements SubcommandRunner {
       return 0;
     }
 
-    final String basePath = userOutput(root, args['baseline'] as String);
+    final String basePath = userOutput(root, args.option('baseline') ?? '');
     final File bf = File(basePath);
     if (!bf.existsSync()) {
       c.err.writeln(
@@ -293,7 +294,7 @@ class CiCommand implements SubcommandRunner {
     final GateResult g = gate(
       scan.findings,
       baseline,
-      failOn: args['fail-on'] as String,
+      failOn: args.option('fail-on') ?? '',
     );
     if (args['json'] == true) {
       c.out.writeln(

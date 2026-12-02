@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 import '../catalog/catalog.dart';
+import '../json_access.dart'; // jsonReq: lint-clean map reads
 import 'exec_sandbox.dart';
 import 'extract.dart';
 import 'harness.dart';
@@ -718,9 +719,9 @@ Future<void> _execute(
         );
         continue;
       }
-      final int bad = m['diverged'] as int;
+      final int bad = jsonReq<int>(m, 'diverged');
       final int nondet = (m['nondeterministic'] as int?) ?? 0;
-      if ((m['samples'] as int) == 0 && nondet > 0) {
+      if (jsonReq<int>(m, 'samples') == 0 && nondet > 0) {
         j.outcome = VerifyOutcome(
           ruleId: j.entry.id,
           pattern: j.entry.pattern,
@@ -733,12 +734,12 @@ Future<void> _execute(
       if (bad == 0 &&
           distinct != null &&
           distinct < 2 &&
-          (m['samples'] as int) > 0) {
+          jsonReq<int>(m, 'samples') > 0) {
         j.outcome = VerifyOutcome(
           ruleId: j.entry.id,
           pattern: j.entry.pattern,
           status: 'unverifiable',
-          samples: m['samples'] as int,
+          samples: jsonReq<int>(m, 'samples'),
           reason:
               'inconclusive: all ${m['samples']} samples produced the same result (${m['first']}), so equivalence was not exercised',
         );
@@ -753,11 +754,11 @@ Future<void> _execute(
         reason: j.localLib != null
             ? 'executed against the real text of the util file with Flutter-dependent members removed'
             : null,
-        samples: m['samples'] as int,
+        samples: jsonReq<int>(m, 'samples'),
         divergedCount: bad,
         divergences: <Map<String, dynamic>>[
           for (final Map<String, dynamic> d
-              in (m['divergences'] as List<dynamic>)
+              in jsonReq<List<dynamic>>(m, 'divergences')
                   .cast<Map<String, dynamic>>())
             <String, dynamic>{
               ...d,

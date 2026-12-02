@@ -12,6 +12,7 @@ import 'package:crypto/crypto.dart' show sha1;
 import 'package:path/path.dart' as p;
 
 import 'builtin_catalog.g.dart';
+import '../json_access.dart';
 
 /// One catalog entry (contract: plans/scanner/ARCHITECTURE.md).
 class CatalogEntry {
@@ -33,7 +34,8 @@ class CatalogEntry {
   });
 
   factory CatalogEntry.fromJson(Map<String, dynamic> j) => CatalogEntry(
-    id: j['id'] as String,
+    // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+    id: jsonReq<String>(j, 'id'),
     util: (j['util'] as String?) ?? '',
     import: (j['import'] as String?) ?? '',
     pattern: (j['pattern'] as String?) ?? '',
@@ -183,7 +185,7 @@ List<CatalogEntry> loadCatalogTexts(
     if (decoded is Map && decoded['entries'] is! List)
       continue; // e.g. verification.json
     final list = decoded is Map
-        ? decoded['entries'] as List<dynamic>
+        ? jsonReq<List<dynamic>>(decoded, 'entries')
         : decoded as List<dynamic>;
     for (final e in list) {
       final entry = CatalogEntry.fromJson(e as Map<String, dynamic>);

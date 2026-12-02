@@ -122,7 +122,8 @@ class LibMatchCommand implements SubcommandRunner {
   @override
   Future<int> run(ArgResults args, RunContext c) async {
     final String root = args['root'] != null
-        ? p.normalize(p.absolute(args['root'] as String))
+        // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+        ? p.normalize(p.absolute(args.option('root') ?? ''))
         : c.root;
     final bool useCache = c.useCache && args['cache'] == true;
 
@@ -140,7 +141,7 @@ class LibMatchCommand implements SubcommandRunner {
     }
     var opts =
         LibMatchOptions.preset(
-          LibMatchPreset.values.byName(args['preset'] as String),
+          LibMatchPreset.values.byName(args.option('preset') ?? ''),
         ).copyWith(
           similarity: minSim,
           includeUnproven: args['include-unproven'] == true,
@@ -148,10 +149,10 @@ class LibMatchCommand implements SubcommandRunner {
           includeLiteralChanged: args['literals'] == true,
         );
     opts = opts.copyWith(
-      candidates: CandidateMode.values.byName(args['candidates'] as String),
+      candidates: CandidateMode.values.byName(args.option('candidates') ?? ''),
       ulfLevels: (int.tryParse('${args['ulf-levels']}') ?? 2).clamp(1, 3),
     );
-    final flutterFlag = args['flutter'] as String;
+    final flutterFlag = args.option('flutter') ?? '';
     if (flutterFlag == 'yes') opts = opts.copyWith(allowFlutter: true);
     if (flutterFlag == 'no') opts = opts.copyWith(allowFlutter: false);
 
@@ -238,7 +239,7 @@ class LibMatchCommand implements SubcommandRunner {
     }
 
     final findings = <Finding>[for (final f in lib) Finding.fromJson(f)];
-    final format = args['format'] as String;
+    final format = args.option('format') ?? '';
     if (format == 'json') {
       // Keep the extra `libmatch` evidence and `importSymbols` keys (the shared
       // Finding model has no slot for them).

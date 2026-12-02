@@ -4,6 +4,8 @@
 /// are 1-based. Edits are non-overlapping and applied bottom-up per file.
 library;
 
+import 'json_access.dart';
+
 /// A source range. All values are 1-based; [endCol] is exclusive-ish (the
 /// column just after the last character, as reported by analyzer offsets).
 class Range {
@@ -15,10 +17,10 @@ class Range {
   });
 
   factory Range.fromJson(Map<String, dynamic> json) => Range(
-    startLine: json['startLine'] as int,
-    startCol: json['startCol'] as int,
-    endLine: json['endLine'] as int,
-    endCol: json['endCol'] as int,
+    startLine: jsonReq<int>(json, 'startLine'),
+    startCol: jsonReq<int>(json, 'startCol'),
+    endLine: jsonReq<int>(json, 'endLine'),
+    endCol: jsonReq<int>(json, 'endCol'),
   );
 
   final int startLine;
@@ -66,9 +68,9 @@ class Edit {
   const Edit({required this.file, required this.range, required this.newText});
 
   factory Edit.fromJson(Map<String, dynamic> json) => Edit(
-    file: json['file'] as String,
-    range: Range.fromJson(json['range'] as Map<String, dynamic>),
-    newText: json['newText'] as String,
+    file: jsonReq<String>(json, 'file'),
+    range: Range.fromJson(jsonReq<Map<String, dynamic>>(json, 'range')),
+    newText: jsonReq<String>(json, 'newText'),
   );
 
   final String file;
@@ -96,11 +98,11 @@ class Fix {
       for (final e in json.entries)
         if (!_fixKeys.contains(e.key)) e.key: e.value,
     },
-    safety: json['safety'] as String,
-    edits: ((json['edits'] as List<dynamic>?) ?? <dynamic>[])
+    safety: jsonReq<String>(json, 'safety'),
+    edits: ((jsonOpt<List<dynamic>>(json, 'edits')) ?? <dynamic>[])
         .map((e) => Edit.fromJson(e as Map<String, dynamic>))
         .toList(),
-    addImports: ((json['addImports'] as List<dynamic>?) ?? <dynamic>[])
+    addImports: ((jsonOpt<List<dynamic>>(json, 'addImports')) ?? <dynamic>[])
         .map((e) => e as String)
         .toList(),
   );
@@ -128,8 +130,8 @@ class Related {
   const Related({required this.file, required this.range});
 
   factory Related.fromJson(Map<String, dynamic> json) => Related(
-    file: json['file'] as String,
-    range: Range.fromJson(json['range'] as Map<String, dynamic>),
+    file: jsonReq<String>(json, 'file'),
+    range: Range.fromJson(jsonReq<Map<String, dynamic>>(json, 'range')),
   );
 
   final String file;
@@ -163,21 +165,20 @@ class Finding {
       for (final e in json.entries)
         if (!_findingKeys.contains(e.key)) e.key: e.value,
     },
-    kind: json['kind'] as String,
-    ruleId: json['ruleId'] as String,
-    file: json['file'] as String,
-    range: Range.fromJson(json['range'] as Map<String, dynamic>),
-    severity: json['severity'] as String,
-    message: json['message'] as String,
-    snippet: (json['snippet'] as String?) ?? '',
-    hash: (json['hash'] as String?) ?? '',
-    fix: json['fix'] == null
-        ? null
-        : Fix.fromJson(json['fix'] as Map<String, dynamic>),
-    related: ((json['related'] as List<dynamic>?) ?? <dynamic>[])
+    kind: jsonReq<String>(json, 'kind'),
+    ruleId: jsonReq<String>(json, 'ruleId'),
+    file: jsonReq<String>(json, 'file'),
+    range: Range.fromJson(jsonReq<Map<String, dynamic>>(json, 'range')),
+    severity: jsonReq<String>(json, 'severity'),
+    message: jsonReq<String>(json, 'message'),
+    snippet: (jsonOpt<String>(json, 'snippet')) ?? '',
+    hash: (jsonOpt<String>(json, 'hash')) ?? '',
+    // jsonOpt: absent/null `fix` means no fix; a non-map value is treated the same.
+    fix: _fixOrNull(jsonOpt<Map<String, dynamic>>(json, 'fix')),
+    related: ((jsonOpt<List<dynamic>>(json, 'related')) ?? <dynamic>[])
         .map((e) => Related.fromJson(e as Map<String, dynamic>))
         .toList(),
-    confidence: ((json['confidence'] as num?) ?? 0).toDouble(),
+    confidence: ((jsonOpt<num>(json, 'confidence')) ?? 0).toDouble(),
   );
 
   /// `replaceable`, `duplicate`, `near-duplicate` or `wow:<name>`.
@@ -282,3 +283,6 @@ List<String> occurrenceFingerprints(List<Finding> findings) {
   }
   return out;
 }
+
+/// Builds a [Fix] from an optional decoded map (null stays null).
+Fix? _fixOrNull(Map<String, dynamic>? m) => m == null ? null : Fix.fromJson(m);

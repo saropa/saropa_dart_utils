@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 
 import '../verify/exec_sandbox.dart';
 import '../verify/samples.dart';
+import '../json_access.dart'; // jsonReq: lint-clean map reads
 import 'assure_types.dart';
 import 'ast_util.dart';
 
@@ -117,8 +118,8 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
           line.substring('@@L4@@'.length + nonce.length),
         ) as Map<String, dynamic>;
         return DifferentialOutcome(
-          cases: j['cases'] as int,
-          mismatches: j['bad'] as int,
+          cases: jsonReq<int>(j, 'cases'),
+          mismatches: jsonReq<int>(j, 'bad'),
           counterexample: j['first'] as String?,
         );
       }

@@ -17,6 +17,7 @@ import '../fix/journal.dart' show UnsafePathException, atomicWrite;
 import '../fix/text_utils.dart';
 import 'hashing.dart';
 import 'provenance_config.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 /// Marker key on comment edits (ignored by FixRunner, used by the manifest).
 const String kProvenanceEditKey = 'provenance';
@@ -217,21 +218,21 @@ CommentAugmentation augmentWithProvenanceComments(
     final String ff = (findings[i]['file'] as String?) ?? '';
     for (final Object? e in es) {
       if (e is! Map || e[kProvenanceEditKey] != null) continue;
-      final String file = (e['file'] as String?) ?? ff;
+      final String file = (jsonOpt<String>(e, 'file')) ?? ff;
       final Object? r = e['range'];
       final _Ctx? c = ctx(file);
       if (c == null || r is! Map) continue;
       final int? s = toOffset(
         c.text,
         c.starts,
-        r['startLine'] as int,
-        r['startCol'] as int,
+        jsonReq<int>(r, 'startLine'),
+        jsonReq<int>(r, 'startCol'),
       );
       final int? en = toOffset(
         c.text,
         c.starts,
-        r['endLine'] as int,
-        r['endCol'] as int,
+        jsonReq<int>(r, 'endLine'),
+        jsonReq<int>(r, 'endCol'),
       );
       if (s == null || en == null || en < s) continue;
       (resolved[i] ??= <(String, int, int, String, String?)>[]).add((
@@ -239,7 +240,7 @@ CommentAugmentation augmentWithProvenanceComments(
         s,
         en,
         '${e['newText']}',
-        e['oldText'] as String?,
+        jsonOpt<String>(e, 'oldText'),
       ));
       (editSpans[file] ??= <(int, int)>[]).add((s, en));
     }
@@ -355,10 +356,10 @@ CommentAugmentation augmentWithProvenanceComments(
         out[p.findingIndex],
       );
       final Map<String, dynamic> fix = Map<String, dynamic>.of(
-        f['fix'] as Map<String, dynamic>,
+        jsonReq<Map<String, dynamic>>(f, 'fix'),
       );
       final List<dynamic> edits =
-          List<dynamic>.of(fix['edits'] as List<dynamic>)
+          List<dynamic>.of(jsonReq<List<dynamic>>(fix, 'edits'))
             ..add(<String, dynamic>{
               'file': p.file,
               'range': <String, dynamic>{
