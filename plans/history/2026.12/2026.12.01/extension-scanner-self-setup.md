@@ -45,4 +45,21 @@ Not run:
 
 - The scanner-v0.1.0 GitHub release is not published, so the download step still returns 404 and falls through to the build.
 - There is no l10n bundle, so the setup strings are English only.
-- Windows rename-onto-existing behavior is unverified.
+- Windows rename onto an existing folder fails with EPERM; the code keeps the existing exe and cleans its work folder (verified, see Hardening verification). The locked-running-exe case at rename time is unverified.
+- An empty build-tmp folder remains after each build (known issue).
+- A compile of the working tree failed once with exit code 254 from sources outside HEAD; cause not investigated.
+
+## Hardening verification
+
+1. CI: commit f49755a added actions/setup-python@v5 (Python 3.12) to the three packaging jobs in extension.yml and release-scanner.yml, because the vscode:prepublish step runs bundle_scanner.py and no job had Python. The workflows were not run.
+2. Packaging: `vsce package` produced a 9.43 MB VSIX with 234 entries, containing bin/win32-x64/saropa_scan.exe and scanner-src/ (222 files: pubspec.yaml, pubspec.lock, lib/, bin/). The VSIX contains no node_modules/, .dart_tool/, secrets, or source maps.
+3. bundle_scanner.py: the second run reported "up to date". A source edit triggered a rebuild that took 39.5s. Restoring the file left the tree clean. The dart-version contribution to the hash was verified by calling content_hash() with two different version strings. No real SDK upgrade was tested.
+4. Real self-build using real Dart outside VS Code:
+   - Build took 41s; exe is 20.6 MB; `--help` exit code 0; cached reuse 0.1s.
+   - Two concurrent builds both succeeded (45s, no EBUSY/EPERM).
+   - A forced rename onto an existing folder failed with EPERM, but the code kept the existing exe and cleaned its work folder.
+   - A relative -o path works.
+   - A storage path containing a space and non-ASCII characters works.
+   - UNVERIFIED: the locked-running-exe case at rename time.
+   - Known issue: an empty build-tmp folder remains after each build.
+5. HEAD (a195a75) compiles with `dart compile exe` in 37s. A later compile of the working tree failed once with exit code 254 from sources outside HEAD. Cause not investigated.
