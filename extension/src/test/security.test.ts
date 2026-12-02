@@ -135,18 +135,26 @@ describe('spawn safety without a shell', () => {
 });
 
 describe('dart run fallback cwd', () => {
-  it('uses tool/scanner only when scannerPath is empty and its pubspec exists', () => {
+  it('uses tool/scanner only when scannerPath is empty and its pubspec declares saropa_scan', () => {
     const dir = path.join('/ws', 'tool', 'scanner');
-    expect(fallbackScannerCwd('/ws', '', (p) => p === path.join(dir, 'pubspec.yaml'))).toBe(dir);
-    expect(fallbackScannerCwd('/ws', '', () => false)).toBeUndefined();
-    expect(fallbackScannerCwd('/ws', 'custom', () => true)).toBeUndefined();
+    const at = (text: string) => (p: string): string | undefined => (p === path.join(dir, 'pubspec.yaml') ? text : undefined);
+    expect(fallbackScannerCwd('/ws', '', at('name: saropa_scan\nversion: 0.1.0\n'))).toBe(dir);
+    expect(fallbackScannerCwd('/ws', '', at('name: "saropa_scan" # tool\n'))).toBe(dir);
+    expect(fallbackScannerCwd('/ws', '', () => undefined)).toBeUndefined();
+    expect(fallbackScannerCwd('/ws', 'custom', at('name: saropa_scan\n'))).toBeUndefined();
+  });
+  it('does not hijack cwd for an unrelated tool/scanner package', () => {
+    const other = (): string => 'name: my_scanner\nversion: 1.0.0\n';
+    expect(fallbackScannerCwd('/ws', '', other)).toBeUndefined();
+    expect(fallbackScannerCwd('/ws', '', () => 'name: saropa_scan_extra\n')).toBeUndefined();
+    expect(resolveRunCwd('/ws', '', other)).toBe('/ws');
   });
   it('resolveRunCwd: root for resolved binaries, tool/scanner fallback, explicit path wins', () => {
     const dir = path.join('/ws', 'tool', 'scanner');
-    const has = (p: string): boolean => p === path.join(dir, 'pubspec.yaml');
+    const has = (p: string): string | undefined => (p === path.join(dir, 'pubspec.yaml') ? 'name: saropa_scan\n' : undefined);
     expect(resolveRunCwd('/ws', undefined, has)).toBe('/ws');
     expect(resolveRunCwd('/ws', '', has)).toBe(dir);
-    expect(resolveRunCwd('/ws', '', () => false)).toBe('/ws');
+    expect(resolveRunCwd('/ws', '', () => undefined)).toBe('/ws');
     expect(resolveRunCwd('/ws', 'custom', has)).toBe(path.resolve('/ws', 'custom'));
   });
   it('adds setting guidance only to package-not-found errors', () => {

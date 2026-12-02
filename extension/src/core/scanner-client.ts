@@ -1,6 +1,6 @@
 /** Real ScannerClient: async-spawns the Dart CLI (never blocks the extension host) and parses stderr progress. */
 import { ChildProcess, spawn } from 'child_process';
-import { existsSync } from 'fs';
+import { readFileSync } from 'fs';
 import * as path from 'path';
 import {
   buildDoctorArgs, buildDupesArgs, buildExcludeArgs, buildExplainArgs, buildFixArgs, buildScanArgs, classifyExit,
@@ -72,7 +72,9 @@ export class CliScannerClient implements ScannerClient {
     if (typeof plan === 'string') { throw new Error(plan); }
     // dart-run fallback only (resolved binaries have cwd undefined): with no scannerPath, use <root>/tool/scanner when present,
     // because `dart run saropa_scan:saropa_scan` needs the package's own pubspec in cwd (bug: "Could not find package saropa_scan").
-    const cwd = resolveRunCwd(root, plan.cwd, existsSync);
+    // Reader returns undefined on any fs error so a missing/unreadable pubspec just means "no fallback".
+    const readPubspec = (p: string): string | undefined => { try { return readFileSync(p, 'utf8'); } catch { return undefined; } };
+    const cwd = resolveRunCwd(root, plan.cwd, readPubspec);
     const r = await retryWhileBusy<RunOut>({
       attempt: async () => { const o = await this.spawnOnce({ exe: plan.exe, args: plan.args, cwd, verbatim: plan.verbatim }, token, onProgress); return { code: o.code, value: o }; },
       sleep: (ms) => sleep(ms, token), cancelled: () => token.cancelled,

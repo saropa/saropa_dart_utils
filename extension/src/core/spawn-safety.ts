@@ -73,22 +73,29 @@ export function validateScannerPath(p: string): string | undefined {
  * cwd for the `dart run saropa_scan:saropa_scan` fallback. `dart run <pkg>:<exe>` resolves <pkg> from the pubspec in its cwd, and the
  * scanner package lives at <workspace>/tool/scanner, not at the workspace root, so running from the root always fails with
  * "Could not find package saropa_scan". An explicit `saropaUtils.scannerPath` always wins; only when it is empty and the
- * conventional folder has a pubspec do we use it. `exists` is injected so this stays pure and unit-testable.
+ * conventional folder has a pubspec that declares `name: saropa_scan` do we use it. `read` (pubspec text, or undefined when
+ * unreadable) is injected so this stays pure and unit-testable.
  */
-export function fallbackScannerCwd(root: string, scannerPath: string, exists: (p: string) => boolean): string | undefined {
+export function fallbackScannerCwd(root: string, scannerPath: string, read: (p: string) => string | undefined): string | undefined {
   if (scannerPath.trim() !== '') { return undefined; }
   const dir = path.join(root, 'tool', 'scanner');
-  return exists(path.join(dir, 'pubspec.yaml')) ? dir : undefined;
+  const text = read(path.join(dir, 'pubspec.yaml'));
+  // WHY the name check: an unrelated workspace package at tool/scanner must not hijack the cwd (mere existence is not proof).
+  // Same pattern as cli-build's parseScannerPubspec, kept local so core/ does not depend on the cli/ layer.
+  return text !== undefined && SCANNER_NAME.test(text) ? dir : undefined;
 }
+
+/** `name: saropa_scan` as a top-level pubspec key (optional quotes and trailing comment). */
+const SCANNER_NAME = /^name:\s*['"]?saropa_scan['"]?\s*(#.*)?$/m;
 
 /**
  * Single source of truth for the cwd of EVERY scanner spawn (scan, dupes, fix, doctor, explain, exclude, catalog all funnel through
  * CliScannerClient.run). `planCwd` is undefined for resolved binaries (cwd = workspace root); otherwise it is the `scannerPath`
  * setting, which when empty falls back to <root>/tool/scanner so `dart run saropa_scan:saropa_scan` finds its pubspec.
  */
-export function resolveRunCwd(root: string, planCwd: string | undefined, exists: (p: string) => boolean): string {
+export function resolveRunCwd(root: string, planCwd: string | undefined, read: (p: string) => string | undefined): string {
   if (planCwd === undefined) { return root; }
-  return fallbackScannerCwd(root, planCwd, exists) ?? (planCwd ? path.resolve(root, planCwd) : root);
+  return fallbackScannerCwd(root, planCwd, read) ?? (planCwd ? path.resolve(root, planCwd) : root);
 }
 
 /** Appends setting guidance to a `dart run` "package not found" failure so the user knows how to fix it. */
