@@ -201,6 +201,11 @@
         "title": "%command.downloadCli.title%",
         "category": "%category.scanner%",
         "icon": "$(cloud-download)"
+      },
+      {
+        "command": "saropaUtils.setupScanner",
+        "title": "%command.setupScanner.title%",
+        "category": "%category.scanner%"
       }
     ],
     "configuration": {
@@ -471,6 +476,11 @@
           "command": "saropaUtils.checkVersions",
           "when": "view == saropaUtils.findings",
           "group": "overflow@4"
+        },
+        {
+          "command": "saropaUtils.setupScanner",
+          "when": "view == saropaUtils.findings",
+          "group": "overflow@5"
         }
       ],
       "editor/context": [

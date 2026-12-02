@@ -49,6 +49,7 @@
   "command.upgradePackage.title": "Upgrade saropa_dart_utils",
   "command.upgradeThenFix.title": "Upgrade Package Then Replace",
   "command.downloadCli.title": "Download Scanner CLI",
+  "command.setupScanner.title": "Set Up Scanner",
   "config.cli.path.description": "Absolute path of the saropa_scan executable. Highest priority; empty uses the scanner bundled with the extension, then saropa_scan on PATH, then a verified download, then `dart run` as a last resort.",
   "config.politeMode.description": "Be a good neighbour on a busy machine (for example while Saropa Lints runs): scans use low priority, automatic job count and wait for the scanner lock instead of starting a second scan. Only one scan runs per window, always.",
   "config.scanOnSaveIncludeRepeated.description": "Also run the repeated-code analysis after a save-triggered scan. Off by default only because that analysis covers the whole project and costs a full scan; it is just as important as the utils scan.",

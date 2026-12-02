@@ -25,10 +25,20 @@ describe('manifest', () => {
     for (const c of commands) { expect(c.startsWith('saropaUtils.')).toBe(true); }
     for (const k of Object.keys(pkg.contributes.configuration.properties)) { expect(k.startsWith('saropaUtils.')).toBe(true); }
   });
-  it('has no dedicated container and exactly one view, in the Explorer', () => {
-    expect(pkg.contributes.viewsContainers).toBeUndefined();
-    expect(Object.keys(pkg.contributes.views)).toEqual(['explorer']);
-    expect(pkg.contributes.views.explorer.map((v: { id: string }) => v.id)).toEqual(['saropaUtils.findings']);
+  // Pins the structure from the move out of Explorer: a dedicated Activity Bar container holding the one findings view.
+  it('has its own saropaUtils Activity Bar container holding exactly the findings view', () => {
+    const containers: { id: string }[] = pkg.contributes.viewsContainers.activitybar;
+    expect(containers.map((c) => c.id)).toEqual(['saropaUtils']);
+    expect(Object.keys(pkg.contributes.views)).toEqual(['saropaUtils']);
+    expect(pkg.contributes.views.saropaUtils.map((v: { id: string }) => v.id)).toEqual(['saropaUtils.findings']);
+  });
+  // setupScanner re-runs scanner setup; it must be user-reachable (declared, titled via nls, in the view overflow menu).
+  it('declares saropaUtils.setupScanner with an nls title and an overflow menu entry', () => {
+    const cmd = pkg.contributes.commands.find((c: { command: string }) => c.command === 'saropaUtils.setupScanner');
+    expect(cmd).toBeDefined();
+    expect(nls[cmd.title.slice(1, -1)]).toBeTruthy();
+    const entry = pkg.contributes.menus['view/title'].find((m: { command: string }) => m.command === 'saropaUtils.setupScanner');
+    expect(entry).toMatchObject({ when: 'view == saropaUtils.findings', group: 'overflow@5' });
   });
   it('has no Execution screen and a frozen Config screen (only Open Settings remains)', () => {
     expect(commands).not.toContain('saropaUtils.openExecution');
