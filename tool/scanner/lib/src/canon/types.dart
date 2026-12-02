@@ -80,15 +80,15 @@ class TypeEnv {
       case 'bin':
         switch (n.s) {
           case '==' ||
-              '!=' ||
-              '<' ||
-              '>' ||
-              '<=' ||
-              '>=' ||
-              '&&' ||
-              '||' ||
-              'is' ||
-              'is!':
+                '!=' ||
+                '<' ||
+                '>' ||
+                '<=' ||
+                '>=' ||
+                '&&' ||
+                '||' ||
+                'is' ||
+                'is!':
             return const Ty('bool');
           case '+' || '-' || '*' || '~/' || '%':
             final a = typeOf(n.kids[0]);
@@ -97,8 +97,7 @@ class TypeEnv {
             if (a.base == 'String' && b.base == 'String' && n.s == '+')
               return const Ty('String');
             if (!numericTypes.contains(a.base) ||
-                !numericTypes.contains(b.base))
-              return null;
+                !numericTypes.contains(b.base)) return null;
             if (n.s == '~/') return const Ty('int');
             if (a.base == 'int' && b.base == 'int') return const Ty('int');
             if (a.base == 'double' || b.base == 'double')

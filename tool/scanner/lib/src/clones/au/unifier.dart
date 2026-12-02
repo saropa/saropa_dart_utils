@@ -26,7 +26,8 @@ AuResult unify(
   AstNodeLike a,
   AstNodeLike b, [
   AuOptions options = const AuOptions(),
-]) => unifyMany(<AstNode>[a, b], options);
+]) =>
+    unifyMany(<AstNode>[a, b], options);
 
 /// Anti-unifies a cluster. At most `options.maxOccurrences` inputs are used
 /// (cost cap O(sum n^2)); [AuResult.sampledFrom] records the original count.
@@ -85,8 +86,8 @@ class _IdCollector extends RecursiveAstVisitor<void> {
 
 class _Engine {
   _Engine(this.roots, this.opts, this.patternVars)
-    : n = roots.length,
-      strict = patternVars.isNotEmpty {
+      : n = roots.length,
+        strict = patternVars.isNotEmpty {
     srcs = [for (final r in roots) sourceOf(r)];
     env = [for (var i = 0; i < n; i++) <String, int>{}];
     pivot = opts.pivot == AuPivot.medoidByLength && n > 2 ? _medoid() : 0;
@@ -119,7 +120,9 @@ class _Engine {
     for (final h in holes) {
       final key = h.name != null
           ? 'p:${h.name}'
-          : '${h.kind.name}\u0001${[for (final b in h.bindings) b.present ? b.normalized : '\u0002'].join('\u0001')}';
+          : '${h.kind.name}\u0001${[
+              for (final b in h.bindings) b.present ? b.normalized : '\u0002'
+            ].join('\u0001')}';
       h.group = byKey.putIfAbsent(key, () => h.id);
     }
     return AuResult(
@@ -133,9 +136,14 @@ class _Engine {
   }
 
   // ---- checkpoints ----
-  _Snap _snap() => _Snap(segs.length, holes.length, bound.length, [
-    for (final m in env) Map<String, int>.of(m),
-  ], Map<String, String>.of(pat));
+  _Snap _snap() => _Snap(
+      segs.length,
+      holes.length,
+      bound.length,
+      [
+        for (final m in env) Map<String, int>.of(m),
+      ],
+      Map<String, String>.of(pat));
 
   void _restore(_Snap s) {
     segs.length = s.segs;
@@ -184,8 +192,7 @@ class _Engine {
         return false;
       }
     }
-    final collapse =
-        opts.collapseChains &&
+    final collapse = opts.collapseChains &&
         !strict &&
         (p is PrefixedIdentifier || p is PropertyAccess);
     final before = holes.length;
@@ -376,9 +383,8 @@ class _Engine {
     var prev = List<int>.filled(n, -1);
     var first = true;
     for (var a = 0; a <= anchors.length; a++) {
-      final next = a < anchors.length
-          ? anchors[a]
-          : [for (final l in lists) l.length];
+      final next =
+          a < anchors.length ? anchors[a] : [for (final l in lists) l.length];
       final last = a == anchors.length;
       final starts = [for (final p in prev) p + 1];
       final lens = [for (var i = 0; i < n; i++) next[i] - starts[i]];
@@ -391,10 +397,10 @@ class _Engine {
           final boundary = first && last
               ? GapBoundary.only
               : first
-              ? GapBoundary.start
-              : last
-              ? GapBoundary.end
-              : GapBoundary.middle;
+                  ? GapBoundary.start
+                  : last
+                      ? GapBoundary.end
+                      : GapBoundary.middle;
           _gap(bs, lists, starts, next, boundary, path);
         }
       }

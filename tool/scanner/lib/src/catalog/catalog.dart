@@ -34,22 +34,23 @@ class CatalogEntry {
   });
 
   factory CatalogEntry.fromJson(Map<String, dynamic> j) => CatalogEntry(
-    // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
-    id: jsonReq<String>(j, 'id'),
-    util: (j['util'] as String?) ?? '',
-    import: (j['import'] as String?) ?? '',
-    pattern: (j['pattern'] as String?) ?? '',
-    replacement: j['replacement'] as String?,
-    receiverType: (j['receiverType'] as String?) ?? '',
-    confidence: ((j['confidence'] as num?) ?? 0.5).toDouble(),
-    safety: (j['safety'] as String?) ?? 'review',
-    notes: (j['notes'] as String?) ?? '',
-    matcher: (j['matcher'] as String?) ?? 'reference',
-    message: (j['message'] as String?) ?? '',
-    guards: (j['guards'] as Map<String, dynamic>?) ?? const <String, dynamic>{},
-    needsResolve: (j['needsResolve'] as bool?) ?? false,
-    resolvedConfidence: (j['resolvedConfidence'] as num?)?.toDouble(),
-  );
+        // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+        id: jsonReq<String>(j, 'id'),
+        util: (j['util'] as String?) ?? '',
+        import: (j['import'] as String?) ?? '',
+        pattern: (j['pattern'] as String?) ?? '',
+        replacement: j['replacement'] as String?,
+        receiverType: (j['receiverType'] as String?) ?? '',
+        confidence: ((j['confidence'] as num?) ?? 0.5).toDouble(),
+        safety: (j['safety'] as String?) ?? 'review',
+        notes: (j['notes'] as String?) ?? '',
+        matcher: (j['matcher'] as String?) ?? 'reference',
+        message: (j['message'] as String?) ?? '',
+        guards:
+            (j['guards'] as Map<String, dynamic>?) ?? const <String, dynamic>{},
+        needsResolve: (j['needsResolve'] as bool?) ?? false,
+        resolvedConfidence: (j['resolvedConfidence'] as num?)?.toDouble(),
+      );
 
   final String id;
   final String util;
@@ -86,21 +87,22 @@ class CatalogEntry {
       (matcher == 'tokens' || matcher == 'regex') && pattern.isNotEmpty;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'id': id,
-    'util': util,
-    'import': import,
-    'pattern': pattern,
-    if (replacement != null) 'replacement': replacement,
-    'receiverType': receiverType,
-    'confidence': confidence,
-    'safety': safety,
-    'notes': notes,
-    'matcher': matcher,
-    'message': message,
-    if (guards.isNotEmpty) 'guards': guards,
-    if (needsResolve) 'needsResolve': true,
-    if (resolvedConfidence != null) 'resolvedConfidence': resolvedConfidence,
-  };
+        'id': id,
+        'util': util,
+        'import': import,
+        'pattern': pattern,
+        if (replacement != null) 'replacement': replacement,
+        'receiverType': receiverType,
+        'confidence': confidence,
+        'safety': safety,
+        'notes': notes,
+        'matcher': matcher,
+        'message': message,
+        if (guards.isNotEmpty) 'guards': guards,
+        if (needsResolve) 'needsResolve': true,
+        if (resolvedConfidence != null)
+          'resolvedConfidence': resolvedConfidence,
+      };
 }
 
 /// Directory named by `SAROPA_SCAN_CATALOG`, or null when unset/empty.
@@ -158,13 +160,12 @@ bool isAllowedFixImportUri(String uri) =>
 /// earlier ones.
 List<CatalogEntry> loadCatalog(Directory dir, {List<String>? warnings}) {
   if (!dir.existsSync()) return <CatalogEntry>[];
-  final files =
-      dir
-          .listSync()
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.json'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+  final files = dir
+      .listSync()
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.json'))
+      .toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
   return loadCatalogTexts(
     files.map((f) => f.readAsStringSync()),
     warnings: warnings,
@@ -205,9 +206,9 @@ List<CatalogEntry> loadCatalogTexts(
 /// The catalog compiled into the executable (see `tool/gen_embed.dart`):
 /// file name -> JSON text, sorted by name.
 Map<String, String> builtinCatalogTexts() => <String, String>{
-  for (final e in kBuiltinCatalogGzB64.entries)
-    e.key: utf8.decode(gzip.decode(base64.decode(e.value))),
-};
+      for (final e in kBuiltinCatalogGzB64.entries)
+        e.key: utf8.decode(gzip.decode(base64.decode(e.value))),
+    };
 
 /// Entries of the embedded catalog (never touches the disk).
 List<CatalogEntry> loadBuiltinCatalog() =>
@@ -219,10 +220,8 @@ String catalogVersion(List<CatalogEntry> entries) {
     for (final e in entries)
       '${e.id}|${e.matcher}|${e.pattern}|${e.replacement}|${e.safety}|${e.confidence}',
   ]..sort();
-  final h = sha1
-      .convert(utf8.encode(keys.join('\n')))
-      .toString()
-      .substring(0, 8);
+  final h =
+      sha1.convert(utf8.encode(keys.join('\n'))).toString().substring(0, 8);
   return '${entries.where((e) => e.isMatchable).length} rules #$h';
 }
 
@@ -259,7 +258,7 @@ Future<LoadedCatalog> resolveCatalog({
   String? override,
   List<Directory> overlayDirs = const <Directory>[],
   List<CatalogEntry> Function(List<CatalogEntry>, Map<String, dynamic>)?
-  applyReport,
+      applyReport,
 }) async {
   final warnings = <String>[];
   var origin = 'built-in';
@@ -274,9 +273,8 @@ Future<LoadedCatalog> resolveCatalog({
     }
   }
 
-  Directory? dir = override != null
-      ? Directory(override)
-      : explicitCatalogDir();
+  Directory? dir =
+      override != null ? Directory(override) : explicitCatalogDir();
   final explicit = dir != null;
   dir ??= await diskCatalogDir();
   if (dir.existsSync()) {
@@ -319,19 +317,17 @@ List<CatalogEntry> generateCatalog(Directory libDir) {
   final out = <CatalogEntry>[];
   final root = libDir.parent.path;
   final pkgName = _pkgName(root);
-  final files =
-      libDir
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+  final files = libDir
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))
+      .toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
   for (final f in files) {
     final rel = p.posix.joinAll(p.split(p.relative(f.path, from: libDir.path)));
     final parts = p.posix.split(rel);
-    final area = parts.length > 1
-        ? parts.first
-        : p.posix.basenameWithoutExtension(rel);
+    final area =
+        parts.length > 1 ? parts.first : p.posix.basenameWithoutExtension(rel);
     final result = parseString(
       content: f.readAsStringSync(),
       throwIfDiagnostics: false,
@@ -384,7 +380,13 @@ void writeGenerated(
   dir.createSync(recursive: true);
   const enc = JsonEncoder.withIndent('  ');
   File(p.join(dir.path, 'generated.json')).writeAsStringSync(
-    '${enc.convert(<String, dynamic>{'version': 1, if (utilVersion != null) 'utilVersion': utilVersion, 'source': 'generated from lib/ public extension members and top-level functions', 'entries': entries.map((e) => e.toJson()).toList()})}\n',
+    '${enc.convert(<String, dynamic>{
+          'version': 1,
+          if (utilVersion != null) 'utilVersion': utilVersion,
+          'source':
+              'generated from lib/ public extension members and top-level functions',
+          'entries': entries.map((e) => e.toJson()).toList()
+        })}\n',
   );
 }
 

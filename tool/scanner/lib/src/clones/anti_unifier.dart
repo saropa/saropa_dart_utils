@@ -213,9 +213,8 @@ UtilSuggestion? _suggestUtilTokens(
     ));
   }
   edits.sort((a, b) => b.$1.compareTo(a.$1));
-  var bodyRel = first.kind == BlockKind.function
-      ? first.bodyOffset - first.offset
-      : 0;
+  var bodyRel =
+      first.kind == BlockKind.function ? first.bodyOffset - first.offset : 0;
   for (final e in edits) {
     if (e.$2 <= (first.bodyOffset - first.offset)) {
       bodyRel += e.$3.length - (e.$2 - e.$1);
@@ -226,9 +225,8 @@ UtilSuggestion? _suggestUtilTokens(
     text = text.replaceRange(e.$1, e.$2, e.$3);
   }
 
-  final holeParams = params
-      .where((p) => p.values.any((v) => v != p.name))
-      .toList();
+  final holeParams =
+      params.where((p) => p.values.any((v) => v != p.name)).toList();
   final paramList = params.map((p) => '${p.type} ${p.name}').join(', ');
 
   String signature;
@@ -273,8 +271,7 @@ UtilSuggestion? _suggestUtilTokens(
   }
 
   if (!aligned) {
-    note =
-        'Occurrences differ structurally (Type-3); parameters could not be '
+    note = 'Occurrences differ structurally (Type-3); parameters could not be '
         'inferred automatically. ${cluster.nearMiss ? 'Review the diffs.' : ''}';
   }
 
@@ -288,8 +285,7 @@ UtilSuggestion? _suggestUtilTokens(
       final inner = first.kind == BlockKind.expression
           ? '    final ${p0.name} = this;\n    return $text;'
           : '    final ${p0.name} = this;\n$text';
-      ext =
-          'extension ${_cap(name)}On${_cap(p0.type)} on ${p0.type} {\n'
+      ext = 'extension ${_cap(name)}On${_cap(p0.type)} on ${p0.type} {\n'
           '  dynamic $name($rest) {\n$inner\n  }\n}';
     }
   }
@@ -316,12 +312,12 @@ String _hintName(FileUnit f, CloneBlock b, int pos, int idx, String kind) {
   }
 
   String fallback() => switch (kind) {
-    'int' => 'count$idx',
-    'double' => 'factor$idx',
-    'String' => 'text$idx',
-    'bool' => 'flag$idx',
-    _ => 'value$idx',
-  };
+        'int' => 'count$idx',
+        'double' => 'factor$idx',
+        'String' => 'text$idx',
+        'bool' => 'flag$idx',
+        _ => 'value$idx',
+      };
   final id = RegExp(r'^[a-zA-Z_]\w*$');
   if (pos >= 2 && text(pos - 1) == '(' && id.hasMatch(text(pos - 2))) {
     final c = text(pos - 2);

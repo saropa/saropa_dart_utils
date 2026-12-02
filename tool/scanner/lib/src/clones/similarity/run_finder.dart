@@ -167,11 +167,9 @@ class RunFinder {
           pair(post[0], post[b]);
         }
         for (var a = 1; a < post.length; a++) {
-          for (
-            var b = a + 1;
-            b <= a + neighbourWindow && b < post.length;
-            b++
-          ) {
+          for (var b = a + 1;
+              b <= a + neighbourWindow && b < post.length;
+              b++) {
             pair(post[a], post[b]);
           }
         }
@@ -187,13 +185,12 @@ class RunFinder {
       final la = key ~/ nL, lb = key % nL;
       final A = lists[la], B = lists[lb];
       final hl = hits[key]!;
-      final pairs =
-          <(int, int)>[
-            for (var i = 0; i < hl.length; i += 2) (hl[i], hl[i + 1]),
-          ]..sort((x, y) {
-            final d = x.$1.compareTo(y.$1);
-            return d != 0 ? d : x.$2.compareTo(y.$2);
-          });
+      final pairs = <(int, int)>[
+        for (var i = 0; i < hl.length; i += 2) (hl[i], hl[i + 1]),
+      ]..sort((x, y) {
+          final d = x.$1.compareTo(y.$1);
+          return d != 0 ? d : x.$2.compareTo(y.$2);
+        });
       final accepted = <List<int>>[];
       for (final (pa, pb) in pairs) {
         var inside = false;
@@ -368,9 +365,8 @@ class RunFinder {
       var cur = iv.first;
       for (final x in iv.skip(1)) {
         final ov = (cur.$2 < x.$2 ? cur.$2 : x.$2) - x.$1;
-        final lenMin = (cur.$2 - cur.$1) < (x.$2 - x.$1)
-            ? cur.$2 - cur.$1
-            : x.$2 - x.$1;
+        final lenMin =
+            (cur.$2 - cur.$1) < (x.$2 - x.$1) ? cur.$2 - cur.$1 : x.$2 - x.$1;
         if (ov > 0 && ov >= 0.5 * lenMin) {
           cur = (cur.$1, cur.$2 > x.$2 ? cur.$2 : x.$2);
         } else {

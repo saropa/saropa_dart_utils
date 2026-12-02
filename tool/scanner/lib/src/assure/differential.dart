@@ -28,15 +28,17 @@ Future<DifferentialOutcome> defaultDifferentialRunner(AssureRequest req) async {
     );
   }
   final Set<String> locals = declaredNames(o.unit);
-  final Set<String> free =
-      <String>{...identifiersIn(o.expression!), ...identifiersIn(r.expression!)}
-        ..removeAll(locals)
-        ..removeWhere(
-          (String n) =>
-              n.isEmpty ||
-              n[0] == n[0].toUpperCase() ||
-              const <String>{'null', 'true', 'false'}.contains(n),
-        );
+  final Set<String> free = <String>{
+    ...identifiersIn(o.expression!),
+    ...identifiersIn(r.expression!)
+  }
+    ..removeAll(locals)
+    ..removeWhere(
+      (String n) =>
+          n.isEmpty ||
+          n[0] == n[0].toUpperCase() ||
+          const <String>{'null', 'true', 'false'}.contains(n),
+    );
   final List<String> names = free.toList()..sort();
   final List<List<String>> pools = <List<String>>[];
   for (final String n in names) {

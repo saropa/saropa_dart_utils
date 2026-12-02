@@ -107,10 +107,10 @@ class ProjectUtilInfo {
   final String detail;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'version': version,
-    'source': source,
-    if (detail.isNotEmpty) 'detail': detail,
-  };
+        'version': version,
+        'source': source,
+        if (detail.isNotEmpty) 'detail': detail,
+      };
 }
 
 String _depSection(String text) => text;
@@ -285,7 +285,11 @@ Future<String?> catalogUtilVersion({String? catalogDir}) async {
 void writeCatalogMeta(Directory dir, String? pkgRoot) {
   final v = pkgRoot == null ? null : readPubspecVersion(pkgRoot);
   File(p.join(dir.path, catalogMetaName)).writeAsStringSync(
-    '${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{'utilVersion': v, 'source': 'written by saropa_scan catalog --refresh from the saropa_dart_utils pubspec.yaml version'})}\n',
+    '${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{
+          'utilVersion': v,
+          'source':
+              'written by saropa_scan catalog --refresh from the saropa_dart_utils pubspec.yaml version'
+        })}\n',
   );
 }
 
@@ -340,8 +344,7 @@ class SinceResolver {
       final plain = RegExp('`[^`]*\\b${RegExp.escape(name)}\\b[^`]*`');
       for (final s in _sections) {
         if ((qualified != null && qualified.hasMatch(s.$2)) ||
-            plain.hasMatch(s.$2))
-          return s.$1;
+            plain.hasMatch(s.$2)) return s.$1;
       }
     }
     return _fileCache.putIfAbsent(file, () => _gitSince(file));
@@ -350,15 +353,18 @@ class SinceResolver {
   String? _git(List<String> args) {
     try {
       // The checkout may be untrusted: no fsmonitor / external diff / hooks from its config.
-      final r = Process.runSync('git', <String>[
-        '-c',
-        'core.fsmonitor=false',
-        '-c',
-        'core.hooksPath=/dev/null',
-        '-c',
-        'diff.external=',
-        ...args,
-      ], workingDirectory: pkgRoot);
+      final r = Process.runSync(
+          'git',
+          <String>[
+            '-c',
+            'core.fsmonitor=false',
+            '-c',
+            'core.hooksPath=/dev/null',
+            '-c',
+            'diff.external=',
+            ...args,
+          ],
+          workingDirectory: pkgRoot);
       return r.exitCode == 0 ? (r.stdout as String).trim() : null;
     } on Object {
       return null;

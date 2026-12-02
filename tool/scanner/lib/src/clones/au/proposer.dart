@@ -22,12 +22,13 @@ FunctionProposal proposeFunction(
   ProposalOptions options = const ProposalOptions(),
   ProposalContext context = const ProposalContext(),
   AuOptions au = const AuOptions(),
-}) => proposeFromResult(
-  unifyMany(cluster, au),
-  options: options,
-  context: context,
-  au: au,
-);
+}) =>
+    proposeFromResult(
+      unifyMany(cluster, au),
+      options: options,
+      context: context,
+      au: au,
+    );
 
 /// Proposes from an existing unification result.
 FunctionProposal proposeFromResult(
@@ -35,7 +36,8 @@ FunctionProposal proposeFromResult(
   ProposalOptions options = const ProposalOptions(),
   ProposalContext context = const ProposalContext(),
   AuOptions au = const AuOptions(),
-}) => _Proposer(result, options, context, au).build();
+}) =>
+    _Proposer(result, options, context, au).build();
 
 enum _Region { function, statements, expression }
 
@@ -84,12 +86,12 @@ class _Col {
   String? member; // typeRecv static member
   List<String?> args = <String?>[];
   ParamRole get role => switch (mode) {
-    _Mode.value => ParamRole.value,
-    _Mode.flag => ParamRole.flag,
-    _Mode.hook => ParamRole.hook,
-    _Mode.thunk => ParamRole.thunk,
-    _ => ParamRole.callback,
-  };
+        _Mode.value => ParamRole.value,
+        _Mode.flag => ParamRole.flag,
+        _Mode.hook => ParamRole.hook,
+        _Mode.thunk => ParamRole.thunk,
+        _ => ParamRole.callback,
+      };
 }
 
 const Set<String> _stringMethods = <String>{
@@ -204,14 +206,16 @@ class _BinaryFinder extends RecursiveAstVisitor<void> {
 }
 
 class _Proposer {
-  _Proposer(this.r, this.o, this.c, this.au) : n = r.n, p = r.pivotIndex {
+  _Proposer(this.r, this.o, this.c, this.au)
+      : n = r.n,
+        p = r.pivotIndex {
     src = sourceOf(r.pivot);
     root = r.pivot;
     region = root is FunctionDeclaration || root is MethodDeclaration
         ? _Region.function
         : root is Block || root is Statement
-        ? _Region.statements
-        : _Region.expression;
+            ? _Region.statements
+            : _Region.expression;
     facts = [for (final x in r.nodes) Facts(x)];
   }
 
@@ -249,12 +253,12 @@ class _Proposer {
   }
 
   FunctionProposal _refused() => FunctionProposal(
-    holes: r.holes,
-    refusals: refusals,
-    tier: ProposalTier.refused,
-    occurrences: n,
-    notes: notes,
-  );
+        holes: r.holes,
+        refusals: refusals,
+        tier: ProposalTier.refused,
+        occurrences: n,
+        notes: notes,
+      );
 
   // ------------------------------------------------------------------ split
   FunctionProposal _buildSplit(Hole h) {
@@ -329,8 +333,8 @@ class _Proposer {
       final pStmt = outs.isEmpty
           ? '$pc;'
           : outs.length == 1
-          ? 'final ${names.first} = $pc;'
-          : 'final (${names.map((x) => ':$x').join(', ')}) = $pc;';
+              ? 'final ${names.first} = $pc;'
+              : 'final (${names.map((x) => ':$x').join(', ')}) = $pc;';
       final sc = '$sName(${sIn.map((x) => _nameIn(x.name, i)).join(', ')})';
       final text = [
         pStmt,
@@ -351,15 +355,14 @@ class _Proposer {
     final sc = 3.0 + pIn.length + sIn.length * 0.5;
     final nb = (n - 1) * loc - n * 2.5 - 3 - 3 * sc - 0.1 * n;
     final sim = c.similarity ?? _similarity();
-    final score =
-        (nb / (n * math.max(1, loc))).clamp(0.0, 1.0) *
+    final score = (nb / (n * math.max(1, loc))).clamp(0.0, 1.0) *
         sim *
         math.sqrt(math.min(n, 6) / 2);
     var tier = nb >= o.minNetBenefit && score >= o.minScore
         ? ProposalTier.suggest
         : score >= o.weakScore
-        ? ProposalTier.weak
-        : ProposalTier.suppress;
+            ? ProposalTier.weak
+            : ProposalTier.suppress;
     if (!o.applyCostGate) tier = ProposalTier.suggest;
     notes.add(
       'Split around the variable region: it writes locals used by the '
@@ -416,9 +419,9 @@ class _Proposer {
   // ---------------------------------------------------------------- hazards
   void _hazards() {
     List<int> where(bool Function(Facts) f) => [
-      for (var i = 0; i < n; i++)
-        if (f(facts[i])) i,
-    ];
+          for (var i = 0; i < n; i++)
+            if (f(facts[i])) i,
+        ];
     bool mixed(bool Function(Facts) f) {
       final k = where(f).length;
       return k != 0 && k != n;
@@ -683,10 +686,10 @@ class _Proposer {
         col.type = ts.isEmpty
             ? 'Object'
             : ts.length == 1
-            ? ts.first
-            : ts.difference({'int', 'double'}).isEmpty
-            ? 'num'
-            : 'Object';
+                ? ts.first
+                : ts.difference({'int', 'double'}).isEmpty
+                    ? 'num'
+                    : 'Object';
         col.hint = _argHint(nd) ?? _typeHint(col.type);
         final distinct = {for (final b in h.bindings) b.normalized};
         if (distinct.length >= 3 &&
@@ -748,8 +751,8 @@ class _Proposer {
       (b) => b.nodes.first is FunctionExpression,
     );
     // Two-variant wrapper (`cmp` vs `(x, y) => cmp(y, x)`): behaviour flag.
-    final distinct = <String>{for (final b in h.bindings) b.normalized}
-        .toList();
+    final distinct =
+        <String>{for (final b in h.bindings) b.normalized}.toList();
     if (g.length == 1 &&
         distinct.length == 2 &&
         h.boundVarIds.isEmpty &&
@@ -763,9 +766,8 @@ class _Proposer {
       for (final v in h.values) {
         counts[v] = (counts[v] ?? 0) + 1;
       }
-      final base = counts.entries
-          .reduce((a, b) => b.value > a.value ? b : a)
-          .key;
+      final base =
+          counts.entries.reduce((a, b) => b.value > a.value ? b : a).key;
       col.base = [
         for (final b in h.bindings)
           if (b.normalized == base) b.text.trim(),
@@ -851,13 +853,13 @@ class _Proposer {
   }
 
   String _typeHint(String t) => switch (t) {
-    'int' => 'count',
-    'double' => 'factor',
-    'num' => 'amount',
-    'String' => 'text',
-    'bool' => 'flag',
-    _ => 'value',
-  };
+        'int' => 'count',
+        'double' => 'factor',
+        'num' => 'amount',
+        'String' => 'text',
+        'bool' => 'flag',
+        _ => 'value',
+      };
 
   String _exprHint(Hole h, AstNode? nd, AstNode? parent) {
     final a = _argHint(nd);
@@ -962,10 +964,11 @@ class _Proposer {
         }
       }
       final afterGap = h.inRootBlock && root is Block
-          ? (root as Block).statements
-                .skip(h.blockEnd)
-                .map((s) => src.substring(s.offset, s.end))
-                .join('\n')
+          ? (root as Block)
+              .statements
+              .skip(h.blockEnd)
+              .map((s) => src.substring(s.offset, s.end))
+              .join('\n')
           : '';
       final writes = [
         ...declaredInGap,
@@ -1146,10 +1149,10 @@ class _Proposer {
       // mutated non-local targets that differ are holes; same-target mutation ok
       for (var i = 0; i < n; i++) {
         final bad = facts[i].assignedSimple.where(
-          (x) =>
-              !facts[i].declared.contains(x) &&
-              !outputs.contains(_pivotName(x, i)),
-        );
+              (x) =>
+                  !facts[i].declared.contains(x) &&
+                  !outputs.contains(_pivotName(x, i)),
+            );
         if (bad.isNotEmpty && c.afterText == null) {
           // treated as outputs already; nothing to do
         }
@@ -1203,12 +1206,10 @@ class _Proposer {
     final anyOptional = all.any(
       (x) => x.col != null && (!x.col!.required || x.col!.mode == _Mode.flag),
     );
-    final distinct =
-        newTypes.where((t) => t != 'dynamic').toSet().length ==
+    final distinct = newTypes.where((t) => t != 'dynamic').toSet().length ==
         newTypes.where((t) => t != 'dynamic').length;
     final dynCount = newTypes.where((t) => t == 'dynamic').length;
-    final canPositional =
-        origOptPositional.isEmpty &&
+    final canPositional = origOptPositional.isEmpty &&
         origNamed.isEmpty &&
         origCount + newCount <= 2 &&
         !anyOptional &&
@@ -1336,11 +1337,10 @@ class _Proposer {
     return 'sharedBlock';
   }
 
-  List<String> _words(String name) =>
-      RegExp(r'[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])')
-          .allMatches(name)
-          .map((m) => m.group(0)!)
-          .toList();
+  List<String> _words(String name) => RegExp(r'[A-Z]?[a-z0-9]+|[A-Z]+(?![a-z])')
+      .allMatches(name)
+      .map((m) => m.group(0)!)
+      .toList();
 
   // ------------------------------------------------------ edits / arguments
   void _addEdits(_Col col, Hole h, String? gname) {
@@ -1452,7 +1452,9 @@ class _Proposer {
       case _Mode.callbackExpr:
         col.args = [
           for (final b in h.bindings)
-            '(${[for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]].join(', ')}) => ${b.text.trim()}',
+            '(${[
+              for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]
+            ].join(', ')}) => ${b.text.trim()}',
         ];
         col.type =
             'dynamic Function(${List.filled(col.arity, 'dynamic').join(', ')})';
@@ -1465,7 +1467,10 @@ class _Proposer {
         col.args = [
           for (final b in h.bindings)
             b.present
-                ? '(${[for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]].join(', ')}) {\n${b.text.trim()}\n}'
+                ? '(${[
+                    for (final id in col.boundIds)
+                      r.boundVars[id].names[b.occurrence]
+                  ].join(', ')}) {\n${b.text.trim()}\n}'
                 : null,
         ];
         col.type =
@@ -1473,7 +1478,9 @@ class _Proposer {
       case _Mode.gapCallback:
         col.args = [
           for (final b in h.bindings)
-            '(${[for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]].join(', ')}) {\n${b.text.trim()}\n}',
+            '(${[
+              for (final id in col.boundIds) r.boundVars[id].names[b.occurrence]
+            ].join(', ')}) {\n${b.text.trim()}\n}',
         ];
         col.type =
             '${col.returns ? 'dynamic' : 'void'} Function(${List.filled(col.arity, 'dynamic').join(', ')})';
@@ -1485,8 +1492,8 @@ class _Proposer {
   }
 
   bool _isConstLike(String t) => RegExp(
-    r'''^(-?\d[\d_.eE+-]*|'[^'$]*'|"[^"$]*"|true|false|null|const\s.*|[A-Z]\w*\.\w+)$''',
-  ).hasMatch(t);
+        r'''^(-?\d[\d_.eE+-]*|'[^'$]*'|"[^"$]*"|true|false|null|const\s.*|[A-Z]\w*\.\w+)$''',
+      ).hasMatch(t);
 
   // ------------------------------------------------------------------- text
   String _slice(int start, int end) {
@@ -1540,9 +1547,8 @@ class _Proposer {
   ) {
     final allAwait =
         region != _Region.function && facts.every((f) => f.hasAwait);
-    final isAsync = region == _Region.function
-        ? _fbody(root).isAsynchronous
-        : allAwait;
+    final isAsync =
+        region == _Region.function ? _fbody(root).isAsynchronous : allAwait;
     final tailRet = region == _Region.statements && facts[p].returns > 0;
 
     String ret;
@@ -1698,8 +1704,12 @@ class _Proposer {
       ];
       final origPos = args.where((a) => !a.contains(': ')).toList();
       final origNamed = args.where((a) => a.contains(': ')).toList();
-      final call =
-          '$name(${[...origPos, ...positional, ...origNamed, ...named].join(', ')})';
+      final call = '$name(${[
+        ...origPos,
+        ...positional,
+        ...origNamed,
+        ...named
+      ].join(', ')})';
       String text;
       int start, end;
       final nodeI = r.nodes[i];
@@ -1764,8 +1774,7 @@ class _Proposer {
         .length;
     final nFlag = specs.where((s) => s.role == ParamRole.flag).length;
     final nThunk = specs.where((s) => s.role == ParamRole.thunk).length;
-    final sc =
-        1.0 * nValue +
+    final sc = 1.0 * nValue +
         1.5 * nOpt +
         0.5 * nNamed +
         2.5 * nCb +
@@ -1785,8 +1794,7 @@ class _Proposer {
     final risk = 2.0 * hazards + 0.1 * n;
     final nb = (n - 1) * bodyLoc - callCost - 3 - 3 * sc - risk;
     final sim = c.similarity ?? _similarity();
-    final score =
-        (nb / (n * math.max(1, bodyLoc))).clamp(0.0, 1.0) *
+    final score = (nb / (n * math.max(1, bodyLoc))).clamp(0.0, 1.0) *
         sim *
         math.sqrt(math.min(n, 6) / 2);
 

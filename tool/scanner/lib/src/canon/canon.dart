@@ -91,9 +91,9 @@ class CanonResult {
 
   /// Names of fired rules.
   List<String> get firedNames => <String>[
-    for (final r in canonRules)
-      if (fired & r.bit != 0) r.name,
-  ];
+        for (final r in canonRules)
+          if (fired & r.bit != 0) r.name,
+      ];
 }
 
 final Expando<Map<String, Set<String>>> _extCache =

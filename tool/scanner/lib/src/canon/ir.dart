@@ -130,18 +130,19 @@ class N {
     int? fired,
     int? dMask,
     String? k,
-  }) => N(
-    k ?? this.k,
-    s: s ?? this.s,
-    kids: kids ?? this.kids,
-    t: t,
-    ty: ty ?? this.ty,
-    ta: ta,
-    off: off,
-    end: end,
-    fired: fired ?? this.fired,
-    dMask: dMask ?? this.dMask,
-  );
+  }) =>
+      N(
+        k ?? this.k,
+        s: s ?? this.s,
+        kids: kids ?? this.kids,
+        t: t,
+        ty: ty ?? this.ty,
+        ta: ta,
+        off: off,
+        end: end,
+        fired: fired ?? this.fired,
+        dMask: dMask ?? this.dMask,
+      );
 
   /// New node of kind [k] with the origin range of `this`.
   N mk(String k, List<N> kids, {String s = '', String ty = '', PTok? t}) =>

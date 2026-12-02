@@ -95,11 +95,11 @@ String applyEdit(AssureRequest req) {
 
 Future<TypeCheck> runTypeCheck(AssureRequest req) async {
   LayerResult skip(String why) => LayerResult(
-    layer: 'L2',
-    status: LayerStatus.skipped,
-    cap: AssuranceLabel.review,
-    reason: why,
-  );
+        layer: 'L2',
+        status: LayerStatus.skipped,
+        cap: AssuranceLabel.review,
+        reason: why,
+      );
   if (!req.resolve)
     return TypeCheck(skip('resolution disabled'), const <Hazard>[], null);
   final String? path = req.filePath;
@@ -121,8 +121,8 @@ Future<TypeCheck> runTypeCheck(AssureRequest req) async {
     overlay.setOverlay(abs, content: req.source, modificationStamp: 1);
     ctx.changeFile(abs);
     await ctx.applyPendingFileChanges();
-    final SomeResolvedUnitResult before = await ctx.currentSession
-        .getResolvedUnit(abs);
+    final SomeResolvedUnitResult before =
+        await ctx.currentSession.getResolvedUnit(abs);
     if (before is! ResolvedUnitResult)
       return TypeCheck(skip('file did not resolve'), const <Hazard>[], null);
 
@@ -130,8 +130,8 @@ Future<TypeCheck> runTypeCheck(AssureRequest req) async {
     overlay.setOverlay(abs, content: edited, modificationStamp: 2);
     ctx.changeFile(abs);
     await ctx.applyPendingFileChanges();
-    final SomeResolvedUnitResult after = await ctx.currentSession
-        .getResolvedUnit(abs);
+    final SomeResolvedUnitResult after =
+        await ctx.currentSession.getResolvedUnit(abs);
     if (after is! ResolvedUnitResult)
       return TypeCheck(
         skip('edited file did not resolve'),
@@ -227,8 +227,7 @@ Expression? _exprAt(CompilationUnit u, int start, int end) {
     if (n is Expression &&
         n.offset == start &&
         n.end == end &&
-        n is! ParenthesizedExpression)
-      best = n;
+        n is! ParenthesizedExpression) best = n;
     for (final c in n.childEntities) {
       if (c is AstNode) walk(c);
     }
@@ -251,8 +250,7 @@ void _compareTypes(
   final int s2 = shift < 0
       ? req.start
       : (edited.startsWith(req.replacement, req.start) ? req.start : shift);
-  final Expression? b =
-      _exprAt(after.unit, s2, s2 + req.replacement.length) ??
+  final Expression? b = _exprAt(after.unit, s2, s2 + req.replacement.length) ??
       _exprAt(after.unit, s2, s2 + req.replacement.trimRight().length);
   final DartType? ta = a.staticType;
   final DartType? tb = b?.staticType;

@@ -284,8 +284,7 @@ void _processFunction(
     // error-recovered ASTs (e.g. unsupported primary-constructor syntax) the
     // name token can lie before that, which would give the util suggester a
     // negative edit range. A name outside the block span is not renameable.
-    final nameOk =
-        isFunction &&
+    final nameOk = isFunction &&
         nameOffset >= off &&
         nameEnd <= end &&
         nameEnd >= nameOffset &&

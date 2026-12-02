@@ -52,10 +52,10 @@ class IntervalTree<T> {
 }
 
 int _kindRank(BlockKind k) => switch (k) {
-  BlockKind.function => 2,
-  BlockKind.statements => 1,
-  BlockKind.expression => 0,
-};
+      BlockKind.function => 2,
+      BlockKind.statements => 1,
+      BlockKind.expression => 0,
+    };
 
 /// Marks clusters explained by a bigger cluster and returns the reported
 /// roots (explained clusters are kept as `children`, never deleted).

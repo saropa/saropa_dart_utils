@@ -21,15 +21,15 @@ class ClusterRegistry {
       ClusterRegistry(<String, (String, Set<String>)>{});
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'version': 1,
-    'clusters': {
-      for (final k in (entries.keys.toList()..sort()))
-        k: <String, dynamic>{
-          'shape': entries[k]!.$1,
-          'members': (entries[k]!.$2.toList()..sort()),
+        'version': 1,
+        'clusters': {
+          for (final k in (entries.keys.toList()..sort()))
+            k: <String, dynamic>{
+              'shape': entries[k]!.$1,
+              'members': (entries[k]!.$2.toList()..sort()),
+            },
         },
-    },
-  };
+      };
 
   static ClusterRegistry? load(String path) {
     try {
@@ -81,8 +81,7 @@ List<String> memberKeys(CloneCluster c) {
   final seen = <String, int>{};
   final out = <String>[];
   for (final b in c.blocks) {
-    final k =
-        '${b.file}|${b.enclosingName ?? ''}|${b.kind.name}|'
+    final k = '${b.file}|${b.enclosingName ?? ''}|${b.kind.name}|'
         '${b.structHash.length >= 12 ? b.structHash.substring(0, 12) : b.structHash}';
     final n = seen[k] = (seen[k] ?? 0) + 1;
     out.add(n == 1 ? k : '$k#$n');
@@ -135,8 +134,8 @@ ClusterRegistry assignStableIds(
   // shape matches for the rest
   for (var i = 0; i < clusters.length; i++) {
     if (assigned[i] != null) continue;
-    for (final e
-        in prev.entries.toList()..sort((a, b) => a.key.compareTo(b.key))) {
+    for (final e in prev.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key))) {
       if (taken.contains(e.key) || e.value.$1 != shapes[i]) continue;
       assigned[i] = e.key;
       taken.add(e.key);

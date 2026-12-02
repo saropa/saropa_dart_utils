@@ -57,7 +57,8 @@ class Rule {
 
 /// Rules documented but intentionally not implemented yet.
 const Map<String, String> deferredRules = <String, String>{
-  'concat': 'CL2 string interpolation / `+` / join -> Concat (measured 0-1.0% for `+`/join)',
+  'concat':
+      'CL2 string interpolation / `+` / join -> Concat (measured 0-1.0% for `+`/join)',
   'fold':
       'CL2 loop accumulate vs fold (reduce stays distinct: throws on empty)',
   'match': 'CL2 switch stmt/expr/const-map lowering (0-2%)',
@@ -104,8 +105,7 @@ N? _nullAwareChain(N e, N x) {
 }
 
 /// Single `ret e` inside a block, or null.
-N? _onlyReturn(N b) =>
-    b.k == 'block' &&
+N? _onlyReturn(N b) => b.k == 'block' &&
         b.kids.length == 1 &&
         b.kids[0].k == 'ret' &&
         b.kids[0].kids.isNotEmpty
@@ -130,9 +130,9 @@ N _subst(N n, String from, N to) {
 }
 
 N _fn1(N from, N param, N body) => from.mk('fn', <N>[
-  from.mk('params', <N>[param]),
-  body,
-]);
+      from.mk('params', <N>[param]),
+      body,
+    ]);
 
 // ------------------------------------------------------------------- rules
 Rewrite? _litLeft(N n, TypeEnv env) {
@@ -327,12 +327,10 @@ Rewrite? _foldIf(N n, TypeEnv env) {
     if (s.k != 'if') continue;
     final c = u(s.kids[0]);
     if (!_isBoolLit(c)) continue;
-    final N? pick = c.s == 'true'
-        ? s.kids[1]
-        : (s.kids.length > 2 ? s.kids[2] : null);
+    final N? pick =
+        c.s == 'true' ? s.kids[1] : (s.kids.length > 2 ? s.kids[2] : null);
     if (pick != null &&
-        (pick.k != 'block' || pick.kids.any((x) => x.k == 'decl')))
-      continue;
+        (pick.k != 'block' || pick.kids.any((x) => x.k == 'decl'))) continue;
     final repl = pick == null ? const <N>[] : pick.kids;
     return Rewrite(
       n.copy(kids: <N>[...ss.sublist(0, i), ...repl, ...ss.sublist(i + 1)]),
@@ -347,8 +345,7 @@ Rewrite? _deadCode(N n, TypeEnv env) {
   final ss = n.kids;
   for (var i = 0; i + 1 < ss.length; i++) {
     final s = ss[i];
-    final jumps =
-        s.k == 'ret' ||
+    final jumps = s.k == 'ret' ||
         s.k == 'jump' ||
         (s.k == 'expr' && u(s.kids[0]).k == 'throw');
     if (jumps) return Rewrite(n.copy(kids: ss.sublist(0, i + 1)));
@@ -393,8 +390,7 @@ Rewrite? _anyAllLoop(N n, TypeEnv env) {
     final inner = iff.kids[1];
     if (inner.kids.length != 1 ||
         inner.kids[0].k != 'ret' ||
-        inner.kids[0].kids.isEmpty)
-      continue;
+        inner.kids[0].kids.isEmpty) continue;
     final v = u(inner.kids[0].kids[0]);
     final after = ss[i + 1];
     if (!_isBoolLit(v) || after.k != 'ret' || after.kids.isEmpty) continue;
@@ -403,11 +399,14 @@ Rewrite? _anyAllLoop(N n, TypeEnv env) {
     final cnd = u(iff.kids[0]);
     final p = f.mk('param', const <N>[], s: f.kids[0].t!.lex, t: f.kids[0].t);
     final isAny = v.s == 'true';
-    final call = f.mk('inv', <N>[
-      u(f.kids[1]),
-      f.tk(isAny ? 'any' : 'every', kind: kIdent),
-      f.mk('args', <N>[_fn1(f, p, isAny ? cnd : _not(cnd, f))]),
-    ], s: '.');
+    final call = f.mk(
+        'inv',
+        <N>[
+          u(f.kids[1]),
+          f.tk(isAny ? 'any' : 'every', kind: kIdent),
+          f.mk('args', <N>[_fn1(f, p, isAny ? cnd : _not(cnd, f))]),
+        ],
+        s: '.');
     return Rewrite(
       n.copy(
         kids: <N>[
@@ -472,8 +471,7 @@ Rewrite? _collectHof(N n, TypeEnv env) {
   final ty = env.typeOf(src);
   if (ty == null ||
       ty.nullable ||
-      !const <String>{'List', 'Set', 'Iterable'}.contains(ty.base))
-    return null;
+      !const <String>{'List', 'Set', 'Iterable'}.contains(ty.base)) return null;
   final binder = (whereL ?? mapL!);
   final bName = binder.$1;
   final bParam = binder.$3;
@@ -511,8 +509,7 @@ Rewrite? _collectLoop(N n, TypeEnv env) {
     if (r.k != 'ret' ||
         r.kids.isEmpty ||
         r.kids[0].k != 'id' ||
-        r.kids[0].s != name)
-      continue;
+        r.kids[0].s != name) continue;
     final body = f.kids[2];
     if (body.kids.length != 1) continue;
     var st = body.kids[0];
@@ -532,8 +529,7 @@ Rewrite? _collectLoop(N n, TypeEnv env) {
     final src = u(f.kids[1]);
     if (usesName(elem, name) ||
         usesName(src, name) ||
-        (cnd != null && usesName(cnd, name)))
-      continue;
+        (cnd != null && usesName(cnd, name))) continue;
     final pure = isPure(elem) && isPure(src) && (cnd == null || isPure(cnd));
     final list = f.mk('list', <N>[
       f.mk('efor', <N>[
@@ -557,8 +553,8 @@ Rewrite? _collectLoop(N n, TypeEnv env) {
 }
 
 N _spreadList(N from, N x) => from.mk('list', <N>[
-  from.mk('spread', <N>[x], s: '...'),
-]);
+      from.mk('spread', <N>[x], s: '...'),
+    ]);
 
 /// `List.of(x)`, typed `x.toList()` and `List.from(x)` (D) -> `[...x]`.
 Rewrite? _copyList(N n, TypeEnv env) {
@@ -660,8 +656,7 @@ Rewrite? _emptyPred(N n, TypeEnv env) {
       final t = l;
       l = r;
       r = t;
-      op =
-          const <String, String>{
+      op = const <String, String>{
             '<': '>',
             '<=': '>=',
             '>': '<',
@@ -800,7 +795,8 @@ final List<Rule> canonRules = <Rule>[
     _copyList,
     typed: true,
     kinds: const {'inv'},
-    negativeTwin: 'toList(growable: false) and unknown receivers untouched; List.from is D',
+    negativeTwin:
+        'toList(growable: false) and unknown receivers untouched; List.from is D',
   ),
   Rule(
     13,

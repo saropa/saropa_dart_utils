@@ -140,10 +140,10 @@ class _Printer {
         final kind = n.ty == 'int'
             ? kInt
             : n.ty == 'double'
-            ? kDouble
-            : n.ty == 'String'
-            ? kStr
-            : kPunct;
+                ? kDouble
+                : n.ty == 'String'
+                    ? kStr
+                    : kPunct;
         out.add(PTok(n.s, kind, n.off, n.end));
       case 'seq':
         _wrap(n, minPrec, () {

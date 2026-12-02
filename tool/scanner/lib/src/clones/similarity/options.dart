@@ -81,8 +81,8 @@ class CloneOptions {
   /// Occurrences required for a block of this size.
   int requiredOccurrences(int statements, int tokens) =>
       isLargeBlock(statements, tokens)
-      ? minOccurrencesLarge
-      : minOccurrencesSmall;
+          ? minOccurrencesLarge
+          : minOccurrencesSmall;
 
   /// Longest contiguous inserted/deleted token run an edge may contain.
   final int maxGap;
@@ -163,7 +163,7 @@ class CloneOptions {
   /// graph.
   String get noiseKey => noiseFilters
       ? 'nz${excludeGenerated ? 1 : 0}${excludeLowPriority ? 1 : 0}'
-            '${excludeDataTables ? 1 : 0}_${dataLiteralRatio.toStringAsFixed(2)}'
+          '${excludeDataTables ? 1 : 0}_${dataLiteralRatio.toStringAsFixed(2)}'
       : 'nz0';
 
   static const List<String> presetNames = <String>[
@@ -178,12 +178,13 @@ class CloneOptions {
     int minStatements = 6,
     int minOccurrences = 3,
     double similarity = 0.85,
-  }) => CloneOptions(
-    minStatements: minStatements,
-    minOccurrencesLarge: minOccurrences,
-    minOccurrencesSmall: minOccurrences,
-    similarity: similarity,
-  );
+  }) =>
+      CloneOptions(
+        minStatements: minStatements,
+        minOccurrencesLarge: minOccurrences,
+        minOccurrencesSmall: minOccurrences,
+        similarity: similarity,
+      );
 
   /// The product defaults (no preset): 2 occurrences for substantial blocks
   /// (>= 8 statements or >= 60 tokens), 3 for small ones.
@@ -316,47 +317,48 @@ class CloneOptions {
     int? hugeClusterMembers,
     int? hugeClusterMaxTokens,
     int? singleFileMinTokens,
-  }) => CloneOptions(
-    preset: preset ?? this.preset,
-    similarity: similarity ?? this.similarity,
-    minTokens: minTokens ?? this.minTokens,
-    minStatements: minStatements ?? this.minStatements,
-    // `minOccurrences` sets both tiers (an explicit uniform requirement).
-    minOccurrencesLarge:
-        minOccurrencesLarge ?? minOccurrences ?? this.minOccurrencesLarge,
-    minOccurrencesSmall:
-        minOccurrencesSmall ?? minOccurrences ?? this.minOccurrencesSmall,
-    largeBlockStatements: largeBlockStatements ?? this.largeBlockStatements,
-    largeBlockTokens: largeBlockTokens ?? this.largeBlockTokens,
-    maxGap: maxGap ?? this.maxGap,
-    maxStmtGap: maxStmtGap ?? this.maxStmtGap,
-    level: level ?? this.level,
-    ignoreLiterals: ignoreLiterals ?? this.ignoreLiterals,
-    ignoreIdentifiers: ignoreIdentifiers ?? this.ignoreIdentifiers,
-    ignoreTypes: ignoreTypes ?? this.ignoreTypes,
-    callOrderSignificant: callOrderSignificant ?? this.callOrderSignificant,
-    crossFileOnly: crossFileOnly ?? this.crossFileOnly,
-    includeTests: includeTests ?? this.includeTests,
-    excludeBoilerplate: excludeBoilerplate ?? this.excludeBoilerplate,
-    explainRatio: explainRatio ?? this.explainRatio,
-    explainSlack: explainSlack ?? this.explainSlack,
-    minInterest: minInterest ?? this.minInterest,
-    sizeCoefficient: sizeCoefficient ?? this.sizeCoefficient,
-    chanceMargin: chanceMargin ?? this.chanceMargin,
-    noiseFilters: noiseFilters ?? this.noiseFilters,
-    excludeGenerated: excludeGenerated ?? this.excludeGenerated,
-    excludeLowPriority: excludeLowPriority ?? this.excludeLowPriority,
-    excludeDataTables: excludeDataTables ?? this.excludeDataTables,
-    dataLiteralRatio: dataLiteralRatio ?? this.dataLiteralRatio,
-    excludeDeclarative: excludeDeclarative ?? this.excludeDeclarative,
-    declarativeRatio: declarativeRatio ?? this.declarativeRatio,
-    declarativeMinStatements:
-        declarativeMinStatements ?? this.declarativeMinStatements,
-    minExpressionTokens: minExpressionTokens ?? this.minExpressionTokens,
-    hugeClusterMembers: hugeClusterMembers ?? this.hugeClusterMembers,
-    hugeClusterMaxTokens: hugeClusterMaxTokens ?? this.hugeClusterMaxTokens,
-    singleFileMinTokens: singleFileMinTokens ?? this.singleFileMinTokens,
-  );
+  }) =>
+      CloneOptions(
+        preset: preset ?? this.preset,
+        similarity: similarity ?? this.similarity,
+        minTokens: minTokens ?? this.minTokens,
+        minStatements: minStatements ?? this.minStatements,
+        // `minOccurrences` sets both tiers (an explicit uniform requirement).
+        minOccurrencesLarge:
+            minOccurrencesLarge ?? minOccurrences ?? this.minOccurrencesLarge,
+        minOccurrencesSmall:
+            minOccurrencesSmall ?? minOccurrences ?? this.minOccurrencesSmall,
+        largeBlockStatements: largeBlockStatements ?? this.largeBlockStatements,
+        largeBlockTokens: largeBlockTokens ?? this.largeBlockTokens,
+        maxGap: maxGap ?? this.maxGap,
+        maxStmtGap: maxStmtGap ?? this.maxStmtGap,
+        level: level ?? this.level,
+        ignoreLiterals: ignoreLiterals ?? this.ignoreLiterals,
+        ignoreIdentifiers: ignoreIdentifiers ?? this.ignoreIdentifiers,
+        ignoreTypes: ignoreTypes ?? this.ignoreTypes,
+        callOrderSignificant: callOrderSignificant ?? this.callOrderSignificant,
+        crossFileOnly: crossFileOnly ?? this.crossFileOnly,
+        includeTests: includeTests ?? this.includeTests,
+        excludeBoilerplate: excludeBoilerplate ?? this.excludeBoilerplate,
+        explainRatio: explainRatio ?? this.explainRatio,
+        explainSlack: explainSlack ?? this.explainSlack,
+        minInterest: minInterest ?? this.minInterest,
+        sizeCoefficient: sizeCoefficient ?? this.sizeCoefficient,
+        chanceMargin: chanceMargin ?? this.chanceMargin,
+        noiseFilters: noiseFilters ?? this.noiseFilters,
+        excludeGenerated: excludeGenerated ?? this.excludeGenerated,
+        excludeLowPriority: excludeLowPriority ?? this.excludeLowPriority,
+        excludeDataTables: excludeDataTables ?? this.excludeDataTables,
+        dataLiteralRatio: dataLiteralRatio ?? this.dataLiteralRatio,
+        excludeDeclarative: excludeDeclarative ?? this.excludeDeclarative,
+        declarativeRatio: declarativeRatio ?? this.declarativeRatio,
+        declarativeMinStatements:
+            declarativeMinStatements ?? this.declarativeMinStatements,
+        minExpressionTokens: minExpressionTokens ?? this.minExpressionTokens,
+        hugeClusterMembers: hugeClusterMembers ?? this.hugeClusterMembers,
+        hugeClusterMaxTokens: hugeClusterMaxTokens ?? this.hugeClusterMaxTokens,
+        singleFileMinTokens: singleFileMinTokens ?? this.singleFileMinTokens,
+      );
 
   /// Knobs that decide which pairs enter the persisted graph; a stored graph
   /// is reusable only when this string matches and its floor is low enough.
@@ -376,8 +378,7 @@ class CloneOptions {
     if (minOccurrencesLarge != base.minOccurrencesLarge) n++;
     if (minOccurrencesSmall != base.minOccurrencesSmall) n++;
     if (largeBlockStatements != base.largeBlockStatements ||
-        largeBlockTokens != base.largeBlockTokens)
-      n++;
+        largeBlockTokens != base.largeBlockTokens) n++;
     if (maxGap != base.maxGap) n++;
     if (level != base.level) n++;
     if (ignoreLiterals != base.ignoreLiterals) n++;

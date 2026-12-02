@@ -29,7 +29,8 @@ import 'state_dir.dart';
 import 'verify/apply_verification.dart';
 import 'verify/verify_cli.dart' show runVerifyCatalog;
 
-const String _usageHead = '''saropa_scan - finds where your code could use saropa_dart_utils, and finds repeated
+const String _usageHead =
+    '''saropa_scan - finds where your code could use saropa_dart_utils, and finds repeated
 code worth extracting into shared helpers (useful with or without the package)
 
 Usage: saropa_scan <command> [options]
@@ -65,8 +66,10 @@ const Map<String, List<String>> _usageGroups = <String, List<String>>{
 };
 
 const Map<String, String> _builtinDescriptions = <String, String>{
-  'scan': 'Find opportunities to use saropa_dart_utils (catalog rules + library match); --repeated also reports repeated code',
-  'catalog': 'Inspect, refresh (--refresh) or verify (--verify) the util catalog and library index',
+  'scan':
+      'Find opportunities to use saropa_dart_utils (catalog rules + library match); --repeated also reports repeated code',
+  'catalog':
+      'Inspect, refresh (--refresh) or verify (--verify) the util catalog and library index',
   'init': 'Write a starter saropa_scan.yaml',
   'exclude':
       'list | add <glob> | remove <glob>: edit `exclude:` in saropa_scan.yaml',
@@ -118,12 +121,14 @@ void addCommonFlags(ArgParser parser) {
       'progress',
       allowed: <String>['auto', 'jsonl', 'bar', 'none'],
       defaultsTo: 'auto',
-      help: 'jsonl = events on stderr; auto = single-line bar on a TTY, silent otherwise',
+      help:
+          'jsonl = events on stderr; auto = single-line bar on a TTY, silent otherwise',
     )
     ..addOption(
       'jobs',
       abbr: 'j',
-      help: 'Parallel worker isolates: auto (default, adapts to machine load) or a fixed number',
+      help:
+          'Parallel worker isolates: auto (default, adapts to machine load) or a fixed number',
     )
     ..addOption(
       'max-file-bytes',
@@ -217,9 +222,8 @@ Future<_Gov> _acquireGovernor(
     command: command,
     err: e,
     progress: progress,
-    fingerprint: sha1
-        .convert(utf8.encode(fingerprintParts.join('\u0000')))
-        .toString(),
+    fingerprint:
+        sha1.convert(utf8.encode(fingerprintParts.join('\u0000'))).toString(),
   );
   final acq = await session.acquire();
   if (acq.attached) {
@@ -240,10 +244,11 @@ Future<_Gov> _acquireGovernor(
 
 /// `--lenient-verification`: keep unverifiable `safe` catalog rules `safe`.
 void addLenientFlag(ArgParser parser) => parser.addFlag(
-  'lenient-verification',
-  negatable: false,
-  help: 'Keep `safe` catalog rules that verification could not prove (default: strict, they are downgraded to review)',
-);
+      'lenient-verification',
+      negatable: false,
+      help:
+          'Keep `safe` catalog rules that verification could not prove (default: strict, they are downgraded to review)',
+    );
 
 int _interruptCode(CancelToken c) =>
     c.reason == 'SIGINT' ? 130 : (c.reason == 'SIGTERM' ? 143 : 2);
@@ -284,10 +289,10 @@ Future<int> runCli(
       try {
         subs.add(
           sig.watch().listen(
-            (_) => token.cancel(
-              sig == ProcessSignal.sigint ? 'SIGINT' : 'SIGTERM',
-            ),
-          ),
+                (_) => token.cancel(
+                  sig == ProcessSignal.sigint ? 'SIGINT' : 'SIGTERM',
+                ),
+              ),
         );
       } on Object {
         // Signal not supported on this platform.
@@ -359,9 +364,9 @@ String findProjectRoot(String start) {
 
 /// Optional subcommands; `dupes` is the CLI-owned implementation.
 Map<String, SubcommandRunner> _runners() => <String, SubcommandRunner>{
-  ...optionalRunners(),
-  'dupes': CoreDupesCommand(),
-};
+      ...optionalRunners(),
+      'dupes': CoreDupesCommand(),
+    };
 
 /// True for a write error caused by the reader going away (EPIPE / ERROR_BROKEN_PIPE).
 bool isBrokenPipe(Object e) {
@@ -610,17 +615,20 @@ Future<int> _scan(
     )
     ..addOption(
       'min-confidence',
-      help: 'Only report findings at or above this confidence, 0-1 (overrides the default 0.5 display threshold)',
+      help:
+          'Only report findings at or above this confidence, 0-1 (overrides the default 0.5 display threshold)',
     )
     ..addFlag(
       'all',
       negatable: false,
-      help: 'Also show low-confidence findings (below 0.5), which are hidden by default',
+      help:
+          'Also show low-confidence findings (below 0.5), which are hidden by default',
     )
     ..addFlag(
       'resolve',
       negatable: false,
-      help: 'Verify receiver types of every typed rule with the Dart analyzer (needs `dart pub get` in the target)',
+      help:
+          'Verify receiver types of every typed rule with the Dart analyzer (needs `dart pub get` in the target)',
     )
     ..addFlag(
       'no-resolve',
@@ -633,7 +641,8 @@ Future<int> _scan(
       'files',
       splitCommas: false,
       valueHelp: 'path',
-      help: 'Scan only these files (repeatable); e.g. the staged files in a pre-commit hook',
+      help:
+          'Scan only these files (repeatable); e.g. the staged files in a pre-commit hook',
     )
     ..addOption(
       'files-from',
@@ -784,9 +793,8 @@ Future<int> _scanBody(
   }
   final catalog = load.entries;
   final absTarget = p.normalize(p.absolute(target));
-  final scanPaths = absTarget == p.normalize(root)
-      ? <String>[]
-      : <String>[absTarget];
+  final scanPaths =
+      absTarget == p.normalize(root) ? <String>[] : <String>[absTarget];
 
   final minConfStr = res.option('min-confidence');
   final minConf = minConfStr == null ? null : double.tryParse(minConfStr);
@@ -820,8 +828,7 @@ Future<int> _scanBody(
         changedSince: res.option('changed-since'),
         baselinePath: res.option('baseline'),
         jobs: common.jobs,
-        useCache:
-            common.useCache &&
+        useCache: common.useCache &&
             res['no-log'] != true, // --no-log = leave no .saropa_scan/ files
         useGitignore: common.useGitignore,
         progress: progress,
@@ -894,8 +901,7 @@ Future<int> _scanBody(
   final meta = <String, dynamic>{
     'saropaDartUtils': <String, dynamic>{
       'project': pr.projectUtil.toJson(),
-      'libMatch':
-          pr.libMatch?.toJson() ??
+      'libMatch': pr.libMatch?.toJson() ??
           <String, dynamic>{'ran': false, 'disabled': true},
     },
     'strictVerification':
@@ -1043,32 +1049,38 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
     ..addFlag(
       'refresh',
       negatable: false,
-      help: 'Regenerate generated.json (and the embedded catalog) from the library sources',
+      help:
+          'Regenerate generated.json (and the embedded catalog) from the library sources',
     )
     ..addOption('lib', help: 'Library lib/ directory to derive entries from')
     ..addOption(
       'catalog-dir',
-      help: 'Catalog directory (default: the package assets/catalog, else the built-in rules)',
+      help:
+          'Catalog directory (default: the package assets/catalog, else the built-in rules)',
     )
     ..addFlag(
       'embed',
       negatable: false,
-      help: 'Regenerate lib/src/catalog/builtin_catalog.g.dart from the catalog directory',
+      help:
+          'Regenerate lib/src/catalog/builtin_catalog.g.dart from the catalog directory',
     )
     ..addFlag('list', negatable: false, help: 'List matchable rules')
     ..addFlag(
       'verify',
       negatable: false,
-      help: 'Check every safe rule against its replacement by running samples; writes verification.json. Requires --allow-exec',
+      help:
+          'Check every safe rule against its replacement by running samples; writes verification.json. Requires --allow-exec',
     )
     ..addFlag(
       'allow-exec',
       negatable: false,
-      help: 'Permit --verify to run generated Dart code (executes code, no OS sandbox: network and files are not isolated)',
+      help:
+          'Permit --verify to run generated Dart code (executes code, no OS sandbox: network and files are not isolated)',
     )
     ..addOption(
       'repo-root',
-      help: '--verify: the saropa_dart_utils checkout (default: found above the catalog dir)',
+      help:
+          '--verify: the saropa_dart_utils checkout (default: found above the catalog dir)',
     )
     ..addOption(
       'batch-size',
@@ -1078,7 +1090,8 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
     ..addFlag(
       'trust-repo-package-config',
       negatable: false,
-      help: '--verify: resolve packages from the repo .dart_tool/package_config.json',
+      help:
+          '--verify: resolve packages from the repo .dart_tool/package_config.json',
     )
     ..addOption(
       'dart',
@@ -1093,9 +1106,8 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
     return 0;
   }
   final explicit = res.option('catalog-dir');
-  final dir = explicit != null
-      ? Directory(explicit)
-      : await defaultCatalogDir();
+  final dir =
+      explicit != null ? Directory(explicit) : await defaultCatalogDir();
   if (res['verify'] == true) {
     if (res['allow-exec'] != true) {
       e.writeln(
@@ -1154,8 +1166,8 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
         final pub = File(p.join(d, 'pubspec.yaml'));
         if (pub.existsSync() &&
             pub.readAsStringSync().contains(
-              RegExp(r'^name:\s*saropa_dart_utils', multiLine: true),
-            )) {
+                  RegExp(r'^name:\s*saropa_dart_utils', multiLine: true),
+                )) {
           libPath = p.join(d, 'lib');
         }
       }
@@ -1191,8 +1203,7 @@ Future<int> _catalog(List<String> rest, StringSink o, StringSink e) async {
   var down = 0;
   var ok = 0;
   var unproven = 0;
-  final strictCat =
-      res['lenient-verification'] != true &&
+  final strictCat = res['lenient-verification'] != true &&
       ScanConfig.load(findProjectRoot(Directory.current.path))
           .strictVerification;
   final loaded = await resolveCatalog(
@@ -1267,7 +1278,8 @@ int _exclude(List<String> rest, StringSink o, StringSink e) {
     ..addFlag('help', abbr: 'h', negatable: false)
     ..addOption(
       'root',
-      help: 'Project root (default: nearest saropa_scan.yaml / pubspec.yaml from cwd)',
+      help:
+          'Project root (default: nearest saropa_scan.yaml / pubspec.yaml from cwd)',
     )
     ..addOption('config', help: 'Path to saropa_scan.yaml')
     ..addFlag('json', negatable: false, help: 'list: print a JSON array')

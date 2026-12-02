@@ -224,8 +224,7 @@ class CloneRunner {
     int maxFileBytes = defaultCloneMaxFileBytes,
   }) async {
     // A resolved option set (preset + overrides) supersedes the legacy knobs.
-    final o =
-        options ??
+    final o = options ??
         CloneOptions.legacy(
           minStatements: minStatements,
           minOccurrences: minOccurrences,
@@ -334,9 +333,8 @@ class CloneRunner {
       similarity: o.similarity,
       options: o,
       graphFloor: graphFloor,
-      registry: registryPath == null
-          ? null
-          : ClusterRegistry.load(registryPath),
+      registry:
+          registryPath == null ? null : ClusterRegistry.load(registryPath),
     );
     onProgress?.call('clones', 0, 1, null);
     SimilarityGraph? cached;
@@ -444,11 +442,12 @@ Future<List<FileUnit>> _extractInIsolate(
   String rootPath,
   List<String> chunk,
   int minStatements,
-) => Isolate.run(() {
-  final out = <FileUnit>[];
-  for (final r in chunk) {
-    final u = _extractOne(rootPath, r, minStatements);
-    if (u != null) out.add(u);
-  }
-  return out;
-});
+) =>
+    Isolate.run(() {
+      final out = <FileUnit>[];
+      for (final r in chunk) {
+        final u = _extractOne(rootPath, r, minStatements);
+        if (u != null) out.add(u);
+      }
+      return out;
+    });

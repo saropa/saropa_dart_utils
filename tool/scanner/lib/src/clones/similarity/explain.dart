@@ -147,8 +147,8 @@ PairExplanation explainBlocks(
       final cause = (ka == 'literal' && kb == 'literal')
           ? 'literal'
           : (ka == 'identifier' || kb == 'identifier')
-          ? 'identifier'
-          : 'syntax';
+              ? 'identifier'
+              : 'syntax';
       if (cause == 'literal') {
         lit++;
       } else if (cause == 'identifier') {

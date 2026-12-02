@@ -105,16 +105,14 @@ class _PurityVisitor extends RecursiveAstVisitor<void> {
   @override
   void visitPrefixExpression(PrefixExpression node) {
     if (node.operator.type == TokenType.PLUS_PLUS ||
-        node.operator.type == TokenType.MINUS_MINUS)
-      pure = false;
+        node.operator.type == TokenType.MINUS_MINUS) pure = false;
     super.visitPrefixExpression(node);
   }
 
   @override
   void visitPostfixExpression(PostfixExpression node) {
     if (node.operator.type == TokenType.PLUS_PLUS ||
-        node.operator.type == TokenType.MINUS_MINUS)
-      pure = false;
+        node.operator.type == TokenType.MINUS_MINUS) pure = false;
     super.visitPostfixExpression(node);
   }
 }
@@ -143,8 +141,7 @@ bool isVariableReference(SimpleIdentifier id) {
   if (p is Label) return false;
   if (p is VariableDeclaration &&
       p.name.lexeme == id.name &&
-      p.name.offset == id.offset)
-    return false;
+      p.name.offset == id.offset) return false;
   if (p is DeclaredIdentifier) return false;
   if (p is FormalParameter) return false;
   if (p is ConstructorFieldInitializer && p.fieldName == id) return false;
@@ -221,8 +218,7 @@ List<String>? canonTokens(String snippet) {
   for (final CanonToken t in u.tokens) {
     if (t.offset < bodyStart || t.end > bodyEnd) continue;
     final String raw = w.text.substring(t.offset, t.end);
-    final bool literal =
-        raw.isNotEmpty &&
+    final bool literal = raw.isNotEmpty &&
         (raw.codeUnitAt(0) == 0x22 ||
             raw.codeUnitAt(0) == 0x27 ||
             (raw.codeUnitAt(0) >= 0x30 && raw.codeUnitAt(0) <= 0x39) ||

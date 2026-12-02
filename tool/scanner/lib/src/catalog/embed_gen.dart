@@ -7,13 +7,12 @@ import 'dart:io';
 import 'package:path/path.dart' as p;
 
 /// `*.json` files of [dir] sorted by name.
-List<File> catalogJsonFiles(Directory dir) =>
-    dir
-        .listSync()
-        .whereType<File>()
-        .where((f) => f.path.endsWith('.json'))
-        .toList()
-      ..sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
+List<File> catalogJsonFiles(Directory dir) => dir
+    .listSync()
+    .whereType<File>()
+    .where((f) => f.path.endsWith('.json'))
+    .toList()
+  ..sort((a, b) => p.basename(a.path).compareTo(p.basename(b.path)));
 
 /// Dart source of the embedded catalog for [dir]. Deterministic for a given
 /// SDK; compare content (not bytes) across SDKs.

@@ -17,7 +17,7 @@ import 'shape.dart';
 
 class NoiseFilter {
   NoiseFilter(this.options, [NoiseStats? stats])
-    : stats = stats ?? NoiseStats();
+      : stats = stats ?? NoiseStats();
 
   final CloneOptions options;
   final NoiseStats stats;

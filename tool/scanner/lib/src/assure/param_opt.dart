@@ -106,22 +106,19 @@ String? deriveExpression(List<String> from, List<String> to) {
         // tryParse: _intLit already matched, but an out-of-range literal must
         // make the rule not apply (-1 never equals a length) instead of throwing.
         _str(a)!.length == (int.tryParse(b) ?? -1),
-  ))
-    return '{}.length';
+  )) return '{}.length';
   if (all(
     (String a, String b) =>
         _str(a) != null &&
         _str(b) != null &&
         _str(a)!.toLowerCase() == _str(b)!,
-  ))
-    return '{}.toLowerCase()';
+  )) return '{}.toLowerCase()';
   if (all(
     (String a, String b) =>
         _str(a) != null &&
         _str(b) != null &&
         _str(a)!.toUpperCase() == _str(b)!,
-  ))
-    return '{}.toUpperCase()';
+  )) return '{}.toUpperCase()';
   if (all((String a, String b) => _intLit.hasMatch(a) && _intLit.hasMatch(b))) {
     // tryParse: _intLit matched, but an out-of-range literal must skip the
     // offset rule (null => no suggestion) instead of throwing.
@@ -135,14 +132,12 @@ String? deriveExpression(List<String> from, List<String> to) {
           final int? ib = int.tryParse(b);
           // An unparseable pair cannot confirm a constant offset.
           return ia != null && ib != null && ib - ia == k;
-        }))
-      return k > 0 ? '{} + $k' : '{} - ${-k}';
+        })) return k > 0 ? '{} + $k' : '{} - ${-k}';
   }
   if (all(
     (String a, String b) =>
         (_intLit.hasMatch(a) || a == 'true' || a == 'false') && b == _q(a),
-  ))
-    return '{}.toString()';
+  )) return '{}.toString()';
   return null;
 }
 
@@ -151,10 +146,10 @@ bool _isFlagCol(List<String> v) =>
     v.toSet().length > 1;
 
 bool _isCallback(List<String> v) => v.any(
-  (String s) =>
-      s.contains('=>') ||
-      RegExp(r'^\(?[A-Za-z_$][\w$, ]*\)?\s*\{').hasMatch(s.trim()),
-);
+      (String s) =>
+          s.contains('=>') ||
+          RegExp(r'^\(?[A-Za-z_$][\w$, ]*\)?\s*\{').hasMatch(s.trim()),
+    );
 
 /// Plans parameters for [columns] (all with the same number of rows).
 ///
@@ -277,8 +272,7 @@ ParamPlan optimizeParams(
 
   final int p = params.length;
   final double s = statementsSaved.toDouble();
-  final double j =
-      3 * p +
+  final double j = 3 * p +
       5 * flags +
       2 * callbacks +
       1.5 * derivNodes +

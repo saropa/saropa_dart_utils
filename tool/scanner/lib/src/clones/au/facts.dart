@@ -42,8 +42,10 @@ class Facts extends RecursiveAstVisitor<void> {
   final Set<String> privateUses = <String>{};
   final List<(int, String)> _calls = <(int, String)>[];
   List<String> get calls => (List<(int, String)>.of(
-    _calls,
-  )..sort((a, b) => a.$1.compareTo(b.$1))).map((e) => e.$2).toList();
+        _calls,
+      )..sort((a, b) => a.$1.compareTo(b.$1)))
+          .map((e) => e.$2)
+          .toList();
   final List<String> strings = <String>[];
 
   @override

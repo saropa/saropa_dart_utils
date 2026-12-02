@@ -18,9 +18,9 @@ class CanonEngine {
     List<Rule>? rules,
     this.maxPasses = 4,
   }) : rules = <Rule>[
-         for (final r in rules ?? canonRules)
-           if (r.level.n <= level.effective.n) r,
-       ];
+          for (final r in rules ?? canonRules)
+            if (r.level.n <= level.effective.n) r,
+        ];
 
   /// Active rules in application order.
   final List<Rule> rules;
@@ -29,9 +29,9 @@ class CanonEngine {
   final Map<String, List<Rule>> _byKind = <String, List<Rule>>{};
 
   List<Rule> _rulesFor(String kind) => _byKind[kind] ??= <Rule>[
-    for (final r in rules)
-      if (r.kinds == null || r.kinds!.contains(kind)) r,
-  ];
+        for (final r in rules)
+          if (r.kinds == null || r.kinds!.contains(kind)) r,
+      ];
   final int maxPasses;
 
   /// Times a pass cap or node-step guard was hit (non-confluent / looping).

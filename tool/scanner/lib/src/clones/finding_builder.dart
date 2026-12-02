@@ -7,9 +7,9 @@ import 'block_extractor.dart';
 import 'clone_models.dart';
 
 Map<String, dynamic> _loc(CloneBlock b) => <String, dynamic>{
-  'file': b.file,
-  'range': b.range.toJson(),
-};
+      'file': b.file,
+      'range': b.range.toJson(),
+    };
 
 String _snippet(FileUnit f, CloneBlock b) {
   final s = f.source.substring(b.offset, b.end);
@@ -19,15 +19,17 @@ String _snippet(FileUnit f, CloneBlock b) {
 /// Hole table in a compact form: id, kind, parameter group and the value each
 /// occurrence uses (absent optional gaps are `null`).
 List<Map<String, dynamic>> _holeTable(FunctionProposal p) => [
-  for (final h in p.holes)
-    <String, dynamic>{
-      'id': h.id,
-      'kind': h.kind.name,
-      'group': h.group,
-      'slot': h.slot,
-      'values': [for (final b in h.bindings) b.present ? b.text.trim() : null],
-    },
-];
+      for (final h in p.holes)
+        <String, dynamic>{
+          'id': h.id,
+          'kind': h.kind.name,
+          'group': h.group,
+          'slot': h.slot,
+          'values': [
+            for (final b in h.bindings) b.present ? b.text.trim() : null
+          ],
+        },
+    ];
 
 /// The `cluster.suggestion` JSON. The legacy fields (`name`, `signature`,
 /// `body`, `parameters`, `extensionForm`, `note`) are unchanged; the richer

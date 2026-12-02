@@ -74,15 +74,15 @@ class NoiseStats {
   int get clustersDropped => clusters.values.fold(0, (a, b) => a + b);
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'filesSeen': filesSeen,
-    'filesKept': filesKept,
-    'filesDropped': files,
-    'clustersSeen': clustersSeen,
-    'clustersKept': clustersKept,
-    'clustersDropped': clusters,
-    'blocksDropped': blocks,
-    'examples': examples,
-  };
+        'filesSeen': filesSeen,
+        'filesKept': filesKept,
+        'filesDropped': files,
+        'clustersSeen': clustersSeen,
+        'clustersKept': clustersKept,
+        'clustersDropped': clusters,
+        'blocksDropped': blocks,
+        'examples': examples,
+      };
 
   /// Multi-line human summary for `--why-filtered`.
   String describe() {

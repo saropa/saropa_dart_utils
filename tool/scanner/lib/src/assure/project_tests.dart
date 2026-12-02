@@ -110,14 +110,16 @@ Future<Set<String>?> _runTests(
       final Object? j = jsonDecode(line);
       if (j is! Map) continue;
       if (j['type'] == 'testStart') {
-        final Map<dynamic, dynamic> t = jsonReq<Map<dynamic, dynamic>>(j, 'test');
+        final Map<dynamic, dynamic> t =
+            jsonReq<Map<dynamic, dynamic>>(j, 'test');
         names[jsonReq<int>(t, 'id')] = jsonReq<String>(t, 'name');
       } else if (j['type'] == 'testDone' &&
           j['hidden'] != true &&
           j['skipped'] != true &&
           j['result'] != 'success') {
         failed.add(names[jsonReq<int>(j, 'testID')] ?? '#${j['testID']}');
-      } else if (j['type'] == 'error' && names[jsonReq<int>(j, 'testID')] == null) {
+      } else if (j['type'] == 'error' &&
+          names[jsonReq<int>(j, 'testID')] == null) {
         failed.add('<load error>');
       }
     } on Object catch (_) {}
@@ -151,12 +153,10 @@ Future<TestOutcome> defaultTestRunner(AssureRequest req) async {
       covered: false,
       note: 'no test references the changed file or symbol',
     );
-  final bool covered =
-      sym != null &&
+  final bool covered = sym != null &&
       sel.any(
-        (String t) =>
-            RegExp('\\b${RegExp.escape(sym)}\\b')
-                .hasMatch(File(p.join(absRoot, t)).readAsStringSync()),
+        (String t) => RegExp('\\b${RegExp.escape(sym)}\\b')
+            .hasMatch(File(p.join(absRoot, t)).readAsStringSync()),
       );
   final Directory tmp = Directory.systemTemp.createTempSync('assure_l5_');
   try {

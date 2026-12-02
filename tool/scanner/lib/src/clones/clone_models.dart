@@ -14,11 +14,11 @@ class CodeRange {
   final int endCol;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'startLine': startLine,
-    'startCol': startCol,
-    'endLine': endLine,
-    'endCol': endCol,
-  };
+        'startLine': startLine,
+        'startCol': startCol,
+        'endLine': endLine,
+        'endCol': endCol,
+      };
 
   @override
   String toString() => '$startLine:$startCol-$endLine:$endCol';
@@ -126,10 +126,10 @@ class CloneParameter {
   final List<String> values;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'name': name,
-    'type': type,
-    'values': values,
-  };
+        'name': name,
+        'type': type,
+        'values': values,
+      };
 }
 
 /// A proposed shared utility for a cluster.
@@ -153,13 +153,13 @@ class UtilSuggestion {
   final String note;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'name': name,
-    'signature': signature,
-    'body': body,
-    'parameters': parameters.map((p) => p.toJson()).toList(),
-    'extensionForm': extensionForm,
-    'note': note,
-  };
+        'name': name,
+        'signature': signature,
+        'body': body,
+        'parameters': parameters.map((p) => p.toJson()).toList(),
+        'extensionForm': extensionForm,
+        'note': note,
+      };
 }
 
 /// A group of similar blocks.
@@ -221,9 +221,8 @@ class CloneCluster {
   String get similarityLabel {
     final pct = (minSimilarity * 100).floor();
     if (!nearMiss) return '100%';
-    final edits = memberEdits.isEmpty
-        ? 0
-        : memberEdits.reduce((a, b) => a > b ? a : b);
+    final edits =
+        memberEdits.isEmpty ? 0 : memberEdits.reduce((a, b) => a > b ? a : b);
     return '$pct% (~$edits edits)';
   }
 

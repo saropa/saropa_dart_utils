@@ -35,10 +35,10 @@ class Refusal {
   final List<int> occurrences;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'code': code.name,
-    'message': message,
-    if (occurrences.isNotEmpty) 'occurrences': occurrences,
-  };
+        'code': code.name,
+        'message': message,
+        if (occurrences.isNotEmpty) 'occurrences': occurrences,
+      };
 }
 
 /// How a parameter is used.
@@ -87,15 +87,15 @@ class ParamSpec {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'name': name,
-    'type': type,
-    'role': role.name,
-    'isNamed': named,
-    'isRequired': isRequired,
-    if (defaultValue != null) 'defaultValue': defaultValue,
-    'holes': holeIds,
-    'values': [for (final a in args) a],
-  };
+        'name': name,
+        'type': type,
+        'role': role.name,
+        'isNamed': named,
+        'isRequired': isRequired,
+        if (defaultValue != null) 'defaultValue': defaultValue,
+        'holes': holeIds,
+        'values': [for (final a in args) a],
+      };
 }
 
 class CallSite {
@@ -114,11 +114,11 @@ class CallSite {
   final int end;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'occurrence': occurrence,
-    'text': text,
-    'start': start,
-    'end': end,
-  };
+        'occurrence': occurrence,
+        'text': text,
+        'start': start,
+        'end': end,
+      };
 }
 
 enum ProposalTier { suggest, weak, suppress, refused }
@@ -141,13 +141,13 @@ class CostReport {
   final double risk;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'signatureComplexity': signatureComplexity,
-    'netBenefit': netBenefit,
-    'score': score,
-    'bodyLoc': bodyLoc,
-    'similarity': similarity,
-    'risk': risk,
-  };
+        'signatureComplexity': signatureComplexity,
+        'netBenefit': netBenefit,
+        'score': score,
+        'bodyLoc': bodyLoc,
+        'similarity': similarity,
+        'risk': risk,
+      };
 }
 
 /// A helper function when the proposal is a split around a variable region.
@@ -164,11 +164,11 @@ class FunctionPart {
   final String body;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'role': role,
-    'name': name,
-    'signature': signature,
-    'body': body,
-  };
+        'role': role,
+        'name': name,
+        'signature': signature,
+        'body': body,
+      };
 }
 
 /// Strategy used for gaps and branches.
@@ -237,26 +237,26 @@ class FunctionProposal {
   String get fullText => '$signature $body'.trim();
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'tier': tier.name,
-    'accepted': accepted,
-    'name': name,
-    'signature': signature,
-    'body': body,
-    'returnType': returnType,
-    'isAsync': isAsync,
-    'shape': shape.name,
-    'params': [for (final p in params) p.toJson()],
-    'generics': [for (final g in generics) g.text],
-    if (outputs.isNotEmpty) 'outputs': outputs,
-    'callSites': [for (final c in callSites) c.toJson()],
-    'extensionForm': extensionForm,
-    'refusals': [for (final r in refusals) r.toJson()],
-    if (cost != null) 'cost': cost!.toJson(),
-    'notes': notes,
-    if (parts.isNotEmpty) 'parts': [for (final p in parts) p.toJson()],
-    if (enumCandidate) 'enumCandidate': true,
-    'holes': [for (final h in holes) h.toJson()],
-  };
+        'tier': tier.name,
+        'accepted': accepted,
+        'name': name,
+        'signature': signature,
+        'body': body,
+        'returnType': returnType,
+        'isAsync': isAsync,
+        'shape': shape.name,
+        'params': [for (final p in params) p.toJson()],
+        'generics': [for (final g in generics) g.text],
+        if (outputs.isNotEmpty) 'outputs': outputs,
+        'callSites': [for (final c in callSites) c.toJson()],
+        'extensionForm': extensionForm,
+        'refusals': [for (final r in refusals) r.toJson()],
+        if (cost != null) 'cost': cost!.toJson(),
+        'notes': notes,
+        if (parts.isNotEmpty) 'parts': [for (final p in parts) p.toJson()],
+        if (enumCandidate) 'enumCandidate': true,
+        'holes': [for (final h in holes) h.toJson()],
+      };
 }
 
 /// Knobs (plans/scanner/dupes/02_variability.md Section 9/11).

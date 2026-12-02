@@ -41,7 +41,8 @@ int lcsLength(
   int b0,
   int b1, {
   double floor = 0.5,
-}) => _run(a, a0, a1, b, b0, b1, floor, false).lcs;
+}) =>
+    _run(a, a0, a1, b, b0, b1, floor, false).lcs;
 
 /// Banded alignment with traceback.
 Alignment align(
@@ -52,7 +53,8 @@ Alignment align(
   int b0,
   int b1, {
   double floor = 0.5,
-}) => _run(a, a0, a1, b, b0, b1, floor, true);
+}) =>
+    _run(a, a0, a1, b, b0, b1, floor, true);
 
 Alignment _run(
   Int32List a,

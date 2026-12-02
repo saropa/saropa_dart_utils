@@ -79,8 +79,8 @@ UtilSig? parseUtil(String source) {
         final List<ClassMember> ms = d is ExtensionDeclaration
             ? d.members
             : d is ClassDeclaration
-            ? d.members
-            : (d as MixinDeclaration).members;
+                ? d.members
+                : (d as MixinDeclaration).members;
         for (final ClassMember m in ms) {
           if (m is MethodDeclaration)
             return _fromFn(
@@ -116,9 +116,8 @@ UtilSig _fromFn(
         n,
         isNamed: p.isNamed,
         isRequired: p.isRequired,
-        defaultText: p is DefaultFormalParameter
-            ? p.defaultValue?.toSource()
-            : null,
+        defaultText:
+            p is DefaultFormalParameter ? p.defaultValue?.toSource() : null,
         type: core is SimpleFormalParameter ? core.type?.toSource() : null,
       ),
     );
@@ -193,13 +192,11 @@ bool _isLazyPosition(AstNode use, AstNode root) {
       if (op == '&&' || op == '||' || op == '??') return true;
     }
     if (p is ConditionalExpression &&
-        (p.thenExpression == n || p.elseExpression == n))
-      return true;
+        (p.thenExpression == n || p.elseExpression == n)) return true;
     if (p is FunctionExpression) return true;
     if (p is AssignmentExpression &&
         p.rightHandSide == n &&
-        p.operator.lexeme == '??=')
-      return true;
+        p.operator.lexeme == '??=') return true;
     if (p is MethodInvocation && p.isNullAware && p.argumentList == n)
       return true;
   }
@@ -246,8 +243,7 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   List<Expression> positional = <Expression>[];
   final Map<String, Expression> named = <String, Expression>{};
   ArgumentList? al;
-  final bool member =
-      req.utilIsMember ??
+  final bool member = req.utilIsMember ??
       (util.isMember ||
           (util.isGetter &&
               (call is PropertyAccess || call is PrefixedIdentifier)) ||
@@ -305,9 +301,8 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   // Parse the util body expression for substitution.
   final Expression body = util.bodyNode!;
   final int boff = body.offset;
-  final Set<String> paramNames = util.params
-      .map((UtilParam p) => p.name)
-      .toSet();
+  final Set<String> paramNames =
+      util.params.map((UtilParam p) => p.name).toSet();
   final Set<String> locals = declaredNames(body);
 
   // Uses per param.
@@ -453,8 +448,7 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
   var spliceStart = cs;
   // For member calls with a receiver the call node already includes the receiver.
   final AstNode? par = call.parent;
-  final bool noParen =
-      par is ExpressionStatement ||
+  final bool noParen = par is ExpressionStatement ||
       par is ReturnStatement ||
       par is ArgumentList ||
       par is NamedExpression ||
@@ -676,8 +670,7 @@ List<String> _negatedEq(List<String> t) {
                 '/',
                 '=',
                 '..',
-              }.contains(s))
-            ops += 2;
+              }.contains(s)) ops += 2;
           if (d == 0 && (s == '==' || s == '!=')) {
             opAt = k;
             ops++;
@@ -727,15 +720,13 @@ List<String>? _inlinePureTemps(String original) {
       if (n is FunctionExpression ||
           n is ForStatement ||
           n is WhileStatement ||
-          n is DoStatement)
-        bad = true;
+          n is DoStatement) bad = true;
       if (n is Statement && rest.contains(n)) break;
     }
     if (_isLazyPosition(use, use.thisOrAncestorOfType<Statement>() ?? use))
       bad = true;
     if (use.parent is AssignmentExpression &&
-        (use.parent as AssignmentExpression).leftHandSide == use)
-      bad = true;
+        (use.parent as AssignmentExpression).leftHandSide == use) bad = true;
     if (bad) break;
     final String initText = text.substring(init.offset, init.end);
     // Replace use then delete the declaration statement.

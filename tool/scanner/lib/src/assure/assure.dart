@@ -144,8 +144,8 @@ Future<Assurance> assess(AssureRequest req) async {
       status: eff.isEmpty
           ? LayerStatus.passed
           : (l3cap == AssuranceLabel.unsafe
-                ? LayerStatus.failed
-                : LayerStatus.inconclusive),
+              ? LayerStatus.failed
+              : LayerStatus.inconclusive),
       cap: l3cap,
       reason: eff.isEmpty ? 'no hazards' : '${eff.length} hazard(s)',
       details: eff.map((Hazard h) => '${h.severity.name}: ${h.id}').toList(),
@@ -194,8 +194,7 @@ Future<Assurance> assess(AssureRequest req) async {
           layer: 'L4',
           status: LayerStatus.inconclusive,
           cap: AssuranceLabel.review,
-          reason:
-              o.note ??
+          reason: o.note ??
               'only ${o.cases} case(s) ran (need $kMinDifferentialCases)',
         );
       }
@@ -256,7 +255,8 @@ Future<Assurance> assess(AssureRequest req) async {
           layer: 'L5',
           status: LayerStatus.inconclusive,
           cap: AssuranceLabel.review,
-          reason: 'tests green but changed code is not referenced by a selected test (uncovered)',
+          reason:
+              'tests green but changed code is not referenced by a selected test (uncovered)',
           details: o.selected,
         );
       } else {
@@ -329,9 +329,8 @@ List<String> parameterNotes(AssureRequest req, UtilSig util) {
 /// `fix.assurance`, and only ever tightens `fix.safety`).
 void applyAssuranceToFinding(Map<String, dynamic> finding, Assurance a) {
   final Object? existing = finding['fix'];
-  final Map<String, dynamic> fix = existing is Map<String, dynamic>
-      ? existing
-      : <String, dynamic>{};
+  final Map<String, dynamic> fix =
+      existing is Map<String, dynamic> ? existing : <String, dynamic>{};
   finding['fix'] = fix;
   const List<String> tiers = <String>['safe', 'review', 'unsafe'];
   final String cur = (fix['safety'] as String?) ?? 'safe';

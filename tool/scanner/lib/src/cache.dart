@@ -101,18 +101,18 @@ class ScanCache {
                 if (h == null || f == null || b == null) return;
                 final body = jsonEncode(f);
                 if (sha256Hex(body) != b) return;
-                if (!verifySeal(jsonOpt<String>(v, 's'), <String>[
-                  key,
-                  '$k',
-                  h,
-                  b,
-                ], secret: secret))
-                  return;
+                if (!verifySeal(
+                    jsonOpt<String>(v, 's'),
+                    <String>[
+                      key,
+                      '$k',
+                      h,
+                      b,
+                    ],
+                    secret: secret)) return;
                 entries['$k'] = CacheEntry(
                   h,
-                  f
-                      .map((e) => (e as Map).cast<String, dynamic>())
-                      .toList(),
+                  f.map((e) => (e as Map).cast<String, dynamic>()).toList(),
                 );
               });
             }

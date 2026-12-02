@@ -52,15 +52,14 @@ class CloneDetector {
     CloneOptions? options,
     this.graphFloor,
     this.registry,
-  }) : options =
-           options ??
-           // A detector built without explicit options is the raw engine
-           // (used by callers that cluster test code on purpose): noise
-           // filters belong to the product option set.
-           CloneOptions.legacy(
-             minOccurrences: minOccurrences,
-             similarity: similarity,
-           ).copyWith(noiseFilters: false);
+  }) : options = options ??
+            // A detector built without explicit options is the raw engine
+            // (used by callers that cluster test code on purpose): noise
+            // filters belong to the product option set.
+            CloneOptions.legacy(
+              minOccurrences: minOccurrences,
+              similarity: similarity,
+            ).copyWith(noiseFilters: false);
 
   /// Resolved knobs (a preset, or the legacy defaults).
   final CloneOptions options;
@@ -211,19 +210,19 @@ class CloneDetector {
     );
     final nodeOf = Map<CloneBlock, int>.identity();
     int node(CloneBlock b) => nodeOf.putIfAbsent(b, () {
-      final u = files[b.file]!;
-      final name = b.enclosingName ?? '';
-      return g.addNode(
-        GraphNode(
-          b,
-          b.tokenCount,
-          interest: interestOf(u.tokens, b.tokStart, b.tokEnd),
-          boilerplate:
-              b.kind == BlockKind.function && _boilerplateNames.contains(name),
-          isTest: isTestPath(u.path),
-        ),
-      );
-    });
+          final u = files[b.file]!;
+          final name = b.enclosingName ?? '';
+          return g.addNode(
+            GraphNode(
+              b,
+              b.tokenCount,
+              interest: interestOf(u.tokens, b.tokStart, b.tokEnd),
+              boilerplate: b.kind == BlockKind.function &&
+                  _boilerplateNames.contains(name),
+              isTest: isTestPath(u.path),
+            ),
+          );
+        });
 
     final abs = Abstraction(
       level: o.effectiveLevel,

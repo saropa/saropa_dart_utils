@@ -163,8 +163,7 @@ List<Hazard> analyzeEffects(AssureRequest req, {CompilationUnit? resolved}) {
           for (final Expression a in al.arguments) {
             final Expression x = a is NamedExpression ? a.expression : a;
             if (_norm(sliceOf(rwOk, x)) == _norm(sc.rhsText) &&
-                !_underShortCircuit(x))
-              eager = true;
+                !_underShortCircuit(x)) eager = true;
           }
         }
       }
@@ -259,8 +258,7 @@ bool _underShortCircuit(Expression x) {
         const <String>{'&&', '||', '??'}.contains(p.operator.lexeme))
       return true;
     if (p is ConditionalExpression &&
-        (p.thenExpression == n || p.elseExpression == n))
-      return true;
+        (p.thenExpression == n || p.elseExpression == n)) return true;
   }
   return false;
 }
@@ -361,15 +359,13 @@ void _contextHazardsImpl(
   // Null-promotion loss.
   final Set<String> checked = e.nullChecked;
   if (checked.isNotEmpty) {
-    final Statement? stmt = node is Statement
-        ? node
-        : node.thisOrAncestorOfType<Statement>();
+    final Statement? stmt =
+        node is Statement ? node : node.thisOrAncestorOfType<Statement>();
     final AstNode? blk = stmt?.parent;
     if (stmt != null && blk is Block) {
       final int idx = blk.statements.indexOf(stmt);
-      final List<Statement> after = idx >= 0
-          ? blk.statements.sublist(idx + 1)
-          : const <Statement>[];
+      final List<Statement> after =
+          idx >= 0 ? blk.statements.sublist(idx + 1) : const <Statement>[];
       for (final String x in checked) {
         final _PromotedUse pu = _PromotedUse(x);
         for (final Statement s in after) {
@@ -447,8 +443,7 @@ class _ResolvedScan extends RecursiveAstVisitor<void> {
       final Element2? v = el.variable3;
       if (v is FieldElement2 &&
           !v.isStatic &&
-          node.parent is! PrefixedIdentifier)
-        implicitThis.add(node.name);
+          node.parent is! PrefixedIdentifier) implicitThis.add(node.name);
       if (v is VariableElement2 && v.isLate) lateRead.add(node.name);
     } else if (el is VariableElement2 && el.isLate) {
       lateRead.add(node.name);
@@ -458,8 +453,7 @@ class _ResolvedScan extends RecursiveAstVisitor<void> {
       nullableChecked.add(node.name);
     if (el is FieldElement2 &&
         !el.isStatic &&
-        node.parent is! PrefixedIdentifier)
-      implicitThis.add(node.name);
+        node.parent is! PrefixedIdentifier) implicitThis.add(node.name);
     if (el is MethodElement2 && !el.isStatic && node.parent is MethodInvocation)
       implicitThis.add(node.name);
   }
@@ -526,16 +520,14 @@ class _AssignInRange extends RecursiveAstVisitor<void> {
   @override
   void visitPostfixExpression(PostfixExpression node) {
     if (node.operator.type == TokenType.PLUS_PLUS ||
-        node.operator.type == TokenType.MINUS_MINUS)
-      _w(node.operand, node);
+        node.operator.type == TokenType.MINUS_MINUS) _w(node.operand, node);
     super.visitPostfixExpression(node);
   }
 
   @override
   void visitPrefixExpression(PrefixExpression node) {
     if (node.operator.type == TokenType.PLUS_PLUS ||
-        node.operator.type == TokenType.MINUS_MINUS)
-      _w(node.operand, node);
+        node.operator.type == TokenType.MINUS_MINUS) _w(node.operand, node);
     super.visitPrefixExpression(node);
   }
 }
@@ -660,16 +652,14 @@ class _Effects extends RecursiveAstVisitor<void> {
   @override
   void visitPostfixExpression(PostfixExpression node) {
     if (node.operator.type == TokenType.PLUS_PLUS ||
-        node.operator.type == TokenType.MINUS_MINUS)
-      _write(node.operand);
+        node.operator.type == TokenType.MINUS_MINUS) _write(node.operand);
     super.visitPostfixExpression(node);
   }
 
   @override
   void visitPrefixExpression(PrefixExpression node) {
     if (node.operator.type == TokenType.PLUS_PLUS ||
-        node.operator.type == TokenType.MINUS_MINUS)
-      _write(node.operand);
+        node.operator.type == TokenType.MINUS_MINUS) _write(node.operand);
     super.visitPrefixExpression(node);
   }
 
@@ -725,8 +715,7 @@ class _Effects extends RecursiveAstVisitor<void> {
       'writeln',
       'readAsStringSync',
       'writeAsStringSync',
-    }.contains(n))
-      io.add(n);
+    }.contains(n)) io.add(n);
     super.visitMethodInvocation(node);
   }
 

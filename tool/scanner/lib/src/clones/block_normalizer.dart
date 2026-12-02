@@ -113,8 +113,7 @@ class DefaultBlockNormalizer implements BlockNormalizer {
       Token? nxt = isLast ? null : next;
       if (nxt != null && nxt.type == TokenType.EOF) nxt = null;
 
-      bool skip =
-          collector.skipOffsets.contains(t.offset) ||
+      bool skip = collector.skipOffsets.contains(t.offset) ||
           collector.typeRanges.any((r) => t!.offset >= r[0] && t.end <= r[1]);
       if (!skip) {
         if (lex == 'final' || lex == 'var' || lex == 'new') {
@@ -199,8 +198,7 @@ class DefaultBlockNormalizer implements BlockNormalizer {
       final bool callee = next?.lexeme == '(' || next?.lexeme == '<';
       final bool label = next?.lexeme == ':' && prev?.lexeme != '?';
       final String bare = lex.startsWith('_') ? lex.substring(1) : lex;
-      final bool lower =
-          bare.isNotEmpty &&
+      final bool lower = bare.isNotEmpty &&
           bare[0].toLowerCase() == bare[0] &&
           bare[0].toUpperCase() != bare[0];
       final bool free =
@@ -288,10 +286,10 @@ class _DeclCollector extends RecursiveAstVisitor<void> {
 /// [CanonBlockNormalizer].
 BlockNormalizer blockNormalizerFor(CanonLevel level, {CanonOptions? options}) =>
     level == CanonLevel.cl0
-    ? const DefaultBlockNormalizer()
-    : CanonBlockNormalizer(
-        options ?? CanonOptions(level: level, keepReturnType: true),
-      );
+        ? const DefaultBlockNormalizer()
+        : CanonBlockNormalizer(
+            options ?? CanonOptions(level: level, keepReturnType: true),
+          );
 
 /// Canonicalising normalizer (CL1+): applies the rewrite rules of
 /// `lib/src/canon` to the function AST, then emits [NormToken]s with the
@@ -403,12 +401,10 @@ List<NormToken> normTokensFromCanon(
         final callee = next?.lex == '(' || next?.lex == '<';
         final label = t.label || (next?.lex == ':' && pl != '?');
         final bare = lex.startsWith('_') ? lex.substring(1) : lex;
-        final lower =
-            bare.isNotEmpty &&
+        final lower = bare.isNotEmpty &&
             bare[0].toLowerCase() == bare[0] &&
             bare[0].toUpperCase() != bare[0];
-        final free =
-            !afterDot &&
+        final free = !afterDot &&
             !callee &&
             !label &&
             lower &&

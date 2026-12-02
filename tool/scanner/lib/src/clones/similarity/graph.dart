@@ -84,50 +84,50 @@ class SimilarityGraph {
   // ---- persistence --------------------------------------------------------
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'version': 1,
-    'floor': floor,
-    'buildKey': buildKey,
-    'digest': digest,
-    'nodes': [
-      for (final n in nodes)
-        <Object?>[
-          n.block.file,
-          n.block.kind.index,
-          n.block.tokStart,
-          n.block.tokEnd,
-          n.block.offset,
-          n.block.end,
-          n.block.range.startLine,
-          n.block.range.startCol,
-          n.block.range.endLine,
-          n.block.range.endCol,
-          n.block.statementCount,
-          n.block.blockId,
-          n.block.windowStart,
-          n.block.enclosingName,
-          n.block.nameOffset,
-          n.block.nameEnd,
-          n.block.bodyOffset,
-          n.block.exactHash,
-          n.block.structHash,
-          n.tokens,
-          n.interest,
-          n.boilerplate ? 1 : 0,
-          n.isTest ? 1 : 0,
+        'version': 1,
+        'floor': floor,
+        'buildKey': buildKey,
+        'digest': digest,
+        'nodes': [
+          for (final n in nodes)
+            <Object?>[
+              n.block.file,
+              n.block.kind.index,
+              n.block.tokStart,
+              n.block.tokEnd,
+              n.block.offset,
+              n.block.end,
+              n.block.range.startLine,
+              n.block.range.startCol,
+              n.block.range.endLine,
+              n.block.range.endCol,
+              n.block.statementCount,
+              n.block.blockId,
+              n.block.windowStart,
+              n.block.enclosingName,
+              n.block.nameOffset,
+              n.block.nameEnd,
+              n.block.bodyOffset,
+              n.block.exactHash,
+              n.block.structHash,
+              n.tokens,
+              n.interest,
+              n.boilerplate ? 1 : 0,
+              n.isTest ? 1 : 0,
+            ],
         ],
-    ],
-    'edges': [
-      for (final e in edges)
-        <Object?>[
-          e.a,
-          e.b,
-          roundTo(e.s, 4),
-          e.edits,
-          e.maxInsert,
-          e.exact ? 1 : 0,
+        'edges': [
+          for (final e in edges)
+            <Object?>[
+              e.a,
+              e.b,
+              roundTo(e.s, 4),
+              e.edits,
+              e.maxInsert,
+              e.exact ? 1 : 0,
+            ],
         ],
-    ],
-  };
+      };
 
   static SimilarityGraph fromJson(Map<String, dynamic> j) {
     final g = SimilarityGraph(
@@ -137,30 +137,29 @@ class SimilarityGraph {
     );
     for (final raw in jsonReq<List<dynamic>>(j, 'nodes')) {
       final r = raw as List;
-      final b =
-          CloneBlock(
-              file: r[0] as String,
-              kind: BlockKind.values[r[1] as int],
-              tokStart: r[2] as int,
-              tokEnd: r[3] as int,
-              offset: r[4] as int,
-              end: r[5] as int,
-              range: CodeRange(
-                r[6] as int,
-                r[7] as int,
-                r[8] as int,
-                r[9] as int,
-              ),
-              statementCount: r[10] as int,
-              blockId: r[11] as int,
-              windowStart: r[12] as int,
-              enclosingName: r[13] as String?,
-              nameOffset: r[14] as int,
-              nameEnd: r[15] as int,
-              bodyOffset: r[16] as int,
-            )
-            ..exactHash = r[17] as String
-            ..structHash = r[18] as String;
+      final b = CloneBlock(
+        file: r[0] as String,
+        kind: BlockKind.values[r[1] as int],
+        tokStart: r[2] as int,
+        tokEnd: r[3] as int,
+        offset: r[4] as int,
+        end: r[5] as int,
+        range: CodeRange(
+          r[6] as int,
+          r[7] as int,
+          r[8] as int,
+          r[9] as int,
+        ),
+        statementCount: r[10] as int,
+        blockId: r[11] as int,
+        windowStart: r[12] as int,
+        enclosingName: r[13] as String?,
+        nameOffset: r[14] as int,
+        nameEnd: r[15] as int,
+        bodyOffset: r[16] as int,
+      )
+        ..exactHash = r[17] as String
+        ..structHash = r[18] as String;
       g.nodes.add(
         GraphNode(
           b,
@@ -243,8 +242,7 @@ bool _overlap(CloneBlock a, CloneBlock b) =>
 
 /// Non-overlapping subset, deterministic (file, offset order).
 List<int> _dedupe(List<int> ids, SimilarityGraph g) {
-  final sorted = [...ids]
-    ..sort((x, y) {
+  final sorted = [...ids]..sort((x, y) {
       final a = g.nodes[x].block, b = g.nodes[y].block;
       final c = a.file.compareTo(b.file);
       return c != 0 ? c : a.offset.compareTo(b.offset);
@@ -277,28 +275,26 @@ List<CloneCluster> clustersFromGraph(
     adj[e.a].add((e.b, e));
     adj[e.b].add((e.a, e));
   }
-  final order =
-      <int>[
-        for (var i = 0; i < adj.length; i++)
-          if (adj[i].isNotEmpty) i,
-      ]..sort((x, y) {
-        final d = adj[y].length.compareTo(adj[x].length);
-        if (d != 0) return d;
-        final t = g.nodes[y].tokens.compareTo(g.nodes[x].tokens);
-        return t != 0 ? t : x.compareTo(y);
-      });
+  final order = <int>[
+    for (var i = 0; i < adj.length; i++)
+      if (adj[i].isNotEmpty) i,
+  ]..sort((x, y) {
+      final d = adj[y].length.compareTo(adj[x].length);
+      if (d != 0) return d;
+      final t = g.nodes[y].tokens.compareTo(g.nodes[x].tokens);
+      return t != 0 ? t : x.compareTo(y);
+    });
   final assigned = List<bool>.filled(g.nodes.length, false);
   final out = <CloneCluster>[];
   for (final leader in order) {
     if (assigned[leader]) continue;
-    final cand =
-        <(int, GraphEdge)>[
-          for (final p in adj[leader])
-            if (!assigned[p.$1]) p,
-        ]..sort((x, y) {
-          final d = y.$2.s.compareTo(x.$2.s);
-          return d != 0 ? d : x.$1.compareTo(y.$1);
-        });
+    final cand = <(int, GraphEdge)>[
+      for (final p in adj[leader])
+        if (!assigned[p.$1]) p,
+    ]..sort((x, y) {
+        final d = y.$2.s.compareTo(x.$2.s);
+        return d != 0 ? d : x.$1.compareTo(y.$1);
+      });
     // Exact (hash-bucket) members are unbounded; fuzzy ones are capped so a
     // cluster's diameter stays bounded.
     final take = <(int, GraphEdge)>[];
@@ -341,21 +337,19 @@ List<CloneCluster> clustersFromGraph(
       if (e.s < minS) minS = e.s;
       if (!e.exact) exactAll = false;
     }
-    final c =
-        CloneCluster(
-            id: '',
-            blocks: [for (final i in ids) g.nodes[i].block],
-            nearMiss: !exactAll,
-            similarity: ids.length == 1 ? 1.0 : minS,
-          )
-          ..medoidIndex = ids.indexOf(leader)
-          ..minSimilarity = minS
-          ..meanSimilarity = sum / ids.length
-          ..memberSimilarity = msim
-          ..memberEdits = medits
-          ..interest =
-              ids.fold<double>(0, (a, i) => a + g.nodes[i].interest) /
-              ids.length;
+    final c = CloneCluster(
+      id: '',
+      blocks: [for (final i in ids) g.nodes[i].block],
+      nearMiss: !exactAll,
+      similarity: ids.length == 1 ? 1.0 : minS,
+    )
+      ..medoidIndex = ids.indexOf(leader)
+      ..minSimilarity = minS
+      ..meanSimilarity = sum / ids.length
+      ..memberSimilarity = msim
+      ..memberEdits = medits
+      ..interest =
+          ids.fold<double>(0, (a, i) => a + g.nodes[i].interest) / ids.length;
     out.add(c);
   }
   return out;
