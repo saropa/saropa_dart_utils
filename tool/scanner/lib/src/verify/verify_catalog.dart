@@ -774,7 +774,9 @@ Future<void> _execute(
     for (final RegExpMatch m in RegExp(
       r'e(\d+)\.dart:(\d+):(\d+): Error: ([^\n]*)',
     ).allMatches(err))
-      int.parse(m.group(1)!),
+      // tryParse: a bad index is dropped (not added) instead of throwing
+      // and aborting the whole compile-failure attribution.
+      if (int.tryParse(m.group(1) ?? '') case final int culprit) culprit,
   }..retainAll(indices.toSet());
   if (culprits.isNotEmpty) {
     for (final int i in culprits) {
@@ -902,11 +904,11 @@ Future<void> _extractAll(
             for (final RegExpMatch m in errRe.allMatches(
               '${r.stdout}\n${r.stderr}',
             ))
-              CheckError(
-                int.parse(m.group(1)!),
-                int.parse(m.group(2)!),
-                m.group(3)!,
-              ),
+              // tryParse: skip an entry whose index/line digits overflow rather
+              // than throwing (the surrounding catch would discard ALL errors).
+              if (int.tryParse(m.group(1) ?? '') case final int idx)
+                if (int.tryParse(m.group(2) ?? '') case final int ln)
+                  CheckError(idx, ln, m.group(3)!),
           ];
         } on Object {
           return <CheckError>[];

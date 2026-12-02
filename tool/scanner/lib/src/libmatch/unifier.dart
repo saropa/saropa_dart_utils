@@ -155,7 +155,10 @@ class _State {
     while (log.length > mark) {
       final e = log.removeLast();
       if (e.startsWith('h')) {
-        holes.remove(int.parse(e.substring(1)));
+        // tryParse: log entries are written by this class; a malformed one
+        // has nothing to undo, so it is skipped instead of throwing.
+        final hole = int.tryParse(e.substring(1));
+        if (hole != null) holes.remove(hole);
       } else {
         final n = e.substring(1);
         final p = l2p.remove(n);

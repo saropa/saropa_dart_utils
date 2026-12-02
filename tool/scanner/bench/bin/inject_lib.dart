@@ -19,6 +19,7 @@ import 'dart:math';
 import 'package:analyzer/dart/ast/ast.dart' show BlockFunctionBody;
 import 'package:args/args.dart';
 
+import '../src/cli_args.dart';
 import '../src/libmembers.dart';
 
 /// One operator: produces project code for a member.
@@ -245,7 +246,8 @@ Future<void> main(List<String> argv) async {
       help: 'with --verify: append failing members to src/lib_denylist.txt',
     );
   final a = p.parse(argv);
-  final seed = int.parse(a['seed'] as String);
+  // Strict tryParse helper: bad flag value throws a clear ArgumentError.
+  final seed = parseIntArg('seed', a['seed'] as String?);
   final libDir = Directory(a['lib'] as String).absolute.path
       .replaceAll(RegExp(r'[\\/]\.?$'), '');
   final libResolved = Directory(libDir).resolveSymbolicLinksSync();
@@ -288,7 +290,8 @@ Future<void> main(List<String> argv) async {
       return (ix < 0 ? 99 : ix).compareTo(iy < 0 ? 99 : iy);
     return x.compareTo(y);
   });
-  final want = int.parse(a['members'] as String);
+  // Strict tryParse helper: bad flag value throws a clear ArgumentError.
+  final want = parseIntArg('members', a['members'] as String?);
   final selected = <LibMember>[];
   final cursor = {for (final c in cats) c: 0};
   var progressed = true;
@@ -328,7 +331,8 @@ Future<void> main(List<String> argv) async {
   );
 
   final entries = <Map<String, dynamic>>[];
-  final perOp = int.parse(a['per-op'] as String);
+  // Strict tryParse helper: bad flag value throws a clear ArgumentError.
+  final perOp = parseIntArg('per-op', a['per-op'] as String?);
   var caseNo = 0;
 
   // each file holds <= 8 cases from distinct members; one operator per file group
@@ -441,7 +445,8 @@ Future<void> main(List<String> argv) async {
   }
 
   // ---- decoys
-  final decoyTarget = int.parse(a['decoys'] as String);
+  // Strict tryParse helper: bad flag value throws a clear ArgumentError.
+  final decoyTarget = parseIntArg('decoys', a['decoys'] as String?);
   final pool = [...usable]..shuffle(Random(seed * 977));
   // prefer members from the selected set, then the rest
   final decoyPool = [

@@ -20,6 +20,7 @@ import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:args/args.dart';
 
+import '../src/cli_args.dart';
 import '../src/mutators.dart';
 
 class Candidate {
@@ -138,10 +139,14 @@ Future<void> main(List<String> argv) async {
     );
   final a = p.parse(argv);
   final out = Directory(a['out'] as String);
-  final seed = int.parse(a['seed'] as String);
-  final perOp = int.parse(a['per-op'] as String);
-  final nDecoys = int.parse(a['decoys'] as String);
-  final blockFrac = double.parse(a['block-fraction'] as String);
+  // Strict tryParse helpers: bad flag values throw a clear ArgumentError.
+  final seed = parseIntArg('seed', a['seed'] as String?);
+  final perOp = parseIntArg('per-op', a['per-op'] as String?);
+  final nDecoys = parseIntArg('decoys', a['decoys'] as String?);
+  final blockFrac = parseDoubleArg(
+    'block-fraction',
+    a['block-fraction'] as String?,
+  );
   final rng = Random(seed);
 
   if (out.existsSync()) out.deleteSync(recursive: true);

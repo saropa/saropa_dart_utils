@@ -16,6 +16,7 @@ import 'tokens.dart';
 import 'unifier.dart';
 import 'util_index.dart';
 import 'util_model.dart';
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// How a window relates to the util.
 enum MatchTier { near, literal, exact }
@@ -122,13 +123,13 @@ class LibFinding {
             ],
           },
     'related': const <Map<String, dynamic>>[],
-    'confidence': double.parse(confidence.toStringAsFixed(3)),
+    'confidence': roundTo(confidence, 3),
     'libmatch': <String, dynamic>{
       'util': member.qualified,
       'memberId': member.id,
       'utilFile': 'lib/${member.file}',
       'tier': tier.name,
-      'similarity': double.parse(similarity.toStringAsFixed(3)),
+      'similarity': roundTo(similarity, 3),
       'proof': proof,
       'windowKind': windowKind.name,
       'tokens': windowTokens,

@@ -9,6 +9,7 @@ import 'dart:io';
 
 import 'common.dart';
 import '../state_dir.dart';
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// Counts usages of any of [memberNames] in [source] (`.name` or `name(`),
 /// ignoring comment-only lines. Only counted when the file imports the lib.
@@ -49,7 +50,7 @@ class AdoptionScore {
     'replaceable': replaceable,
     'percent': percent == null
         ? null
-        : double.parse(percent!.toStringAsFixed(1)),
+        : roundTo(percent!, 1),
   };
 }
 

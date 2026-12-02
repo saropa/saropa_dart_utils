@@ -26,13 +26,14 @@ String? normalizeVersion(String? s) {
 
 List<int>? _parts(String? s) {
   final m = s == null ? null : _semver.firstMatch(s);
-  return m == null
-      ? null
-      : <int>[
-          int.parse(m.group(1)!),
-          int.parse(m.group(2)!),
-          int.parse(m.group(3)!),
-        ];
+  if (m == null) return null;
+  // tryParse: digit groups can overflow int on absurd versions; null means
+  // "does not parse", which compareVersions already treats as unknown.
+  final major = int.tryParse(m.group(1) ?? '');
+  final minor = int.tryParse(m.group(2) ?? '');
+  final patch = int.tryParse(m.group(3) ?? '');
+  if (major == null || minor == null || patch == null) return null;
+  return <int>[major, minor, patch];
 }
 
 /// Compares two versions; null when either does not parse.

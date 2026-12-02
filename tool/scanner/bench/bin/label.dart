@@ -24,6 +24,7 @@ import 'dart:math';
 import 'package:args/args.dart';
 import 'package:crypto/crypto.dart';
 
+import '../src/cli_args.dart';
 import '../src/detector_io.dart';
 
 String simBucket(double? s) {
@@ -80,8 +81,9 @@ Future<void> main(List<String> argv) async {
     ..addOption('from-json')
     ..addOption('carry');
   final a = p.parse(argv);
-  final n = int.parse(a['n'] as String);
-  final seed = int.parse(a['seed'] as String);
+  // Strict tryParse helpers: bad flag values throw a clear ArgumentError.
+  final n = parseIntArg('n', a['n'] as String?);
+  final seed = parseIntArg('seed', a['seed'] as String?);
   final sc = resolveScanner(a['exe'] as String?);
   final repos = (a['repos'] as String)
       .split(',')

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'platform.dart';
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// A process with its recent CPU use (percent of ONE core).
 class ProcSample {
@@ -115,10 +116,14 @@ class PsLister implements ProcessLister {
       final m = RegExp(r'^\s*(\d+)\s+([\d.]+)\s+(.*)$').firstMatch(line);
       if (m == null) continue;
       final cmd = m.group(3)!;
-      if (int.parse(m.group(1)!) == pid || !isAnalyzerCommand(cmd)) continue;
+      // tryParse: skip the line when the pid digits overflow instead of
+      // throwing out of the whole ps parse.
+      final procPid = int.tryParse(m.group(1) ?? '');
+      if (procPid == null) continue;
+      if (procPid == pid || !isAnalyzerCommand(cmd)) continue;
       out.add(
         ProcSample(
-          int.parse(m.group(1)!),
+          procPid,
           cmd,
           double.tryParse(m.group(2)!) ?? 0,
         ),
@@ -174,7 +179,7 @@ class Coexistence {
   Map<String, dynamic> toJson() => <String, dynamic>{
     'detected': detected,
     'busy': busy,
-    'cpuPercent': double.parse(cpuPercent.toStringAsFixed(1)),
+    'cpuPercent': roundTo(cpuPercent, 1),
     'thresholdPercent': threshold,
     'processes': <Map<String, dynamic>>[for (final p in procs) p.toJson()],
   };

@@ -24,6 +24,7 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 
+import '../src/cli_args.dart';
 import '../src/detector_io.dart';
 
 class Entry {
@@ -469,7 +470,12 @@ Future<void> main(List<String> argv) async {
     for (final kv in gate.split(',')) {
       final parts = kv.split('=');
       final key = parts[0].trim();
-      final want = double.parse(parts[1]);
+      // Gate threshold comes from the CLI (`key=0.9`); strict helper gives a
+      // clear error for a missing/malformed value instead of RangeError/Format.
+      final want = parseDoubleArg(
+        'gate',
+        parts.length > 1 ? parts[1] : null,
+      );
       double got;
       bool ok;
       switch (key) {

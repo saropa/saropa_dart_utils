@@ -6,6 +6,8 @@ import 'dart:io';
 
 import 'package:saropa_scan/src/inline/inline.dart';
 
+import '../bench/src/cli_args.dart';
+
 FnIndex _load(String label, String dir) {
   final ix = FnIndex(label);
   final root = Directory(dir);
@@ -38,7 +40,11 @@ void main(List<String> args) {
   }
   int opt(String k, int d) {
     for (final a in args) {
-      if (a.startsWith('--$k=')) return int.parse(a.substring(k.length + 3));
+      // Strict tryParse via shared helper: a malformed value fails with a
+      // clear message naming the flag rather than a raw FormatException.
+      if (a.startsWith('--$k=')) {
+        return parseIntArg(k, a.substring(k.length + 3));
+      }
     }
     return d;
   }

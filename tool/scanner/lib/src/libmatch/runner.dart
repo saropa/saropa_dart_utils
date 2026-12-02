@@ -17,6 +17,7 @@ import 'lib_matcher.dart';
 import 'options.dart';
 import 'util_index.dart';
 import 'util_index_builder.dart' show libIndexVersion;
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// What a run produced.
 class LibMatchRun {
@@ -274,9 +275,9 @@ class LibMatchRunner {
           ...f,
           'severity': 'info',
           'message': '${f['message']} (low priority: test/example code)',
-          'confidence': double.parse(
-            (((f['confidence'] as num?) ?? 0) * config.lowPriorityFactor)
-                .toStringAsFixed(3),
+          'confidence': roundTo(
+            (((f['confidence'] as num?) ?? 0) * config.lowPriorityFactor).toDouble(),
+            3,
           ),
           if (fix != null)
             'fix': <String, dynamic>{

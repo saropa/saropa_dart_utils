@@ -103,7 +103,9 @@ String? deriveExpression(List<String> from, List<String> to) {
     (String a, String b) =>
         _str(a) != null &&
         _intLit.hasMatch(b) &&
-        _str(a)!.length == int.parse(b),
+        // tryParse: _intLit already matched, but an out-of-range literal must
+        // make the rule not apply (-1 never equals a length) instead of throwing.
+        _str(a)!.length == (int.tryParse(b) ?? -1),
   ))
     return '{}.length';
   if (all(
@@ -121,8 +123,19 @@ String? deriveExpression(List<String> from, List<String> to) {
   ))
     return '{}.toUpperCase()';
   if (all((String a, String b) => _intLit.hasMatch(a) && _intLit.hasMatch(b))) {
-    final int k = int.parse(to[0].trim()) - int.parse(from[0].trim());
-    if (k != 0 && all((String a, String b) => int.parse(b) - int.parse(a) == k))
+    // tryParse: _intLit matched, but an out-of-range literal must skip the
+    // offset rule (null => no suggestion) instead of throwing.
+    final int? t0 = int.tryParse(to[0].trim());
+    final int? f0 = int.tryParse(from[0].trim());
+    final int? k = (t0 == null || f0 == null) ? null : t0 - f0;
+    if (k != null &&
+        k != 0 &&
+        all((String a, String b) {
+          final int? ia = int.tryParse(a);
+          final int? ib = int.tryParse(b);
+          // An unparseable pair cannot confirm a constant offset.
+          return ia != null && ib != null && ib - ia == k;
+        }))
       return k > 0 ? '{} + $k' : '{} - ${-k}';
   }
   if (all(

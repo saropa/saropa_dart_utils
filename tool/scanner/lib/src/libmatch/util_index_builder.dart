@@ -657,8 +657,9 @@ class LibIndexBuilder {
           tokens.add(t.text);
           var h = -1;
           if (localTokenRe.hasMatch(t.text)) {
-            final k = int.parse(t.text.substring(1));
-            if (k < allNames.length) h = k;
+            // tryParse: an unparseable index leaves h = -1 (not a hole).
+            final k = int.tryParse(t.text.substring(1));
+            if (k != null && k < allNames.length) h = k;
           }
           holes.add(h);
           if (isLiteralText(t.text))

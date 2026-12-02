@@ -175,7 +175,10 @@ Future<SandboxResult> runSandboxed(
       try {
         final String st = File('/proc/${proc.pid}/status').readAsStringSync();
         final RegExpMatch? m = RegExp(r'VmRSS:\s+(\d+) kB').firstMatch(st);
-        if (m != null && int.parse(m.group(1)!) * 1024 > maxRssBytes) {
+        // tryParse: an unparseable RSS figure means "no reading" (no kill),
+        // not a throw that the catch below would silently swallow anyway.
+        final int? rssKb = m == null ? null : int.tryParse(m.group(1) ?? '');
+        if (rssKb != null && rssKb * 1024 > maxRssBytes) {
           memExceeded = true;
           kill();
         }

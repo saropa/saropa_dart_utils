@@ -99,8 +99,11 @@ int? cpuTicks(int pid) {
   try {
     final f = _statFields(File('/proc/$pid/stat').readAsStringSync());
     if (f == null) return null;
-    return int.parse(f[11]) +
-        int.parse(f[12]); // utime (14) and stime (15) minus 3
+    // tryParse: malformed /proc fields yield null ("unknown") not a throw.
+    final utime = int.tryParse(f[11]); // utime (14) minus 3
+    final stime = int.tryParse(f[12]); // stime (15) minus 3
+    if (utime == null || stime == null) return null;
+    return utime + stime;
   } on Object {
     return null;
   }

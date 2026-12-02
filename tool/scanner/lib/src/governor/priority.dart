@@ -90,7 +90,8 @@ class PriorityController {
       if (!Platform.isLinux) return null;
       final s = File('/proc/self/stat').readAsStringSync();
       final f = s.substring(s.lastIndexOf(')') + 2).split(' ');
-      return int.parse(f[16]); // field 19
+      // tryParse: malformed stat field -> null ("unknown"), per the doc above.
+      return int.tryParse(f[16]); // field 19
     } on Object {
       return null;
     }

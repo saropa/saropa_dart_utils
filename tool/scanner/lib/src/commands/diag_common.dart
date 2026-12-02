@@ -23,8 +23,9 @@ class FileLine {
 FileLine? parseFileLine(String s) {
   final m = RegExp(r'^(.*?):(\d+)(?::\d+)?$').firstMatch(s);
   if (m == null) return null;
-  final line = int.parse(m.group(2)!);
-  if (line < 1) return null;
+  // tryParse: an overflowing digit run is not a usable line; null = bad input.
+  final line = int.tryParse(m.group(2) ?? '');
+  if (line == null || line < 1) return null;
   return FileLine(m.group(1)!, line);
 }
 

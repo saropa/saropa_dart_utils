@@ -7,6 +7,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import '../bench/src/cli_args.dart';
+
 Future<void> main(List<String> argv) async {
   final a = <String, String>{};
   for (var i = 0; i + 1 < argv.length; i += 2) {
@@ -16,9 +18,13 @@ Future<void> main(List<String> argv) async {
       corpus = Directory(a['corpus']!),
       catalog = a['catalog']!;
   final out = Directory(a['out']!)..createSync(recursive: true);
-  final timeout = Duration(seconds: int.parse(a['timeout'] ?? '300'));
-  final maxK = int.parse(a['max-kloc'] ?? '100');
-  final parallel = int.parse(a['parallel'] ?? '3');
+  // tryParse-based helper: absent flag uses the default string, but a present
+  // malformed value throws a clear ArgumentError instead of a FormatException.
+  final timeout = Duration(
+    seconds: parseIntArg('timeout', a['timeout'] ?? '300'),
+  );
+  final maxK = parseIntArg('max-kloc', a['max-kloc'] ?? '100');
+  final parallel = parseIntArg('parallel', a['parallel'] ?? '3');
   final only = a['only']?.split(',').toSet();
   final dirs = corpus.listSync().whereType<Directory>().where((d) {
     final n = d.path.split('/').last;

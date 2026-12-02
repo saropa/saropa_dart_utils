@@ -1,6 +1,7 @@
 // Feature 8: impact estimates (LOC saved, complexity removed, minutes saved).
 // CLI: scan --impact
 import 'common.dart';
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// Per-finding / total impact. Estimates are heuristics, labelled as such.
 class Impact {
@@ -16,7 +17,7 @@ class Impact {
   Map<String, dynamic> toJson() => <String, dynamic>{
     'locSaved': locSaved,
     'complexityRemoved': complexityRemoved,
-    'minutesSaved': double.parse(minutesSaved.toStringAsFixed(1)),
+    'minutesSaved': roundTo(minutesSaved, 1),
   };
 }
 

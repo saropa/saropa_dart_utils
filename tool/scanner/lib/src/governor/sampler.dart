@@ -145,7 +145,9 @@ class LinuxSampler implements SystemSampler {
 
   static int? parseKb(String line) {
     final m = RegExp(r'(\d+)\s*kB').firstMatch(line);
-    return m == null ? null : int.parse(m.group(1)!) ~/ 1024;
+    // tryParse: overflowing digits -> null (unknown) instead of throwing.
+    final kb = m == null ? null : int.tryParse(m.group(1) ?? '');
+    return kb == null ? null : kb ~/ 1024;
   }
 }
 
@@ -176,7 +178,8 @@ class MacSampler implements SystemSampler {
   /// free + inactive + speculative pages, in MB.
   static int? parseVmStat(String s) {
     final ps = RegExp(r'page size of (\d+) bytes').firstMatch(s);
-    final size = ps == null ? 4096 : int.parse(ps.group(1)!);
+    // tryParse: unparseable page size falls back to the common 4096 default.
+    final size = ps == null ? 4096 : (int.tryParse(ps.group(1) ?? '') ?? 4096);
     var pages = 0;
     var any = false;
     for (final key in <String>[
@@ -186,8 +189,13 @@ class MacSampler implements SystemSampler {
     ]) {
       final m = RegExp('$key:\\s+(\\d+)').firstMatch(s);
       if (m != null) {
-        pages += int.parse(m.group(1)!);
-        any = true;
+        // tryParse: only count a page figure that parses, so garbage yields
+        // null (unknown) rather than a throw or a misleading zero.
+        final n = int.tryParse(m.group(1) ?? '');
+        if (n != null) {
+          pages += n;
+          any = true;
+        }
       }
     }
     return any ? pages * size ~/ (1024 * 1024) : null;

@@ -8,6 +8,7 @@ import 'dart:io';
 
 import '../clone_models.dart';
 import 'options.dart';
+import '../../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// One candidate block (function, whole statement list, statement run,
 /// expression) in the graph.
@@ -118,7 +119,7 @@ class SimilarityGraph {
         <Object?>[
           e.a,
           e.b,
-          double.parse(e.s.toStringAsFixed(4)),
+          roundTo(e.s, 4),
           e.edits,
           e.maxInsert,
           e.exact ? 1 : 0,
@@ -386,7 +387,7 @@ List<SweepRow> sweepGraph(
 }) {
   final rows = <SweepRow>[];
   for (var s = from; s <= to + 1e-9; s += step) {
-    final sv = double.parse(s.toStringAsFixed(4));
+    final sv = roundTo(s, 4);
     final cl = clustersFromGraph(g, o.copyWith(similarity: sv));
     final roots = reduce == null ? cl : reduce(cl);
     var blocks = 0, saved = 0;

@@ -140,8 +140,11 @@ class UlfLibHashes {
         if (mi < 0 || mi >= memberCount) return null;
         final l = r[1] as int;
         if (l < 1 || l >= kLevels) return null;
-        final lo = int.parse(r[2] as String, radix: 16);
-        final hi = int.parse(r[3] as String, radix: 16);
+        // tryParse: a corrupt hash makes the whole cache invalid (null), the
+        // same outcome the surrounding catch produced from the old throw.
+        final lo = int.tryParse(r[2] as String, radix: 16);
+        final hi = int.tryParse(r[3] as String, radix: 16);
+        if (lo == null || hi == null) return null;
         (lv[l][lo] ??= <_Ref>[]).add(_Ref(mi, hi, r[4] as int));
         count++;
       }

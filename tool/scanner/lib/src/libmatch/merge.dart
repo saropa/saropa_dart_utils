@@ -6,6 +6,7 @@ import 'call_builder.dart';
 import 'roundtrip.dart';
 import 'util_index.dart';
 import 'util_model.dart';
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// Outcome of [mergeWithCatalog].
 class MergeResult {
@@ -87,9 +88,7 @@ MergeResult mergeWithCatalog(
       corroborated++;
       hit['corroboratedBy'] = f['ruleId'];
       final c0 = ((hit['confidence'] as num?) ?? 0).toDouble();
-      hit['confidence'] = double.parse(
-        (c0 + 0.03 > 0.99 ? 0.99 : c0 + 0.03).toStringAsFixed(3),
-      );
+      hit['confidence'] = roundTo((c0 + 0.03 > 0.99 ? 0.99 : c0 + 0.03), 3);
     }
   }
   return MergeResult(out, catalog, corroborated, suppressed);
@@ -121,7 +120,11 @@ List<Map<String, dynamic>> deriveCatalogEntries(
     if (!m.bodyIsExpr || !m.matchable) continue;
     final nHoles = m.holeNames.length;
     if (m.tokens.any(
-      (t) => localTokenRe.hasMatch(t) && int.parse(t.substring(1)) >= nHoles,
+      // tryParse: an unparseable hole index is treated as out of range
+      // (>= nHoles), so the member is skipped rather than the run crashing.
+      (t) =>
+          localTokenRe.hasMatch(t) &&
+          (int.tryParse(t.substring(1)) ?? nHoles) >= nHoles,
     ))
       continue;
     final tmpl = index.templateOf(i);

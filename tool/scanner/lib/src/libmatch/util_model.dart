@@ -82,7 +82,13 @@ class UtilMember {
     ];
     final lits = <int, String>{};
     final rawLits = j['lits'] as Map<String, dynamic>?;
-    rawLits?.forEach((k, v) => lits[int.parse(k)] = v as String);
+    // tryParse + FormatException: a non-numeric key means a corrupt index and
+    // must fail loudly like the old int.parse did, now with a clear message.
+    rawLits?.forEach((k, v) {
+      final idx = int.tryParse(k);
+      if (idx == null) throw FormatException('invalid literal index key', k);
+      lits[idx] = v as String;
+    });
     return UtilMember(
       id: j['id'] as String,
       category: j['cat'] as String,

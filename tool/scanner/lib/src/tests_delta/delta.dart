@@ -16,6 +16,7 @@ import '../models.dart';
 import 'literals.dart';
 import 'test_parser.dart';
 import 'util_index.dart';
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 const int deltaSchema = 1;
 const double directThreshold = 0.6;
@@ -364,7 +365,7 @@ class Mapping {
   final String kind;
   final List<String> signals;
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'score': double.parse(score.toStringAsFixed(2)),
+    'score': roundTo(score, 2),
     'kind': kind,
     'signals': signals,
   };

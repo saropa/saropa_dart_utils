@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import '../runner_api.dart';
 import '../wow/intent_search.dart';
 import 'wow_support.dart';
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// Finds CAPABILITIES.md next to [root], its ancestors, or the working directory's ancestors.
 String? findCapabilities(String root) {
@@ -85,7 +86,7 @@ class SearchCommand implements SubcommandRunner {
                 'description': h.doc.description,
                 'path': h.doc.path,
                 'import': h.doc.importLine,
-                'score': double.parse(h.score.toStringAsFixed(3)),
+                'score': roundTo(h.score, 3),
               },
           ],
         }),

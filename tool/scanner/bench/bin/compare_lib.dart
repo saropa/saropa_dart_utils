@@ -236,13 +236,12 @@ void main(List<String> argv) {
     final re = RegExp(r'^rejected (\S+):(\d+) (\S+?): (.*)$');
     for (final l in File(a['explain'] as String).readAsLinesSync()) {
       final m = re.firstMatch(l);
-      if (m != null)
-        rejectList.add((
-          m.group(1)!,
-          int.parse(m.group(2)!),
-          m.group(3)!,
-          m.group(4)!,
-        ));
+      // `\d+` guarantees digits, but tryParse can still fail on overflow; skip
+      // such an unusable line rather than throw (tryParse per lint rule).
+      final line = m == null ? null : int.tryParse(m.group(2)!);
+      if (m != null && line != null) {
+        rejectList.add((m.group(1)!, line, m.group(3)!, m.group(4)!));
+      }
     }
   }
   String reason(String memberId, List<Map<String, dynamic>> es) {

@@ -22,6 +22,7 @@ import 'dart:io';
 import 'package:args/args.dart';
 import 'package:saropa_scan/src/clones/clones.dart';
 
+import '../src/cli_args.dart';
 import '../src/ulf_clusters.dart';
 
 class Outcome {
@@ -38,11 +39,13 @@ Future<(List<CloneCluster>, double)> _run(String root, ArgResults a) async {
   final sw = Stopwatch()..start();
   final engine = a['engine'] as String;
   if (engine.startsWith('ulf')) {
-    final level = int.parse(engine.substring(3));
+    // Strict tryParse helpers: `--engine ulfN` / flag typos fail with a clear
+    // ArgumentError rather than a raw FormatException.
+    final level = parseIntArg('engine', engine.substring(3));
     final c = ulfClusters(
       root,
       level: level,
-      minTokens: int.parse(a['ulf-min-tokens'] as String),
+      minTokens: parseIntArg('ulf-min-tokens', a['ulf-min-tokens'] as String?),
     );
     return (c, sw.elapsed.inMilliseconds / 1000);
   }
@@ -54,9 +57,11 @@ Future<(List<CloneCluster>, double)> _run(String root, ArgResults a) async {
       : CloneOptions.preset(preset);
   o = o.copyWith(
     minStatements: preset == null
-        ? int.parse(a['min-statements'] as String)
+        ? parseIntArg('min-statements', a['min-statements'] as String?)
         : null,
-    similarity: preset == null ? double.parse(a['similarity'] as String) : null,
+    similarity: preset == null
+        ? parseDoubleArg('similarity', a['similarity'] as String?)
+        : null,
     minOccurrences: int.tryParse('${a['min-occurrences'] ?? ''}'),
     minOccurrencesLarge: int.tryParse('${a['min-occurrences-large'] ?? ''}'),
     minOccurrencesSmall: int.tryParse('${a['min-occurrences-small'] ?? ''}'),
@@ -302,7 +307,11 @@ Future<void> main(List<String> argv) async {
           ? 1.0
           : g.where((o) => o.kind == 'found' || o.kind == 'partial').length /
                 g.length;
-      final ok = r >= double.parse(parts[1]);
+      // Gate threshold is CLI input (`key=0.9`); strict helper reports a
+      // missing/malformed value clearly instead of RangeError/FormatException.
+      final ok =
+          r >=
+          parseDoubleArg('gate', parts.length > 1 ? parts[1] : null);
       print(
         'GATE ${parts[0]} recall ${r.toStringAsFixed(2)} >= ${parts[1]}: ${ok ? 'ok' : 'FAIL'}',
       );
@@ -310,7 +319,8 @@ Future<void> main(List<String> argv) async {
     }
   }
   if (decoys.isNotEmpty &&
-      fp / decoys.length > double.parse(a['max-decoy-fp'] as String)) {
+      fp / decoys.length >
+          parseDoubleArg('max-decoy-fp', a['max-decoy-fp'] as String?)) {
     print('GATE decoy false-positive rate FAIL');
     failed = true;
   }

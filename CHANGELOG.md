@@ -38,7 +38,7 @@ cspell:disable
 
 ---
 
-## [2.1.1]
+## [2.1.1] - Unreleased
 
 
 Locally built extension packages now include the scanner, so there is nothing to set up by hand. The Saropa Utils findings list now has its own icon in the Activity Bar instead of hiding inside the Explorer. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-1)
@@ -54,6 +54,7 @@ Locally built extension packages now include the scanner, so there is nothing to
 
 ### Changed
 
+- **Scanner: all `int.parse`/`double.parse`/`DateTime.parse` in `tool/scanner/lib/src` replaced with `tryParse`** — (`prefer_try_parse_for_dynamic_data`). Rounding goes through one `roundTo` helper (`src/round_to.dart`); regex-matched digit groups skip/return null on overflow; CLI args (`ulf`) and corrupt lease/index JSON throw `FormatException` with a message. Valid input behaves as before.
 - **CI: scanner source reaches the released VSIX** — `extension.yml` and `release-scanner.yml` now run `actions/setup-python` before `vsce package`, so `vscode:prepublish` (`python scripts/bundle_scanner.py`) always runs and copies `tool/scanner` into `extension/scanner-src` even with `SAROPA_SKIP_SCANNER_BUNDLE=1`.
 - **Extension: scanner source ships in the VSIX** — `bundle_scanner.py` now always mirrors `tool/scanner` (`pubspec.yaml`, `pubspec.lock`, `lib/`, `bin/`) into `extension/scanner-src` (gitignored, included in the package), even when `SAROPA_SKIP_SCANNER_BUNDLE=1` or no Dart SDK is present, so the extension can build the scanner from `<extension>/scanner-src`. `assets/` is left out because the exe and source builds use the catalog embedded in `lib/`.
 - **Extension: host-only exe bundling made explicit** — `bundle_scanner.py` warns when `tool/scanner` has uncommitted changes (it builds the working tree), skips writing the host exe when `SAROPA_VSCE_TARGET` names a different platform, and prints which targets have no bundled exe. The `vsce package` steps in `extension.yml` and `release-scanner.yml` now set `SAROPA_SKIP_SCANNER_BUNDLE=1`, so the script docstring claim is true.

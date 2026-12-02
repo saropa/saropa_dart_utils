@@ -116,7 +116,7 @@ class UlfCommand implements SubcommandRunner {
             'library lib/ directory not found; pass --lib',
           );
         c.out.write(
-          runHitBench(libDir, n: int.parse(args['members'] as String)),
+          runHitBench(libDir, n: _intOpt(args['members'], 'members')),
         );
         return 0;
     }
@@ -124,7 +124,7 @@ class UlfCommand implements SubcommandRunner {
     final opts = UlfOptions(
       fuzzy: fuzzy,
       debugCanon: action == 'collide',
-      window: int.parse(args['window'] as String),
+      window: _intOpt(args['window'], 'window'),
     );
     final corpus = UlfCorpus(opts);
     String proj = target;
@@ -133,7 +133,11 @@ class UlfCommand implements SubcommandRunner {
       final m = RegExp(r'^(.*):(\d+)$').firstMatch(target);
       if (m == null)
         throw const FormatException('usage: ulf lookup <file>:<line>');
-      lookupLine = int.parse(m.group(2)!);
+      // tryParse: overflowing line digits are a usage error, not a crash.
+      lookupLine = int.tryParse(m.group(2) ?? '');
+      if (lookupLine == null) {
+        throw const FormatException('usage: ulf lookup <file>:<line>');
+      }
       proj = m.group(1)!;
     }
     var projAbs = p.normalize(p.absolute(proj));
@@ -142,7 +146,7 @@ class UlfCommand implements SubcommandRunner {
     final sameAsLib =
         libDir != null &&
         p.equals(p.canonicalize(projDir), p.canonicalize(libDir));
-    final repeat = int.parse(args['repeat'] as String);
+    final repeat = _intOpt(args['repeat'], 'repeat');
     if (libDir != null && args['no-lib'] != true && !sameAsLib)
       corpus.addRoot(libDir, lib: true);
     final libFiles = corpus.files.length;
@@ -161,8 +165,8 @@ class UlfCommand implements SubcommandRunner {
     }
     final ix = UlfIndex(corpus);
     final level = _level(args['level'] as String);
-    final minTok = int.parse(args['min-tokens'] as String);
-    final top = int.parse(args['top'] as String);
+    final minTok = _intOpt(args['min-tokens'], 'min-tokens');
+    final top = _intOpt(args['top'], 'top');
     switch (action) {
       case 'index':
         c.out.writeln(
@@ -197,7 +201,7 @@ class UlfCommand implements SubcommandRunner {
             c.out.writeln(
               '  x${x.occ.length} tok=${x.tokens} ${corpus.hasher.kindName(corpus.table.kind[x.occ.first])}',
             );
-            for (final o in x.occ.take(int.parse(args['occ'] as String))) {
+            for (final o in x.occ.take(_intOpt(args['occ'], 'occ'))) {
               c.out.writeln('     ${corpus.where(o)}');
             }
             c.out.writeln('     ${corpus.snippet(x.occ.first, maxLen: 110)}');
@@ -244,6 +248,11 @@ class UlfCommand implements SubcommandRunner {
   String configureUsage() =>
       'actions: index stats lookup dupes libmatch fuzzy collide hit scaling';
 }
+
+/// Parses a numeric CLI option. tryParse + FormatException so a bad value
+/// (e.g. `--top abc`) is a clear usage error, same exception type as before.
+int _intOpt(Object? raw, String name) =>
+    int.tryParse('$raw') ?? (throw FormatException('--$name must be an integer', raw));
 
 int _level(String s) {
   final t = s.toLowerCase();

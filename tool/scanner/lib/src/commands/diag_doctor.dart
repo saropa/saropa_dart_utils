@@ -168,11 +168,12 @@ final RegExp _ver = RegExp(r'(\d+)\.(\d+)(?:\.(\d+))?');
 List<int>? _parseVer(String? s) {
   final m = s == null ? null : _ver.firstMatch(s);
   if (m == null) return null;
-  return <int>[
-    int.parse(m.group(1)!),
-    int.parse(m.group(2)!),
-    int.parse(m.group(3) ?? '0'),
-  ];
+  // tryParse: overflowing digit groups mean an unparseable version -> null.
+  final major = int.tryParse(m.group(1) ?? '');
+  final minor = int.tryParse(m.group(2) ?? '');
+  final patch = int.tryParse(m.group(3) ?? '0');
+  if (major == null || minor == null || patch == null) return null;
+  return <int>[major, minor, patch];
 }
 
 int _cmp(List<int> a, List<int> b) {

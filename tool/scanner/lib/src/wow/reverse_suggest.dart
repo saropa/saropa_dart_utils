@@ -10,6 +10,7 @@ import 'package:crypto/crypto.dart';
 
 import 'common.dart';
 import '../json_access.dart'; // jsonReq: shared fail-fast JSON reader
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// SHA-256 of [input] as 64 hex chars.
 String sha256Hex(String input) => sha256.convert(utf8.encode(input)).toString();
@@ -78,7 +79,7 @@ class UtilCandidate {
     'occurrences': occurrences,
     'files': files,
     'loc': loc,
-    'score': double.parse(score.toStringAsFixed(2)),
+    'score': roundTo(score, 2),
     if (localSnippet != null) 'snippet': localSnippet,
   };
 }

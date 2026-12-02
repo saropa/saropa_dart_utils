@@ -44,13 +44,19 @@ class LeaseInfo {
 
   factory LeaseInfo.fromJson(Map<String, dynamic> j) => LeaseInfo(
     pid: j['pid'] as int,
-    startedAt: DateTime.parse(j['startedAt'] as String),
+    startedAt: _parseStartedAt(j['startedAt'] as String),
     command: (j['command'] as String?) ?? '',
     token: (j['token'] as String?) ?? '',
     procStart: j['procStart'] as String?,
     fingerprint: j['fingerprint'] as String?,
     root: j['root'] as String?,
   );
+
+  /// tryParse + explicit FormatException: a corrupt lease file must fail
+  /// loudly with the same exception type DateTime.parse threw, plus a message.
+  static DateTime _parseStartedAt(String raw) =>
+      DateTime.tryParse(raw) ??
+      (throw FormatException('invalid lease startedAt', raw));
 
   final int pid;
   final DateTime startedAt;

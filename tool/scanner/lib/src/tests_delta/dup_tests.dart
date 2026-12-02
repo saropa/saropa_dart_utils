@@ -390,7 +390,10 @@ Future<List<Finding>> findDuplicateTests(String root, {int jobs = 1}) async {
   for (final c in clusters) {
     final ids = <int>{
       for (final b in c.blocks)
-        if (b.kind == BlockKind.function) int.parse(b.file.substring(1)),
+        // tryParse: a block id that is not numeric is skipped (not counted as
+        // a member) instead of throwing and aborting the duplicate-test scan.
+        if (b.kind == BlockKind.function)
+          if (int.tryParse(b.file.substring(1)) case final int id) id,
     };
     if (ids.length < dupMinMembers) continue;
     // Split by group + signature.

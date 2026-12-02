@@ -10,6 +10,7 @@ import '../runner_api.dart';
 import '../wow/adoption_score.dart';
 import '../wow/impact.dart';
 import 'wow_support.dart';
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// Colour band for an adoption percentage (shields.io colour names).
 String badgeColor(double? percent) {
@@ -241,7 +242,7 @@ class StatsCommand implements SubcommandRunner {
           ...report.toJson(),
           'deltaVsLast': delta == null
               ? null
-              : double.parse(delta.toStringAsFixed(1)),
+              : roundTo(delta, 1),
           'trend': <dynamic>[
             for (final TrendPoint t in before)
               <String, dynamic>{

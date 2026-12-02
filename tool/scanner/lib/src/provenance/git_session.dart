@@ -217,11 +217,13 @@ Map<String, List<String>> parseTrailers(String message) {
 (int, int, int) _parseVersion(String s) {
   final Match? m = RegExp(r'(\d+)\.(\d+)(?:\.(\d+))?').firstMatch(s);
   if (m == null) return (0, 0, 0);
-  return (
-    int.parse(m.group(1)!),
-    int.parse(m.group(2)!),
-    int.parse(m.group(3) ?? '0'),
-  );
+  // tryParse: overflowing digit groups are treated like "no version found"
+  // (the same (0,0,0) sentinel as the no-match case above).
+  final int? major = int.tryParse(m.group(1) ?? '');
+  final int? minor = int.tryParse(m.group(2) ?? '');
+  final int? patch = int.tryParse(m.group(3) ?? '0');
+  if (major == null || minor == null || patch == null) return (0, 0, 0);
+  return (major, minor, patch);
 }
 
 /// Git workflow for one fix session.

@@ -18,6 +18,8 @@ import 'dart:math';
 
 import 'package:args/args.dart';
 
+import '../src/cli_args.dart';
+
 const _verdicts = ['accept', 'accept-edit', 'real-but-skip', 'false'];
 
 String? _norm(String v) {
@@ -210,8 +212,9 @@ void main(List<String> argv) {
     );
     exit(2);
   }
-  final target = double.parse(a['target'] as String);
-  final minN = int.parse(a['min-n'] as String);
+  // Strict tryParse helpers: bad flag values throw a clear ArgumentError.
+  final target = parseDoubleArg('target', a['target'] as String?);
+  final minN = parseIntArg('min-n', a['min-n'] as String?);
 
   final sheets = <List<Row>>[];
   for (final path in a.rest) {

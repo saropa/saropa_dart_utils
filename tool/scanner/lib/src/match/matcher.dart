@@ -834,11 +834,16 @@ bool hasRiskyRegexShape(String pattern) {
           i++;
         } else if (q == '{') {
           final m = RegExp(r'\{(\d+)(,(\d*))?\}').matchAsPrefix(pattern, i);
-          if (m != null) {
-            node.min = int.parse(m.group(1)!);
-            node.max = m.group(2) == null
-                ? node.min
-                : (m.group(3)!.isEmpty ? -1 : int.parse(m.group(3)!));
+          // tryParse: bounds that overflow int make the quantifier invalid;
+          // leave it unapplied (like a non-quantifier brace) instead of throwing.
+          final minV = m == null ? null : int.tryParse(m.group(1) ?? '');
+          final maxStr = m?.group(3) ?? '';
+          final maxV = (m == null || m.group(2) == null)
+              ? minV
+              : (maxStr.isEmpty ? -1 : int.tryParse(maxStr));
+          if (m != null && minV != null && maxV != null) {
+            node.min = minV;
+            node.max = maxV;
             i = m.end;
           }
         }
