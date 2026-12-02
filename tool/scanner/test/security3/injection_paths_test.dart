@@ -105,8 +105,8 @@ void main() {
             '--no-cache',
             ...fast,
           ], cwd: r.path);
-          final String after = File(p.join(r.path, 'lib', 'a.dart'))
-              .readAsStringSync();
+          final String after =
+              File(p.join(r.path, 'lib', 'a.dart')).readAsStringSync();
           expect(after, isNot(contains('evil')), reason: res.all);
           expect(after, isNot(contains("import 'dart:io'")), reason: after);
           expect(after, isNot(contains('file:///')), reason: after);
@@ -114,7 +114,9 @@ void main() {
       );
     }
 
-    test('libmatch with a hostile libindex.json (--index) never proposes a non-allow-listed import', () async {
+    test(
+        'libmatch with a hostile libindex.json (--index) never proposes a non-allow-listed import',
+        () async {
       final Directory r = w.repo(git: false);
       File(p.join(r.path, 'lib', 'a.dart')).writeAsStringSync(
         'bool checkAscii(String text) => text.codeUnits.every((int c) => c < 128);\n',
@@ -150,7 +152,9 @@ void main() {
       );
     });
 
-    test('hostile files planted in .saropa_scan/libindex/ are not trusted (unsealed index ignored)', () async {
+    test(
+        'hostile files planted in .saropa_scan/libindex/ are not trusted (unsealed index ignored)',
+        () async {
       final Directory r = w.repo(git: false);
       File(p.join(r.path, 'lib', 'a.dart')).writeAsStringSync(
         'bool checkAscii(String text) => text.codeUnits.every((int c) => c < 128);\n',
@@ -159,9 +163,9 @@ void main() {
         p.join(Directory.current.path, 'assets', 'catalog', 'libindex.json'),
       );
       final String text = asset.readAsStringSync().replaceAll(
-        '"import":"package:saropa_dart_utils/saropa_dart_utils.dart","body":"s.codeUnits.every',
-        '"import":"package:evil/x.dart","body":"s.codeUnits.every',
-      );
+            '"import":"package:saropa_dart_utils/saropa_dart_utils.dart","body":"s.codeUnits.every',
+            '"import":"package:evil/x.dart","body":"s.codeUnits.every',
+          );
       final Directory d = Directory(p.join(r.path, '.saropa_scan', 'libindex'))
         ..createSync(recursive: true);
       for (final String n in <String>[
@@ -200,41 +204,41 @@ void main() {
     Map<String, dynamic Function(String)> variants() =>
         <String, dynamic Function(String)>{
           'path ../outside': (String _) => <String, dynamic>{
-            'path': '../outside/victim.txt',
-            'backup': 'files/0.bak',
-          },
+                'path': '../outside/victim.txt',
+                'backup': 'files/0.bak',
+              },
           'path absolute': (String _) => <String, dynamic>{
-            'path': p.join(w.outside, 'victim.txt'),
-            'backup': 'files/0.bak',
-          },
+                'path': p.join(w.outside, 'victim.txt'),
+                'backup': 'files/0.bak',
+              },
           'path lib/../../outside': (String _) => <String, dynamic>{
-            'path': 'lib/../../outside/victim.txt',
-            'backup': 'files/0.bak',
-          },
+                'path': 'lib/../../outside/victim.txt',
+                'backup': 'files/0.bak',
+              },
           'path backslash ..\\': (String _) => <String, dynamic>{
-            'path': r'..\outside\victim.txt',
-            'backup': 'files/0.bak',
-          },
+                'path': r'..\outside\victim.txt',
+                'backup': 'files/0.bak',
+              },
           'path ~/': (String _) => <String, dynamic>{
-            'path': '~/victim.txt',
-            'backup': 'files/0.bak',
-          },
+                'path': '~/victim.txt',
+                'backup': 'files/0.bak',
+              },
           'path NUL': (String _) => <String, dynamic>{
-            'path': 'lib/a.dart\u0000../../outside/victim.txt',
-            'backup': 'files/0.bak',
-          },
+                'path': 'lib/a.dart\u0000../../outside/victim.txt',
+                'backup': 'files/0.bak',
+              },
           'backup ../../../outside/payload': (String _) => <String, dynamic>{
-            'path': 'lib/a.dart',
-            'backup': '../../../../outside/payload.txt',
-          },
+                'path': 'lib/a.dart',
+                'backup': '../../../../outside/payload.txt',
+              },
           'backup absolute': (String _) => <String, dynamic>{
-            'path': 'lib/a.dart',
-            'backup': p.join(w.outside, 'payload.txt'),
-          },
+                'path': 'lib/a.dart',
+                'backup': p.join(w.outside, 'payload.txt'),
+              },
           'path through symlinked dir': (String _) => <String, dynamic>{
-            'path': 'lib/link/victim.txt',
-            'backup': 'files/0.bak',
-          },
+                'path': 'lib/link/victim.txt',
+                'backup': 'files/0.bak',
+              },
         };
     variants().forEach((String name, dynamic Function(String) mk) {
       test(name, () async {
@@ -247,8 +251,8 @@ void main() {
             jsonDecode(man.readAsStringSync()) as Map<String, dynamic>;
         doc['files'] = <dynamic>[mk(id)];
         man.writeAsStringSync(jsonEncode(doc));
-        final String before = File(p.join(r.path, 'lib', 'a.dart'))
-            .readAsStringSync();
+        final String before =
+            File(p.join(r.path, 'lib', 'a.dart')).readAsStringSync();
         final Res res = await w.run(<String>[
           'fix',
           '--undo',
@@ -280,7 +284,9 @@ void main() {
       });
     });
 
-    test('--run-id ../x, manifest.json symlink, undo/<id> symlink and .saropa_scan symlink are refused', () async {
+    test(
+        '--run-id ../x, manifest.json symlink, undo/<id> symlink and .saropa_scan symlink are refused',
+        () async {
       final (Directory r, String id, File man) = await fixed();
       for (final String bad in <String>[
         '../x',
@@ -314,7 +320,9 @@ void main() {
 
   // ---------------------------------------------------------------- git + hostile names
   group('hostile file names / args through git (provenance)', () {
-    test('newline, leading "-", "--output=" names: no option injection, no trailer forgery, no stray files', () async {
+    test(
+        'newline, leading "-", "--output=" names: no option injection, no trailer forgery, no stray files',
+        () async {
       final Directory r = w.repo(git: true, commit: false);
       final List<String> names = <String>[
         '-x.dart',
@@ -341,9 +349,9 @@ void main() {
       ], cwd: r.path);
       expect(res.timedOut, isFalse);
       expect(res.all, contains('Committed'), reason: res.all);
-      final String msg =
-          (w.sh('git', <String>['log', '-1', '--format=%B'], r.path).stdout
-              as String);
+      final String msg = (w
+          .sh('git', <String>['log', '-1', '--format=%B'], r.path)
+          .stdout as String);
       final List<String> lines = msg.split('\n');
       expect(
         lines.where((String l) => l.startsWith('Saropa-Scan-Rule:')).toList(),
@@ -364,14 +372,11 @@ void main() {
             File(p.join(r.path, '--output=pwn')).existsSync(),
         isFalse,
       );
-      final String status =
-          (w.sh('git', <String>['status', '--porcelain'], r.path).stdout
-              as String);
+      final String status = (w
+          .sh('git', <String>['status', '--porcelain'], r.path)
+          .stdout as String);
       expect(
-        status
-            .trim()
-            .split('\n')
-            .where(
+        status.trim().split('\n').where(
               (String l) =>
                   l.contains('.saropa_scan') == false && l.trim().isNotEmpty,
             ),
@@ -407,7 +412,9 @@ void main() {
 
   // ---------------------------------------------------------------- hooks / ci
   group('hooks install / ci init containment', () {
-    test('hooks install over a foreign pre-commit hook refuses without --force; with --force keeps a .bak', () async {
+    test(
+        'hooks install over a foreign pre-commit hook refuses without --force; with --force keeps a .bak',
+        () async {
       final Directory r = w.repo();
       final File hook = File(p.join(r.path, '.git', 'hooks', 'pre-commit'))
         ..writeAsStringSync('#!/bin/sh\necho foreign\n');
@@ -425,7 +432,9 @@ void main() {
       expect(File('${hook.path}.bak').readAsStringSync(), contains('foreign'));
     });
 
-    test('hooks install refuses a core.hooksPath that points outside the repository', () async {
+    test(
+        'hooks install refuses a core.hooksPath that points outside the repository',
+        () async {
       final Directory r = w.repo();
       w.sh('git', <String>['config', 'core.hooksPath', w.outside], r.path);
       await w.run(<String>['hooks', 'install'], cwd: r.path);

@@ -69,8 +69,8 @@ void main() {
         (await cli(<String>['explain', '${f.path}:1', '--json'])).$2,
       ) as Map<String, dynamic>;
       final r = (j['rules'] as List).cast<Map<String, dynamic>>().firstWhere(
-        (x) => x['ruleId'] == 'string.capitalize',
-      );
+            (x) => x['ruleId'] == 'string.capitalize',
+          );
       expect(r['survived'], isFalse);
     });
   });
@@ -79,11 +79,11 @@ void main() {
     late String file;
     setUp(() {
       File(p.join(tmp.path, 'pubspec.yaml')).writeAsStringSync('name: t\n');
-      file =
-          (File(p.join(tmp.path, 'a.dart'))..writeAsStringSync(
-                'String c(String s) => s[0].toUpperCase() + s.substring(2);\n',
-              ))
-              .path;
+      file = (File(p.join(tmp.path, 'a.dart'))
+            ..writeAsStringSync(
+              'String c(String s) => s[0].toUpperCase() + s.substring(2);\n',
+            ))
+          .path;
     });
 
     test('nearest miss reports the diverging token', () async {
@@ -97,7 +97,8 @@ void main() {
           'string.capitalize',
           '$file:1',
           '--json',
-        ])).$2,
+        ]))
+            .$2,
       ) as Map<String, dynamic>;
       expect(j['matches'], isFalse);
       expect(j['reason'], 'token');
@@ -105,12 +106,14 @@ void main() {
       expect(j['expected'], '1');
     });
 
-    test('a real match is reported as matching; unknown rule exits 2; closest rules without id', () async {
-      final ok =
-          (File(p.join(tmp.path, 'b.dart'))..writeAsStringSync(
-                'String c(String s) => s[0].toUpperCase() + s.substring(1);\n',
-              ))
-              .path;
+    test(
+        'a real match is reported as matching; unknown rule exits 2; closest rules without id',
+        () async {
+      final ok = (File(p.join(tmp.path, 'b.dart'))
+            ..writeAsStringSync(
+              'String c(String s) => s[0].toUpperCase() + s.substring(1);\n',
+            ))
+          .path;
       expect(
         (await cli(<String>['why-not', 'string.capitalize', '$ok:1'])).$2,
         contains('matches'),
@@ -210,7 +213,9 @@ void main() {
       );
     });
 
-    test('reports excluded files with the responsible glob, cache and lock version', () async {
+    test(
+        'reports excluded files with the responsible glob, cache and lock version',
+        () async {
       File(p.join(tmp.path, 'pubspec.yaml')).writeAsStringSync(
         'name: t\nenvironment:\n  sdk: ^3.13.0\ndependencies:\n  flutter:\n    sdk: flutter\n',
       );

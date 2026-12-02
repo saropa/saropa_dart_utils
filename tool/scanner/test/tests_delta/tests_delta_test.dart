@@ -58,16 +58,16 @@ void main() {
   tearDownAll(() => tmp.deleteSync(recursive: true));
 
   TestsDeltaResult analyze() => analyzeTests(
-    root: proj,
-    findings: readFindings(File(findingsPath).readAsStringSync()),
-    catalog: <CatalogEntry>[entry],
-    index: index,
-  );
+        root: proj,
+        findings: readFindings(File(findingsPath).readAsStringSync()),
+        catalog: <CatalogEntry>[entry],
+        index: index,
+      );
 
   Map<String, TestDelta> byTitle(TestsDeltaResult r) => <String, TestDelta>{
-    for (final d in r.records.single.deltas)
-      '${d.file.path}|${d.test.title}': d,
-  };
+        for (final d in r.records.single.deltas)
+          '${d.file.path}|${d.test.title}': d,
+      };
 
   group('case extraction', () {
     test('literals, opaque args, throws and matchers', () {
@@ -207,7 +207,8 @@ void main() {
       expect(
         d.containsKey('test/wrapper_test.dart|emptyName for empty'),
         isTrue,
-        reason: 'package import + call? calls emptyName not blank: transitive+import',
+        reason:
+            'package import + call? calls emptyName not blank: transitive+import',
       );
     });
 
@@ -310,9 +311,11 @@ void main() {
   });
 
   group('cli', () {
-    test('tests --json writes tests_delta.json, exit 1 on behaviour-diff, never touches files', () async {
-      final before = File(p.join(proj, 'test', 'u_test.dart'))
-          .readAsStringSync();
+    test(
+        'tests --json writes tests_delta.json, exit 1 on behaviour-diff, never touches files',
+        () async {
+      final before =
+          File(p.join(proj, 'test', 'u_test.dart')).readAsStringSync();
       final out = p.join(tmp.path, 'out1');
       final r = await cli(<String>[
         'tests',
@@ -442,8 +445,8 @@ void main() {
         for (final bad in <String>['example.com', '555', 'acme', 'jane']) {
           expect(src.toLowerCase(), isNot(contains(bad)));
         }
-        final issue = File(p.join(out, 'isNullOrEmpty', 'ISSUE.md'))
-            .readAsStringSync();
+        final issue =
+            File(p.join(out, 'isNullOrEmpty', 'ISSUE.md')).readAsStringSync();
         expect(
           issue,
           contains('# Add test coverage: isNullOrEmpty for unicode'),
@@ -471,7 +474,9 @@ void main() {
   });
 
   group('duplicate tests (profile tests)', () {
-    test('five data-only variants -> one finding; 3 variants, differing matchers and mock-verify -> none', () async {
+    test(
+        'five data-only variants -> one finding; 3 variants, differing matchers and mock-verify -> none',
+        () async {
       final fs = await findDuplicateTests(proj);
       expect(fs, hasLength(1), reason: fs.map((f) => f.message).join('\n'));
       final f = fs.single;

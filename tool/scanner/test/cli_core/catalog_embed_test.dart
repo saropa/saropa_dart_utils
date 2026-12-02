@@ -10,7 +10,9 @@ import 'package:test/test.dart';
 void main() {
   final dir = Directory(p.join('assets', 'catalog'));
 
-  test('embedded catalog is up to date with assets/catalog (run: dart run tool/gen_embed.dart)', () {
+  test(
+      'embedded catalog is up to date with assets/catalog (run: dart run tool/gen_embed.dart)',
+      () {
     final files = catalogJsonFiles(dir);
     expect(
       kBuiltinCatalogGzB64.keys.toList(),

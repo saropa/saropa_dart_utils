@@ -130,7 +130,8 @@ void main() {
           '--allow-exec',
           '--rule',
           'no.such.rule',
-        ])).code,
+        ]))
+            .code,
         2,
       );
       expect(
@@ -143,7 +144,8 @@ void main() {
           'x',
           '--type',
           'Weird',
-        ])).code,
+        ]))
+            .code,
         2,
       );
     });
@@ -216,18 +218,16 @@ bool b(String? other) {
           (await cli(<String>['helpers', proj.path, '--output', out])).code,
           1,
         );
-        final List<dynamic> findings =
-            (jsonDecode(File(out).readAsStringSync())
-                    as Map<String, dynamic>)['findings']
-                as List<dynamic>;
+        final List<dynamic> findings = (jsonDecode(File(out).readAsStringSync())
+            as Map<String, dynamic>)['findings'] as List<dynamic>;
         final dynamic res = await FixRunner().run(
           root: proj.path,
           findings: findings.cast<Map<String, dynamic>>(),
           maxSafety: 'review',
         );
         expect(res.appliedCount, greaterThan(0));
-        final String use = File(p.join(proj.path, 'lib', 'use.dart'))
-            .readAsStringSync();
+        final String use =
+            File(p.join(proj.path, 'lib', 'use.dart')).readAsStringSync();
         expect(use, contains('name.isNullOrEmpty'));
         expect(use, contains('other.isNullOrEmpty'));
         expect(use, isNot(contains('isBlank(')));

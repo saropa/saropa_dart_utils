@@ -945,8 +945,7 @@ String _libText(String import) {
 }
 
 void main() {
-  final dir =
-      Platform.environment['SAROPA_SCAN_CATALOG'] ??
+  final dir = Platform.environment['SAROPA_SCAN_CATALOG'] ??
       p.join('assets', 'catalog');
   final file = File(p.join(dir, 'seeds_datetime.json'));
   final raw = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;

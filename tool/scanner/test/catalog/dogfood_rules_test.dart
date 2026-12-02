@@ -29,8 +29,7 @@ late List<Map<String, dynamic>> allRaw;
 
 List<Map<String, dynamic>> _rawEntries(String file) =>
     ((jsonDecode(File('$_dir/$file').readAsStringSync())
-                as Map<String, dynamic>)['entries']
-            as List<dynamic>)
+            as Map<String, dynamic>)['entries'] as List<dynamic>)
         .cast<Map<String, dynamic>>();
 
 CatalogEntry entryFor(DogCase c) =>
@@ -57,9 +56,8 @@ const List<String> _ambiguous = <String>[
 
 void main() {
   setUpAll(() {
-    dogEntries = _rawEntries('seeds_dogfood.json')
-        .map(CatalogEntry.fromJson)
-        .toList();
+    dogEntries =
+        _rawEntries('seeds_dogfood.json').map(CatalogEntry.fromJson).toList();
     // Isolated from the other catalog files so overlap resolution does not hide a rule.
     dogMatcher = CatalogMatcher(dogEntries);
     final files = <String>[
@@ -105,12 +103,11 @@ void main() {
   });
 
   test('imports and util members exist in lib/ when the repo is available', () {
-    final libDir = <String>['../../lib', '../lib', 'lib']
-        .map(Directory.new)
-        .firstWhere(
-          (d) => File('${d.path}/list/list_extensions.dart').existsSync(),
-          orElse: () => Directory('/nonexistent'),
-        );
+    final libDir =
+        <String>['../../lib', '../lib', 'lib'].map(Directory.new).firstWhere(
+              (d) => File('${d.path}/list/list_extensions.dart').existsSync(),
+              orElse: () => Directory('/nonexistent'),
+            );
     if (!libDir.existsSync()) {
       markTestSkipped('saropa_dart_utils lib/ not found next to the scanner');
       return;
@@ -173,34 +170,43 @@ void main() {
     });
   }
 
-  group('false-positive regressions (real snippets from the dogfood corpora)', () {
+  group('false-positive regressions (real snippets from the dogfood corpora)',
+      () {
     // Each snippet is a minimal copy of a wrong-type or wrong-intent hit. The default
     // display tier is confidence >= 0.5, so "must not flag" means: nothing at >= 0.5.
     const Map<String, String> falsePositives = <String, String>{
-      'AppFlowy mobile_home_page_header.dart:228 (String receiver, list.orDefault)': r"""String f(String name, String fallback) => name.isEmpty ? fallback : name;""",
-      'Butterfly file_system.dart:187 (String receiver, list.orDefault)': r"""String f(String pattern) => pattern.isEmpty ? kDefaultFileName : pattern;""",
+      'AppFlowy mobile_home_page_header.dart:228 (String receiver, list.orDefault)':
+          r"""String f(String name, String fallback) => name.isEmpty ? fallback : name;""",
+      'Butterfly file_system.dart:187 (String receiver, list.orDefault)':
+          r"""String f(String pattern) => pattern.isEmpty ? kDefaultFileName : pattern;""",
       'rustdesk ab_model.dart:1207 (String field, list.orDefault)':
           r"""String f(Peer r, Peer p) => r.hash.isEmpty ? p.hash : r.hash;""",
-      'rustdesk desktop_setting_page.dart:3381 (String, list.nullIfEmpty)': r"""String? f(String proxyMsg) => proxyMsg.isNotEmpty ? proxyMsg : null;""",
+      'rustdesk desktop_setting_page.dart:3381 (String, list.nullIfEmpty)':
+          r"""String? f(String proxyMsg) => proxyMsg.isNotEmpty ? proxyMsg : null;""",
       'dio cookie_mgr.dart:81 (String, list.nullIfEmpty)':
           r"""String? f(String cookies) => cookies.isEmpty ? null : cookies;""",
-      'Butterfly thumbnail.dart:55 (hit-test radius, isCloseTo)': r"""bool f(Offset offset, Rect rect, double hitRegion) => (offset.dy - rect.top).abs() < hitRegion;""",
+      'Butterfly thumbnail.dart:55 (hit-test radius, isCloseTo)':
+          r"""bool f(Offset offset, Rect rect, double hitRegion) => (offset.dy - rect.top).abs() < hitRegion;""",
       'Butterfly area.dart:106 (aspect ratio literal, isCloseTo)':
           r"""bool f(double r, double c) => (r - c).abs() < 0.01;""",
       'immich/aves String null-or-empty (isNotListNullOrEmpty)':
           r"""bool f(String? text) => text != null && text.isNotEmpty;""",
-      'aves address.dart:55 (String, isNotListNullOrEmpty)': r"""bool f(String? countryName) => countryName?.isNotEmpty == true;""",
+      'aves address.dart:55 (String, isNotListNullOrEmpty)':
+          r"""bool f(String? countryName) => countryName?.isNotEmpty == true;""",
       'Butterfly toolbar.dart (null-aware chain, `?.x ?? []` is not `.orEmpty()`)':
           r"""List<Tool> f(Bloc bloc) => bloc.state.info?.tools ?? [];""",
       'aves/AppFlowy null-aware numeric default ((a?.v ?? 0) > 0 is bool, not bool?)':
           r"""bool f(Count? count) => (count?.value ?? 0) > 0;""",
       'aves entry.dart:368 (null-aware double != 0)':
           r"""bool f(Meta? m) => (m?.latitude ?? 0) != 0;""",
-      'wger step_1_basics.dart:59 (Iterable, null fallback, firstOrCompute)': r"""Lang? f(Iterable<Lang> matched) => matched.isNotEmpty ? matched.first : null;""",
+      'wger step_1_basics.dart:59 (Iterable, null fallback, firstOrCompute)':
+          r"""Lang? f(Iterable<Lang> matched) => matched.isNotEmpty ? matched.first : null;""",
       'aves cropper.dart:599 (reduce(max) is double, maxOfMany is num?)':
           r"""double f(Set<double> dySet) => dySet.reduce(max);""",
-      'aves favourites.dart:74 (Map receiver, nullIfEmpty)': r"""Map<String, Object>? f(Map<String, Object> jsonMap) => jsonMap.isNotEmpty ? jsonMap : null;""",
-      'rustdesk model.dart:1648 (toIntJson truncates doubles, tryParse does not)': r"""int? f(Object scaledWidth) => int.tryParse(scaledWidth.toString());""",
+      'aves favourites.dart:74 (Map receiver, nullIfEmpty)':
+          r"""Map<String, Object>? f(Map<String, Object> jsonMap) => jsonMap.isNotEmpty ? jsonMap : null;""",
+      'rustdesk model.dart:1648 (toIntJson truncates doubles, tryParse does not)':
+          r"""int? f(Object scaledWidth) => int.tryParse(scaledWidth.toString());""",
       'wger spark.dart:150 (empty throws vs null, averageBy)':
           r"""double f(List<P> a) => a.map((e) => e.v).average;""",
     };
@@ -244,7 +250,9 @@ void main() {
       },
     );
 
-    test('Duration(days) arithmetic is shown at the 0.5 floor with the DST warning', () {
+    test(
+        'Duration(days) arithmetic is shown at the 0.5 floor with the DST warning',
+        () {
       final fs = scanAll(
         r'DateTime f(DateTime now) => now.add(const Duration(days: 30));',
       ).where((f) => f.ruleId == 'datetime.addDays').toList();
@@ -273,7 +281,9 @@ void main() {
   });
 
   group('true positives still reported (List receivers, named tolerances)', () {
-    test('List orDefault / nullIfEmpty are found at review tier with a parseable fix', () {
+    test(
+        'List orDefault / nullIfEmpty are found at review tier with a parseable fix',
+        () {
       // nullIfEmpty has a String twin (string.nullIfEmpty); the higher-confidence twin wins the overlap,
       // so only the id family is asserted there.
       for (final src in <String>[
@@ -309,7 +319,9 @@ void main() {
       expect(fs.single.confidence, greaterThanOrEqualTo(0.5));
     });
 
-    test('capitalize guard form wins over the plain concatenation rule (safe tier)', () {
+    test(
+        'capitalize guard form wins over the plain concatenation rule (safe tier)',
+        () {
       final fs = scanAll(
         r'String f(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);',
       ).where((f) => f.ruleId == 'string.capitalize').toList();

@@ -53,7 +53,9 @@ void main() {
       File(p.join(dir.path, 'lib', name)).writeAsStringSync(body);
 
   group('CloneOptions defaults', () {
-    test('2 for substantial blocks, 3 for small, thresholds 8 statements / 60 tokens', () {
+    test(
+        '2 for substantial blocks, 3 for small, thresholds 8 statements / 60 tokens',
+        () {
       const o = CloneOptions();
       expect(o.minOccurrencesLarge, 2);
       expect(o.minOccurrencesSmall, 3);
@@ -76,7 +78,9 @@ void main() {
       }
     });
 
-    test('copyWith(minOccurrences) sets both tiers; explicit tiers win; legacy stays uniform', () {
+    test(
+        'copyWith(minOccurrences) sets both tiers; explicit tiers win; legacy stays uniform',
+        () {
       final o = CloneOptions.defaults().copyWith(minOccurrences: 4);
       expect((o.minOccurrencesLarge, o.minOccurrencesSmall), (4, 4));
       final t = CloneOptions.defaults().copyWith(
@@ -91,7 +95,9 @@ void main() {
   });
 
   group('detection', () {
-    test('two copies of a substantial block are reported; two copies of a small block are not', () async {
+    test(
+        'two copies of a substantial block are reported; two copies of a small block are not',
+        () async {
       write(
         'a.dart',
         '${_fn('bigA', 9)}\n${_fn('smallA', 3, tag: 'q', offset: 1)}',
@@ -296,7 +302,8 @@ void main() {
           '--no-log',
           '--min-occurrences-large',
           '2',
-        ])).$1,
+        ]))
+            .$1,
         1,
       );
     });

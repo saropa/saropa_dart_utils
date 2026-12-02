@@ -44,7 +44,9 @@ void main() {
   tearDown(() => dir.deleteSync(recursive: true));
 
   group('dupes low-priority paths', () {
-    test('duplicate only in test/: hidden by default, found with --low-priority normal and --include-tests', () async {
+    test(
+        'duplicate only in test/: hidden by default, found with --low-priority normal and --include-tests',
+        () async {
       final base = <String>[
         'dupes',
         dir.path,
@@ -67,7 +69,9 @@ void main() {
       }
     });
 
-    test('--no-noise-filter / --include-generated / --why-filtered are accepted; why-filtered adds meta.noise', () async {
+    test(
+        '--no-noise-filter / --include-generated / --why-filtered are accepted; why-filtered adds meta.noise',
+        () async {
       final r = await cli(<String>[
         'dupes',
         dir.path,
@@ -103,9 +107,8 @@ void main() {
         '--format',
         'json',
       ]);
-      final s =
-          (jsonDecode(r.$2) as Map<String, dynamic>)['summary']
-              as Map<String, dynamic>;
+      final s = (jsonDecode(r.$2) as Map<String, dynamic>)['summary']
+          as Map<String, dynamic>;
       expect((s['resolve'] as Map).keys.toSet(), <String>{
         'confirmed',
         'dropped',
@@ -130,9 +133,8 @@ void main() {
         '--format',
         'json',
       ]);
-      final s =
-          (jsonDecode(r.$2) as Map<String, dynamic>)['summary']
-              as Map<String, dynamic>;
+      final s = (jsonDecode(r.$2) as Map<String, dynamic>)['summary']
+          as Map<String, dynamic>;
       expect(s['resolve'], <String, int>{
         'confirmed': 0,
         'dropped': 0,
@@ -158,7 +160,9 @@ void main() {
   });
 
   group('stderr hygiene', () {
-    test('default scan writes no debug output (DBG) to stderr; every line is the footer or a note', () async {
+    test(
+        'default scan writes no debug output (DBG) to stderr; every line is the footer or a note',
+        () async {
       final r = await cli(<String>['scan', dir.path, '--no-log']);
       expect(r.$3, isNot(contains('DBG')));
       for (final l in r.$3.split('\n').where((l) => l.trim().isNotEmpty)) {
@@ -172,7 +176,9 @@ void main() {
   });
 
   group('libmatch options', () {
-    test('near gate: default hides near copies below 0.95, loose and --include-unproven show them', () {
+    test(
+        'near gate: default hides near copies below 0.95, loose and --include-unproven show them',
+        () {
       const d = LibMatchOptions();
       expect(d.showsNear(0.9), isFalse);
       expect(d.showsNear(0.95), isTrue);

@@ -8,13 +8,14 @@ Map<String, dynamic> dup(
   String file, {
   int loc = 6,
   String kind = 'duplicate',
-}) => <String, dynamic>{
-  'kind': kind,
-  'file': file,
-  'hash': hash,
-  'snippet': 'secret code body',
-  'range': <String, int>{'startLine': 1, 'endLine': loc},
-};
+}) =>
+    <String, dynamic>{
+      'kind': kind,
+      'file': file,
+      'hash': hash,
+      'snippet': 'secret code body',
+      'range': <String, int>{'startLine': 1, 'endLine': loc},
+    };
 
 void main() {
   test('export is anonymised (no code, paths, repo name)', () {

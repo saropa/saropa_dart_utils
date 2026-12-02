@@ -23,7 +23,8 @@ void main() {
 
   test('--limit spans commit-per steps; applied lists the findings', () async {
     final Directory d = makeRepo(<String, String>{
-      'lib/a.dart': "String a(String? x) {\n  return x ?? '';\n}\nString b(String? x) {\n  return x ?? '';\n}\n",
+      'lib/a.dart':
+          "String a(String? x) {\n  return x ?? '';\n}\nString b(String? x) {\n  return x ?? '';\n}\n",
       'lib/b.dart': "String c(String? x) {\n  return x ?? '';\n}\n",
     });
     addTearDown(() => d.deleteSync(recursive: true));

@@ -92,7 +92,8 @@ List<LibFinding> scan(
   String src, {
   LibMatchOptions o = const LibMatchOptions(),
   LibMatcher? m,
-}) => (m ?? matcher(o)).matchSource('lib/p.dart', src).findings;
+}) =>
+    (m ?? matcher(o)).matchSource('lib/p.dart', src).findings;
 
 String norm(String s) => s.replaceAll(RegExp(r'\s+'), '');
 
@@ -187,7 +188,9 @@ String abbrev(String phrase) =>
   });
 
   group('index loading', () {
-    test('installed package is found through package_config.json and the index is cached', () async {
+    test(
+        'installed package is found through package_config.json and the index is cached',
+        () async {
       final proj = Directory(p.join(tmp.path, 'proj3'))
         ..createSync(recursive: true);
       final cfgDir = Directory(p.join(proj.path, '.dart_tool'))..createSync();
@@ -246,7 +249,8 @@ String abbrev(String phrase) {
       expect(f.single.confidence, greaterThan(0.9));
     });
 
-    test('(a) block util inside a wrapper function replaces the statements', () {
+    test('(a) block util inside a wrapper function replaces the statements',
+        () {
       final f = scan('''
 String shorten(String text, int limit) {
   if (text.isEmpty) return text;
@@ -476,7 +480,9 @@ String f(String line) =>
       expect(f.single.replacement, 'line.upToComma()');
     });
 
-    test('(g) a Flutter-dependent util is not suggested for a pure-Dart project, but is for Flutter', () {
+    test(
+        '(g) a Flutter-dependent util is not suggested for a pure-Dart project, but is for Flutter',
+        () {
       const src = '''
 String tag(String label, String mark) =>
     mark + label.trim().toUpperCase().replaceAll(' ', '_').replaceAll('-', '_') + mark;
@@ -553,7 +559,9 @@ String abbrev(String phrase) =>
       expect(r.findings, isEmpty);
     });
 
-    test('mergeWithCatalog prefers catalog findings and corroborates agreeing ones', () {
+    test(
+        'mergeWithCatalog prefers catalog findings and corroborates agreeing ones',
+        () {
       final lib = scan('''
 String abbrev(String phrase) =>
     phrase.split(' ').where((String part) => part.isNotEmpty).map((String part) => part[0].toUpperCase()).join();
@@ -709,5 +717,6 @@ class _NeverUnifier implements Unifier {
     UnifyTemplate template,
     UnifyTarget target, {
     bool exactLiterals = true,
-  }) => null;
+  }) =>
+      null;
 }

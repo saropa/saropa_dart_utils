@@ -6,21 +6,26 @@ import 'package:saropa_scan/src/scan.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('S2-1 --changed-since value is passed to git as an option (git diff --output=FILE)', () {
+  test(
+      'S2-1 --changed-since value is passed to git as an option (git diff --output=FILE)',
+      () {
     final d = Directory.systemTemp.createTempSync('s2a_');
     addTearDown(() => d.deleteSync(recursive: true));
     Process.runSync('git', ['init', '-q'], workingDirectory: d.path);
     File(p.join(d.path, 'a.dart')).writeAsStringSync('x\n');
     Process.runSync('git', ['add', '.'], workingDirectory: d.path);
-    Process.runSync('git', [
-      '-c',
-      'user.email=a@b',
-      '-c',
-      'user.name=a',
-      'commit',
-      '-qm',
-      'i',
-    ], workingDirectory: d.path);
+    Process.runSync(
+        'git',
+        [
+          '-c',
+          'user.email=a@b',
+          '-c',
+          'user.name=a',
+          'commit',
+          '-qm',
+          'i',
+        ],
+        workingDirectory: d.path);
     File(p.join(d.path, 'a.dart')).writeAsStringSync('y\n');
     final victim = p.join(d.path, 'victim.txt');
     File(victim).writeAsStringSync('PRECIOUS');

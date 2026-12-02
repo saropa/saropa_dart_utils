@@ -61,18 +61,19 @@ Future<ScanResult> scan({
   ScanConfig config = const ScanConfig(),
   ProgressReporter? progress,
   CancelToken? cancel,
-}) => runScanAsync(
-  ScanOptions(
-    root: proj.path,
-    config: config,
-    jobs: jobs,
-    useCache: cache,
-    useGitignore: gitignore,
-    progress: progress,
-    cancel: cancel,
-  ),
-  catalog,
-);
+}) =>
+    runScanAsync(
+      ScanOptions(
+        root: proj.path,
+        config: config,
+        jobs: jobs,
+        useCache: cache,
+        useGitignore: gitignore,
+        progress: progress,
+        cancel: cancel,
+      ),
+      catalog,
+    );
 
 String sig(ScanResult r) =>
     jsonEncode([for (final f in r.findings) f.toJson()]);
@@ -104,16 +105,19 @@ void main() {
     List<String> files({
       bool gitignore = true,
       List<String> extra = const [],
-    }) => discoverFiles(
-      ScanOptions(
-        root: proj.path,
-        useGitignore: gitignore,
-        config: ScanConfig(exclude: [...defaultExcludes, ...extra]),
-      ),
-      <String>[],
-    );
+    }) =>
+        discoverFiles(
+          ScanOptions(
+            root: proj.path,
+            useGitignore: gitignore,
+            config: ScanConfig(exclude: [...defaultExcludes, ...extra]),
+          ),
+          <String>[],
+        );
 
-    test('gitignore is honoured by default (dir rule wins over re-include inside it)', () {
+    test(
+        'gitignore is honoured by default (dir rule wins over re-include inside it)',
+        () {
       expect(files(), ['lib/a.dart', 'lib/gen/b.dart']);
     });
     test('--no-gitignore scans them', () {
@@ -250,11 +254,10 @@ severities:
       final matcher = CatalogMatcher(catalog);
       var checked = 0;
       var skipped = 0;
-      for (final f
-          in lib
-              .listSync(recursive: true)
-              .whereType<File>()
-              .where((f) => f.path.endsWith('.dart'))) {
+      for (final f in lib
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))) {
         final src = f.readAsStringSync();
         final may = matcher.mayMatch(src);
         if (!may) {
@@ -267,7 +270,9 @@ severities:
       print('prefilter soundness: checked=$checked skippable=$skipped');
     });
 
-    test('skips parsing for non-matching files and results equal the unfiltered path', () async {
+    test(
+        'skips parsing for non-matching files and results equal the unfiltered path',
+        () async {
       put('lib/hit.dart', _hit);
       for (var i = 0; i < 10; i++) {
         put('lib/miss$i.dart', _miss);
@@ -326,26 +331,29 @@ severities:
           (await scan(
             jobs: 1,
             config: const ScanConfig(severities: {'string.orEmpty': 'off'}),
-          )).cachedFiles,
+          ))
+              .cachedFiles,
           0,
         );
         expect(
           (await scan(
             jobs: 1,
             config: const ScanConfig(ignoreRules: {'x'}),
-          )).cachedFiles,
+          ))
+              .cachedFiles,
           0,
         );
         expect(
           (await scan(
             jobs: 1,
             config: const ScanConfig(minConfidence: 0.9),
-          )).cachedFiles,
+          ))
+              .cachedFiles,
           0,
         );
         // Only one cache file is kept.
-        final files = Directory(p.join(proj.path, '.saropa_scan', 'cache'))
-            .listSync();
+        final files =
+            Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync();
         expect(files.length, 1);
       },
     );
@@ -461,7 +469,8 @@ severities:
           'jsonl',
           '--format',
           'json',
-        ])).$3,
+        ]))
+            .$3,
       );
       expect((w.last['summary'] as Map)['cached'], 300);
     });
@@ -475,9 +484,8 @@ severities:
       }
       pr.advance('scan', 100000, 100000);
       pr.done({});
-      final n = events(sb.toString())
-          .where((e) => e['event'] == 'progress')
-          .length;
+      final n =
+          events(sb.toString()).where((e) => e['event'] == 'progress').length;
       expect(
         n,
         lessThan(30),
@@ -510,7 +518,9 @@ severities:
       expect(f.last['event'], 'done');
     });
 
-    test('non-TTY without flag prints no progress output (no JSON, no bar/escape codes)', () async {
+    test(
+        'non-TTY without flag prints no progress output (no JSON, no bar/escape codes)',
+        () async {
       put('lib/a.dart', _hit);
       final err = (await cli(['scan', proj.path, '--no-log'])).$3;
       expect(err, isNot(contains('"event"')));
@@ -522,7 +532,9 @@ severities:
       );
     });
 
-    test('text footer is on stderr without the flag, and absent under --progress jsonl', () async {
+    test(
+        'text footer is on stderr without the flag, and absent under --progress jsonl',
+        () async {
       put('lib/a.dart', _hit);
       final plain = (await cli(['scan', proj.path, '--no-log'])).$3;
       expect(
@@ -535,7 +547,8 @@ severities:
         '--no-log',
         '--progress',
         'jsonl',
-      ])).$3;
+      ]))
+          .$3;
       expect(events(j).last['event'], 'done');
     });
   });
@@ -585,34 +598,37 @@ severities:
         for (var i = 0; i < 3000; i++) {
           put('lib/d${i % 30}/f$i.dart', _hit);
         }
-        final proc = await Process.start(Platform.resolvedExecutable, [
-          'run',
-          'bin/saropa_scan.dart',
-          'scan',
-          proj.path,
-          '--progress',
-          'jsonl',
-          '--jobs',
-          '2',
-          '--format',
-          'json',
-          '--output',
-          p.join(proj.path, 'out.json'),
-        ], workingDirectory: Directory.current.path);
+        final proc = await Process.start(
+            Platform.resolvedExecutable,
+            [
+              'run',
+              'bin/saropa_scan.dart',
+              'scan',
+              proj.path,
+              '--progress',
+              'jsonl',
+              '--jobs',
+              '2',
+              '--format',
+              'json',
+              '--output',
+              p.join(proj.path, 'out.json'),
+            ],
+            workingDirectory: Directory.current.path);
         final lines = <String>[];
         final firstProgress = Completer<void>();
         proc.stderr
             .transform(utf8.decoder)
             .transform(const LineSplitter())
             .listen((l) {
-              lines.add(l);
-              if (l.contains('"phase":"scan"') &&
-                  !firstProgress.isCompleted &&
-                  l.contains('"done":') &&
-                  !l.contains('"done":0,')) {
-                firstProgress.complete();
-              }
-            });
+          lines.add(l);
+          if (l.contains('"phase":"scan"') &&
+              !firstProgress.isCompleted &&
+              l.contains('"done":') &&
+              !l.contains('"done":0,')) {
+            firstProgress.complete();
+          }
+        });
         proc.stdout.drain<void>();
         await firstProgress.future.timeout(const Duration(seconds: 90));
         final sw = Stopwatch()..start();
@@ -667,10 +683,10 @@ severities:
       final body = kind == 0
           ? fixtures[0]
           : kind == 1
-          ? fixtures[1]
-          : kind == 2
-          ? fixtures[2]
-          : 'int add$i(int a, int b) => a + b + $i;\nclass C$i { final int x = $i; int get y => x * 2; }\n';
+              ? fixtures[1]
+              : kind == 2
+                  ? fixtures[2]
+                  : 'int add$i(int a, int b) => a + b + $i;\nclass C$i { final int x = $i; int get y => x * 2; }\n';
       put('lib/pkg${i % 50}/file$i.dart', '$body\nint marker$i() => $i;\n');
     }
     final times = <String, int>{};
@@ -709,13 +725,13 @@ severities:
 /// Helper kept for symmetry: counts progress writes through a hook (see cancellation test).
 class _Hooked {
   _Hooked(StringBuffer sb, void Function() onLine)
-    : _t = Timer.periodic(const Duration(milliseconds: 1), (_) {
-        final n = '\n'.allMatches(sb.toString()).length;
-        while (_seen < n) {
-          _seen++;
-          onLine();
-        }
-      });
+      : _t = Timer.periodic(const Duration(milliseconds: 1), (_) {
+          final n = '\n'.allMatches(sb.toString()).length;
+          while (_seen < n) {
+            _seen++;
+            onLine();
+          }
+        });
   static int _seen = 0;
   final Timer _t;
   void dispose() {

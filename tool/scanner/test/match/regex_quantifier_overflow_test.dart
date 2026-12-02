@@ -3,7 +3,8 @@ import 'package:test/test.dart';
 
 void main() {
   group('hasRiskyRegexShape quantifier bounds', () {
-    test('should treat an int-overflowing {n} as a literal brace, not throw', () {
+    test('should treat an int-overflowing {n} as a literal brace, not throw',
+        () {
       // WHY: int.parse used to throw here; the quantifier is now left unapplied,
       // so the group is not repeated and is not flagged.
       expect(hasRiskyRegexShape('(a|aa){99999999999999999999}'), isFalse);

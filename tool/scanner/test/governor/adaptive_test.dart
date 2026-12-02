@@ -11,13 +11,14 @@ SystemSample sample({
   double? load,
   double? psi,
   int? free = 8000,
-}) => SystemSample(
-  cores: cores,
-  load1: load,
-  psiCpu10: psi,
-  freeMemMb: free,
-  source: 'fake',
-);
+}) =>
+    SystemSample(
+      cores: cores,
+      load1: load,
+      psiCpu10: psi,
+      freeMemMb: free,
+      source: 'fake',
+    );
 
 void main() {
   group('AdaptiveJobs (pure policy)', () {
@@ -26,15 +27,16 @@ void main() {
       int? maxMem,
       int? cap,
       int floor = 512,
-    }) => AdaptiveJobs(
-      AdaptiveConfig(
-        maxJobs: AdaptiveConfig.defaultMaxJobs(cores),
-        maxMemoryMb: maxMem,
-        maxCpuPercent: cap,
-        minFreeMemMb: floor,
-      ),
-      cores: cores,
-    );
+    }) =>
+        AdaptiveJobs(
+          AdaptiveConfig(
+            maxJobs: AdaptiveConfig.defaultMaxJobs(cores),
+            maxMemoryMb: maxMem,
+            maxCpuPercent: cap,
+            minFreeMemMb: floor,
+          ),
+          cores: cores,
+        );
 
     test('starts at min(2, cores/2) and respects tiny machines', () {
       expect(make(cores: 8).jobs, 2);
@@ -53,7 +55,9 @@ void main() {
       expect(a.jobs, 7);
     });
 
-    test('drops to 1 when others load the machine (load > 0.7 * cores, own workers excluded)', () {
+    test(
+        'drops to 1 when others load the machine (load > 0.7 * cores, own workers excluded)',
+        () {
       final a = make(cores: 8);
       // load 7 with our 2 workers running => external 5/8 = 0.625: moderate, not severe
       var d = a.evaluate(sample(load: 7), ownRssMb: 100, ownBusy: 2);
@@ -100,7 +104,9 @@ void main() {
       },
     );
 
-    test('memory floor: free memory below floor -> 1 worker; very low -> smaller batches too', () {
+    test(
+        'memory floor: free memory below floor -> 1 worker; very low -> smaller batches too',
+        () {
       final a = make();
       var d = a.evaluate(sample(free: 400), ownRssMb: 100);
       expect(d.jobs, 1);
@@ -121,7 +127,9 @@ void main() {
       expect(a.jobs, 2);
     });
 
-    test('--max-memory: over budget -> 1 worker + half batches; far over -> stop, incomplete', () {
+    test(
+        '--max-memory: over budget -> 1 worker + half batches; far over -> stop, incomplete',
+        () {
       final a = make(maxMem: 1000);
       expect(a.evaluate(sample(load: 0.1), ownRssMb: 600).reason, isNull);
       var d = a.evaluate(sample(load: 0.1), ownRssMb: 1100);
@@ -171,13 +179,14 @@ void main() {
       List<ProcSample> procs = const <ProcSample>[],
       int rss = 100,
       GovernorOptions? o,
-    }) => Governor(
-      sampler: FakeSampler(samples),
-      lister: FakeLister(procs),
-      rssMb: () => rss,
-      priority: PriorityController(runner: (_, __) async => null),
-      options: o ?? const GovernorOptions(changePriority: false),
-    );
+    }) =>
+        Governor(
+          sampler: FakeSampler(samples),
+          lister: FakeLister(procs),
+          rssMb: () => rss,
+          priority: PriorityController(runner: (_, __) async => null),
+          options: o ?? const GovernorOptions(changePriority: false),
+        );
 
     test(
       'plan(): polite when analyzer busy; reasons, deferMs, jobs 1',
@@ -229,7 +238,9 @@ void main() {
       },
     );
 
-    test('explicit --jobs N is honoured (no adaptive changes), polite sleeps still apply', () async {
+    test(
+        'explicit --jobs N is honoured (no adaptive changes), polite sleeps still apply',
+        () async {
       final g = gov(
         samples: <SystemSample>[sample(load: 0.1)],
         procs: <ProcSample>[
@@ -250,7 +261,9 @@ void main() {
       );
     });
 
-    test('memory budget stop marks the session incomplete and says so in the footer', () async {
+    test(
+        'memory budget stop marks the session incomplete and says so in the footer',
+        () async {
       final g = gov(
         samples: <SystemSample>[sample(load: 0.1)],
         rss: 2000,
@@ -334,7 +347,9 @@ void main() {
     );
   });
 
-  test('release leaves no .saropa_scan/ directory behind when the session created it (--no-log)', () async {
+  test(
+      'release leaves no .saropa_scan/ directory behind when the session created it (--no-log)',
+      () async {
     final tmp = Directory.systemTemp.createTempSync('gov_nolog');
     addTearDown(() => tmp.deleteSync(recursive: true));
     final g = Governor(

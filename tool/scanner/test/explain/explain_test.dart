@@ -89,10 +89,13 @@ void main() {
     ]);
     expect(m['k']!.source, 'cli');
     expect(
-      excludingGlob('a/b.g.dart', [
-        'x/**',
-        '**.g.dart',
-      ], (g, p) => p.endsWith('.g.dart') && g.contains('g.dart')),
+      excludingGlob(
+          'a/b.g.dart',
+          [
+            'x/**',
+            '**.g.dart',
+          ],
+          (g, p) => p.endsWith('.g.dart') && g.contains('g.dart')),
       '**.g.dart',
     );
   });

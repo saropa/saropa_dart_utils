@@ -227,15 +227,17 @@ void main() {
   });
 
   group('L4 default runner (sandboxed, opt-in)', () {
-    test('finds the counterexample for a wrong replacement and agrees for a right one', () async {
+    test(
+        'finds the counterexample for a wrong replacement and agrees for a right one',
+        () async {
       AssureRequest r(String repl) => AssureRequest(
-        source: 's.trim().isEmpty',
-        start: 0,
-        end: 16,
-        replacement: repl,
-        freeVarTypes: const <String, String>{'s': 'String'},
-        allowExec: true,
-      );
+            source: 's.trim().isEmpty',
+            start: 0,
+            end: 16,
+            replacement: repl,
+            freeVarTypes: const <String, String>{'s': 'String'},
+            allowExec: true,
+          );
       final DifferentialOutcome bad = await defaultDifferentialRunner(
         r('s.isEmpty'),
       );
@@ -249,7 +251,9 @@ void main() {
   });
 
   group('hazards', () {
-    test('eager evaluation of a lazily evaluated side-effecting operand is UNSAFE', () async {
+    test(
+        'eager evaluation of a lazily evaluated side-effecting operand is UNSAFE',
+        () async {
       const String util = 'bool both(bool a, bool b) => a && b;';
       final Assurance a = await assess(
         mk(
@@ -266,7 +270,9 @@ void main() {
       );
     });
 
-    test('double evaluation of a side-effecting argument needs a temp => REVIEW', () async {
+    test(
+        'double evaluation of a side-effecting argument needs a temp => REVIEW',
+        () async {
       const String util = 'int twice(int x) => x + x;';
       final Assurance a = await assess(
         mk(
@@ -338,7 +344,9 @@ void main() {
       expect(a.label.index, lessThanOrEqualTo(AssuranceLabel.review.index));
     });
 
-    test('closure over C-style loop variable => UNSAFE; for-in => REVIEW at most', () async {
+    test(
+        'closure over C-style loop variable => UNSAFE; for-in => REVIEW at most',
+        () async {
       const String file =
           'void add(List<Function> l, Function f) => l.add(f);\nvoid f(List<Function> fs) {\n  for (var i = 0; i < 3; i++) {\n    fs.add(() => i);\n  }\n}\n'
           'void g(List<Function> fs, List<int> xs) {\n  for (final x in xs) {\n    fs.add(() => x);\n  }\n}\n';
@@ -396,7 +404,9 @@ void main() {
   });
 
   group('min-merge: unavailable layers never raise a label', () {
-    test('everything unresolved/skipped caps at REVIEW even for a perfect round trip', () async {
+    test(
+        'everything unresolved/skipped caps at REVIEW even for a perfect round trip',
+        () async {
       final Assurance a = await assess(
         mk(
           '${base}bool f(String name) => name.trim().isEmpty;\n',
@@ -413,7 +423,9 @@ void main() {
       );
     });
 
-    test('combine: skipped L4/L5 cannot lift REVIEW; passing L4 lifts only to TESTED', () {
+    test(
+        'combine: skipped L4/L5 cannot lift REVIEW; passing L4 lifts only to TESTED',
+        () {
       const LayerResult l1bad = LayerResult(
         layer: 'L1',
         status: LayerStatus.failed,
@@ -547,7 +559,9 @@ void main() {
   });
 
   group('canonicalisation golden', () {
-    test('locals renamed positionally, literals never abstracted, null-first swapped', () {
+    test(
+        'locals renamed positionally, literals never abstracted, null-first swapped',
+        () {
       expect(canonTokens('final t = foo(\'hi\', 5);'), <String>[
         r'$0',
         '=',
@@ -616,19 +630,27 @@ void main() {
   });
 
   group('param optimisation', () {
-    test('constant column inlined, identical column merged, derived .length dropped', () {
+    test(
+        'constant column inlined, identical column merged, derived .length dropped',
+        () {
       final ParamPlan pl = optimizeParams(<HoleColumn>[
         const HoleColumn('sep', <String>["','", "','", "','"]),
-        const HoleColumn('label', <String>[
-          "'a'",
-          "'bb'",
-          "'ccc'",
-        ], type: 'String'),
-        const HoleColumn('label2', <String>[
-          "'a'",
-          "'bb'",
-          "'ccc'",
-        ], type: 'String'),
+        const HoleColumn(
+            'label',
+            <String>[
+              "'a'",
+              "'bb'",
+              "'ccc'",
+            ],
+            type: 'String'),
+        const HoleColumn(
+            'label2',
+            <String>[
+              "'a'",
+              "'bb'",
+              "'ccc'",
+            ],
+            type: 'String'),
         const HoleColumn('n', <String>['1', '2', '3'], type: 'int'),
       ], statementsSaved: 12);
       expect(
@@ -651,13 +673,16 @@ void main() {
     test('majority default becomes optional, call sites drop it', () {
       final ParamPlan pl = optimizeParams(<HoleColumn>[
         const HoleColumn('x', <String>['a', 'b', 'c', 'd', 'e'], type: 'int'),
-        const HoleColumn('radix', <String>[
-          '10',
-          '10',
-          '10',
-          '16',
-          '10',
-        ], type: 'int'),
+        const HoleColumn(
+            'radix',
+            <String>[
+              '10',
+              '10',
+              '10',
+              '16',
+              '10',
+            ],
+            type: 'int'),
       ], statementsSaved: 10);
       final KeptParam r = pl.params.firstWhere(
         (KeptParam k) => k.name == 'radix',
@@ -667,14 +692,19 @@ void main() {
       expect(pl.argsPerRow[3][1], '16');
     });
 
-    test('boolean flag cluster is penalised; two flags reject with split recommendation', () {
+    test(
+        'boolean flag cluster is penalised; two flags reject with split recommendation',
+        () {
       final ParamPlan pl = optimizeParams(<HoleColumn>[
         const HoleColumn('f1', <String>['true', 'false', 'true'], type: 'bool'),
-        const HoleColumn('f2', <String>[
-          'false',
-          'false',
-          'true',
-        ], type: 'bool'),
+        const HoleColumn(
+            'f2',
+            <String>[
+              'false',
+              'false',
+              'true',
+            ],
+            type: 'bool'),
       ], statementsSaved: 20);
       expect(pl.rejected, isTrue);
       expect(pl.rejectReason, contains('split'));
@@ -691,10 +721,12 @@ void main() {
     test('dynamic params are penalised', () {
       final double typed = optimizeParams(<HoleColumn>[
         const HoleColumn('a', <String>['1', '2', '3'], type: 'int'),
-      ], statementsSaved: 9).cost;
+      ], statementsSaved: 9)
+          .cost;
       final double dyn = optimizeParams(<HoleColumn>[
         const HoleColumn('a', <String>['1', '2', '3'], type: 'dynamic'),
-      ], statementsSaved: 9).cost;
+      ], statementsSaved: 9)
+          .cost;
       expect(dyn - typed, 4);
     });
   });

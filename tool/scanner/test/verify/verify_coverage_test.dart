@@ -17,16 +17,17 @@ CatalogEntry entry(
   String recv, {
   String safety = 'safe',
   String import = 'package:saropa_dart_utils/u.dart',
-}) => CatalogEntry(
-  id: id,
-  util: id,
-  import: import,
-  pattern: pattern,
-  replacement: replacement,
-  receiverType: recv,
-  safety: safety,
-  matcher: 'tokens',
-);
+}) =>
+    CatalogEntry(
+      id: id,
+      util: id,
+      import: import,
+      pattern: pattern,
+      replacement: replacement,
+      receiverType: recv,
+      safety: safety,
+      matcher: 'tokens',
+    );
 
 void main() {
   group('collection samplers', () {
@@ -175,7 +176,9 @@ extension F on String {
       );
     });
 
-    test('end to end: typed, extracted (part inlined, dep pruned), vacuous and broken', () async {
+    test(
+        'end to end: typed, extracted (part inlined, dep pruned), vacuous and broken',
+        () async {
       final List<CatalogEntry> es = <CatalogEntry>[
         entry(
           's.rp',

@@ -55,14 +55,15 @@ void main() {
     ScanConfig? config,
     int? jobs,
     bool cache = false,
-  }) => ScanOptions(
-    root: d.path,
-    paths: paths,
-    config: config ?? const ScanConfig(),
-    jobs: jobs,
-    useCache: cache,
-    useGitignore: false,
-  );
+  }) =>
+      ScanOptions(
+        root: d.path,
+        paths: paths,
+        config: config ?? const ScanConfig(),
+        jobs: jobs,
+        useCache: cache,
+        useGitignore: false,
+      );
 
   group('bad files do not break the scan', () {
     test(
@@ -124,7 +125,9 @@ void main() {
       expect(r.findings.single.file, 'lib/good.dart');
     });
 
-    test('deep binary chain (StackOverflowError) in one file does not abort the whole scan', () {
+    test(
+        'deep binary chain (StackOverflowError) in one file does not abort the whole scan',
+        () {
       writeFile(
         d,
         'lib/deep.dart',
@@ -200,7 +203,9 @@ void main() {
       expect(r.findings.single.range.startLine, 2);
     }, timeout: const Timeout(Duration(seconds: 60)));
 
-    test('file with a long unbroken identifier-char run (embedded base64 asset, 300KB) scans in linear-ish time', () {
+    test(
+        'file with a long unbroken identifier-char run (embedded base64 asset, 300KB) scans in linear-ish time',
+        () {
       writeFile(d, 'lib/asset.dart', "const b64 = '${'A' * 300000}';\n$hitFn");
       final sw = Stopwatch()..start();
       final r = runScan(opts(), cat);
@@ -477,7 +482,9 @@ void main() {
       e.deleteSync(recursive: true);
     });
 
-    test('findings in one file are sorted by position; fingerprint stable under line shifts', () {
+    test(
+        'findings in one file are sorted by position; fingerprint stable under line shifts',
+        () {
       writeFile(d, 'lib/a.dart', '$hitFn\n$hitFn');
       final f1 = runScan(opts(), cat).findings;
       writeFile(d, 'lib/a.dart', '// new\n\n$hitFn\n$hitFn');
@@ -523,16 +530,19 @@ void main() {
       List<Finding> fs, {
       String safety = 'review',
       bool dry = false,
-    }) => FixRunner().run(
-      root: d.path,
-      findings: [for (final f in fs) f.toJson()],
-      maxSafety: safety,
-      dryRun: dry,
-    );
+    }) =>
+        FixRunner().run(
+          root: d.path,
+          findings: [for (final f in fs) f.toJson()],
+          maxSafety: safety,
+          dryRun: dry,
+        );
 
     String rd(String rel) => File(p.join(d.path, rel)).readAsStringSync();
 
-    test('LF / CRLF / mixed files fixed byte-faithfully; rescan is clean; second fix is a no-op', () async {
+    test(
+        'LF / CRLF / mixed files fixed byte-faithfully; rescan is clean; second fix is a no-op',
+        () async {
       final variants = {
         'lf': '$hitFn\nint z = 1;\n$hitFn',
         'crlf': '$hitFn\nint z = 1;\n$hitFn'.replaceAll('\n', '\r\n'),
@@ -590,7 +600,9 @@ void main() {
       expect(fs.map((f) => f.range.startCol).toSet().length, 1);
     });
 
-    test('file modified between scan and fix: stale edits skipped, file not corrupted', () async {
+    test(
+        'file modified between scan and fix: stale edits skipped, file not corrupted',
+        () async {
       writeFile(d, 'lib/a.dart', hitFn);
       final fs = runScan(opts(), cat).findings;
       final changed =
@@ -680,7 +692,9 @@ void main() {
       ]);
     });
 
-    test('fixes proposed across all scanner rules keep files syntactically valid (contexts without known paren bugs)', () async {
+    test(
+        'fixes proposed across all scanner rules keep files syntactically valid (contexts without known paren bugs)',
+        () async {
       final rnd = _R(1234);
       final src = StringBuffer();
       for (var i = 0; i < 300; i++) {
@@ -707,7 +721,9 @@ void main() {
       );
     });
 
-    test('proposed fix text keeps code valid (fuzz incl. parenthesised receivers, fixed seed)', () {
+    test(
+        'proposed fix text keeps code valid (fuzz incl. parenthesised receivers, fixed seed)',
+        () {
       final rnd = _R(99, parens: true);
       final src = StringBuffer();
       for (var i = 0; i < 200; i++) {
@@ -724,7 +740,9 @@ void main() {
       expect(bad, isEmpty);
     });
 
-    test('one invalid fix must not roll back the other valid fixes of the same file', () async {
+    test(
+        'one invalid fix must not roll back the other valid fixes of the same file',
+        () async {
       writeFile(d, 'lib/a.dart', "String f(String? a) => (a) ?? '';\n$hitFn");
       final fs = runScan(opts(), cat).findings;
       // The matcher no longer proposes the unbalanced `(a) ?? ''` range; the

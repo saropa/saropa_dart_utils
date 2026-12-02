@@ -9,20 +9,21 @@ Map<String, dynamic> fnd(
   String newText, {
   String safety = 'safe',
   String file = 'a.dart',
-}) => <String, dynamic>{
-  'kind': 'replaceable',
-  'ruleId': rule,
-  'file': file,
-  'snippet': snip,
-  'range': <String, int>{'startLine': 1, 'endLine': lines},
-  'fix': <String, dynamic>{
-    'safety': safety,
-    'edits': <dynamic>[
-      <String, dynamic>{'newText': newText},
-    ],
-    'addImports': <String>['package:saropa_dart_utils/x.dart'],
-  },
-};
+}) =>
+    <String, dynamic>{
+      'kind': 'replaceable',
+      'ruleId': rule,
+      'file': file,
+      'snippet': snip,
+      'range': <String, int>{'startLine': 1, 'endLine': lines},
+      'fix': <String, dynamic>{
+        'safety': safety,
+        'edits': <dynamic>[
+          <String, dynamic>{'newText': newText},
+        ],
+        'addImports': <String>['package:saropa_dart_utils/x.dart'],
+      },
+    };
 
 void main() {
   test('branchCount ignores nullable types', () {

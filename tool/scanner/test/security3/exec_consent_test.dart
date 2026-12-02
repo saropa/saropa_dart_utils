@@ -37,7 +37,9 @@ void main() {
       return (r, fj);
     }
 
-    test('upstream.enabled: true in the repo saropa_scan.yaml does NOT grant consent', () async {
+    test(
+        'upstream.enabled: true in the repo saropa_scan.yaml does NOT grant consent',
+        () async {
       final (Directory r, String fj) = await projectWithTests();
       File(p.join(r.path, 'saropa_scan.yaml'))
           .writeAsStringSync('upstream:\n  enabled: true\n');
@@ -59,7 +61,9 @@ void main() {
       expect(listing(w.outside), isEmpty);
     });
 
-    test('user-level config (outside the repo) and --consent both still work (control)', () async {
+    test(
+        'user-level config (outside the repo) and --consent both still work (control)',
+        () async {
       final (Directory r, String fj) = await projectWithTests();
       final String out = p.join(w.outside, 'pack');
       expect(
@@ -70,7 +74,8 @@ void main() {
           '--out',
           out,
           '--consent',
-        ], cwd: r.path)).code,
+        ], cwd: r.path))
+            .code,
         0,
       );
       expect(Directory(out).existsSync(), isTrue);
@@ -86,12 +91,15 @@ void main() {
           fj,
           '--out',
           out,
-        ], cwd: r.path)).code,
+        ], cwd: r.path))
+            .code,
         0,
       );
     });
 
-    test('--out onto an existing file / existing pack refuses without --force and keeps the content', () async {
+    test(
+        '--out onto an existing file / existing pack refuses without --force and keeps the content',
+        () async {
       final (Directory r, String fj) = await projectWithTests();
       final File victim = File(p.join(w.outside, 'victim.txt'))
         ..writeAsStringSync('PRECIOUS');
@@ -147,7 +155,9 @@ void main() {
   });
 
   // ---------------------------------------------------------------- S2-7 / S2-8
-  group('S2-7/S2-8 nothing executes and no `pub get` without explicit flags (PATH-shim dart/pub/flutter/git)', () {
+  group(
+      'S2-7/S2-8 nothing executes and no `pub get` without explicit flags (PATH-shim dart/pub/flutter/git)',
+      () {
     late String shim, log;
     setUp(() {
       shim = p.join(w.dir.path, 'shim');
@@ -175,11 +185,10 @@ void main() {
       Process.runSync('chmod', <String>['+x', p.join(shim, 'git')]);
     });
 
-    List<String> calls() =>
-        File(log)
-            .readAsLinesSync()
-            .where((String l) => !l.startsWith('git '))
-            .toList();
+    List<String> calls() => File(log)
+        .readAsLinesSync()
+        .where((String l) => !l.startsWith('git '))
+        .toList();
 
     Directory evilProject() {
       final Directory r = w.repo(name: 'evil');
@@ -251,7 +260,9 @@ void main() {
       });
     }
 
-    test('with --allow-exec the warning is printed and `pub get` still never runs (fetch-packages defaults off)', () async {
+    test(
+        'with --allow-exec the warning is printed and `pub get` still never runs (fetch-packages defaults off)',
+        () async {
       final Directory r = evilProject();
       final Res res = await w.run(
         <String>[
@@ -317,7 +328,9 @@ void main() {
       );
     }
 
-    test('assure L4/L5 are off by default and only run through their own flags (API)', () async {
+    test(
+        'assure L4/L5 are off by default and only run through their own flags (API)',
+        () async {
       int diff = 0, tests = 0;
       const String src =
           'String f(String a, String b) {\n  return !a.startsWith(b) ? b + a : a;\n}\n';

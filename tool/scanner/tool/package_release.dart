@@ -86,8 +86,8 @@ Future<int> _manifest(List<String> a) async {
   final tag = 'scanner-v$ver';
   final assets = <String, Map<String, Object>>{};
   for (final s in dir.listSync().whereType<File>().where(
-    (f) => f.path.endsWith('.sha256'),
-  )) {
+        (f) => f.path.endsWith('.sha256'),
+      )) {
     final parts = s.readAsStringSync().trim().split(RegExp(r'\s+'));
     final file = File('${dir.path}/${parts[1]}');
     if (!file.existsSync()) {

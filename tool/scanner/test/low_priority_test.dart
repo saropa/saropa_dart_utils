@@ -19,12 +19,12 @@ void main() {
   tearDownAll(() => root.deleteSync(recursive: true));
 
   ScanResult run(String mode) => runScan(
-    ScanOptions(
-      root: root.path,
-      config: ScanConfig(lowPriorityMode: mode),
-    ),
-    catalog,
-  );
+        ScanOptions(
+          root: root.path,
+          config: ScanConfig(lowPriorityMode: mode),
+        ),
+        catalog,
+      );
 
   test('normal treats test code like lib code', () {
     final r = run('normal');

@@ -110,12 +110,13 @@ void main() {
       const body = ['int a = 1;', hitFn, 'int b = 2;', hitFn];
       List<String> sig(
         String eol,
-      ) => scan(body.map((l) => l.replaceAll('\n', '')).join(eol) + eol)
-          .map(
-            (f) =>
-                '${f.ruleId}@${f.range.startLine}:${f.range.startCol}-${f.range.endLine}:${f.range.endCol}',
-          )
-          .toList();
+      ) =>
+          scan(body.map((l) => l.replaceAll('\n', '')).join(eol) + eol)
+              .map(
+                (f) =>
+                    '${f.ruleId}@${f.range.startLine}:${f.range.startCol}-${f.range.endLine}:${f.range.endCol}',
+              )
+              .toList();
       expect(sig('\r\n'), sig('\n'));
       final mixed =
           '${body[0]}\r\n${body[1].trim()}\n${body[2]}\r\n${body[3].trim()}\n';
@@ -150,7 +151,9 @@ void main() {
       expect(last.single.range.startCol, 'String d(String s) => '.length + 1);
     });
 
-    test('columns after astral chars on same line are UTF-16 consistent with fix', () {
+    test(
+        'columns after astral chars on same line are UTF-16 consistent with fix',
+        () {
       final src = "var e = '\u{1F600}\u{1F600}'; String c(String s) => $hit;\n";
       final out = applyFixes(src, scan(src));
       expect(
@@ -268,7 +271,9 @@ void main() {
       );
     });
 
-    test('binary operand: x + a ?? \'\' (?? is lower than +) must not rewrite only part', () {
+    test(
+        'binary operand: x + a ?? \'\' (?? is lower than +) must not rewrite only part',
+        () {
       const src = "String f(String x, String? a) => x + a ?? '';\n";
       final out = applyFixes(src, scan(src));
       expect(
@@ -285,7 +290,9 @@ void main() {
       expect(out, isNot(contains('..add(1).orEmpty')), reason: out);
     });
 
-    test('null-aware chain a?.b ?? \'\' becomes a?.b.orEmpty() (valid, may shift null-safety)', () {
+    test(
+        'null-aware chain a?.b ?? \'\' becomes a?.b.orEmpty() (valid, may shift null-safety)',
+        () {
       const src =
           "String f(A? a) => a?.name ?? '';\nclass A { String? name; }\n";
       final out = applyFixes(src, scan(src));
@@ -293,8 +300,7 @@ void main() {
     });
 
     test('!(a == null || a.isEmpty) style negations remain valid code', () {
-      const src =
-          "bool f(List<int>? a) => !(a == null || a.isEmpty);\n"
+      const src = "bool f(List<int>? a) => !(a == null || a.isEmpty);\n"
           "bool g(List<int> a) => !a.any((e) => e > 1) && !(a.every((e) => e > 1));\n";
       final out = applyFixes(src, scan(src));
       expect(parsesClean(out), isTrue, reason: out);
@@ -374,8 +380,7 @@ void main() {
     });
 
     test('same pattern nested inside itself', () {
-      const src =
-          "String f(String? a, String? b) => (a ?? '') + (b ?? '');\n"
+      const src = "String f(String? a, String? b) => (a ?? '') + (b ?? '');\n"
           "String g(String s) => ($hit)[0].toUpperCase() + ($hit).substring(1);\n";
       final fs = scan(src);
       final out = applyFixes(src, fs);
@@ -426,7 +431,9 @@ void main() {
       }
     });
 
-    test('receiver with side effects evaluated once: f() ?? \'\' and i++ in pattern repeated', () {
+    test(
+        'receiver with side effects evaluated once: f() ?? \'\' and i++ in pattern repeated',
+        () {
       // `$1.isEmpty ? null : $1` with $1 = f() is NOT equivalent to f().nullIfEmpty() when f has side effects.
       const src =
           'List<int>? f(List<int> Function() g) => g().isEmpty ? null : g();\n';
@@ -436,11 +443,14 @@ void main() {
           (f) => f.ruleId == 'list.nullIfEmpty' && f.fix?.safety == 'safe',
         ),
         isEmpty,
-        reason: 'receiver evaluated twice in the original; a safe auto-fix changes call count',
+        reason:
+            'receiver evaluated twice in the original; a safe auto-fix changes call count',
       );
     });
 
-    test('hole bound to identical text but different expression meaning (shadowing in lambda)', () {
+    test(
+        'hole bound to identical text but different expression meaning (shadowing in lambda)',
+        () {
       const src =
           'bool f(List<int> l, List<int> m) => l.any((e) => m.contains(e));\n';
       final out = applyFixes(src, scan(src));
@@ -463,7 +473,9 @@ void main() {
       expect(out, isNot(contains('d.isWeekend && p')), reason: out);
     });
 
-    test('side-effecting receiver duplicated in pattern is not auto-fixed as safe', () {
+    test(
+        'side-effecting receiver duplicated in pattern is not auto-fixed as safe',
+        () {
       for (final src in [
         'int? f(List<int> Function() g) => g().isNotEmpty ? g().last : null;\n',
         // (`g().toLowerCase().contains(...)` evaluates g() once in both forms, so it is not a repeated-hole case.)
@@ -473,7 +485,9 @@ void main() {
       }
     });
 
-    test('ternary else-branch continuation: a.startsWith(b) ? a : b + a + c not rewritten', () {
+    test(
+        'ternary else-branch continuation: a.startsWith(b) ? a : b + a + c not rewritten',
+        () {
       expect(
         ids(
           'String f(String a, String b, String c) => a.startsWith(b) ? a : b + a + c;\n',
@@ -551,7 +565,9 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
       );
     });
 
-    test('generated-code header file is still scanned (documented: should it be skipped?)', () {
+    test(
+        'generated-code header file is still scanned (documented: should it be skipped?)',
+        () {
       final fs = scan(
         '// GENERATED CODE - DO NOT MODIFY BY HAND\n// ignore_for_file: type=lint\n$hitFn',
       );
@@ -576,7 +592,8 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
       );
     });
 
-    test('if-not-null add with else branch / extra statements is not rewritten', () {
+    test('if-not-null add with else branch / extra statements is not rewritten',
+        () {
       const src =
           'void f(List<int> o, int? v) { if (v != null) { o.add(v); print(v); } }\n';
       expect(ids(src), isNot(contains('list.addNotNull')));
@@ -627,7 +644,9 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
     test('rule id prefix must not suppress longer id', () {
       expect(scan(cap('// saropa_scan:ignore string.capital')), isNotEmpty);
     });
-    test('/* block */ style suppression is not supported (documented only // form)', () {
+    test(
+        '/* block */ style suppression is not supported (documented only // form)',
+        () {
       expect(
         scan(cap('/* saropa_scan:ignore string.capitalize */')),
         isNotEmpty,
@@ -642,7 +661,9 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
         isEmpty,
       );
     });
-    test('suppression on a multi-line match: comment above the SECOND line has no effect', () {
+    test(
+        'suppression on a multi-line match: comment above the SECOND line has no effect',
+        () {
       const src =
           'String c(String s) =>\n    s[0].toUpperCase() +\n    // saropa_scan:ignore string.capitalize\n    s.substring(1);\n';
       expect(scan(src), isNotEmpty);
@@ -660,7 +681,8 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
       expect(
         scan('/// text\n/// saropa_scan:ignore string.capitalize\n$hitFn'),
         isNotEmpty,
-        reason: '/// without // directive is not a directive... but regex `//\\s*saropa_scan:ignore` matches `///`',
+        reason:
+            '/// without // directive is not a directive... but regex `//\\s*saropa_scan:ignore` matches `///`',
       );
     });
     test(
@@ -677,7 +699,9 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
   });
 
   group('min-confidence / severity options', () {
-    test('minConfidence 1.1 filters everything; 0 filters nothing; NaN does not throw', () {
+    test(
+        'minConfidence 1.1 filters everything; 0 filters nothing; NaN does not throw',
+        () {
       expect(m.scanSource(hitFn, 'a.dart', minConfidence: 1.1), isEmpty);
       expect(m.scanSource(hitFn, 'a.dart', minConfidence: 0), isNotEmpty);
       expect(

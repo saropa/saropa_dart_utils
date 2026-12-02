@@ -811,8 +811,7 @@ int _offset(String src, int line, int col) {
 
 /// Applies the fix edits (single-file, non-overlapping) to [src].
 String _apply(String src, Fix fix) {
-  final edits = [...fix.edits]
-    ..sort(
+  final edits = [...fix.edits]..sort(
       (a, b) => _offset(
         src,
         b.range.startLine,
@@ -855,11 +854,9 @@ void main() {
   setUpAll(() async {
     final dir = await defaultCatalogDir();
     final file = File(p.join(dir.path, 'seeds_string.json'));
-    raw =
-        ((jsonDecode(file.readAsStringSync())
-                    as Map<String, dynamic>)['entries']
-                as List<dynamic>)
-            .cast<Map<String, dynamic>>();
+    raw = ((jsonDecode(file.readAsStringSync())
+            as Map<String, dynamic>)['entries'] as List<dynamic>)
+        .cast<Map<String, dynamic>>();
     entries = raw.map(CatalogEntry.fromJson).toList();
   });
 

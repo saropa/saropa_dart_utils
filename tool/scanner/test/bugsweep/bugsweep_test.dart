@@ -59,9 +59,9 @@ void main() {
         final d = makeRepo(<String, String>{'lib/a.dart': '$a\n$b'});
         addTearDown(() => d.deleteSync(recursive: true));
         List<Map<String, dynamic>> all() => <Map<String, dynamic>>[
-          ...scanDir(d, 'string.orEmpty', "x ?? ''", 'x.orEmpty'),
-          ...scanDir(d, 'int.orZero', 'n ?? 0', 'n.orZero', safety: 'safe'),
-        ];
+              ...scanDir(d, 'string.orEmpty', "x ?? ''", 'x.orEmpty'),
+              ...scanDir(d, 'int.orZero', 'n ?? 0', 'n.orZero', safety: 'safe'),
+            ];
         final rep = await runFixWithProvenance(
           root: d.path,
           findings: all(),
@@ -107,13 +107,15 @@ void main() {
       final r = findRedundantHelpers(<String, String>{
         'a.dart':
             'bool same(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;\n'
-            'bool f(DateTime x, DateTime y) => same(x, y);',
+                'bool f(DateTime x, DateTime y) => same(x, y);',
       });
       final edits = (r.single['fix'] as Map)['edits'] as List<dynamic>;
       expect(edits.any((e) => e['newText'] == 'x.isSameDay(y)'), isTrue);
     });
 
-    test('block body with early return and comments normalises to the ternary form', () {
+    test(
+        'block body with early return and comments normalises to the ternary form',
+        () {
       expect(
         normalizeBody(
           '{\n if (s.isEmpty) return s; // c\n return s[0].toUpperCase() + s.substring(1);\n}',
@@ -137,7 +139,9 @@ void main() {
   });
 
   group('(5) hash robustness', () {
-    test('interpolation of different locals hashes differently; renaming is still invariant', () {
+    test(
+        'interpolation of different locals hashes differently; renaming is still invariant',
+        () {
       expect(
         hashOf("String f(int a, int b) => 'v \$a';"),
         isNot(hashOf("String f(int a, int b) => 'v \$b';")),
@@ -174,17 +178,20 @@ void main() {
       expect(() => winnow(u.tokens, k: -1, w: -2), returnsNormally);
     });
 
-    test('occurrenceFingerprints keeps identical-shape occurrences apart, first stays plain', () {
+    test(
+        'occurrenceFingerprints keeps identical-shape occurrences apart, first stays plain',
+        () {
       Finding mk(int line) => Finding(
-        kind: 'k',
-        ruleId: 'r',
-        file: 'a.dart',
-        range: Range(startLine: line, startCol: 1, endLine: line, endCol: 5),
-        severity: 'info',
-        message: 'm',
-        snippet: 's',
-        hash: 'h',
-      );
+            kind: 'k',
+            ruleId: 'r',
+            file: 'a.dart',
+            range:
+                Range(startLine: line, startCol: 1, endLine: line, endCol: 5),
+            severity: 'info',
+            message: 'm',
+            snippet: 's',
+            hash: 'h',
+          );
       final fs = <Finding>[mk(9), mk(2)];
       final k = occurrenceFingerprints(fs);
       expect(k[1], fs[1].fingerprint);
@@ -217,7 +224,8 @@ void main() {
   });
 
   group('(6) FixRunner per-fix rollback', () {
-    test('one fix that breaks parsing is dropped alone, the rest applies', () async {
+    test('one fix that breaks parsing is dropped alone, the rest applies',
+        () async {
       final d = Directory.systemTemp.createTempSync('bs_fix');
       addTearDown(() => d.deleteSync(recursive: true));
       const text =

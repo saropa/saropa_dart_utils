@@ -28,7 +28,9 @@ void main() {
   });
   tearDown(() => root.deleteSync(recursive: true));
 
-  test('KNOWN_ISSUES #2: String rule wins the overlap, type check rejects it, the List rule is retried', () async {
+  test(
+      'KNOWN_ISSUES #2: String rule wins the overlap, type check rejects it, the List rule is retried',
+      () async {
     final r = await runPipeline(
       ScanOptions(
         root: root.path,
@@ -50,9 +52,8 @@ void main() {
           'findings: ${r.findings.map((f) => '${f.range.startLine}:${f.ruleId}')}',
     );
     expect(rules, isNot(contains('string.nullIfEmpty')));
-    final string = r.findings
-        .where((f) => f.range.startLine == 2)
-        .map((f) => f.ruleId);
+    final string =
+        r.findings.where((f) => f.range.startLine == 2).map((f) => f.ruleId);
     expect(string, contains('string.nullIfEmpty'));
     final list = r.findings.firstWhere((f) => f.ruleId == 'list.nullIfEmpty');
     final rc = catalog

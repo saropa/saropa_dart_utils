@@ -175,9 +175,10 @@ void main() {
       final SandboxResult r = await runSandboxed(
         Platform.resolvedExecutable,
         <String>[
-          (File(p.join(tmp.path, 'e.dart'))..writeAsStringSync(
-                "import 'dart:io'; void main() { print(Platform.environment.keys.join(',')); }",
-              ))
+          (File(p.join(tmp.path, 'e.dart'))
+                ..writeAsStringSync(
+                  "import 'dart:io'; void main() { print(Platform.environment.keys.join(',')); }",
+                ))
               .path,
         ],
         workingDirectory: tmp.path,

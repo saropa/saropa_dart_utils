@@ -227,11 +227,15 @@ void main() {
           final src = g.program();
           final ms = membersOf(src);
           expect(ms, isNotEmpty);
-          checkMember(ms.first, level, <Random>[
-            Random(i),
-            Random(i + 1000),
-            Random(i + 2000),
-          ], src: src);
+          checkMember(
+              ms.first,
+              level,
+              <Random>[
+                Random(i),
+                Random(i + 1000),
+                Random(i + 2000),
+              ],
+              src: src);
         }
       },
     );
@@ -253,29 +257,31 @@ void main() {
         markTestSkipped('no ../../lib');
         return;
       }
-      final files =
-          dir
-              .listSync(recursive: true, followLinks: true)
-              .whereType<File>()
-              .where((f) => f.path.endsWith('.dart'))
-              .toList()
-            ..sort((a, b) => a.path.compareTo(b.path));
+      final files = dir
+          .listSync(recursive: true, followLinks: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
       var n = 0;
       var fired = 0;
       final rng = Random(5);
       for (var i = 0; i < files.length; i += 2) {
         final src = files[i].readAsStringSync();
         for (final m in membersOf(src)) {
-          checkMember(m, CanonLevel.cl2, <Random>[
-            Random(rng.nextInt(1 << 30)),
-          ], src: files[i].path);
+          checkMember(
+              m,
+              CanonLevel.cl2,
+              <Random>[
+                Random(rng.nextInt(1 << 30)),
+              ],
+              src: files[i].path);
           n++;
           if (canonicalizeMember(
                 m,
                 options: const CanonOptions(level: CanonLevel.cl2),
               ).fired !=
-              0)
-            fired++;
+              0) fired++;
         }
       }
       expect(n, greaterThan(100));

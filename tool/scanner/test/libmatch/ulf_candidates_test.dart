@@ -147,7 +147,9 @@ void main() {
   tearDownAll(() => tmp.deleteSync(recursive: true));
 
   group('options', () {
-    test('mode is part of the cache key; the default is both (benchmark gate passed)', () {
+    test(
+        'mode is part of the cache key; the default is both (benchmark gate passed)',
+        () {
       expect(const LibMatchOptions().candidates, CandidateMode.both);
       expect(
         opts(CandidateMode.ulf).cacheKey,
@@ -196,7 +198,9 @@ void main() {
       });
     }
 
-    test('ULF returns at least what k-gram returns for a loop-bodied top-level util', () {
+    test(
+        'ULF returns at least what k-gram returns for a loop-bodied top-level util',
+        () {
       const src = '''
 double? avg(List<num> xs) {
   if (xs.isEmpty) return null;
@@ -228,7 +232,9 @@ double? avg(List<num> xs) {
       },
     );
 
-    test('util parameter bound to a literal: hash lookup misses it (a hole is a variable), k-gram and both find it', () {
+    test(
+        'util parameter bound to a literal: hash lookup misses it (a hole is a variable), k-gram and both find it',
+        () {
       expect(scan(_wrappedClipLiteral, CandidateMode.ulf), isEmpty);
       for (final m in <CandidateMode>[
         CandidateMode.kgram,
@@ -241,7 +247,9 @@ double? avg(List<num> xs) {
       }
     });
 
-    test('near copy (guard removed): hash lookup cannot see it, k-gram and both can', () {
+    test(
+        'near copy (guard removed): hash lookup cannot see it, k-gram and both can',
+        () {
       expect(
         scan(_noGuardWrap, CandidateMode.ulf).where((f) => f.diverges),
         isEmpty,
@@ -300,7 +308,9 @@ double? avg(List<num> xs) {
       },
     );
 
-    test('an older artefact without the ulf key still loads and works in every mode', () async {
+    test(
+        'an older artefact without the ulf key still loads and works in every mode',
+        () async {
       final path = p.join(tmp.path, 'old.json');
       final d = writeLibIndexFile(libDir, path);
       final j = d.toJson()..remove('ulf');
@@ -356,7 +366,9 @@ double? avg(List<num> xs) {
   });
 
   group('scratch corpus reuse', () {
-    test('hashing files one after another through a cleared corpus equals fresh corpora', () {
+    test(
+        'hashing files one after another through a cleared corpus equals fresh corpora',
+        () {
       final shared = UlfCorpus();
       for (final src in <String>[
         _renamedInitials,

@@ -17,16 +17,17 @@ CatalogEntry entry(
   String recv, {
   String safety = 'safe',
   String import = 'package:saropa_dart_utils/u.dart',
-}) => CatalogEntry(
-  id: id,
-  util: id,
-  import: import,
-  pattern: pattern,
-  replacement: replacement,
-  receiverType: recv,
-  safety: safety,
-  matcher: 'tokens',
-);
+}) =>
+    CatalogEntry(
+      id: id,
+      util: id,
+      import: import,
+      pattern: pattern,
+      replacement: replacement,
+      receiverType: recv,
+      safety: safety,
+      matcher: 'tokens',
+    );
 
 void main() {
   group('synthesise', () {
@@ -219,7 +220,9 @@ void main() {
       },
     );
 
-    test('lenient opt-out keeps unverifiable safe but still downgrades diverged/error/absent', () {
+    test(
+        'lenient opt-out keeps unverifiable safe but still downgrades diverged/error/absent',
+        () {
       final AppliedVerification r = applyVerificationDetailed(
         all,
         report2,

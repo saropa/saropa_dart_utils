@@ -76,8 +76,8 @@ void main() {
 
   test('applyVerdict upgrades/downgrades safety but never un-unsafes', () {
     Map<String, dynamic> fnd(String s) => <String, dynamic>{
-      'fix': <String, dynamic>{'safety': s},
-    };
+          'fix': <String, dynamic>{'safety': s},
+        };
     final EquivalenceResult ok = EquivalenceResult(
       'i',
       true,

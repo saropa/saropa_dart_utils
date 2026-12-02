@@ -120,18 +120,16 @@ List<Map<String, dynamic>> scanDir(
   final List<Map<String, dynamic>> out = <Map<String, dynamic>>[];
   final Directory d = Directory('${root.path}/$dir');
   if (!d.existsSync()) return out;
-  final List<File> files =
-      d
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((File f) => f.path.endsWith('.dart'))
-          .toList()
-        ..sort((File a, File b) => a.path.compareTo(b.path));
+  final List<File> files = d
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((File f) => f.path.endsWith('.dart'))
+      .toList()
+    ..sort((File a, File b) => a.path.compareTo(b.path));
   for (final File f in files) {
     final String text = f.readAsStringSync();
-    final String rel = f.path
-        .substring(root.path.length + 1)
-        .replaceAll(r'\', '/');
+    final String rel =
+        f.path.substring(root.path.length + 1).replaceAll(r'\', '/');
     int from = 0;
     while (true) {
       final int i = text.indexOf(needle, from);
@@ -161,18 +159,19 @@ ProvenanceConfig gitCfg({
   CommentMode comment = CommentMode.brief,
   bool notes = true,
   List<String> coAuthors = const <String>[],
-}) => ProvenanceConfig(
-  comment: comment,
-  git: GitOptions(
-    enabled: true,
-    branch: branch,
-    commitPer: per,
-    allowDirty: allowDirty,
-    sign: sign,
-    notes: notes,
-    coAuthors: coAuthors,
-  ),
-);
+}) =>
+    ProvenanceConfig(
+      comment: comment,
+      git: GitOptions(
+        enabled: true,
+        branch: branch,
+        commitPer: per,
+        allowDirty: allowDirty,
+        sign: sign,
+        notes: notes,
+        coAuthors: coAuthors,
+      ),
+    );
 
 void write(Directory d, String rel, String content) => File('${d.path}/$rel')
   ..createSync(recursive: true)

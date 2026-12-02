@@ -59,7 +59,9 @@ void main() {
   });
 
   group('manifest content', () {
-    test('records per edit: file, rule, before/after hash, assurance, catalog, tool, time', () async {
+    test(
+        'records per edit: file, rule, before/after hash, assurance, catalog, tool, time',
+        () async {
       final Directory d = repo(<String, String>{'lib/a.dart': kA});
       final ProvenanceFixReport rep = await scan(d);
       final Map<String, dynamic> m = jsonDecode(
@@ -221,7 +223,9 @@ void main() {
       },
     );
 
-    test('manifest not committed -> manifest-missing; squash that drops trailers -> none found', () async {
+    test(
+        'manifest not committed -> manifest-missing; squash that drops trailers -> none found',
+        () async {
       final Directory d = repo(<String, String>{'lib/a.dart': kA});
       await runFixWithProvenance(
         root: d.path,
@@ -246,7 +250,8 @@ void main() {
         (await verifyProvenance(
           ProcessGitClient(d.path),
           rev: 'nope',
-        )).hasErrors,
+        ))
+            .hasErrors,
         isTrue,
       );
     });

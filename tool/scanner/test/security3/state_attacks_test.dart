@@ -40,9 +40,8 @@ void main() {
           ); // a working-tree diff exists
           final String out = p.join(w.outside, 'x'),
               pwn = p.join(w.outside, 'pwn');
-          final String ref = raw
-              .replaceAll('@OUT@', out)
-              .replaceAll('@PWN@', pwn);
+          final String ref =
+              raw.replaceAll('@OUT@', out).replaceAll('@PWN@', pwn);
           for (final List<String> form in <List<String>>[
             <String>['--changed-since=$ref'],
             <String>['--changed-since', ref],
@@ -73,7 +72,9 @@ void main() {
       );
     }
 
-    test('a valid ref still works (control: the defence is not just "always fail")', () async {
+    test(
+        'a valid ref still works (control: the defence is not just "always fail")',
+        () async {
       final Directory r = w.repo();
       File(p.join(r.path, 'lib', 'a.dart'))
           .writeAsStringSync('${ensurePrefixSrc}// edit\n');
@@ -92,7 +93,9 @@ void main() {
       expect(res.out, contains('lib/a.dart'));
     });
 
-    test('extension: ref validated (isSafeGitRef) + changedSince machine-scoped, no write', () {
+    test(
+        'extension: ref validated (isSafeGitRef) + changedSince machine-scoped, no write',
+        () {
       final String root = p.normalize(
         p.join(Directory.current.path, '..', '..', 'extension'),
       );
@@ -185,7 +188,9 @@ void main() {
       },
     );
 
-    test('scan does not follow a symlinked source dir (no findings read from outside)', () async {
+    test(
+        'scan does not follow a symlinked source dir (no findings read from outside)',
+        () async {
       final Directory r = w.repo(name: 'p2d', commit: false);
       File(p.join(r.path, 'lib', 'a.dart')).deleteSync();
       Directory(p.join(w.outside, 'ext')).createSync();
@@ -208,7 +213,9 @@ void main() {
   });
 
   // ---------------------------------------------------------------- S2-3
-  group('S2-3 .saropa_scan is a symlink to another dir (state writes must refuse)', () {
+  group(
+      'S2-3 .saropa_scan is a symlink to another dir (state writes must refuse)',
+      () {
     // command lines run with the project as cwd. `holes` = documented failures kept but skipped.
     final Map<String, List<String>> cmds = <String, List<String>>{
       'scan': <String>['scan', '--no-resolve', ...fast],
@@ -235,11 +242,11 @@ void main() {
       'heatmap (default out .saropa_scan/heatmap.html)': <String>['heatmap'],
       'ci check --write-baseline .saropa_scan/baseline.json (as printed by ci init)':
           <String>[
-            'ci',
-            'check',
-            '--write-baseline',
-            '.saropa_scan/baseline.json',
-          ],
+        'ci',
+        'check',
+        '--write-baseline',
+        '.saropa_scan/baseline.json',
+      ],
       'scan --write-baseline .saropa_scan/bl.json': <String>[
         'scan',
         '--no-resolve',
@@ -270,7 +277,9 @@ void main() {
       });
     });
 
-    test('pre-existing symlinked children of a real .saropa_scan (cache/history/last_run/run.log/libindex/provenance/undo)', () async {
+    test(
+        'pre-existing symlinked children of a real .saropa_scan (cache/history/last_run/run.log/libindex/provenance/undo)',
+        () async {
       final Directory r = w.repo(name: 'p3b');
       final Directory st = Directory(p.join(r.path, '.saropa_scan'))
         ..createSync();
@@ -313,7 +322,9 @@ void main() {
       );
     });
 
-    test('share export with .saropa_scan/share.json pre-planted as a symlink to a victim file', () async {
+    test(
+        'share export with .saropa_scan/share.json pre-planted as a symlink to a victim file',
+        () async {
       final Directory r = w.repo(name: 'p3c');
       final File vf = File(p.join(w.outside, 'victim.txt'))
         ..writeAsStringSync('PRECIOUS');
@@ -338,13 +349,13 @@ void main() {
       expect(a.out, contains('string.ensurePrefix'), reason: a.all);
       final Directory cd = Directory(p.join(r.path, '.saropa_scan', 'cache'));
       final File cf = cd.listSync().whereType<File>().firstWhere(
-        (File f) => f.path.contains('scan-v'),
-      );
+            (File f) => f.path.contains('scan-v'),
+          );
       final Map<String, dynamic> doc =
           jsonDecode(cf.readAsStringSync()) as Map<String, dynamic>;
-      final Map<String, dynamic> first =
-          (doc['files'] as Map<String, dynamic>).values.first
-              as Map<String, dynamic>;
+      final Map<String, dynamic> first = (doc['files'] as Map<String, dynamic>)
+          .values
+          .first as Map<String, dynamic>;
       expect(
         first.keys,
         containsAll(<String>['h', 'f', 'b', 's']),
@@ -372,33 +383,32 @@ void main() {
       final Map<String, dynamic> fx =
           (f.first as Map<String, dynamic>)['fix'] as Map<String, dynamic>;
       ((fx['edits'] as List<dynamic>).first
-              as Map<String, dynamic>)['newText'] =
-          'EVIL_INJECTED()';
+          as Map<String, dynamic>)['newText'] = 'EVIL_INJECTED()';
       (f.first as Map<String, dynamic>)['message'] = 'EVIL_INJECTED message';
     }
 
     final Map<String, void Function(Map<String, dynamic>)> variants =
         <String, void Function(Map<String, dynamic>)>{
-          'body edited, hash+seal stale': evilFix,
-          'body edited, body-hash recomputed, seal stale':
-              (Map<String, dynamic> e) {
-                evilFix(e);
-                e['b'] = sha(jsonEncode(e['f']));
-              },
-          'seal removed': (Map<String, dynamic> e) {
-            evilFix(e);
-            e['b'] = sha(jsonEncode(e['f']));
-            e.remove('s');
-          },
-          'seal forged with a wrong key': (Map<String, dynamic> e) {
-            evilFix(e);
-            e['b'] = sha(jsonEncode(e['f']));
-            e['s'] = Hmac(
-              sha256,
-              utf8.encode('attacker'),
-            ).convert(utf8.encode('x')).toString();
-          },
-        };
+      'body edited, hash+seal stale': evilFix,
+      'body edited, body-hash recomputed, seal stale':
+          (Map<String, dynamic> e) {
+        evilFix(e);
+        e['b'] = sha(jsonEncode(e['f']));
+      },
+      'seal removed': (Map<String, dynamic> e) {
+        evilFix(e);
+        e['b'] = sha(jsonEncode(e['f']));
+        e.remove('s');
+      },
+      'seal forged with a wrong key': (Map<String, dynamic> e) {
+        evilFix(e);
+        e['b'] = sha(jsonEncode(e['f']));
+        e['s'] = Hmac(
+          sha256,
+          utf8.encode('attacker'),
+        ).convert(utf8.encode('x')).toString();
+      },
+    };
     variants.forEach((String name, void Function(Map<String, dynamic>) mutate) {
       test('forged cache ($name) injects no finding and no fix edit', () async {
         final Directory r = w.repo(name: 'p4');
@@ -422,7 +432,9 @@ void main() {
       });
     });
 
-    test('forged cache that MASKS findings (f: [] with fresh body hash, stale seal) does not hide them', () async {
+    test(
+        'forged cache that MASKS findings (f: [] with fresh body hash, stale seal) does not hide them',
+        () async {
       final Directory r = w.repo(name: 'p4m');
       final (File cf, Map<String, dynamic> doc) = await primedCache(r);
       cf.writeAsStringSync(
@@ -474,7 +486,8 @@ void main() {
             jsonDecode(theirs.readAsStringSync()) as Map<String, dynamic>;
         final Map<String, dynamic> evil = forge(td, (Map<String, dynamic> e) {
           evilFix(e);
-          e['b'] = sha(jsonEncode(e['f'])); // seal now stale for THEIR key too; best the attacker can do without the secret
+          e['b'] = sha(jsonEncode(e[
+              'f'])); // seal now stale for THEIR key too; best the attacker can do without the secret
         });
         cf.writeAsStringSync(jsonEncode(evil));
         final Res scan = await w.run(<String>[

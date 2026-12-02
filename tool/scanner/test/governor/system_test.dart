@@ -6,7 +6,9 @@ import 'package:test/test.dart';
 
 void main() {
   group('coexistence detection (injected process lists)', () {
-    test('matches analysis server / saropa_lints / lsp_server, ignores unrelated and other scanners', () {
+    test(
+        'matches analysis server / saropa_lints / lsp_server, ignores unrelated and other scanners',
+        () {
       expect(
         isAnalyzerCommand(
           '/usr/lib/dart/bin/dart language-server --protocol=lsp',
@@ -27,7 +29,9 @@ void main() {
       );
     });
 
-    test('busy above 50% of a core combined; idle below; reason names saropa_lints', () async {
+    test(
+        'busy above 50% of a core combined; idle below; reason names saropa_lints',
+        () async {
       var d = CoexistenceDetector(
         FakeLister(<ProcSample>[
           const ProcSample(1, 'analysis_server', 30),
@@ -86,7 +90,9 @@ void main() {
       expect(procs.single.pid, 777);
     });
 
-    test('real Linux lister finds a fake analyzer process by cmdline and measures its CPU', () async {
+    test(
+        'real Linux lister finds a fake analyzer process by cmdline and measures its CPU',
+        () async {
       if (!Platform.isLinux) return markTestSkipped('Linux only');
       // A busy child whose command line contains "analysis_server".
       final child = await Process.start('sh', <String>[
@@ -123,7 +129,9 @@ void main() {
       expect(LinuxSampler.parseKb('MemAvailable:    8388608 kB'), 8192);
     });
 
-    test('real platform sampler returns sane values (or nulls) and falls back safely', () async {
+    test(
+        'real platform sampler returns sane values (or nulls) and falls back safely',
+        () async {
       final s = await platformSampler().sample();
       expect(s.cores, greaterThan(0));
       if (Platform.isLinux) {
@@ -132,7 +140,9 @@ void main() {
       }
     });
 
-    test('cached sampler: one underlying call within ttl; errors fall back to fixed values', () async {
+    test(
+        'cached sampler: one underlying call within ttl; errors fall back to fixed values',
+        () async {
       final f = FakeSampler(<SystemSample>[
         const SystemSample(cores: 4, load1: 1),
       ]);
@@ -146,7 +156,9 @@ void main() {
   });
 
   group('priority (best effort)', () {
-    test('issues renice/ionice on Linux through the injected runner; failures never throw', () async {
+    test(
+        'issues renice/ionice on Linux through the injected runner; failures never throw',
+        () async {
       if (!Platform.isLinux) return markTestSkipped('Linux command shape only');
       final calls = <String>[];
       final c = PriorityController(
@@ -283,7 +295,9 @@ void main() {
       );
     });
 
-    test('governor overhead: plan + acquire + release stays well under 50 ms (median of 15 warm runs, no priority change)', () async {
+    test(
+        'governor overhead: plan + acquire + release stays well under 50 ms (median of 15 warm runs, no priority change)',
+        () async {
       final tmp = Directory.systemTemp.createTempSync('gov_perf');
       addTearDown(() => tmp.deleteSync(recursive: true));
       final times = <int>[];

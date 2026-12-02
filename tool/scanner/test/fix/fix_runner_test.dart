@@ -79,13 +79,14 @@ void main() {
     String safety = 'safe',
     bool dry = false,
     Set<String>? rules,
-  }) => FixRunner().run(
-    root: tmp.path,
-    findings: f,
-    maxSafety: safety,
-    dryRun: dry,
-    rules: rules,
-  );
+  }) =>
+      FixRunner().run(
+        root: tmp.path,
+        findings: f,
+        maxSafety: safety,
+        dryRun: dry,
+        rules: rules,
+      );
 
   group('edits', () {
     test('applies several edits bottom-up in one file', () async {
@@ -144,7 +145,8 @@ void main() {
       expect(read('lib/a.dart'), 'int f() => 2;\n');
     });
 
-    test('CRLF preserved incl. multi-line newText and inserted import', () async {
+    test('CRLF preserved incl. multi-line newText and inserted import',
+        () async {
       write(
         'lib/a.dart',
         "import 'dart:io';\r\n\r\nvoid f(String? s) {\r\n  final a = s == null || s.isEmpty;\r\n}\r\n",
@@ -179,8 +181,8 @@ void main() {
         bytes: <int>[0xEF, 0xBB, 0xBF, ...utf8.encode('int a = 1;\n')],
       );
       await go(<Map<String, dynamic>>[finding('lib/a.dart', '1', '2')]);
-      final List<int> b = File(p.join(tmp.path, 'lib/a.dart'))
-          .readAsBytesSync();
+      final List<int> b =
+          File(p.join(tmp.path, 'lib/a.dart')).readAsBytesSync();
       expect(b.take(3), <int>[0xEF, 0xBB, 0xBF]);
       expect(utf8.decode(b.skip(3).toList()), 'int a = 2;\n');
     });
@@ -212,9 +214,8 @@ void main() {
         },
       ];
       final Map<String, dynamic> g = finding('lib/a.dart', '1', '2');
-      ((g['fix'] as Map<String, dynamic>)['edits']
-              as List<dynamic>)[0]['file'] =
-          '../evil.dart';
+      ((g['fix'] as Map<String, dynamic>)['edits'] as List<dynamic>)[0]
+          ['file'] = '../evil.dart';
       final FixResult r = await go(<Map<String, dynamic>>[f, g]);
       expect(r.appliedCount, 0);
       expect(r.skipped.length, 2);

@@ -124,8 +124,8 @@ class C$i {
 }
 ''');
         }
-        final f = await CloneRunner(jobs: 1)
-            .run(root: d.path, minStatements: 4);
+        final f =
+            await CloneRunner(jobs: 1).run(root: d.path, minStatements: 4);
         expect(f, isEmpty);
       },
     );

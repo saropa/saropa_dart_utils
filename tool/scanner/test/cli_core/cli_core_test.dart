@@ -41,7 +41,8 @@ void main() {
           'scan',
           p.join(proj.path, 'lib', 'clean.dart'),
           '--no-log',
-        ])).$1,
+        ]))
+            .$1,
         0,
       );
       expect(
@@ -62,7 +63,8 @@ void main() {
           '--all',
           '--fail-on',
           'none',
-        ])).$1,
+        ]))
+            .$1,
         0,
       );
       expect((await cli(['nosuchcmd'])).$1, 2);
@@ -127,7 +129,8 @@ void main() {
             'json',
             '--min-confidence',
             '0',
-          ])).$2,
+          ]))
+              .$2,
         ) as Map<String, dynamic>;
         expect((mc['findings'] as List).length, allF.length);
       },
@@ -177,7 +180,8 @@ void main() {
       expect(fs.map((f) => (f as Map)['file']).toSet(), {'lib/a.dart'});
     });
 
-    test('--files-from, empty list scans nothing (not the whole project)', () async {
+    test('--files-from, empty list scans nothing (not the whole project)',
+        () async {
       final list = File(p.join(proj.path, 'list.txt'))
         ..writeAsStringSync(
           '${p.join(proj.path, 'lib', 'clean.dart')}\nREADME.md\nmissing.dart\n',
@@ -226,7 +230,9 @@ void main() {
   });
 
   group('--resolve', () {
-    test('drops findings whose receiver is provably not the rule type, keeps unknown', () async {
+    test(
+        'drops findings whose receiver is provably not the rule type, keeps unknown',
+        () async {
       for (final n in ['a.dart', 'b.dart']) {
         File(p.join(proj.path, 'lib', n)).deleteSync();
       }
@@ -237,9 +243,9 @@ Object g(Fake name, String pre) => name.startsWith(pre) ? name.substring(pre.len
 String h(dynamic name, String pre) => name.startsWith(pre) ? name.substring(pre.length) : name;
 ''');
       List<int> lines(String out) => [
-        for (final f in (jsonDecode(out) as Map)['findings'] as List)
-          ((f as Map)['range'] as Map)['startLine'] as int,
-      ];
+            for (final f in (jsonDecode(out) as Map)['findings'] as List)
+              ((f as Map)['range'] as Map)['startLine'] as int,
+          ];
       final plain = await cli([
         'scan',
         proj.path,
@@ -262,10 +268,13 @@ String h(dynamic name, String pre) => name.startsWith(pre) ? name.substring(pre.
         '--catalog-dir',
         'assets/catalog',
       ]);
-      expect(lines(r.$2), [
-        2,
-        4,
-      ], reason: 'Fake receiver (line 3) is provably not a String');
+      expect(
+          lines(r.$2),
+          [
+            2,
+            4,
+          ],
+          reason: 'Fake receiver (line 3) is provably not a String');
     }, timeout: const Timeout(Duration(minutes: 2)));
 
     test(
@@ -287,8 +296,7 @@ String h(dynamic name, String pre) => name.startsWith(pre) ? name.substring(pre.
   });
 
   group('dupes', () {
-    String block(int i) =>
-        '''
+    String block(int i) => '''
 int f$i(List<int> xs) {
   var total = 0;
   for (final x in xs) {

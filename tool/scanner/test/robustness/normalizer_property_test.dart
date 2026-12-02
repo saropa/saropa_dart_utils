@@ -154,8 +154,7 @@ String ident(Random r, Set<String> used) {
         used.contains(s) ||
         s == 'i' ||
         s == 'g' ||
-        s.length < 3)
-      continue;
+        s.length < 3) continue;
     used.add(s);
     return s;
   }
@@ -222,8 +221,8 @@ bool _isLhs(List<String> t, int i) {
 }
 
 List<String> names(Random r, int n, Set<String> used) => [
-  for (var i = 0; i < n; i++) ident(r, used),
-];
+      for (var i = 0; i < n; i++) ident(r, used),
+    ];
 
 String hashOf(String src) => exactHash(normalizeSource(src).tokens);
 String structOf(String src) => structHash(normalizeSource(src).tokens);
@@ -232,7 +231,9 @@ void main() {
   const seed = 0xC0FFEE;
 
   group('invariance (fixed seed ${0xC0FFEE})', () {
-    test('rename locals/params/function, reformat, comments, trailing commas => identical hash', () {
+    test(
+        'rename locals/params/function, reformat, comments, trailing commas => identical hash',
+        () {
       final r = Random(seed);
       var checked = 0;
       for (var n = 0; n < 400; n++) {
@@ -273,7 +274,9 @@ void main() {
       }
     });
 
-    test('CRLF vs LF vs tabs; leading BOM char; trailing whitespace => identical hash', () {
+    test(
+        'CRLF vs LF vs tabs; leading BOM char; trailing whitespace => identical hash',
+        () {
       final r = Random(seed + 2);
       for (var n = 0; n < 100; n++) {
         final p = genProg(r);
@@ -319,7 +322,9 @@ void main() {
   });
 
   group('sensitivity: semantic changes => different hash', () {
-    test('operator / literal / call-name / operand-order mutations change exactHash', () {
+    test(
+        'operator / literal / call-name / operand-order mutations change exactHash',
+        () {
       final r = Random(seed + 10);
       var mutated = 0;
       for (var n = 0; n < 500; n++) {
@@ -424,7 +429,9 @@ void main() {
       );
     });
 
-    test('string contents: significant literals distinguished, others (by design) not', () {
+    test(
+        'string contents: significant literals distinguished, others (by design) not',
+        () {
       expect(hashOf("var a = '';"), isNot(hashOf("var a = 'x';")));
       expect(hashOf('var a = 1;'), isNot(hashOf('var a = 5;')));
     });
@@ -450,7 +457,9 @@ void main() {
       );
     });
 
-    test('`this.` stripping does not conflate a field and a param of the same name', () {
+    test(
+        '`this.` stripping does not conflate a field and a param of the same name',
+        () {
       const a = 'class A { int x = 1; int f(int x) => this.x + x; }';
       const b = 'class A { int x = 1; int f(int x) => x + x; }';
       expect(
@@ -512,7 +521,9 @@ void main() {
       expect(hashOf('int a = 1;'), matches(RegExp(r'^[0-9a-f]{40}$')));
     });
 
-    test('exactHash range arguments: [from,to) is respected, out-of-range to throws or clamps?', () {
+    test(
+        'exactHash range arguments: [from,to) is respected, out-of-range to throws or clamps?',
+        () {
       final u = normalizeSource('int f(int a) => a + 1;');
       expect(exactHash(u.tokens, 0, 2), isNot(exactHash(u.tokens, 1, 3)));
       expect(
@@ -530,7 +541,9 @@ void main() {
       );
     });
 
-    test('winnow: identical => similarity 1; short stream => empty; random disjoint low', () {
+    test(
+        'winnow: identical => similarity 1; short stream => empty; random disjoint low',
+        () {
       final r = Random(seed + 30);
       final p = genProg(r);
       final s = render(p, names(r, p.nVars, {}), 'f', r);
@@ -719,7 +732,9 @@ void main() {
       }
     });
 
-    test('matcher on valid fuzz: no overlapping fix ranges, ranges inside file, sorted', () async {
+    test(
+        'matcher on valid fuzz: no overlapping fix ranges, ranges inside file, sorted',
+        () async {
       final m = await matcher();
       final r = Random(seed + 42);
       const pieces = [

@@ -20,10 +20,11 @@ class H {
 
   /// All nodes whose source text equals [text] (innermost first).
   List<int> nodes(String text) => <int>[
-    for (var i = 0; i < t.length; i++)
-      if (t.kind[i] != kKindSeq && src.substring(t.start[i], t.end[i]) == text)
-        i,
-  ];
+        for (var i = 0; i < t.length; i++)
+          if (t.kind[i] != kKindSeq &&
+              src.substring(t.start[i], t.end[i]) == text)
+            i,
+      ];
   int one(String text, [int nth = 0]) {
     final l = nodes(text);
     expect(
@@ -114,7 +115,8 @@ void main() {
     ]);
   });
 
-  test('comments, formatting, trailing commas, parens, var/final do not matter', () {
+  test('comments, formatting, trailing commas, parens, var/final do not matter',
+      () {
     final a = H('int f(int a) { final t = (a + 1); return g(t, a); }');
     final b = H(
       'int f(int a) {\n // hi\n var t   = a+1 ;\n return g(\n t,\n a,\n);\n}',
@@ -145,7 +147,9 @@ void main() {
     );
   });
 
-  test('statement windows: renamed windows equal, sub-window of different block equal', () {
+  test(
+      'statement windows: renamed windows equal, sub-window of different block equal',
+      () {
     final a = H('void f(p, q) { var a = p; a.add(q); a.sort(); log(a); }');
     final b = H(
       'void g(m, n) { x(); var z = m; z.add(n); z.sort(); log(z); y(); }',
@@ -154,8 +158,7 @@ void main() {
     int seq(H h, String text) {
       for (var i = 0; i < h.t.length; i++) {
         if (h.t.kind[i] == kKindSeq &&
-            h.src.substring(h.t.start[i], h.t.end[i]) == text)
-          return i;
+            h.src.substring(h.t.start[i], h.t.end[i]) == text) return i;
       }
       fail('seq "$text" missing');
     }
@@ -203,7 +206,8 @@ void main() {
     );
   });
 
-  test('collision guard: canonical text <-> 128-bit hash bijection on lib/', () {
+  test('collision guard: canonical text <-> 128-bit hash bijection on lib/',
+      () {
     final libDir = Directory('${Directory.current.path}/../../lib');
     if (!libDir.existsSync()) {
       markTestSkipped('lib/ not found');
@@ -254,9 +258,10 @@ void main() {
     expect(ix.proposeCall(isShort), contains('q.isShort'));
   });
 
-  test('dupes: maximal group only (parent explains children), holes read off bindings', () {
-    final c = UlfCorpus()
-      ..addFile('p.dart', '''
+  test(
+      'dupes: maximal group only (parent explains children), holes read off bindings',
+      () {
+    final c = UlfCorpus()..addFile('p.dart', '''
 void a(List<int> xs, int n) { var t = 0; for (final x in xs) { t += x * n; } log(t); }
 void b(List<int> ys, int m) { var s = 0; for (final y in ys) { s += y * m; } log(s); }
 ''');

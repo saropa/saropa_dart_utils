@@ -49,9 +49,8 @@ void main() {
     test('other intents still rank sensibly', () async {
       Future<String> top(String q) async =>
           ((await cli(<String>['search', q, '--json'])).json['results']
-                      as List<dynamic>)
-                  .first['symbol']
-              as String;
+                  as List<dynamic>)
+              .first['symbol'] as String;
       expect(await top('capitalize first letter'), 'capitalize');
       expect(await top('check null or blank'), 'isNullOrEmpty');
     });
@@ -72,7 +71,8 @@ void main() {
           'x',
           '--capabilities',
           '/nonexistent/CAP.md',
-        ])).code,
+        ]))
+            .code,
         2,
       );
       expect((await cli(<String>['search', 'qqqzzzxxx'])).code, 1);

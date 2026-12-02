@@ -33,7 +33,9 @@ void main() {
     return dest;
   }
 
-  test('core types resolve without a package config; nothing is written to the project', () async {
+  test(
+      'core types resolve without a package config; nothing is written to the project',
+      () async {
     final root = Directory(p.join(tmp.path, 'fx'))..createSync();
     Directory(p.join(root.path, 'lib')).createSync();
     File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: fx\n');

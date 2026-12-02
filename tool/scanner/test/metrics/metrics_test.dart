@@ -62,8 +62,7 @@ int s(int x) {
 
     test('flat dispatch switch uses 0.2 per case and truncates', () {
       final cases = [for (var i = 0; i < 10; i++) 'case $i: return $i;'];
-      final src =
-          'int s(int x) { switch (x) { ${cases.join(' ')} '
+      final src = 'int s(int x) { switch (x) { ${cases.join(' ')} '
           'default: return 0; } }';
       // 11 members: 1 + 11*0.2 = 3.2 -> 3, +1 for the function.
       expect(fn(src, 's').cyclomatic, 4);
@@ -215,8 +214,7 @@ void c(int y) { if (y > 0) {} }''';
   group('clone ranking weight', () {
     // Two families of 3 near-identical functions; the second family branches
     // heavily, so it gains a larger score multiplier than the flat family.
-    String flat(int i) =>
-        '''
+    String flat(int i) => '''
 int flat$i(List<int> xs) {
   final out = <int>[];
   final a = xs.length;
@@ -231,8 +229,7 @@ int flat$i(List<int> xs) {
   return out.length;
 }
 ''';
-    String branchy(int i) =>
-        '''
+    String branchy(int i) => '''
 int branchy$i(int a, int b) {
   if (a > 0) { a++; } else { a--; }
   if (b > 0) { b++; } else { b--; }
@@ -289,8 +286,8 @@ int branchy$i(int a, int b) {
     );
 
     test('run() exposes complexityWeight, default true', () async {
-      final on = await CloneRunner(jobs: 1)
-          .run(root: dir.path, minStatements: 3);
+      final on =
+          await CloneRunner(jobs: 1).run(root: dir.path, minStatements: 3);
       final off = await CloneRunner(jobs: 1)
           .run(root: dir.path, minStatements: 3, complexityWeight: false);
       expect(on, hasLength(off.length));

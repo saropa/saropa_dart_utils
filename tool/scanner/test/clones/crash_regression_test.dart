@@ -9,8 +9,7 @@ import 'package:test/test.dart';
 /// deckerst/aves and rustdesk) start the whole-function block AFTER the name
 /// token. The anti-unifier then built a negative replace range and the whole
 /// `dupes` run died with `RangeError (start): ... -19`.
-String _cls(String n) =>
-    '''
+String _cls(String n) => '''
 class $n({
   required super.a,
   required super.b,

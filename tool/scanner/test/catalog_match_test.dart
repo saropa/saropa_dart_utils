@@ -66,8 +66,8 @@ void main() {
         'String p(String n, String x) => n.startsWith(x) ? n : x + n;',
       );
       expect(f.single.fix!.edits.single.newText, 'n.ensurePrefix(x)');
-      final g = scan('int c(List<int> xs) => xs.where((x) => x > 1).length;')
-          .single;
+      final g =
+          scan('int c(List<int> xs) => xs.where((x) => x > 1).length;').single;
       expect(g.fix!.edits.single.newText, 'xs.countWhere((x) => x > 1)');
     },
   );

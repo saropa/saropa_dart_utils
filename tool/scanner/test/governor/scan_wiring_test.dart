@@ -30,40 +30,40 @@ void main() {
     List<ProcSample>? procs,
     int rss = 50,
     GovernorOptions? o,
-  }) => Governor(
-    sampler: FakeSampler(
-      samples ??
-          <SystemSample>[
-            const SystemSample(
-              cores: 4,
-              load1: 0.1,
-              freeMemMb: 8000,
-              totalMemMb: 16000,
-              source: 'fake',
-            ),
-          ],
-    ),
-    lister: FakeLister(procs ?? const <ProcSample>[]),
-    priority: PriorityController(),
-    rssMb: () => rss,
-    options:
-        o ??
-        const GovernorOptions(
-          lock: LockPolicy.off,
-          maxConcurrentScans: 0,
-          changePriority: false,
-          maxJobs: 3,
+  }) =>
+      Governor(
+        sampler: FakeSampler(
+          samples ??
+              <SystemSample>[
+                const SystemSample(
+                  cores: 4,
+                  load1: 0.1,
+                  freeMemMb: 8000,
+                  totalMemMb: 16000,
+                  source: 'fake',
+                ),
+              ],
         ),
-  );
+        lister: FakeLister(procs ?? const <ProcSample>[]),
+        priority: PriorityController(),
+        rssMb: () => rss,
+        options: o ??
+            const GovernorOptions(
+              lock: LockPolicy.off,
+              maxConcurrentScans: 0,
+              changePriority: false,
+              maxJobs: 3,
+            ),
+      );
 
   ScanOptions opts(GovernorSession? s, {int? jobs}) => ScanOptions(
-    root: proj.path,
-    config: const ScanConfig(),
-    useCache: false,
-    useGitignore: false,
-    governor: s,
-    jobs: jobs,
-  );
+        root: proj.path,
+        config: const ScanConfig(),
+        useCache: false,
+        useGitignore: false,
+        governor: s,
+        jobs: jobs,
+      );
 
   test(
     'pool gated by WorkerGate gives the same findings as the ungoverned scan',

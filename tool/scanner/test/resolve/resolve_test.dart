@@ -33,8 +33,8 @@ void main() {
     Directory(p.join(dir.path, '.dart_tool')).createSync();
     File(p.join(dir.path, '.dart_tool', 'package_config.json'))
         .writeAsStringSync(
-          '{"configVersion":2,"packages":[{"name":"fx","rootUri":"../","packageUri":"lib/","languageVersion":"3.5"}]}',
-        );
+      '{"configVersion":2,"packages":[{"name":"fx","rootUri":"../","packageUri":"lib/","languageVersion":"3.5"}]}',
+    );
     Directory(p.join(dir.path, 'lib')).createSync();
     File(p.join(dir.path, 'lib', 'a.dart')).writeAsStringSync(_src);
     lines = _src.split('\n');
@@ -76,8 +76,8 @@ void main() {
       final f = finding(line, needle);
       final off =
           lines.take(line - 1).fold<int>(0, (a, l) => a + l.length + 1) +
-          f.range.startCol -
-          1;
+              f.range.startCol -
+              1;
       return v.receiverMatches('lib/a.dart', off, needle.length, 'String?');
     }
 

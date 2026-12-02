@@ -219,8 +219,8 @@ void main() {
         );
         expect(
           (doc['findings'] as List).cast<Map>().where(
-            (f) => '${f['ruleId']}'.startsWith('lib.'),
-          ),
+                (f) => '${f['ruleId']}'.startsWith('lib.'),
+              ),
           isEmpty,
         );
         File(p.join(proj.path, 'saropa_scan.yaml'))
@@ -252,7 +252,8 @@ void main() {
       );
     });
 
-    test('--repeated adds the second section; its counts sit beside the utils', () async {
+    test('--repeated adds the second section; its counts sit beside the utils',
+        () async {
       final big = StringBuffer();
       for (var i = 0; i < 6; i++) {
         big.writeln(
@@ -352,7 +353,9 @@ void main() {
       },
     );
 
-    test('a non-bool strictVerification is a config error; fix and libmatch accept the flag', () async {
+    test(
+        'a non-bool strictVerification is a config error; fix and libmatch accept the flag',
+        () async {
       File(p.join(proj.path, 'saropa_scan.yaml'))
           .writeAsStringSync('strictVerification: maybe\n');
       expect((await cli(['scan', proj.path, '--no-log'])).$1, 2);
@@ -364,7 +367,8 @@ void main() {
           proj.path,
           '--lenient-verification',
           '--no-cache',
-        ])).$1,
+        ]))
+            .$1,
         anyOf(0, 1),
       );
       expect(
@@ -432,8 +436,8 @@ void main() {
         expect(v['libindexUtilVersion'], isNotNull);
         expect(v['compatible'], isFalse);
         final li = (d['checks'] as List).cast<Map>().firstWhere(
-          (c) => c['id'] == 'libindex',
-        );
+              (c) => c['id'] == 'libindex',
+            );
         expect((li['data'] as Map)['present'], isTrue);
         File(p.join(proj.path, 'pubspec.lock')).deleteSync();
         final r2 = await cli(['doctor', '--root', proj.path, '--json']);

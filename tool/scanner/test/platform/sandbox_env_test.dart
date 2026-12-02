@@ -12,7 +12,9 @@ void main() {
     'SECRET_TOKEN': 'x',
   };
 
-  test('windows scrubbed env uses real SystemRoot, keeps pub cache vars, drops secrets', () {
+  test(
+      'windows scrubbed env uses real SystemRoot, keeps pub cache vars, drops secrets',
+      () {
     final Map<String, String> e = scrubbedEnvironment(
       r'C:\w',
       exe: r'C:\dart\dart.exe',

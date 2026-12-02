@@ -21,10 +21,11 @@ void main() {
     List<Map<String, dynamic>> run(
       IncrementalCache cc,
       Map<String, String> files,
-    ) => cc.scanIncremental(files, (String f, String t) {
-      calls++;
-      return scan(f, t);
-    });
+    ) =>
+        cc.scanIncremental(files, (String f, String t) {
+          calls++;
+          return scan(f, t);
+        });
     expect(
       run(c, <String, String>{'a': 'ok', 'b': 'BAD', 'gone': 'x'}).length,
       1,

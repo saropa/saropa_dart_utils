@@ -4,9 +4,9 @@ import 'package:saropa_scan/src/wow/adoption_score.dart';
 import 'package:test/test.dart';
 
 Map<String, dynamic> f(String file) => <String, dynamic>{
-  'kind': 'replaceable',
-  'file': file,
-};
+      'kind': 'replaceable',
+      'file': file,
+    };
 
 void main() {
   test('countUtilUsages needs import and ignores comments', () {

@@ -7,21 +7,22 @@ Map<String, dynamic> f(
   String sev = 'warning',
   String? hash,
   String snip = 'a',
-}) => <String, dynamic>{
-  'kind': 'replaceable',
-  'ruleId': 'string.isNullOrEmpty',
-  'file': file,
-  'range': <String, int>{
-    'startLine': line,
-    'startCol': 3,
-    'endLine': line,
-    'endCol': 9,
-  },
-  'severity': sev,
-  'message': 'Use x, 100%: ok',
-  'snippet': snip,
-  if (hash != null) 'hash': hash,
-};
+}) =>
+    <String, dynamic>{
+      'kind': 'replaceable',
+      'ruleId': 'string.isNullOrEmpty',
+      'file': file,
+      'range': <String, int>{
+        'startLine': line,
+        'startCol': 3,
+        'endLine': line,
+        'endCol': 9,
+      },
+      'severity': sev,
+      'message': 'Use x, 100%: ok',
+      'snippet': snip,
+      if (hash != null) 'hash': hash,
+    };
 
 void main() {
   test('SARIF structure', () {
@@ -36,9 +37,8 @@ void main() {
     expect(res['ruleId'], 'string.isNullOrEmpty');
     expect(res['level'], 'warning');
     final Map<String, dynamic> region =
-        ((res['locations'] as List<dynamic>).first
-                as Map)['physicalLocation']['region']
-            as Map<String, dynamic>;
+        ((res['locations'] as List<dynamic>).first as Map)['physicalLocation']
+            ['region'] as Map<String, dynamic>;
     expect(region['startLine'], 4);
     expect(region['startColumn'], 3);
     expect(region['endColumn'], 9);

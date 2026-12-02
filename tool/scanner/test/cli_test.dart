@@ -59,7 +59,8 @@ void main() {
   });
 
   test('jsonl, sarif, md, html, text render', () async {
-    final jl = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log'])).$2
+    final jl = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log']))
+        .$2
         .trim()
         .split('\n');
     expect(
@@ -73,8 +74,8 @@ void main() {
     final results = ((sarif['runs'] as List).first as Map)['results'] as List;
     expect(results, isNotEmpty);
     expect(
-      ((results.first as Map)['locations'] as List)
-          .first['physicalLocation']['region']['startLine'],
+      ((results.first as Map)['locations'] as List).first['physicalLocation']
+          ['region']['startLine'],
       isA<int>(),
     );
     expect(
@@ -144,7 +145,8 @@ failOn: warning
   });
 
   test('--min-confidence filters', () async {
-    final all = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log'])).$2
+    final all = (await cli(['scan', proj.path, '-f', 'jsonl', '--no-log']))
+        .$2
         .trim()
         .split('\n')
         .length;
@@ -156,7 +158,10 @@ failOn: warning
       '--no-log',
       '--min-confidence',
       '0.92',
-    ])).$2.trim().split('\n');
+    ]))
+        .$2
+        .trim()
+        .split('\n');
     expect(hi.length, lessThan(all));
   });
 
@@ -202,7 +207,8 @@ failOn: warning
         '--changed-since',
         'HEAD',
         '--no-lib-match',
-      ])).$1,
+      ]))
+          .$1,
       0,
     );
     File(p.join(proj.path, 'lib', 'clean.dart')).writeAsStringSync(

@@ -42,13 +42,16 @@ Future<List<String>> scannerBase() async {
     shared.path,
     'build_${pid}_${DateTime.now().microsecondsSinceEpoch}',
   );
-  final ProcessResult r = await Process.run(dartBin, <String>[
-    'compile',
-    'exe',
-    p.join(Directory.current.path, 'bin', 'saropa_scan.dart'),
-    '-o',
-    tmpExe,
-  ], workingDirectory: Directory.current.path);
+  final ProcessResult r = await Process.run(
+      dartBin,
+      <String>[
+        'compile',
+        'exe',
+        p.join(Directory.current.path, 'bin', 'saropa_scan.dart'),
+        '-o',
+        tmpExe,
+      ],
+      workingDirectory: Directory.current.path);
   if (r.exitCode == 0 && File(tmpExe).existsSync()) {
     File(tmpExe).renameSync(exe.path);
     return _base = <String>[exe.path];
@@ -95,20 +98,21 @@ class World {
   Map<String, String> env({
     String? path,
     Map<String, String> extra = const <String, String>{},
-  }) => <String, String>{
-    'PATH': path ?? '/usr/bin:/bin:${File(dartBin).parent.path}',
-    'HOME': home,
-    'TMPDIR': tmp,
-    'XDG_CACHE_HOME': p.join(home, 'cache'),
-    'XDG_CONFIG_HOME': p.join(home, 'config'),
-    'GIT_AUTHOR_NAME': 'a',
-    'GIT_AUTHOR_EMAIL': 'a@b.c',
-    'GIT_COMMITTER_NAME': 'a',
-    'GIT_COMMITTER_EMAIL': 'a@b.c',
-    'GIT_CONFIG_NOSYSTEM': '1',
-    'GIT_TERMINAL_PROMPT': '0',
-    ...extra,
-  };
+  }) =>
+      <String, String>{
+        'PATH': path ?? '/usr/bin:/bin:${File(dartBin).parent.path}',
+        'HOME': home,
+        'TMPDIR': tmp,
+        'XDG_CACHE_HOME': p.join(home, 'cache'),
+        'XDG_CONFIG_HOME': p.join(home, 'config'),
+        'GIT_AUTHOR_NAME': 'a',
+        'GIT_AUTHOR_EMAIL': 'a@b.c',
+        'GIT_COMMITTER_NAME': 'a',
+        'GIT_COMMITTER_EMAIL': 'a@b.c',
+        'GIT_CONFIG_NOSYSTEM': '1',
+        'GIT_TERMINAL_PROMPT': '0',
+        ...extra,
+      };
 
   /// Runs the scanner with [args] (time-boxed, killed on timeout).
   Future<Res> run(

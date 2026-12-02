@@ -137,20 +137,19 @@ int a(int x) => _b(x) - 1;
     late Expander ex;
     setUpAll(() {
       lib = FnIndex('lib');
-      for (final f
-          in libDir
-              .listSync(recursive: true)
-              .whereType<File>()
-              .where((f) => f.path.endsWith('.dart'))) {
+      for (final f in libDir
+          .listSync(recursive: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))) {
         lib.addSource(f.path, f.readAsStringSync());
       }
       lib.finish();
       ex = Expander(lib);
     });
     FnDef get(String owner, String name) => lib.byName[name]!.firstWhere(
-      (f) => (f.owner ?? '') == owner,
-      orElse: () => throw StateError('$owner.$name'),
-    );
+          (f) => (f.owner ?? '') == owner,
+          orElse: () => throw StateError('$owner.$name'),
+        );
 
     final cases = <(String, String, String)>[
       // (owner, name, flat version)

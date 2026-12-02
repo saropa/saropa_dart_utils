@@ -31,9 +31,10 @@ CanonResult canonOf(
   String src,
   CanonLevel level, {
   TypeMode types = TypeMode.declared,
-}) => canonicalizeMember(
-  membersOf(src).first,
-  options: CanonOptions(level: level, typeMode: types),
-);
+}) =>
+    canonicalizeMember(
+      membersOf(src).first,
+      options: CanonOptions(level: level, typeMode: types),
+    );
 
 String text(String src, CanonLevel level) => canonText(canonOf(src, level));

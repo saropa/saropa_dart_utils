@@ -55,7 +55,8 @@ void f(String? name, String t) {
 
   test('safe when all callers redirectable', () {
     final List<Map<String, dynamic>> r = findRedundantHelpers(<String, String>{
-      'a.dart': 'bool blank(String? s) => s == null || s.isEmpty;\nvoid f(String? q){ blank(q); }',
+      'a.dart':
+          'bool blank(String? s) => s == null || s.isEmpty;\nvoid f(String? q){ blank(q); }',
     });
     expect((r.single['fix'] as Map)['safety'], 'safe');
     expect((r.single['fix'] as Map)['addImports'], isNotEmpty);

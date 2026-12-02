@@ -9,18 +9,19 @@ CatalogEntry rule(
   String replacement, {
   Map<String, dynamic> guards = const <String, dynamic>{},
   String receiverType = '',
-}) => CatalogEntry(
-  id: id,
-  util: 'u',
-  import: '',
-  pattern: pattern,
-  replacement: replacement,
-  matcher: 'tokens',
-  confidence: 0.9,
-  safety: 'safe',
-  receiverType: receiverType,
-  guards: guards,
-);
+}) =>
+    CatalogEntry(
+      id: id,
+      util: 'u',
+      import: '',
+      pattern: pattern,
+      replacement: replacement,
+      matcher: 'tokens',
+      confidence: 0.9,
+      safety: 'safe',
+      receiverType: receiverType,
+      guards: guards,
+    );
 
 /// Applies every fix edit of [src]'s findings (single-line sources only).
 String applyFixes(CatalogMatcher m, String src) {
@@ -34,8 +35,8 @@ String applyFixes(CatalogMatcher m, String src) {
 }
 
 List<String> texts(CatalogMatcher m, String src) => [
-  for (final f in m.scanSource(src, 't.dart')) f.fix!.edits.single.newText,
-];
+      for (final f in m.scanSource(src, 't.dart')) f.fix!.edits.single.newText,
+    ];
 
 void main() {
   group('defect 1: patterns starting with {', () {
@@ -122,8 +123,8 @@ void main() {
 
   group('defect 5: guards', () {
     CatalogMatcher g(Map<String, dynamic> guards) => CatalogMatcher([
-      rule('oe', r"$1 ?? ''", r'$1.orEmpty()', guards: guards),
-    ]);
+          rule('oe', r"$1 ?? ''", r'$1.orEmpty()', guards: guards),
+        ]);
     test('noNullAwareInReceiver', () {
       final m = g({'noNullAwareInReceiver': true});
       expect(texts(m, "var x = a ?? '';"), ['a.orEmpty()']);

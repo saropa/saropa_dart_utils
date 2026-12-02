@@ -401,9 +401,9 @@ void main() {
 
   group('normalizeSource adapter', () {
     String stream(String src, CanonLevel l) => normalizeSource(
-      src,
-      options: NormalizeOptions(canon: l),
-    ).tokens.map((t) => t.text).join(' ');
+          src,
+          options: NormalizeOptions(canon: l),
+        ).tokens.map((t) => t.text).join(' ');
     test('equal streams for idiom variants at CL1, different at CL0', () {
       const a =
           'int f(int? n) { if (n != null) { return n; } else { return 0; } }';

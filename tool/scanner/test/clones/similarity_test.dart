@@ -289,17 +289,17 @@ void main() {
 
     test('leader clustering does not chain A~B~C when A!~C', () {
       CloneBlock blk(String f) => CloneBlock(
-        file: f,
-        kind: BlockKind.function,
-        tokStart: 0,
-        tokEnd: 100,
-        offset: 0,
-        end: 100,
-        range: const CodeRange(1, 1, 9, 1),
-        statementCount: 9,
-        blockId: -1,
-        windowStart: -1,
-      );
+            file: f,
+            kind: BlockKind.function,
+            tokStart: 0,
+            tokEnd: 100,
+            offset: 0,
+            end: 100,
+            range: const CodeRange(1, 1, 9, 1),
+            statementCount: 9,
+            blockId: -1,
+            windowStart: -1,
+          );
       final g = SimilarityGraph(floor: 0.5, buildKey: 'k');
       for (final f in ['a', 'b', 'c']) {
         g.addNode(GraphNode(blk('$f.dart'), 100));
@@ -391,7 +391,8 @@ void main() {
         root: d.path,
         registryPath: reg,
         options: CloneOptions.legacy(similarity: 0.8),
-      )).$1;
+      ))
+          .$1;
       expect(c2, isNotEmpty);
       expect(c2.any((c) => c.stableId == id1), isTrue);
       // deterministic
@@ -399,14 +400,18 @@ void main() {
         root: d.path,
         registryPath: '${d.path}/other.json',
         options: CloneOptions.legacy(similarity: 0.8),
-      )).$1;
+      ))
+          .$1;
       expect(
         c3.map((c) => c.stableId).toList(),
         (await CloneRunner(jobs: 1).detectClusters(
           root: d.path,
           registryPath: '${d.path}/other2.json',
           options: CloneOptions.legacy(similarity: 0.8),
-        )).$1.map((c) => c.stableId).toList(),
+        ))
+            .$1
+            .map((c) => c.stableId)
+            .toList(),
       );
     });
   });

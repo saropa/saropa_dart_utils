@@ -44,8 +44,7 @@ class _Rn extends RecursiveAstVisitor<void> {
     if (par is PropertyAccess && par.propertyName == node) return;
     if (par is MethodInvocation &&
         par.methodName == node &&
-        (par.target != null || par.isCascaded))
-      return;
+        (par.target != null || par.isCascaded)) return;
     if (par is Label || par is Annotation || par is ConstructorName) return;
     final r = map[node.name];
     if (r == null) return;
@@ -285,11 +284,8 @@ void main(List<String> args) {
   print('sample: ${picked.length} members (stride $stride)');
 
   final matcher = LibMatcher(ix, options: o);
-  final report =
-      <
-        String,
-        List<int>
-      >{}; // variant -> [total, found, correctCall, safe, extraSafe]
+  final report = <String,
+      List<int>>{}; // variant -> [total, found, correctCall, safe, extraSafe]
   final misses = <String>[];
   var selfContained = 0;
   var scFound = 0;
@@ -308,8 +304,7 @@ void main(List<String> args) {
           (m.tokens.length < o.minLiteralTokens || ix.informative(mi) < 3))
         continue;
       if (variant == 'guard' &&
-          (m.tokens.length < 40 || ix.informative(mi) < 4))
-        continue;
+          (m.tokens.length < 40 || ix.informative(mi) < 4)) continue;
       final s = makeSample(
         m,
         idx++,
@@ -340,8 +335,7 @@ void main(List<String> args) {
       }
       stat[1]++;
       final f = mine.first;
-      final okCall =
-          f.replacement != null &&
+      final okCall = f.replacement != null &&
           _norm(f.replacement!) == _norm(s.expectedCall);
       if (okCall) stat[2]++;
       if (f.safety == 'safe') stat[3]++;

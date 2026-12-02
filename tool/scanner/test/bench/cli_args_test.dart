@@ -18,7 +18,9 @@ void main() {
       expect(parseIntArg('top', null, fallback: 9), 9);
     });
 
-    test('should throw naming the flag and quoting the value when non-numeric even with fallback', () {
+    test(
+        'should throw naming the flag and quoting the value when non-numeric even with fallback',
+        () {
       // Fallback is for an absent flag only; a typo must not be masked.
       expect(
         () => parseIntArg('top', 'abc', fallback: 3),
@@ -32,25 +34,30 @@ void main() {
       );
     });
 
-    test('should throw ArgumentError naming the flag when null and no fallback', () {
+    test('should throw ArgumentError naming the flag when null and no fallback',
+        () {
       expect(
         () => parseIntArg('top', null),
         throwsA(
-          isA<ArgumentError>().having((e) => e.message, 'message', contains('--top')),
+          isA<ArgumentError>()
+              .having((e) => e.message, 'message', contains('--top')),
         ),
       );
     });
 
-    test('should throw ArgumentError naming the flag for non-numeric input', () {
+    test('should throw ArgumentError naming the flag for non-numeric input',
+        () {
       expect(
         () => parseIntArg('limit', 'x1'),
         throwsA(
-          isA<ArgumentError>().having((e) => e.message, 'message', contains('--limit')),
+          isA<ArgumentError>()
+              .having((e) => e.message, 'message', contains('--limit')),
         ),
       );
     });
 
-    test('should reject empty and whitespace-only input without a fallback', () {
+    test('should reject empty and whitespace-only input without a fallback',
+        () {
       expect(() => parseIntArg('top', ''), throwsArgumentError);
       expect(() => parseIntArg('top', '   '), throwsArgumentError);
     });
@@ -64,7 +71,8 @@ void main() {
       const overflow = '99999999999999999999999';
       expect(() => parseIntArg('top', overflow), throwsArgumentError);
       // Fallback must not mask an unparsable (non-null) value.
-      expect(() => parseIntArg('top', overflow, fallback: 1), throwsArgumentError);
+      expect(
+          () => parseIntArg('top', overflow, fallback: 1), throwsArgumentError);
     });
   });
 
@@ -82,14 +90,17 @@ void main() {
     test('should return the fallback only when raw is null', () {
       expect(parseDoubleArg('ratio', null, fallback: 0.5), 0.5);
       // Non-null garbage must throw even when a fallback exists.
-      expect(() => parseDoubleArg('ratio', 'nope', fallback: 0.25), throwsArgumentError);
+      expect(() => parseDoubleArg('ratio', 'nope', fallback: 0.25),
+          throwsArgumentError);
     });
 
-    test('should throw ArgumentError naming the flag when null and no fallback', () {
+    test('should throw ArgumentError naming the flag when null and no fallback',
+        () {
       expect(
         () => parseDoubleArg('ratio', null),
         throwsA(
-          isA<ArgumentError>().having((e) => e.message, 'message', contains('--ratio')),
+          isA<ArgumentError>()
+              .having((e) => e.message, 'message', contains('--ratio')),
         ),
       );
     });
@@ -98,7 +109,8 @@ void main() {
       expect(() => parseDoubleArg('ratio', 'abc'), throwsArgumentError);
     });
 
-    test('should accept a huge literal as infinity rather than overflow-fail', () {
+    test('should accept a huge literal as infinity rather than overflow-fail',
+        () {
       // double.tryParse saturates to Infinity instead of returning null.
       expect(parseDoubleArg('ratio', '1e999'), double.infinity);
     });

@@ -11,12 +11,13 @@ CommentAugmentation aug(
   String text, {
   CommentMode mode = CommentMode.brief,
   CommentPlacement pl = CommentPlacement.above,
-}) => augmentWithProvenanceComments(
-  fs,
-  readSource: (String f) => text,
-  mode: mode,
-  placement: pl,
-);
+}) =>
+    augmentWithProvenanceComments(
+      fs,
+      readSource: (String f) => text,
+      mode: mode,
+      placement: pl,
+    );
 
 String applyAll(String text, List<Map<String, dynamic>> fs) {
   final Directory d = Directory.systemTemp.createTempSync('prov_apply');
@@ -71,7 +72,8 @@ void main() {
       kSrc,
       aug(<Map<String, dynamic>>[
         finding('lib/a.dart', kSrc, "x ?? ''", 'x.orEmpty'),
-      ], kSrc).findings,
+      ], kSrc)
+          .findings,
     );
     // a fresh scan of `once` finds nothing; if a stale-but-matching finding
     // arrives (same text at same place) it is a no-op without a comment
@@ -119,14 +121,16 @@ void main() {
     expect(out, contains('y.orEmpty'));
   });
 
-  test('multi-line string: comment goes above the statement, never inside', () async {
+  test('multi-line string: comment goes above the statement, never inside',
+      () async {
     const String src =
         "String f(String? x) {\n  return '''\nhead \${x ?? ''}\ntail\n''';\n}\n";
     final String out = await applyAsync(
       src,
       aug(<Map<String, dynamic>>[
         finding('lib/a.dart', src, "x ?? ''", 'x.orEmpty'),
-      ], src).findings,
+      ], src)
+          .findings,
     );
     expect(out, contains("'''\nhead \${x.orEmpty}\ntail\n'''"));
     expect(out.indexOf('// saropa_scan'), lessThan(out.indexOf("return '''")));
@@ -148,7 +152,8 @@ class A {
       aug(<Map<String, dynamic>>[
         finding('lib/a.dart', src, "name ?? ''", 'name.orEmpty'),
         finding('lib/a.dart', src, 'a ?? 0', 'a.or0', rule: 'int.or0'),
-      ], src).findings,
+      ], src)
+          .findings,
     );
     expect(out, contains('name.orEmpty'));
     expect(out, contains('a.or0'));
@@ -163,7 +168,8 @@ class A {
     const String src = "/// Doc.\nString get n => name ?? '';\nString? name;\n";
     final List<Map<String, dynamic>> r = aug(<Map<String, dynamic>>[
       finding('lib/a.dart', src, "name ?? ''", 'name.orEmpty'),
-    ], src).findings;
+    ], src)
+        .findings;
     expect(r.single['fix']['edits'], hasLength(2));
   });
 
@@ -227,7 +233,8 @@ class A {
       src,
       aug(<Map<String, dynamic>>[
         finding('lib/a.dart', src, "x ?? ''", 'x.orEmpty'),
-      ], src).findings,
+      ], src)
+          .findings,
     );
     expect(out.contains(RegExp(r'(?<!\r)\n')), isFalse);
     expect(out, contains('// saropa_scan:'));
@@ -236,7 +243,9 @@ class A {
   test('comment edit is zero-width insertion; manifest ignores it', () {
     final Map<String, dynamic> f = aug(<Map<String, dynamic>>[
       finding('lib/a.dart', kSrc, "x ?? ''", 'x.orEmpty'),
-    ], kSrc).findings.single;
+    ], kSrc)
+        .findings
+        .single;
     final Map<String, dynamic> e =
         (f['fix']['edits'] as List<dynamic>).last as Map<String, dynamic>;
     expect(e['range']['startLine'], e['range']['endLine']);
@@ -339,7 +348,8 @@ void f(String? x) {
       aug(<Map<String, dynamic>>[
         finding('lib/a.dart', kSrc, "x ?? ''", 'x.orEmpty'),
         finding('lib/a.dart', kSrc, "y ?? ''", 'y.orEmpty'),
-      ], kSrc).findings,
+      ], kSrc)
+          .findings,
     );
     final Directory d = Directory.systemTemp.createTempSync('prov_fmt');
     addTearDown(() => d.deleteSync(recursive: true));

@@ -9,8 +9,8 @@ import 'au_test_support.dart';
 const _structure = ProposalOptions(applyCostGate: false);
 
 Set<RefusalCode> _codes(FunctionProposal p) => {
-  for (final r in p.refusals) r.code,
-};
+      for (final r in p.refusals) r.code,
+    };
 
 void _roundTrip(AuResult r) {
   for (var i = 0; i < r.n; i++) {
@@ -124,10 +124,12 @@ void main() {
 
     test('result is deterministic', () {
       String run() => proposeFunction([
-        ex('f(a, 1, x => x)'),
-        ex('f(b, 2, x => x + 1)'),
-        ex('f(c, 3, x => x)'),
-      ], options: _structure).toJson().toString();
+            ex('f(a, 1, x => x)'),
+            ex('f(b, 2, x => x + 1)'),
+            ex('f(c, 3, x => x)'),
+          ], options: _structure)
+              .toJson()
+              .toString();
       expect(run(), run());
     });
   });
@@ -135,28 +137,36 @@ void main() {
   group('round trip (property)', () {
     final rnd = Random(42);
     String atom() => const [
-      'a',
-      'b',
-      'c',
-      '1',
-      '2',
-      '3',
-      '"s"',
-      '"t"',
-      'null',
-      'true',
-    ][rnd.nextInt(10)];
+          'a',
+          'b',
+          'c',
+          '1',
+          '2',
+          '3',
+          '"s"',
+          '"t"',
+          'null',
+          'true',
+        ][rnd.nextInt(10)];
     String gen(int d) {
       if (d == 0 || rnd.nextInt(4) == 0) return atom();
       switch (rnd.nextInt(6)) {
         case 0:
           return 'f${rnd.nextInt(2)}(${gen(d - 1)}, ${gen(d - 1)})';
         case 1:
-          return '(${gen(d - 1)} ${const ['+', '-', '*', '??'][rnd.nextInt(4)]} ${gen(d - 1)})';
+          return '(${gen(d - 1)} ${const [
+            '+',
+            '-',
+            '*',
+            '??'
+          ][rnd.nextInt(4)]} ${gen(d - 1)})';
         case 2:
           return '${gen(d - 1)}.m${rnd.nextInt(2)}()';
         case 3:
-          return 'xs.map((${const ['e', 'p'][rnd.nextInt(2)]}) => ${gen(d - 1)})';
+          return 'xs.map((${const [
+            'e',
+            'p'
+          ][rnd.nextInt(2)]}) => ${gen(d - 1)})';
         case 4:
           return '[${gen(d - 1)}, ${gen(d - 1)}]';
         default:
@@ -271,9 +281,8 @@ void run(Job j) { j.open(); j.work(); j.close(); }
 '''),
         options: _structure,
       );
-      final hook = p.params.single.role == ParamRole.hook
-          ? p.params.single
-          : null;
+      final hook =
+          p.params.single.role == ParamRole.hook ? p.params.single : null;
       expect(hook, isNotNull);
       expect(hook!.name, 'onStart');
       expect(hook.isRequired, isFalse);

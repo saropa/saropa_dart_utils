@@ -260,11 +260,12 @@ void main() {
       '40k-char ?-glob include+exclude': () =>
           'exclude: ["${'a?' * 20000}"]\ninclude: ["${'*/' * 20000}"]\n',
       '3000-deep flow sequence': () => 'include: ${'[' * 3000}${']' * 3000}\n',
-      'python-style tags / wrong types': () => 'minConfidence: !!python/object:os.system x\nfailOn: [1]\nexclude: !!set {a, b}\nseverities: [1]\n',
+      'python-style tags / wrong types': () =>
+          'minConfidence: !!python/object:os.system x\nfailOn: [1]\nexclude: !!set {a, b}\nseverities: [1]\n',
       'merge-key bomb': () => '<<: &m {a: 1}\nb: *m\n',
       'binary junk': () => String.fromCharCodes(
-        List<int>.generate(5000, (int i) => (i * 31) % 255 + 1),
-      ),
+            List<int>.generate(5000, (int i) => (i * 31) % 255 + 1),
+          ),
     };
     cfgs.forEach((String name, String Function() make) {
       test(name, () async {
@@ -330,7 +331,9 @@ void main() {
       return r;
     }
 
-    test(r'(a+)+$ is refused by the nested-quantifier guard (matcher.dart:610-640)', () async {
+    test(
+        r'(a+)+$ is refused by the nested-quantifier guard (matcher.dart:610-640)',
+        () async {
       final Directory r = withRegex(r'(a+)+$');
       final Res res = await w.run(
         <String>[

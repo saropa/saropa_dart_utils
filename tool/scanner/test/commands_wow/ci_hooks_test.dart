@@ -96,7 +96,8 @@ void main() {
           proj.path,
           '--baseline',
           base,
-        ])).code,
+        ]))
+            .code,
         2,
         reason: 'missing baseline',
       );
@@ -141,7 +142,8 @@ void main() {
           proj.path,
           '--baseline',
           base,
-        ])).code,
+        ]))
+            .code,
         0,
       );
 
@@ -189,7 +191,8 @@ void main() {
           proj.path,
           '--baseline',
           base,
-        ])).code,
+        ]))
+            .code,
         2,
       );
       File(base).writeAsStringSync('[]');
@@ -201,7 +204,8 @@ void main() {
           proj.path,
           '--baseline',
           base,
-        ])).code,
+        ]))
+            .code,
         2,
       );
     });
@@ -239,10 +243,13 @@ void main() {
 
   group('hooks', () {
     Future<void> gitInit() async {
-      final ProcessResult r = await Process.run('git', <String>[
-        'init',
-        '-q',
-      ], workingDirectory: proj.path);
+      final ProcessResult r = await Process.run(
+          'git',
+          <String>[
+            'init',
+            '-q',
+          ],
+          workingDirectory: proj.path);
       expect(r.exitCode, 0);
     }
 
@@ -278,7 +285,8 @@ void main() {
             '--root',
             proj.path,
             '--json',
-          ])).json['status'],
+          ]))
+              .json['status'],
           'updated',
         );
 
@@ -304,7 +312,8 @@ void main() {
             '--root',
             proj.path,
             '--force',
-          ])).code,
+          ]))
+              .code,
           0,
         );
         expect(File('${hook.path}.bak').readAsStringSync(), contains('mine'));
@@ -353,9 +362,13 @@ void main() {
       expect(i.code, 0);
       Future<ProcessResult> git(List<String> a) =>
           Process.run('git', a, workingDirectory: proj.path);
-      Future<int> hook() async => (await Process.run('sh', <String>[
-        '.git/hooks/pre-commit',
-      ], workingDirectory: proj.path)).exitCode;
+      Future<int> hook() async => (await Process.run(
+              'sh',
+              <String>[
+                '.git/hooks/pre-commit',
+              ],
+              workingDirectory: proj.path))
+          .exitCode;
 
       File(p.join(proj.path, 'lib', 'clean.dart'))
           .writeAsStringSync('int add(int a, int b) => a + b;\n');

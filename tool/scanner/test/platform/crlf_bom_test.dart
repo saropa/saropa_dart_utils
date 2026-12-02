@@ -170,13 +170,13 @@ void main() {
 
   group('reports', () {
     Finding finding(String file) => Finding(
-      kind: 'replaceable',
-      ruleId: 'r',
-      file: file,
-      range: const Range(startLine: 1, startCol: 1, endLine: 1, endCol: 2),
-      severity: 'info',
-      message: 'm',
-    );
+          kind: 'replaceable',
+          ruleId: 'r',
+          file: file,
+          range: const Range(startLine: 1, startCol: 1, endLine: 1, endCol: 2),
+          severity: 'info',
+          message: 'm',
+        );
     test('SARIF uri is a forward-slash, percent-encoded URI reference', () {
       final s = renderSarif(<Finding>[finding(r'my pkg\lib\a b.dart')]);
       expect(s, contains('"uri": "my%20pkg/lib/a%20b.dart"'));

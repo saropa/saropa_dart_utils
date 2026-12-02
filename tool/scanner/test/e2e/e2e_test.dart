@@ -53,16 +53,17 @@ Directory copyDemo({bool includeKnownBugFile = false}) {
 }
 
 Map<String, String> snapshot(Directory d) => <String, String>{
-  for (final f in d.listSync(recursive: true).whereType<File>())
-    if (!p.relative(f.path, from: d.path).startsWith('.saropa_scan'))
-      p.relative(f.path, from: d.path): f.readAsStringSync(),
-};
+      for (final f in d.listSync(recursive: true).whereType<File>())
+        if (!p.relative(f.path, from: d.path).startsWith('.saropa_scan'))
+          p.relative(f.path, from: d.path): f.readAsStringSync(),
+    };
 
 /// Catalog-only scan: what `fix` can apply (fix does not run the library match).
 Future<Map<String, dynamic>> scanJson(
   Directory d, [
   List<String> extra = const <String>[],
-]) => scanJsonLib(d, <String>['--no-lib-match', '--no-resolve', ...extra]);
+]) =>
+    scanJsonLib(d, <String>['--no-lib-match', '--no-resolve', ...extra]);
 
 /// Full scan: catalog rules plus the (default-on) library match.
 Future<Map<String, dynamic>> scanJsonLib(
@@ -91,24 +92,24 @@ String key(Map<String, dynamic> f) => '${f['ruleId']} ${f['file']}:${line(f)}';
 
 /// Compact, stable projection stored in the golden file.
 Map<String, dynamic> project(Map<String, dynamic> f) => <String, dynamic>{
-  'ruleId': f['ruleId'],
-  'file': f['file'],
-  'line': line(f),
-  'col': (f['range'] as Map)['startCol'],
-  'severity': f['severity'],
-  'confidence': f['confidence'],
-  'fixSafety': (f['fix'] as Map?)?['safety'],
-};
+      'ruleId': f['ruleId'],
+      'file': f['file'],
+      'line': line(f),
+      'col': (f['range'] as Map)['startCol'],
+      'severity': f['severity'],
+      'confidence': f['confidence'],
+      'fixSafety': (f['fix'] as Map?)?['safety'],
+    };
 
 List<Map<String, dynamic>> sorted(List<Map<String, dynamic>> fs) =>
     <Map<String, dynamic>>[...fs]..sort((a, b) {
-      final c = (a['file'] as String).compareTo(b['file'] as String);
-      if (c != 0) return c;
-      final l = line(a).compareTo(line(b));
-      return l != 0
-          ? l
-          : (a['ruleId'] as String).compareTo(b['ruleId'] as String);
-    });
+        final c = (a['file'] as String).compareTo(b['file'] as String);
+        if (c != 0) return c;
+        final l = line(a).compareTo(line(b));
+        return l != 0
+            ? l
+            : (a['ruleId'] as String).compareTo(b['ruleId'] as String);
+      });
 
 /// Compares [actual] to golden file [name], or rewrites it under UPDATE_GOLDEN=1.
 void expectGolden(String name, String actual) {
@@ -135,11 +136,10 @@ void expectGolden(String name, String actual) {
 List<({String file, int line, String kind, String arg})> markers(Directory d) {
   final out = <({String file, int line, String kind, String arg})>[];
   final re = RegExp(r'//\s*DEMO:\s*(expect|negative|suppressed)\b\s*(\S*)');
-  for (final f
-      in d
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart'))) {
+  for (final f in d
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))) {
     final lines = f.readAsLinesSync();
     final rel = p.posix.joinAll(p.split(p.relative(f.path, from: d.path)));
     for (var i = 0; i < lines.length; i++) {
@@ -152,11 +152,10 @@ List<({String file, int line, String kind, String arg})> markers(Directory d) {
 }
 
 void expectParses(Directory d) {
-  for (final f
-      in d
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart'))) {
+  for (final f in d
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart'))) {
     final res = parseString(
       content: f.readAsStringSync(),
       throwIfDiagnostics: false,
@@ -185,7 +184,9 @@ void main() {
       );
     });
 
-    test('every DEMO expect marker yields exactly that finding on the next line, and nothing else', () async {
+    test(
+        'every DEMO expect marker yields exactly that finding on the next line, and nothing else',
+        () async {
       final d = copyDemo();
       final actual = findingsOf(await scanJsonLib(d)).map(key).toSet();
       final expected = <String>{
@@ -228,7 +229,9 @@ void main() {
       }
     });
 
-    test('custom class with its own isNotEmpty/last is not flagged (typed receivers)', () async {
+    test(
+        'custom class with its own isNotEmpty/last is not flagged (typed receivers)',
+        () async {
       final d = copyDemo(includeKnownBugFile: true);
       // Default scan (type check on): `--no-resolve` deliberately reports unverified candidates.
       final fs = findingsOf(await scanJsonLib(d))
@@ -245,11 +248,10 @@ void main() {
         final before = findingsOf(await scanJson(base)).map(key).toSet();
         final stripped = copyDemo();
         var removed = 0;
-        for (final f
-            in stripped
-                .listSync(recursive: true)
-                .whereType<File>()
-                .where((f) => f.path.endsWith('.dart'))) {
+        for (final f in stripped
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((f) => f.path.endsWith('.dart'))) {
           final src = f.readAsStringSync();
           final next = src.replaceAll(
             RegExp(r'//\s*saropa_scan:ignore[^\n]*'),
@@ -308,7 +310,9 @@ void main() {
       },
     );
 
-    test('--low-priority low: info severity, confidence scaled, safe fixes downgraded to review', () async {
+    test(
+        '--low-priority low: info severity, confidence scaled, safe fixes downgraded to review',
+        () async {
       final d = copyDemo();
       final normal = <String, Map<String, dynamic>>{
         for (final f in findingsOf(await scanJson(d))) key(f): f,
@@ -319,8 +323,7 @@ void main() {
       var sawDowngrade = false;
       for (final f in lowFs) {
         final n = normal[key(f)]!;
-        final isLow =
-            (f['file'] as String).startsWith('test/') ||
+        final isLow = (f['file'] as String).startsWith('test/') ||
             (f['file'] as String).startsWith('example/');
         if (isLow) {
           expect(f['severity'], 'info');
@@ -418,9 +421,8 @@ void main() {
         for (final res in results) {
           expect(ruleIds, contains(res['ruleId']));
           expect((res['message'] as Map)['text'], isNotEmpty);
-          final loc =
-              ((res['locations'] as List).single as Map)['physicalLocation']
-                  as Map;
+          final loc = ((res['locations'] as List).single
+              as Map)['physicalLocation'] as Map;
           expect((loc['artifactLocation'] as Map)['uri'], isNotEmpty);
           expect((loc['region'] as Map)['startLine'], isA<int>());
         }
@@ -437,7 +439,8 @@ void main() {
         'md',
         '--no-log',
         '--all',
-      ])).out;
+      ]))
+          .out;
       expect(md, startsWith('# saropa_scan report'));
       expect(md, contains('Findings: **$total**'));
       expect(md, contains('| Rule | Count |'));
@@ -453,7 +456,8 @@ void main() {
         'html',
         '--no-log',
         '--all',
-      ])).out;
+      ]))
+          .out;
       expect(html.toLowerCase(), startsWith('<!doctype html>'));
       expect(html, contains('</html>'));
       for (final tag in <String>[
@@ -506,7 +510,8 @@ void main() {
           '--no-log',
           '--fail-on',
           'warning',
-        ])).code,
+        ]))
+            .code,
         0,
       );
       expect(
@@ -516,7 +521,8 @@ void main() {
           '--no-log',
           '--min-confidence',
           '1.0',
-        ])).code,
+        ]))
+            .code,
         0,
       );
       expect(
@@ -540,7 +546,8 @@ void main() {
           '--no-log',
           '--fail-on',
           'warning',
-        ])).code,
+        ]))
+            .code,
         1,
       );
     });
@@ -597,12 +604,13 @@ void main() {
       expectGolden('fix_dry_run_review.diff', r.out);
     });
 
-    test('safe fix then review fix: re-scan has zero findings, every file still parses', () async {
+    test(
+        'safe fix then review fix: re-scan has zero findings, every file still parses',
+        () async {
       final d = copyDemo();
       final pre = findingsOf(await scanJson(d));
-      final safeCount = pre
-          .where((f) => (f['fix'] as Map?)?['safety'] == 'safe')
-          .length;
+      final safeCount =
+          pre.where((f) => (f['fix'] as Map?)?['safety'] == 'safe').length;
       expect(safeCount, greaterThan(5));
 
       final r1 = await cli(<String>['fix', d.path]);
@@ -631,7 +639,8 @@ void main() {
           '--no-log',
           '--no-lib-match',
           '--no-resolve',
-        ])).code,
+        ]))
+            .code,
         0,
       );
 
@@ -649,7 +658,9 @@ void main() {
       expect(text, contains("return haystack.toLowerCase().contains(needle);"));
     });
 
-    test('fix --comment full: provenance comment text never produces findings on rescan', () async {
+    test(
+        'fix --comment full: provenance comment text never produces findings on rescan',
+        () async {
       final d = copyDemo();
       final r = await cli(<String>[
         'fix',
@@ -662,8 +673,9 @@ void main() {
       expect(r.code, 0, reason: r.err);
       expectParses(d);
       final commented = snapshot(d).entries.where(
-        (e) => e.key.endsWith('.dart') && e.value.contains('// saropa_scan:'),
-      );
+            (e) =>
+                e.key.endsWith('.dart') && e.value.contains('// saropa_scan:'),
+          );
       expect(
         commented,
         isNotEmpty,
@@ -772,7 +784,8 @@ void main() {
   });
 
   group('dupes', () {
-    test('finds the planted 3-file cluster with a sensible suggested signature', () async {
+    test('finds the planted 3-file cluster with a sensible suggested signature',
+        () async {
       final d = copyDemo();
       final r = await cli(<String>['dupes', d.path, '--format', 'json']);
       expect(r.code, 1, reason: r.err);
@@ -807,10 +820,8 @@ void main() {
           f['message'],
           matches(RegExp(r'consider extracting `[a-z][A-Za-z0-9_]*`')),
         );
-        final related = (f['related'] as List)
-            .cast<Map>()
-            .map((r) => r['file'])
-            .toSet();
+        final related =
+            (f['related'] as List).cast<Map>().map((r) => r['file']).toSet();
         expect(related, files.difference(<String>{f['file'] as String}));
         final range = f['range'] as Map;
         expect(
@@ -823,12 +834,17 @@ void main() {
       expectGolden(
         'dupes.json',
         '${const JsonEncoder.withIndent('  ').convert(sorted(fs).map((f) => <String, dynamic>{
-          'ruleId': f['ruleId'],
-          'file': f['file'],
-          'range': f['range'],
-          'message': f['message'],
-          'related': (f['related'] as List).map((r) => <String, dynamic>{'file': (r as Map)['file'], 'range': r['range']}).toList(),
-        }).toList())}\n',
+              'ruleId': f['ruleId'],
+              'file': f['file'],
+              'range': f['range'],
+              'message': f['message'],
+              'related': (f['related'] as List)
+                  .map((r) => <String, dynamic>{
+                        'file': (r as Map)['file'],
+                        'range': r['range']
+                      })
+                  .toList(),
+            }).toList())}\n',
       );
     });
 
@@ -868,7 +884,9 @@ void main() {
   });
 
   group('project log', () {
-    test('scan and dupes create .saropa_scan/{last_run.json,run.log,history/*.json}', () async {
+    test(
+        'scan and dupes create .saropa_scan/{last_run.json,run.log,history/*.json}',
+        () async {
       final d = copyDemo();
       expect((await cli(<String>['scan', d.path, '-f', 'json'])).code, 1);
       final dir = Directory(p.join(d.path, '.saropa_scan'));

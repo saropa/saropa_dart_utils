@@ -5,9 +5,8 @@ import 'package:saropa_scan/src/clones/clones.dart';
 import 'package:test/test.dart';
 
 String get _fixtures {
-  final fromScript = Platform.script
-      .resolve('../../fixtures/clones')
-      .toFilePath();
+  final fromScript =
+      Platform.script.resolve('../../fixtures/clones').toFilePath();
   for (final c in <String>[
     fromScript,
     'test/fixtures/clones',
@@ -47,8 +46,8 @@ void main() {
     });
 
     test('proposeForCluster parses statement runs with file offsets', () async {
-      final (clusters, _) = await CloneRunner(jobs: 1)
-          .detectClusters(root: '$_fixtures/type12');
+      final (clusters, _) =
+          await CloneRunner(jobs: 1).detectClusters(root: '$_fixtures/type12');
       final cluster = clusters.single;
       final units = <String, FileUnit>{};
       for (final b in cluster.blocks) {

@@ -26,17 +26,19 @@ Directory repo(Map<String, String> files, {bool commit = true}) {
 }
 
 List<Map<String, dynamic>> allFindings(Directory d) => <Map<String, dynamic>>[
-  ...scanDir(d, 'string.orEmpty', "x ?? ''", 'x.orEmpty'),
-  ...scanDir(d, 'string.orEmpty', "s ?? ''", 's.orEmpty'),
-  ...scanDir(d, 'int.orZero', 'x ?? 0', 'x.orZero'),
-];
+      ...scanDir(d, 'string.orEmpty', "x ?? ''", 'x.orEmpty'),
+      ...scanDir(d, 'string.orEmpty', "s ?? ''", 's.orEmpty'),
+      ...scanDir(d, 'int.orZero', 'x ?? 0', 'x.orZero'),
+    ];
 
 String trailers(Directory d, [String rev = 'HEAD']) =>
     git(d.path, <String>['log', '-1', '--format=%B', rev]);
 
 void main() {
   group('end to end (real git)', () {
-    test('commit-per run: pathspec-limited commit, trailers, note, manifest, unrelated staging kept', () async {
+    test(
+        'commit-per run: pathspec-limited commit, trailers, note, manifest, unrelated staging kept',
+        () async {
       final Directory d = repo(<String, String>{
         'lib/a.dart': kA,
         'lib/b.dart': kB,
@@ -63,7 +65,8 @@ void main() {
         '--name-only',
         '--format=',
         'HEAD',
-      ]).split('\n').where((String s) => s.isNotEmpty).toList()..sort();
+      ]).split('\n').where((String s) => s.isNotEmpty).toList()
+        ..sort();
       expect(files, <String>[
         '.saropa_scan/provenance/${rep.sessionId}.json',
         'lib/a.dart',
@@ -75,11 +78,14 @@ void main() {
         'staged.txt',
       );
       // trailers
-      final String tr =
-          git(d.path, <String>[
-            'interpret-trailers',
-            '--parse',
-          ], stdin: null).isEmpty
+      final String tr = git(
+                  d.path,
+                  <String>[
+                    'interpret-trailers',
+                    '--parse',
+                  ],
+                  stdin: null)
+              .isEmpty
           ? ''
           : '';
       expect(tr, '');
@@ -95,11 +101,14 @@ void main() {
       );
       expect(t['Co-authored-by'], <String>['Bot <bot@example.com>']);
       // git itself parses them as trailers
-      final ProcessResult it = Process.runSync('git', <String>[
-        'log',
-        '-1',
-        '--format=%(trailers:key=Saropa-Scan-Rule,valueonly)',
-      ], workingDirectory: d.path);
+      final ProcessResult it = Process.runSync(
+          'git',
+          <String>[
+            'log',
+            '-1',
+            '--format=%(trailers:key=Saropa-Scan-Rule,valueonly)',
+          ],
+          workingDirectory: d.path);
       expect(
         (it.stdout as String)
             .trim()
@@ -329,7 +338,9 @@ void main() {
       );
     });
 
-    test('untracked and submodule files are fixed on disk but excluded from the commit', () async {
+    test(
+        'untracked and submodule files are fixed on disk but excluded from the commit',
+        () async {
       final Directory sub = repo(<String, String>{'lib/s.dart': kA});
       final Directory d = repo(<String, String>{'lib/a.dart': kA});
       git(d.path, <String>[
@@ -417,7 +428,8 @@ void main() {
             d,
             const GitOptions(enabled: true, allowDirty: true),
             targets: <String>['lib/a.dart'],
-          )).code,
+          ))
+              .code,
           GitErrorCode.dirtyTargets,
         );
       },
@@ -451,7 +463,10 @@ void main() {
     test('rebase in progress', () async {
       final Directory d = repo(<String, String>{'f.txt': 'base\n'});
       Directory(
-        '${git(d.path, <String>['rev-parse', '--absolute-git-dir']).trim()}/rebase-merge',
+        '${git(d.path, <String>[
+              'rev-parse',
+              '--absolute-git-dir'
+            ]).trim()}/rebase-merge',
       ).createSync();
       expect(
         (await expectRefusal(d, const GitOptions(enabled: true))).code,
@@ -526,7 +541,9 @@ void main() {
       expect(f.called(<String>['commit']), isFalse);
     });
 
-    test('commit message: subject length, trailers parse, newline injection neutralised', () {
+    test(
+        'commit message: subject length, trailers parse, newline injection neutralised',
+        () {
       final StepSpec s = StepSpec(
         stepId: 's',
         sessionId: 'r\nSaropa-Scan-Rule: evil',
@@ -551,7 +568,9 @@ void main() {
   });
 
   group('hooks', () {
-    test('rejecting pre-commit hook: clean error, edits kept, index restored, no --no-verify', () async {
+    test(
+        'rejecting pre-commit hook: clean error, edits kept, index restored, no --no-verify',
+        () async {
       final Directory d = repo(<String, String>{'lib/a.dart': kA});
       File('${d.path}/.git/hooks/pre-commit')
         ..writeAsStringSync('#!/bin/sh\necho "lint says no" >&2\nexit 1\n')
@@ -609,14 +628,17 @@ void main() {
         expect(rep.warnings.join('\n'), contains('hook left uncommitted'));
         // the commit itself still matches the manifest
         expect(
-          (await verifyProvenance(ProcessGitClient(d.path))).issues
+          (await verifyProvenance(ProcessGitClient(d.path)))
+              .issues
               .where((VerifyIssue i) => i.status == VerifyStatus.tampered),
           isEmpty,
         );
       },
     );
 
-    test('hook that rewrites AND adds a file: recorded as hook-modified, not tampered', () async {
+    test(
+        'hook that rewrites AND adds a file: recorded as hook-modified, not tampered',
+        () async {
       final Directory d = repo(<String, String>{'lib/a.dart': kA});
       File('${d.path}/.git/hooks/pre-commit')
         ..writeAsStringSync(
@@ -772,7 +794,9 @@ void main() {
   });
 
   group('revert', () {
-    test('by run and by rule; already-reverted commits are skipped; history only grows', () async {
+    test(
+        'by run and by rule; already-reverted commits are skipped; history only grows',
+        () async {
       final Directory d = repo(<String, String>{
         'lib/a.dart': kA,
         'lib/b.dart': kB,

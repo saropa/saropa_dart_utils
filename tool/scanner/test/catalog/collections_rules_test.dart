@@ -79,12 +79,11 @@ void main() {
   });
 
   test('imports and util members exist in lib/ when the repo is available', () {
-    final libDir = <String>['../../lib', '../lib', 'lib']
-        .map(Directory.new)
-        .firstWhere(
-          (d) => File('${d.path}/list/list_extensions.dart').existsSync(),
-          orElse: () => Directory('/nonexistent'),
-        );
+    final libDir =
+        <String>['../../lib', '../lib', 'lib'].map(Directory.new).firstWhere(
+              (d) => File('${d.path}/list/list_extensions.dart').existsSync(),
+              orElse: () => Directory('/nonexistent'),
+            );
     if (!libDir.existsSync()) {
       markTestSkipped('saropa_dart_utils lib/ not found next to the scanner');
       return;

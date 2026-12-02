@@ -63,7 +63,9 @@ void main() {
   });
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  test('two real processes race for one project: exactly one scans, the other exits 75', () async {
+  test(
+      'two real processes race for one project: exactly one scans, the other exits 75',
+      () async {
     final a = await spawn(<String, String>{
       'root': root,
       'slots': slots,
@@ -190,7 +192,9 @@ void main() {
       a.release();
     });
 
-    test('dead pid detected via injected probe; unreadable fresh file counts as being created', () {
+    test(
+        'dead pid detected via injected probe; unreadable fresh file counts as being created',
+        () {
       final dead = FileLease(
         lockFile(),
         probe: (_) => false,
@@ -231,7 +235,9 @@ void main() {
       expect(rb.ok, isFalse);
     });
 
-    test('unwritable lock dir degrades: acquire proceeds with a note, never throws', () async {
+    test(
+        'unwritable lock dir degrades: acquire proceeds with a note, never throws',
+        () async {
       final blocker = File(p.join(tmp.path, 'afile'))..writeAsStringSync('x');
       final g = Governor(
         options: GovernorOptions(
@@ -419,7 +425,9 @@ void main() {
       timeout: const Timeout(Duration(seconds: 90)),
     );
 
-    test('attach with a different fingerprint does not reuse a stale result: waits, then scans itself', () async {
+    test(
+        'attach with a different fingerprint does not reuse a stale result: waits, then scans itself',
+        () async {
       final a = await spawn(<String, String>{
         'root': root,
         'slots': slots,

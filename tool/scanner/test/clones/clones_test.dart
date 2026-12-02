@@ -152,8 +152,7 @@ int g(int zz) {
     test('overlapping windows merge into one run', () async {
       final d = _tmp('win');
       addTearDown(() => d.deleteSync(recursive: true));
-      String body(String v) =>
-          '''
+      String body(String v) => '''
 void f$v(List<int> xs) {
   final a = xs.length;
   print(a);
@@ -176,8 +175,8 @@ int other$v(int q) {
 ${body(v).replaceFirst('void f$v', 'void g$v')}
 ''');
       }
-      final (clusters, _) = await CloneRunner(jobs: 1)
-          .detectClusters(root: d.path);
+      final (clusters, _) =
+          await CloneRunner(jobs: 1).detectClusters(root: d.path);
       // function-level cluster subsumes the windows
       expect(clusters, hasLength(1));
       expect(clusters.single.blocks.first.kind, BlockKind.function);
@@ -259,7 +258,12 @@ $region
         for (var i = 0; i < 20; i++) {
           sb.writeln(
             '  xs.${['add', 'remove', 'indexOf', 'contains'][rnd.nextInt(4)]}'
-            '(xs.length ${['+', '-', '*', '~/'][rnd.nextInt(4)]} ${rnd.nextInt(9) + 1});',
+            '(xs.length ${[
+              '+',
+              '-',
+              '*',
+              '~/'
+            ][rnd.nextInt(4)]} ${rnd.nextInt(9) + 1});',
           );
           if (rnd.nextBool()) sb.writeln('  if (xs.isEmpty) { return $i; }');
           if (rnd.nextBool()) {
@@ -278,8 +282,7 @@ $region
     test('more occurrences / spread rank higher', () async {
       final d = _tmp('rank');
       addTearDown(() => d.deleteSync(recursive: true));
-      String fn(String n, String op) =>
-          '''
+      String fn(String n, String op) => '''
 int $n(List<int> xs) {
   var s = 0;
   for (final x in xs) {
@@ -297,8 +300,8 @@ int $n(List<int> xs) {
       for (var i = 0; i < 3; i++) {
         _w(d, 'small$i.dart', fn('small$i', '-'));
       }
-      final (clusters, _) = await CloneRunner(jobs: 1)
-          .detectClusters(root: d.path);
+      final (clusters, _) =
+          await CloneRunner(jobs: 1).detectClusters(root: d.path);
       expect(clusters, hasLength(2));
       expect(clusters.first.occurrences, 6);
       expect(clusters.first.score, greaterThan(clusters.last.score));

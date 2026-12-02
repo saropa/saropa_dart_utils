@@ -16,8 +16,7 @@ FnIndex _load(String label, String dir) {
     final p = f.path;
     if (!p.endsWith('.dart') ||
         p.endsWith('.g.dart') ||
-        p.endsWith('.freezed.dart'))
-      continue;
+        p.endsWith('.freezed.dart')) continue;
     try {
       ix.addSource(p.substring(root.path.length), f.readAsStringSync());
     } on FileSystemException {

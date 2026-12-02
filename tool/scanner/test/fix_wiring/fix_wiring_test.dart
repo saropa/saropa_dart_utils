@@ -101,7 +101,9 @@ void main() {
       expect((await cli(<String>['fix', d.path, '--limit', 'x'])).$1, 2);
     });
 
-    test('commit-per rule: N commits with trailers and notes; verify, tamper, revert', () async {
+    test(
+        'commit-per rule: N commits with trailers and notes; verify, tamper, revert',
+        () async {
       final Directory d = project();
       final int base = commitCount(d);
       final String original = read(d, 'lib/a.dart') + read(d, 'lib/b.dart');

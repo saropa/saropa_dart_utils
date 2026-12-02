@@ -1,8 +1,7 @@
 import 'package:saropa_scan/src/clones/clones.dart';
 import 'package:test/test.dart';
 
-String _logic(String n) =>
-    '''
+String _logic(String n) => '''
 int $n(List<int> xs, int limit) {
   var total = 0;
   for (final x in xs) {
@@ -21,10 +20,11 @@ int $n(List<int> xs, int limit) {
 Map<String, FileUnit> _units(
   Map<String, String> srcs, {
   int minStatements = 4,
-}) => {
-  for (final e in srcs.entries)
-    e.key: extractFile(e.key, e.value, minStatements: minStatements)!,
-};
+}) =>
+    {
+      for (final e in srcs.entries)
+        e.key: extractFile(e.key, e.value, minStatements: minStatements)!,
+    };
 
 List<CloneCluster> _detect(Map<String, String> srcs, [CloneOptions? o]) {
   final opts = (o ?? CloneOptions.defaults()).copyWith(
@@ -153,8 +153,7 @@ void main() {
   });
 
   group('shapes', () {
-    String widget(String n, String t) =>
-        '''
+    String widget(String n, String t) => '''
 Widget $n(BuildContext context) {
   final a = 1;
   final b = 2;
