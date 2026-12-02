@@ -10,9 +10,11 @@ import { BuildBlocker, BuildResult } from './cli-build';
 export const setupButton = (): string => vscode.l10n.t('Set Up');
 export const showLogButton = (): string => vscode.l10n.t('Show Log');
 
-export const setupPrompt = (): string => vscode.l10n.t('Set up scanner (build from source)?');
-export const setupPromptDetail = (dir: string, version: string): string =>
-  vscode.l10n.t('Saropa Utils needs the saropa_scan scanner. It is compiled once from {0} (version {1}) with the Dart SDK and reused until that version changes.', dir, version);
+// The prompt names the source explicitly (shipped with the extension, not the workspace) so consent is informed: the user is
+// agreeing to compile code that came with the extension they installed, and nothing from the open folder.
+export const setupPrompt = (): string => vscode.l10n.t('Set up scanner (compile from source shipped with the extension)?');
+export const setupPromptDetail = (version: string, hash: string): string =>
+  vscode.l10n.t('Saropa Utils needs the saropa_scan scanner. It is compiled once with the Dart SDK from the scanner source shipped with this extension (version {0}, source {1}), in a private copy inside extension storage, and reused until that source changes. Nothing is written into the workspace.', version, hash);
 
 export const progressTitle = (version: string): string => vscode.l10n.t('Saropa Utils: setting up scanner {0}', version);
 export const progressStep = (s: 'pub-get' | 'compile'): string =>
@@ -23,7 +25,10 @@ export const setupDone = (version: string): string => vscode.l10n.t('Saropa Util
 /** Plain description of each blocker; joined into "missing" messages so the user sees exactly what to install or open. */
 export function blockerText(b: BuildBlocker): string {
   if (b === 'no-dart') { return vscode.l10n.t('Dart SDK not found on PATH'); }
-  if (b === 'no-source') { return vscode.l10n.t('scanner source (tool/scanner/pubspec.yaml) not found in the workspace or the extension'); }
+  // Trust is named first because it is the one blocker the user can fix with a single click (Manage Workspace Trust).
+  if (b === 'untrusted') { return vscode.l10n.t('this workspace is not trusted; trust it to set up the scanner'); }
+  // The workspace is never searched any more (security), so the text must not suggest adding tool/scanner to the project.
+  if (b === 'no-source') { return vscode.l10n.t('scanner source not bundled with this extension; reinstall or update the extension'); }
   return vscode.l10n.t('extension storage folder unavailable');
 }
 export const blockersText = (bs: BuildBlocker[]): string => bs.map(blockerText).join('; ');

@@ -5,7 +5,7 @@ import * as fs from 'fs';
 import * as fsp from 'fs/promises';
 import * as https from 'https';
 import * as path from 'path';
-import { BuildProbeDeps } from './cli-build';
+import { BuildIo, BuildProbeDeps } from './cli-build';
 import { DiscoveryDeps, joinLike } from './cli-discovery';
 import { wrapBatchLauncher } from '../core/spawn-safety';
 import { DownloadDeps, isAllowedDownloadUrl } from './cli-manifest';
@@ -37,10 +37,47 @@ export const nodeDiscoveryFs = (): Pick<DiscoveryDeps, 'isFile' | 'listDir' | 'w
 });
 
 /** Node fs for the build probe (cli-build.ts). Plain file check, unlike isFile: pubspec.yaml/.dart sources are never executable. */
-export const nodeBuildFs = (): Pick<BuildProbeDeps, 'exists' | 'readText'> => ({
-  exists: async (p) => { try { return (await fsp.stat(p)).isFile(); } catch { return false; } },
+export const nodeBuildFs = (): Pick<BuildProbeDeps, 'exists' | 'readText' | 'readBytes' | 'listFiles' | 'randomSuffix'> => ({
+  exists: plainFileExists,
   // 1 MB cap: a pubspec is tiny; anything larger is not a pubspec worth parsing.
   readText: async (p) => { try { const st = await fsp.stat(p); return st.isFile() && st.size < 1_048_576 ? await fsp.readFile(p, 'utf8') : undefined; } catch { return undefined; } },
+  // No cap: every source byte must reach the content hash, or two different sources could share a cache key.
+  readBytes: async (p) => { try { return await fsp.readFile(p); } catch { return undefined; } },
+  listFiles: (dir) => listFilesRecursive(dir, ''),
+  // 12 hex chars of CSPRNG: enough that two concurrent builds never pick the same work dir.
+  randomSuffix: () => crypto.randomBytes(6).toString('hex'),
+});
+
+/** Plain regular-file check (no executable bit), shared by the build probe and the build io. */
+async function plainFileExists(p: string): Promise<boolean> {
+  try { return (await fsp.stat(p)).isFile(); } catch { return false; }
+}
+
+/**
+ * Regular files under `dir` as `/`-joined relative paths. Dirent types come from lstat semantics, so symlinks are neither listed
+ * nor followed: a link cannot pull files from outside the bundled source into the hash or the build.
+ */
+async function listFilesRecursive(dir: string, prefix: string): Promise<string[]> {
+  let entries: fs.Dirent[];
+  try { entries = await fsp.readdir(dir, { withFileTypes: true }); } catch { return []; }
+  const out: string[] = [];
+  for (const e of entries) {
+    const rel = prefix ? `${prefix}/${e.name}` : e.name;
+    // Directories recurse; anything that is not a plain file (symlink, socket) is skipped.
+    if (e.isDirectory()) { out.push(...(await listFilesRecursive(path.join(dir, e.name), rel))); } else if (e.isFile()) { out.push(rel); }
+  }
+  return out;
+}
+
+/** Node fs half of the build io (cli-build.ts BuildIo); exec/cancel/step come from the vscode layer. */
+export const nodeBuildIo = (): Pick<BuildIo, 'mkdir' | 'removeDir' | 'rename' | 'copyDir' | 'exists'> => ({
+  mkdir: async (p) => { await fsp.mkdir(p, { recursive: true }); },
+  removeDir: (p) => fsp.rm(p, { recursive: true, force: true }),
+  // Plain rename (no overwrite fallback): failing when the target exists is what lets runBuild detect a concurrent winner.
+  rename: (a, b) => fsp.rename(a, b),
+  // .dart_tool is skipped: host-specific package config from wherever the source was prepared must not leak into this build.
+  copyDir: (a, b) => fsp.cp(a, b, { recursive: true, filter: (src) => path.basename(src) !== '.dart_tool' }),
+  exists: plainFileExists,
 });
 
 /**

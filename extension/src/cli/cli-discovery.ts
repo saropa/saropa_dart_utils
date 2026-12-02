@@ -4,8 +4,9 @@
  *   2. binary bundled in the (platform) VSIX: <extensionPath>/bin/<platform-arch>/saropa_scan[.exe]
  *   3. `saropa_scan` on PATH
  *   4. cached download in globalStorage: <storage>/cli/<version>/saropa_scan[.exe] (newest version wins)
- *   5. binary built from source earlier: <storage>/cli/built-<sourceVersion>/saropa_scan[.exe] (`built`)
- *   6. build from source (needs the user's consent once; reported as `build`, never run here; see cli-build.ts)
+ *   5. binary built from source earlier: <storage>/cli/built-<sourceHash>/saropa_scan[.exe] (`built`); keyed by a content hash of
+ *      the source bundled with the extension, so a same-version source with different code never reuses another build
+ *   6. build from source (trusted workspaces only; consent per source hash; reported as `build`, never run here; see cli-build.ts)
  *   7. on-demand download (needs the user's consent; reported as `download`, never run here)
  *   8. `dart run saropa_scan` via the legacy `saropaUtils.command` setting, with a warning
  * Build sits before download because the `scanner-v<ver>` release may not exist; a 404 there must never be the end of setup.
@@ -44,7 +45,7 @@ export interface DiscoveryDeps {
   downloadDeclined: boolean;
   /** Command setting for the last resort (`dart run saropa_scan:saropa_scan`). */
   legacyCommand: string;
-  /** Expected path of the binary built from the CURRENT source version; absent when no source was found (optional so older callers keep working). */
+  /** Expected path of the binary built from the CURRENT source hash; absent when no source was found or the workspace is untrusted (optional so older callers keep working). */
   builtPath?: string;
   /** Dart and the scanner source are both present, so a build can be offered. */
   buildAvailable?: boolean;
@@ -82,7 +83,7 @@ export const joinLike = (base: string, ...parts: string[]): string =>
 async function cachedBinary(d: DiscoveryDeps): Promise<string | undefined> {
   if (!d.storagePath) { return undefined; }
   const root = joinLike(d.storagePath, 'cli');
-  // Skip built-<ver> dirs: those belong to the `built` step, which only accepts the build of the current source version.
+  // Skip built-<hash> dirs: those belong to the `built` step, which only accepts the build of the current source hash.
   const versions = (await d.listDir(root)).filter((v) => !v.startsWith(BUILT_PREFIX)).sort((a, b) => compareVersions(b, a) ?? b.localeCompare(a));
   for (const v of versions) {
     const p = joinLike(root, v, exeName(d.platform));
@@ -125,7 +126,7 @@ export async function discoverCli(d: DiscoveryDeps): Promise<CliResolution> {
   if (onPath) { return { source: 'path', exe: onPath, args: [], display: `on PATH (${onPath})` }; }
   const cached = await cachedBinary(d);
   if (cached) { return { source: 'cached', exe: cached, args: [], display: `downloaded copy (${cached})` }; }
-  // A build of the current source version is reused as-is; a different source version has a different path, which forces a rebuild.
+  // A build of the current source hash is reused as-is; any source change has a different hash and path, which forces a rebuild.
   if (d.builtPath && await d.isFile(d.builtPath)) { return { source: 'built', exe: d.builtPath, args: [], display: `built from source (${d.builtPath})` }; }
   if (d.buildAvailable && !d.buildDeclined) { return { source: 'build', args: [], display: 'not installed: can be built from source' }; }
   if (!d.downloadDeclined) { return { source: 'download', args: [], display: 'not installed: a download is available' }; }
