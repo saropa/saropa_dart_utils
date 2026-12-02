@@ -25,6 +25,14 @@ jobs:
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
+      # tool/scanner has its own analysis_options.yaml that includes package:lints.
+      # Without resolving it, dart format ignores that file and falls back to the
+      # root page_width (100), reformatting ~250 scanner files that were formatted
+      # locally with the nested config. Resolve it so CI formats identically.
+      - name: Resolve scanner packages
+        run: dart pub get
+        working-directory: tool/scanner
+
       - name: Format check
         run: dart format --set-exit-if-changed .
 
