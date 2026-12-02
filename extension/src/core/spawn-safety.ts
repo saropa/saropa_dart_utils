@@ -1,4 +1,5 @@
 /** Validation of the user-configured scanner command and safe spawn planning. Pure (no vscode); never uses a shell. */
+import * as path from 'path';
 import { splitCommand } from './cli';
 
 export interface SpawnPlan { ok: boolean; exe: string; args: string[]; error?: string; display: string; verbatim?: boolean }
@@ -66,4 +67,23 @@ export function planSpawn(command: string, cliArgs: string[], platform: string =
 export function validateScannerPath(p: string): string | undefined {
   if (typeof p !== 'string' || /[\0\r\n]/.test(p) || p.length > 1024) { return 'saropaUtils.scannerPath is invalid'; }
   return undefined;
+}
+
+/**
+ * cwd for the `dart run saropa_scan:saropa_scan` fallback. `dart run <pkg>:<exe>` resolves <pkg> from the pubspec in its cwd, and the
+ * scanner package lives at <workspace>/tool/scanner, not at the workspace root, so running from the root always fails with
+ * "Could not find package saropa_scan". An explicit `saropaUtils.scannerPath` always wins; only when it is empty and the
+ * conventional folder has a pubspec do we use it. `exists` is injected so this stays pure and unit-testable.
+ */
+export function fallbackScannerCwd(root: string, scannerPath: string, exists: (p: string) => boolean): string | undefined {
+  if (scannerPath.trim() !== '') { return undefined; }
+  const dir = path.join(root, 'tool', 'scanner');
+  return exists(path.join(dir, 'pubspec.yaml')) ? dir : undefined;
+}
+
+/** Appends setting guidance to a `dart run` "package not found" failure so the user knows how to fix it. */
+export function actionableDartRunError(stderr: string): string {
+  if (!/Could not find package/i.test(stderr)) { return stderr; }
+  return `${stderr}
+Set saropaUtils.scannerPath to the folder containing the saropa_scan pubspec.yaml (e.g. tool/scanner), or set saropaUtils.cli.path to an installed saropa_scan executable.`;
 }

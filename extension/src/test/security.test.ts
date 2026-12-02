@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
-import { formatCommandLine, planSpawn, validateCommand } from '../core/spawn-safety';
+import { actionableDartRunError, fallbackScannerCwd, formatCommandLine, planSpawn, validateCommand } from '../core/spawn-safety';
 import { isSafeRelativePath, readJsonCapped, resolveInsideWorkspace } from '../core/safe-path';
 import { UNTRUSTED_MESSAGE, UntrustedWorkspaceError, assertTrusted } from '../core/trust';
 import { CliScannerClient } from '../core/scanner-client';
@@ -131,5 +131,19 @@ describe('spawn safety without a shell', () => {
   });
   it('still rejects injection characters and control characters', () => {
     for (const c of ['dart a;b', 'dart a|b', 'dart $x', 'dart a\u0000b']) { expect(validateCommand(c, 'win32').ok, c).toBe(false); }
+  });
+});
+
+describe('dart run fallback cwd', () => {
+  it('uses tool/scanner only when scannerPath is empty and its pubspec exists', () => {
+    const dir = path.join('/ws', 'tool', 'scanner');
+    expect(fallbackScannerCwd('/ws', '', (p) => p === path.join(dir, 'pubspec.yaml'))).toBe(dir);
+    expect(fallbackScannerCwd('/ws', '', () => false)).toBeUndefined();
+    expect(fallbackScannerCwd('/ws', 'custom', () => true)).toBeUndefined();
+  });
+  it('adds setting guidance only to package-not-found errors', () => {
+    expect(actionableDartRunError('Could not find package saropa_scan')).toContain('saropaUtils.scannerPath');
+    expect(actionableDartRunError('Could not find package saropa_scan')).toContain('saropaUtils.cli.path');
+    expect(actionableDartRunError('boom')).toBe('boom');
   });
 });

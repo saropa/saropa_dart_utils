@@ -1,11 +1,12 @@
 /** Real ScannerClient: async-spawns the Dart CLI (never blocks the extension host) and parses stderr progress. */
 import { ChildProcess, spawn } from 'child_process';
+import { existsSync } from 'fs';
 import * as path from 'path';
 import {
   buildDoctorArgs, buildDupesArgs, buildExcludeArgs, buildExplainArgs, buildFixArgs, buildScanArgs, classifyExit,
   parseExcludeList, parseScanReport,
 } from './cli';
-import { planSpawn, validateScannerPath, wrapBatchLauncher } from './spawn-safety';
+import { actionableDartRunError, fallbackScannerCwd, planSpawn, validateScannerPath, wrapBatchLauncher } from './spawn-safety';
 import { assertTrusted } from './trust';
 import { ProgressLineBuffer } from '../progress/progress-events';
 import { CliResolution } from '../cli/cli-discovery';
@@ -69,7 +70,10 @@ export class CliScannerClient implements ScannerClient {
     assertTrusted(cfg.isTrusted);
     const plan = await this.plan(cfg, args);
     if (typeof plan === 'string') { throw new Error(plan); }
-    const cwd = plan.cwd ? path.resolve(root, plan.cwd) : root;
+    // dart-run fallback only (resolved binaries have cwd undefined): with no scannerPath, use <root>/tool/scanner when present,
+    // because `dart run saropa_scan:saropa_scan` needs the package's own pubspec in cwd (bug: "Could not find package saropa_scan").
+    const fallback = plan.cwd === undefined ? undefined : fallbackScannerCwd(root, plan.cwd, existsSync);
+    const cwd = fallback ?? (plan.cwd ? path.resolve(root, plan.cwd) : root);
     const r = await retryWhileBusy<RunOut>({
       attempt: async () => { const o = await this.spawnOnce({ exe: plan.exe, args: plan.args, cwd, verbatim: plan.verbatim }, token, onProgress); return { code: o.code, value: o }; },
       sleep: (ms) => sleep(ms, token), cancelled: () => token.cancelled,
@@ -101,7 +105,7 @@ export class CliScannerClient implements ScannerClient {
   private check(r: RunOut, what: string): void {
     const kind = classifyExit(r.code);
     if (kind === 'cancelled') { throw new ScanCancelledError(); }
-    if (kind === 'error') { throw new Error(`${what} failed: ${r.stderr.trim() || `exit code ${r.code}${r.code === EXIT_BUSY ? ' (another scan is running)' : ''}`}`); }
+    if (kind === 'error') { throw new Error(`${what} failed: ${actionableDartRunError(r.stderr.trim()) || `exit code ${r.code}${r.code === EXIT_BUSY ? ' (another scan is running)' : ''}`}`); }
   }
 
   private async findings(args: string[], opts: ScanOptions, token: CancelToken, on?: ProgressSink): Promise<ScanResult> {
