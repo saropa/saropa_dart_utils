@@ -4,13 +4,19 @@
  *   2. binary bundled in the (platform) VSIX: <extensionPath>/bin/<platform-arch>/saropa_scan[.exe]
  *   3. `saropa_scan` on PATH
  *   4. cached download in globalStorage: <storage>/cli/<version>/saropa_scan[.exe] (newest version wins)
- *   5. on-demand download (needs the user's consent; reported as `download`, never run here)
- *   6. `dart run saropa_scan` via the legacy `saropaUtils.command` setting, with a warning
+ *   5. binary built from source earlier: <storage>/cli/built-<sourceVersion>/saropa_scan[.exe] (`built`)
+ *   6. build from source (needs the user's consent once; reported as `build`, never run here; see cli-build.ts)
+ *   7. on-demand download (needs the user's consent; reported as `download`, never run here)
+ *   8. `dart run saropa_scan` via the legacy `saropaUtils.command` setting, with a warning
+ * Build sits before download because the `scanner-v<ver>` release may not exist; a 404 there must never be the end of setup.
  */
 import * as path from 'path';
 import { compareVersions } from '../versions/semver';
 
-export type CliSource = 'setting' | 'bundled' | 'path' | 'cached' | 'download' | 'dart-run';
+export type CliSource = 'setting' | 'bundled' | 'path' | 'cached' | 'built' | 'build' | 'download' | 'dart-run';
+
+/** Prefix of cache directories that hold a locally built scanner; kept apart from downloads so a stale build is never picked as `cached`. */
+export const BUILT_PREFIX = 'built-';
 
 export interface CliResolution {
   source: CliSource;
@@ -38,6 +44,14 @@ export interface DiscoveryDeps {
   downloadDeclined: boolean;
   /** Command setting for the last resort (`dart run saropa_scan:saropa_scan`). */
   legacyCommand: string;
+  /** Expected path of the binary built from the CURRENT source version; absent when no source was found (optional so older callers keep working). */
+  builtPath?: string;
+  /** Dart and the scanner source are both present, so a build can be offered. */
+  buildAvailable?: boolean;
+  /** The user declined the build prompt, or a build already failed this session: skip straight to download. */
+  buildDeclined?: boolean;
+  /** Plain-language list of what makes a build impossible (e.g. "Dart SDK not found on PATH"), surfaced on the dart-run fallback. */
+  buildBlocker?: string;
 }
 
 export const platformKey = (platform: string, arch: string): string => `${platform}-${arch}`;
@@ -68,7 +82,8 @@ export const joinLike = (base: string, ...parts: string[]): string =>
 async function cachedBinary(d: DiscoveryDeps): Promise<string | undefined> {
   if (!d.storagePath) { return undefined; }
   const root = joinLike(d.storagePath, 'cli');
-  const versions = (await d.listDir(root)).sort((a, b) => compareVersions(b, a) ?? b.localeCompare(a));
+  // Skip built-<ver> dirs: those belong to the `built` step, which only accepts the build of the current source version.
+  const versions = (await d.listDir(root)).filter((v) => !v.startsWith(BUILT_PREFIX)).sort((a, b) => compareVersions(b, a) ?? b.localeCompare(a));
   for (const v of versions) {
     const p = joinLike(root, v, exeName(d.platform));
     if (await d.isFile(p)) { return p; }
@@ -86,7 +101,7 @@ function splitLegacy(cmd: string): { exe: string; args: string[] } {
  * one Flutter ships in `bin\\cache\\dart-sdk\\bin`; only if neither exists return the `.bat` (the spawn layer wraps it via cmd.exe
  * with a validated command line). Other platforms and non-`dart` launchers are returned unchanged.
  */
-export async function resolveDartLauncher(d: DiscoveryDeps, exe: string): Promise<string> {
+export async function resolveDartLauncher(d: Pick<DiscoveryDeps, 'platform' | 'which' | 'isFile'>, exe: string): Promise<string> {
   if (d.platform !== 'win32' || exe.toLowerCase() !== 'dart') { return exe; }
   const direct = await d.which('dart.exe');
   if (direct) { return direct; }
@@ -110,8 +125,14 @@ export async function discoverCli(d: DiscoveryDeps): Promise<CliResolution> {
   if (onPath) { return { source: 'path', exe: onPath, args: [], display: `on PATH (${onPath})` }; }
   const cached = await cachedBinary(d);
   if (cached) { return { source: 'cached', exe: cached, args: [], display: `downloaded copy (${cached})` }; }
+  // A build of the current source version is reused as-is; a different source version has a different path, which forces a rebuild.
+  if (d.builtPath && await d.isFile(d.builtPath)) { return { source: 'built', exe: d.builtPath, args: [], display: `built from source (${d.builtPath})` }; }
+  if (d.buildAvailable && !d.buildDeclined) { return { source: 'build', args: [], display: 'not installed: can be built from source' }; }
   if (!d.downloadDeclined) { return { source: 'download', args: [], display: 'not installed: a download is available' }; }
   const legacy = splitLegacy(d.legacyCommand);
-  return { source: 'dart-run', exe: await resolveDartLauncher(d, legacy.exe), args: legacy.args, display: `\`${d.legacyCommand}\` (Dart source fallback)`,
-    warning: 'Using the slow Dart fallback; install the bundled/downloaded scanner or set saropaUtils.cli.path.' };
+  // Name exactly what blocks self-setup when known, so the fallback's failure is explainable without reading settings docs.
+  const warning = d.buildBlocker
+    ? `Scanner setup is not possible (${d.buildBlocker}); using the slow Dart fallback.`
+    : 'Using the slow Dart fallback; install the bundled/downloaded scanner or set saropaUtils.cli.path.';
+  return { source: 'dart-run', exe: await resolveDartLauncher(d, legacy.exe), args: legacy.args, display: `\`${d.legacyCommand}\` (Dart source fallback)`, warning };
 }

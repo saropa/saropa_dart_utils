@@ -39,4 +39,6 @@ export function registerVersionCommands(d: CommandDeps, reg: Reg): void {
     }
   });
   reg('downloadCli', () => d.cli.retryDownload());
+  // Manual re-run of scanner self-setup (normally triggered automatically by the first scan); clears earlier "no" answers.
+  reg('setupScanner', () => d.cli.setup());
 }

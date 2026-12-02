@@ -33,7 +33,8 @@ import { ScreenPanel } from './webview/screen-panel';
 
 export function runActivation(ctx: vscode.ExtensionContext, output: vscode.OutputChannel, clientOverride?: ScannerClient): ScannerApi {
   const log = (l: string): void => { output.appendLine(l); appendRunLog(workspaceRoot(), l); };
-  const cli = new CliManager(ctx, log);
+  // output.show: the scanner build-failure notification offers "Show Log" so the full Dart output is one click away.
+  const cli = new CliManager(ctx, log, () => output.show());
   const client: ScannerClient = clientOverride ?? new CliScannerClient(() => ({
     command: getSetting<string>('command', 'dart run saropa_scan:saropa_scan'), scannerPath: getSetting<string>('scannerPath', ''),
     isTrusted: () => vscode.workspace.isTrusted, resolve: () => cli.resolve(),

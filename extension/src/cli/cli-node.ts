@@ -5,7 +5,9 @@ import * as fs from 'fs';
 import * as fsp from 'fs/promises';
 import * as https from 'https';
 import * as path from 'path';
+import { BuildProbeDeps } from './cli-build';
 import { DiscoveryDeps, joinLike } from './cli-discovery';
+import { wrapBatchLauncher } from '../core/spawn-safety';
 import { DownloadDeps, isAllowedDownloadUrl } from './cli-manifest';
 
 export async function isExecutableFile(p: string, platform: string = process.platform): Promise<boolean> {
@@ -33,6 +35,33 @@ export const nodeDiscoveryFs = (): Pick<DiscoveryDeps, 'isFile' | 'listDir' | 'w
   listDir: async (p) => { try { return await fsp.readdir(p); } catch { return []; } },
   which: (n) => whichOnPath(n),
 });
+
+/** Node fs for the build probe (cli-build.ts). Plain file check, unlike isFile: pubspec.yaml/.dart sources are never executable. */
+export const nodeBuildFs = (): Pick<BuildProbeDeps, 'exists' | 'readText'> => ({
+  exists: async (p) => { try { return (await fsp.stat(p)).isFile(); } catch { return false; } },
+  // 1 MB cap: a pubspec is tiny; anything larger is not a pubspec worth parsing.
+  readText: async (p) => { try { const st = await fsp.stat(p); return st.isFile() && st.size < 1_048_576 ? await fsp.readFile(p, 'utf8') : undefined; } catch { return undefined; } },
+});
+
+/**
+ * Build-step runner: spawns without a shell (a Flutter `dart.bat` goes through the validated cmd.exe wrapper), streams every output
+ * line to `onLine` (the output channel) and kills the whole tree when `isCancelled` flips, polled each second because the vscode
+ * cancellation token is not a Node event source here.
+ */
+export function execStreaming(exe: string, args: string[], cwd: string, onLine: (l: string) => void, isCancelled: () => boolean): Promise<{ code: number; output: string }> {
+  return new Promise((resolve) => {
+    const w = wrapBatchLauncher(exe, args);
+    if (!w.ok) { resolve({ code: 2, output: w.error ?? 'invalid command' }); return; }
+    let output = '';
+    const take = (d: Buffer): void => { const s = d.toString(); if (output.length < 1_000_000) { output += s; } s.split(/\r?\n/).filter(Boolean).forEach(onLine); };
+    const child = spawn(w.exe, w.args, { cwd, shell: false, windowsHide: true, windowsVerbatimArguments: w.verbatim, detached: process.platform !== 'win32' });
+    const poll = setInterval(() => { if (isCancelled()) { killTree(child); } }, 1000);
+    child.stdout.on('data', take); child.stderr.on('data', take);
+    // ENOENT etc.: report as a failed step with the reason instead of rejecting, so the caller shows a message (no silent failure).
+    child.on('error', (e) => { clearInterval(poll); resolve({ code: 2, output: `${output}\n${e.message}` }); });
+    child.on('close', (code) => { clearInterval(poll); resolve({ code: code ?? 2, output }); });
+  });
+}
 
 /** GET with at most 5 redirects; every hop must itself be an allowed https URL. */
 function get(url: string, hops = 0): Promise<import('http').IncomingMessage> {
