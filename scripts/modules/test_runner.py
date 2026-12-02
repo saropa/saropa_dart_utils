@@ -25,6 +25,10 @@ from . import ui
 MAX_DEFAULT_WORKERS = 4  # Dart toolchain is CPU-bound; more workers do not help.
 MAX_BATCH_FILES = 10  # Cap so progress advances in small steps.
 LOCK_MARKERS = ("being used by another process", "PathAccessException")
+# Silence longer than this means a hung batch (slowest legit file emits within
+# seconds); see _watchdog. Single source of truth for the stall limit.
+STALL_SECONDS = 240
+STALL_MARKER = "STALLED"  # Appended to raw output when the watchdog killed a batch.
 
 
 def format_elapsed(seconds: float) -> str:
@@ -100,10 +104,11 @@ def _run_batch(project_dir: Path, bid: int, files: list[str], prog: Progress) ->
     """Run one batch (retrying once on a Flutter cache lock); return exit code."""
     for attempt in (1, 2):
         code, raw = _spawn(project_dir, bid, files, prog)
-        locked = any(m in raw for m in LOCK_MARKERS)
-        if code == 0 or not locked or attempt == 2:
+        # Cache-lock clashes and watchdog kills are both transient: retry once.
+        retryable = STALL_MARKER in raw or any(m in raw for m in LOCK_MARKERS)
+        if code == 0 or not retryable or attempt == 2:
             break
-        time.sleep(5)  # Another flutter_tester holds the cache; wait and retry.
+        time.sleep(5)  # Let the lock holder / killed tree release before retrying.
     with prog.lock:
         prog.done_files += len(files)
         prog.running.pop(bid, None)
@@ -127,12 +132,34 @@ def _spawn(project_dir: Path, bid: int, files: list[str], prog: Progress) -> tup
         cmd, cwd=project_dir, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
         text=True, shell=platform_mod.get_shell_mode(), encoding="utf-8", errors="replace",
     )
+    # Stall watchdog: a flutter test process can go silent with no tester child
+    # (observed: 3 batches idle 22 min, same files pass alone in 11s), which
+    # blocked the stdout loop below forever and hung the whole publish. Killing
+    # the process tree closes the pipe so the loop ends and the batch is retried.
+    last_output = [time.monotonic()]
+    done = threading.Event()
+    threading.Thread(target=_watchdog, args=(proc, last_output, done), daemon=True).start()
     for line in proc.stdout or []:
+        last_output[0] = time.monotonic()
         try:
             _handle_event(json.loads(line), bid, state, prog)
         except (json.JSONDecodeError, KeyError, TypeError):
             raw.append(line)  # Non-JSON output (build errors) kept for diagnosis.
-    return proc.wait(), "".join(raw)
+    done.set()
+    code = proc.wait()
+    if time.monotonic() - last_output[0] > STALL_SECONDS:
+        raw.append(f"{STALL_MARKER}: no output for {STALL_SECONDS}s, process tree killed\n")
+    return code, "".join(raw)
+
+
+def _watchdog(proc: subprocess.Popen, last_output: list[float], done: threading.Event) -> None:
+    """Kill the batch's process tree when it emits nothing for STALL_SECONDS."""
+    while not done.wait(5):
+        if time.monotonic() - last_output[0] > STALL_SECONDS:
+            # /T kills children too: with shell=True proc is only the wrapper.
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                           capture_output=True, check=False)
+            return
 
 
 def _render(prog: Progress) -> str:
