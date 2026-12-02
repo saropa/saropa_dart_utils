@@ -29,7 +29,8 @@ Future<void> main(List<String> argv) async {
   final dirs = corpus.listSync().whereType<Directory>().where((d) {
     final n = d.path.split('/').last;
     return only == null || only.any(n.startsWith);
-  }).toList()..sort((x, y) => x.path.compareTo(y.path));
+  }).toList()
+    ..sort((x, y) => x.path.compareTo(y.path));
 
   final results = <Map<String, Object?>>[];
   var next = 0;
@@ -140,8 +141,7 @@ Future<Map<String, Object?>> _run(
       errors += ((jsonDecode(l)['summary'] as Map)['errors'] as int?) ?? 0;
     }
   }
-  final crash =
-      timedOut ||
+  final crash = timedOut ||
       code >= 2 ||
       errors > 0 ||
       text.contains('Unhandled exception');

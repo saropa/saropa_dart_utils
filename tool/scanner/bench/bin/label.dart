@@ -73,7 +73,8 @@ Future<void> main(List<String> argv) async {
     ..addOption('seed', defaultsTo: '1')
     ..addOption(
       'repos',
-      defaultsTo: '/home/user/saropa/saropa_lints,/home/user/saropa/saropa_drift_advisor',
+      defaultsTo:
+          '/home/user/saropa/saropa_lints,/home/user/saropa/saropa_drift_advisor',
     )
     ..addOption('detector', defaultsTo: 'scan', allowed: ['scan', 'libmatch'])
     ..addOption('cmd')
@@ -85,10 +86,8 @@ Future<void> main(List<String> argv) async {
   final n = parseIntArg('n', a['n'] as String?);
   final seed = parseIntArg('seed', a['seed'] as String?);
   final sc = resolveScanner(a['exe'] as String?);
-  final repos = (a['repos'] as String)
-      .split(',')
-      .where((s) => s.isNotEmpty)
-      .toList();
+  final repos =
+      (a['repos'] as String).split(',').where((s) => s.isNotEmpty).toList();
   final fromJson = <String, String>{
     for (final kv in (a['from-json'] as String? ?? '').split(','))
       if (kv.contains('=')) kv.split('=')[0]: kv.split('=')[1],
@@ -277,7 +276,15 @@ Future<void> main(List<String> argv) async {
       ..writeln()
       ..writeln('### ${r['id']}  ${r['finding']}')
       ..writeln(
-        '<!-- ${jsonEncode({'id': r['id'], 'sig': r['sig'], 'tier': r['tier'], 'similarity': r['similarity'], 'size': r['size'], 'rule': r['ruleId'], 'repo': r['repo']})} -->',
+        '<!-- ${jsonEncode({
+              'id': r['id'],
+              'sig': r['sig'],
+              'tier': r['tier'],
+              'similarity': r['similarity'],
+              'size': r['size'],
+              'rule': r['ruleId'],
+              'repo': r['repo']
+            })} -->',
       )
       ..writeln()
       ..writeln(

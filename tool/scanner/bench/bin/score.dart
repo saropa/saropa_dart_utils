@@ -52,9 +52,8 @@ Future<(List<CloneCluster>, double)> _run(String root, ArgResults a) async {
   final preset = a['preset'] as String?;
   // Product defaults (2 occurrences for substantial blocks, 3 for small ones);
   // a preset replaces them; explicit flags override either.
-  var o = preset == null
-      ? CloneOptions.defaults()
-      : CloneOptions.preset(preset);
+  var o =
+      preset == null ? CloneOptions.defaults() : CloneOptions.preset(preset);
   o = o.copyWith(
     minStatements: preset == null
         ? parseIntArg('min-statements', a['min-statements'] as String?)
@@ -96,7 +95,8 @@ Future<void> main(List<String> argv) async {
       'engine',
       defaultsTo: 'classic',
       allowed: ['classic', 'ulf1', 'ulf2'],
-      help: 'classic = CloneRunner; ulf1/ulf2 = UlfIndex.dupes at that level (bench/src/ulf_clusters.dart)',
+      help:
+          'classic = CloneRunner; ulf1/ulf2 = UlfIndex.dupes at that level (bench/src/ulf_clusters.dart)',
     )
     ..addOption('ulf-min-tokens', defaultsTo: '20')
     ..addOption(
@@ -109,10 +109,8 @@ Future<void> main(List<String> argv) async {
     ..addFlag('skip-baseline', negatable: false);
   final a = p.parse(argv);
   final dir = (a['dir'] as String);
-  final truth =
-      (jsonDecode(File('$dir/truth.json').readAsStringSync())
-              as Map<String, dynamic>)['entries']
-          as List;
+  final truth = (jsonDecode(File('$dir/truth.json').readAsStringSync())
+      as Map<String, dynamic>)['entries'] as List;
 
   final (clusters, secs) = await _run('$dir/corpus', a);
   final byFile = <String, List<(CloneBlock, CloneCluster)>>{};
@@ -138,11 +136,9 @@ Future<void> main(List<String> argv) async {
       if (!_ov(b, ts, te)) continue;
       any = true;
       touched.add(c);
-      for (
-        var l = (b.range.startLine > ts ? b.range.startLine : ts);
-        l <= (b.range.endLine < te ? b.range.endLine : te);
-        l++
-      ) {
+      for (var l = (b.range.startLine > ts ? b.range.startLine : ts);
+          l <= (b.range.endLine < te ? b.range.endLine : te);
+          l++) {
         covered.add(l);
         if (b.kind != BlockKind.expression) coveredStruct.add(l);
       }
@@ -154,11 +150,9 @@ Future<void> main(List<String> argv) async {
       );
       if (hasSrc) {
         partner = true;
-        for (
-          var l = (b.range.startLine > ts ? b.range.startLine : ts);
-          l <= (b.range.endLine < te ? b.range.endLine : te);
-          l++
-        ) {
+        for (var l = (b.range.startLine > ts ? b.range.startLine : ts);
+            l <= (b.range.endLine < te ? b.range.endLine : te);
+            l++) {
           partnerCovered.add(l);
         }
       }
@@ -306,12 +300,11 @@ Future<void> main(List<String> argv) async {
       final r = g.isEmpty
           ? 1.0
           : g.where((o) => o.kind == 'found' || o.kind == 'partial').length /
-                g.length;
+              g.length;
       // Gate threshold is CLI input (`key=0.9`); strict helper reports a
       // missing/malformed value clearly instead of RangeError/FormatException.
       final ok =
-          r >=
-          parseDoubleArg('gate', parts.length > 1 ? parts[1] : null);
+          r >= parseDoubleArg('gate', parts.length > 1 ? parts[1] : null);
       print(
         'GATE ${parts[0]} recall ${r.toStringAsFixed(2)} >= ${parts[1]}: ${ok ? 'ok' : 'FAIL'}',
       );

@@ -29,16 +29,16 @@ import '../src/detector_io.dart';
 
 class Entry {
   Entry(this.j)
-    : id = j['id'] as String,
-      file = j['file'] as String,
-      start = j['startLine'] as int,
-      end = j['endLine'] as int,
-      op = j['operator'] as String,
-      type = j['type'] as String,
-      expect = j['expect'] as String,
-      member = (j['member'] as Map).cast<String, dynamic>(),
-      import = j['import'] as String,
-      call = j['expectedCall'] as String;
+      : id = j['id'] as String,
+        file = j['file'] as String,
+        start = j['startLine'] as int,
+        end = j['endLine'] as int,
+        op = j['operator'] as String,
+        type = j['type'] as String,
+        expect = j['expect'] as String,
+        member = (j['member'] as Map).cast<String, dynamic>(),
+        import = j['import'] as String,
+        call = j['expectedCall'] as String;
   final Map<String, dynamic> j;
   final String id, file, op, type, expect, import, call;
   final int start, end;
@@ -176,9 +176,8 @@ Map<String, dynamic> _evaluate(
     final mem = g.where((r) => r.memberOk).length;
     final call = g.where((r) => r.callOk).length;
     final safe = g.where((r) => r.best?.isSafe == true).length;
-    final rev = g
-        .where((r) => r.best != null && r.best!.isSafe == false)
-        .length;
+    final rev =
+        g.where((r) => r.best != null && r.best!.isSafe == false).length;
     final crit = g.where((r) => r.critical).length;
     p(
       '${label.padRight(18)}${type.padRight(5)}${'${g.length}'.padLeft(4)} ${_pct(loc, g.length).padLeft(8)} ${_pct(mem, g.length).padLeft(7)} ${_pct(call, g.length).padLeft(6)}  ${'$safe'.padLeft(4)}  ${'$rev'.padLeft(6)}  ${'$crit'.padLeft(8)}'
@@ -211,7 +210,8 @@ Map<String, dynamic> _evaluate(
   p('-- by library category (match entries)');
   final cats = {
     for (final r in match) r.entry.member['category'] as String,
-  }.toList()..sort();
+  }.toList()
+    ..sort();
   final catJson = <String, dynamic>{};
   for (final c in cats) {
     final g = match.where((r) => r.entry.member['category'] == c).toList();
@@ -261,8 +261,7 @@ Map<String, dynamic> _evaluate(
   final tiers = <String, List<bool>>{};
   for (final r in results.where((r) => r.best != null)) {
     final tier = r.best!.safety ?? 'none';
-    final correct =
-        !r.entry.isDecoy &&
+    final correct = !r.entry.isDecoy &&
         r.memberOk &&
         (r.entry.expect == 'diverge' || r.callOk || r.best!.newTexts.isEmpty);
     tiers.putIfAbsent(tier, () => []).add(correct);
@@ -279,9 +278,8 @@ Map<String, dynamic> _evaluate(
   final crit = results.where((r) => r.critical).toList();
   // A `safe` finding that names another library member may still be a valid alternative
   // (the library has overlapping members); those are reported separately as "suspect".
-  final critSuspect = crit
-      .where((r) => r.criticalWhy.contains('wrong member'))
-      .length;
+  final critSuspect =
+      crit.where((r) => r.criticalWhy.contains('wrong member')).length;
   p(
     'CRITICAL errors (wrong finding labelled safe): ${crit.length} '
     '(definite ${crit.length - critSuspect}, wrong-member suspects ${critSuspect})',
@@ -303,18 +301,15 @@ Map<String, dynamic> _evaluate(
     ..['recall'] = match.isEmpty ? 0.0 : memberOk / match.length
     ..['located'] = match.isEmpty ? 0.0 : located / match.length
     ..['call'] = memberOk == 0 ? 0.0 : callOk / memberOk
-    ..['decoyPrecision'] = decoys.isEmpty
-        ? 1.0
-        : (decoys.length - fp) / decoys.length
+    ..['decoyPrecision'] =
+        decoys.isEmpty ? 1.0 : (decoys.length - fp) / decoys.length
     ..['decoyFalsePositives'] = fp
     ..['critical'] = crit.length
     ..['criticalDefinite'] = crit.length - critSuspect
-    ..['divergeFlagged'] = div.isEmpty
-        ? 0.0
-        : div.where((r) => r.flagged).length / div.length
-    ..['findingPrecision'] = run.findings.isEmpty
-        ? 1.0
-        : tpF / run.findings.length
+    ..['divergeFlagged'] =
+        div.isEmpty ? 0.0 : div.where((r) => r.flagged).length / div.length
+    ..['findingPrecision'] =
+        run.findings.isEmpty ? 1.0 : tpF / run.findings.length
     ..['strayFindings'] = stray
     ..['byOperator'] = opJson
     ..['byCategory'] = catJson

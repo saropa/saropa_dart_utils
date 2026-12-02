@@ -164,23 +164,23 @@ class _Names extends RecursiveAstVisitor<void> {
 }
 
 Unit? renameLocals(Unit u, Random rng) => _tokenEdit(u, (unit, edits) {
-  final v = _Names();
-  unit.accept(v);
-  if (v.declared.isEmpty) return;
-  final fnName = (unit.declarations.first is FunctionDeclaration)
-      ? (unit.declarations.first as FunctionDeclaration).name.lexeme
-      : '';
-  String fresh(String n) => 'q${v.declared[n]}z${n.length}';
-  for (final d in v.declTokens) {
-    if (d.$3 == fnName) continue;
-    edits.add(_Edit(d.$1, d.$2, fresh(d.$3)));
-  }
-  for (final s in v.uses) {
-    if (v.declared.containsKey(s.name) && s.name != fnName) {
-      edits.add(_Edit(s.offset, s.end, fresh(s.name)));
-    }
-  }
-});
+      final v = _Names();
+      unit.accept(v);
+      if (v.declared.isEmpty) return;
+      final fnName = (unit.declarations.first is FunctionDeclaration)
+          ? (unit.declarations.first as FunctionDeclaration).name.lexeme
+          : '';
+      String fresh(String n) => 'q${v.declared[n]}z${n.length}';
+      for (final d in v.declTokens) {
+        if (d.$3 == fnName) continue;
+        edits.add(_Edit(d.$1, d.$2, fresh(d.$3)));
+      }
+      for (final s in v.uses) {
+        if (v.declared.containsKey(s.name) && s.name != fnName) {
+          edits.add(_Edit(s.offset, s.end, fresh(s.name)));
+        }
+      }
+    });
 
 class _Lits extends RecursiveAstVisitor<void> {
   final List<AstNode> lits = <AstNode>[];
@@ -198,27 +198,27 @@ class _Lits extends RecursiveAstVisitor<void> {
 
 Unit? Function(Unit, Random) changeLiterals(double fraction) =>
     (Unit u, Random rng) => _tokenEdit(u, (unit, edits) {
-      final v = _Lits();
-      unit.accept(v);
-      for (final l in v.lits) {
-        if (rng.nextDouble() > fraction) continue;
-        if (l is IntegerLiteral && l.value != null) {
-          edits.add(_Edit(l.offset, l.end, '${l.value! + 7}'));
-        } else if (l is DoubleLiteral) {
-          edits.add(_Edit(l.offset, l.end, '${l.value + 0.5}'));
-        } else if (l is SimpleStringLiteral) {
-          edits.add(_Edit(l.end - 1, l.end - 1, 'Z'));
-        }
-      }
-      if (edits.isEmpty && v.lits.isNotEmpty && fraction > 0) {
-        final l = v.lits.first;
-        if (l is IntegerLiteral && l.value != null) {
-          edits.add(_Edit(l.offset, l.end, '${l.value! + 7}'));
-        } else if (l is SimpleStringLiteral) {
-          edits.add(_Edit(l.end - 1, l.end - 1, 'Z'));
-        }
-      }
-    });
+          final v = _Lits();
+          unit.accept(v);
+          for (final l in v.lits) {
+            if (rng.nextDouble() > fraction) continue;
+            if (l is IntegerLiteral && l.value != null) {
+              edits.add(_Edit(l.offset, l.end, '${l.value! + 7}'));
+            } else if (l is DoubleLiteral) {
+              edits.add(_Edit(l.offset, l.end, '${l.value + 0.5}'));
+            } else if (l is SimpleStringLiteral) {
+              edits.add(_Edit(l.end - 1, l.end - 1, 'Z'));
+            }
+          }
+          if (edits.isEmpty && v.lits.isNotEmpty && fraction > 0) {
+            final l = v.lits.first;
+            if (l is IntegerLiteral && l.value != null) {
+              edits.add(_Edit(l.offset, l.end, '${l.value! + 7}'));
+            } else if (l is SimpleStringLiteral) {
+              edits.add(_Edit(l.end - 1, l.end - 1, 'Z'));
+            }
+          }
+        });
 
 class _Types extends RecursiveAstVisitor<void> {
   final List<NamedType> types = <NamedType>[];
@@ -240,13 +240,13 @@ const Map<String, String> _typeSwap = <String, String>{
 };
 
 Unit? changeTypes(Unit u, Random rng) => _tokenEdit(u, (unit, edits) {
-  final v = _Types();
-  unit.accept(v);
-  for (final t in v.types) {
-    final to = _typeSwap[t.name2.lexeme];
-    if (to != null) edits.add(_Edit(t.name2.offset, t.name2.end, to));
-  }
-});
+      final v = _Types();
+      unit.accept(v);
+      for (final t in v.types) {
+        final to = _typeSwap[t.name2.lexeme];
+        if (to != null) edits.add(_Edit(t.name2.offset, t.name2.end, to));
+      }
+    });
 
 class _Bins extends RecursiveAstVisitor<void> {
   final List<BinaryExpression> bins = <BinaryExpression>[];
@@ -271,13 +271,14 @@ const Map<String, String> _opSwap = <String, String>{
   '*': '/',
 };
 
-Unit? Function(Unit, Random) swapOps(int k) =>
-    (Unit u, Random rng) => _tokenEdit(u, (unit, edits) {
+Unit? Function(Unit, Random) swapOps(int k) => (Unit u, Random rng) =>
+    _tokenEdit(u, (unit, edits) {
       final v = _Bins();
       unit.accept(v);
-      final el =
-          v.bins.where((b) => _opSwap.containsKey(b.operator.lexeme)).toList()
-            ..shuffle(rng);
+      final el = v.bins
+          .where((b) => _opSwap.containsKey(b.operator.lexeme))
+          .toList()
+        ..shuffle(rng);
       for (final b in el.take(k)) {
         edits.add(
           _Edit(b.operator.offset, b.operator.end, _opSwap[b.operator.lexeme]!),
@@ -311,36 +312,36 @@ Unit? reformat(Unit u, Random rng) {
 Unit? exact(Unit u, Random rng) => u.copy();
 
 Unit? Function(Unit, Random) deleteStmts(int k) => (Unit u, Random rng) {
-  final s = splitStatements(u.body);
-  if (s == null || s.length < 6 + k) return null;
-  final idx = List<int>.generate(s.length, (i) => i)..shuffle(rng);
-  final del = idx.take(k).toSet();
-  return Unit(
-    u.header,
-    [
-      for (var i = 0; i < s.length; i++)
-        if (!del.contains(i)) s[i],
-    ].join('\n'),
-    u.footer,
-  );
-};
+      final s = splitStatements(u.body);
+      if (s == null || s.length < 6 + k) return null;
+      final idx = List<int>.generate(s.length, (i) => i)..shuffle(rng);
+      final del = idx.take(k).toSet();
+      return Unit(
+        u.header,
+        [
+          for (var i = 0; i < s.length; i++)
+            if (!del.contains(i)) s[i],
+        ].join('\n'),
+        u.footer,
+      );
+    };
 
 Unit? Function(Unit, Random) insertStmts(int k) => (Unit u, Random rng) {
-  final s = splitStatements(u.body);
-  if (s == null) return null;
-  for (var j = 0; j < k; j++) {
-    final n = rng.nextInt(1000);
-    final ins = <String>[
-      'final int _ins$n = $n;',
-      'assert($n > 0);',
-      "debugPrint('step $n');",
-      '_log$n();',
-    ][rng.nextInt(4)];
-    s.insert(rng.nextInt(s.length + 1), ins);
-  }
-  final r = Unit(u.header, s.join('\n'), u.footer);
-  return parsesClean(r.text) ? r : null;
-};
+      final s = splitStatements(u.body);
+      if (s == null) return null;
+      for (var j = 0; j < k; j++) {
+        final n = rng.nextInt(1000);
+        final ins = <String>[
+          'final int _ins$n = $n;',
+          'assert($n > 0);',
+          "debugPrint('step $n');",
+          '_log$n();',
+        ][rng.nextInt(4)];
+        s.insert(rng.nextInt(s.length + 1), ins);
+      }
+      final r = Unit(u.header, s.join('\n'), u.footer);
+      return parsesClean(r.text) ? r : null;
+    };
 
 final RegExp _word = RegExp(r'[A-Za-z_]\w*');
 const Set<String> _kw = <String>{

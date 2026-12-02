@@ -54,8 +54,8 @@ void main(List<String> argv) {
   final match = base.where(isMatch).toList();
   final ids = [for (final e in match) e['id'] as String];
   Map<String, Map<String, dynamic>> byId(String n) => {
-    for (final e in det[n]!) e['id'] as String: e,
-  };
+        for (final e in det[n]!) e['id'] as String: e,
+      };
   final idx = {for (final n in names) n: byId(n)};
   final libEngines = names.where((n) => n != 'scan').toList();
 
@@ -75,9 +75,8 @@ void main(List<String> argv) {
     final m = es.where(isMatch).toList();
     final mem = m.where((e) => e['memberOk'] == true).length;
     final loc = m.where((e) => e['located'] == true).length;
-    final call = m
-        .where((e) => e['memberOk'] == true && e['callOk'] == true)
-        .length;
+    final call =
+        m.where((e) => e['memberOk'] == true && e['callOk'] == true).length;
     final crit = es.where((e) => e['critical'] == true).length;
     final critDef = es
         .where(
@@ -183,9 +182,8 @@ void main(List<String> argv) {
           var allBenign = true;
           for (final h in (e['hitRules'] as List).cast<String>()) {
             if (!h.endsWith(':safe')) continue;
-            final rule = h
-                .substring(0, h.length - 5)
-                .replaceAll('.diverges', '');
+            final rule =
+                h.substring(0, h.length - 5).replaceAll('.diverges', '');
             final cands = byRule[rule] ?? const [];
             final ok = want != null && cands.any((m) => sig(m) == sig(want));
             if (!ok) allBenign = false;

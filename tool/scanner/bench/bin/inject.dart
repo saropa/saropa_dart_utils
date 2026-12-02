@@ -132,8 +132,7 @@ Future<void> main(List<String> argv) async {
     )
     ..addOption(
       'roots',
-      defaultsTo:
-          'saropa_lints=/home/user/saropa/saropa_lints/lib,'
+      defaultsTo: 'saropa_lints=/home/user/saropa/saropa_lints/lib,'
           'drift=/home/user/saropa/saropa_drift_advisor/lib,'
           'utils=/home/user/saropa_dart_utils/lib',
     );
@@ -154,18 +153,17 @@ Future<void> main(List<String> argv) async {
   for (final spec in (a['roots'] as String).split(',')) {
     final kv = spec.split('=');
     final root = Directory(kv[1]).absolute.path;
-    final list =
-        Directory(root)
-            .listSync(recursive: true, followLinks: false)
-            .whereType<File>()
-            .where(
-              (f) =>
-                  f.path.endsWith('.dart') &&
-                  !f.path.endsWith('.g.dart') &&
-                  !f.path.endsWith('.freezed.dart'),
-            )
-            .toList()
-          ..sort((x, y) => x.path.compareTo(y.path));
+    final list = Directory(root)
+        .listSync(recursive: true, followLinks: false)
+        .whereType<File>()
+        .where(
+          (f) =>
+              f.path.endsWith('.dart') &&
+              !f.path.endsWith('.g.dart') &&
+              !f.path.endsWith('.freezed.dart'),
+        )
+        .toList()
+      ..sort((x, y) => x.path.compareTo(y.path));
     for (final f in list) {
       files['${kv[0]}/${_rel(root, f.path)}'] = f.readAsStringSync();
     }
@@ -254,8 +252,7 @@ Future<void> main(List<String> argv) async {
       } else {
         final hdr = src.substring(c.start, c.openBrace + 1);
         final newName = '${c.name}Inj$id';
-        final h =
-            hdr.substring(0, c.nameOff - c.start) +
+        final h = hdr.substring(0, c.nameOff - c.start) +
             newName +
             hdr.substring(c.nameEnd - c.start);
         final bodyStart = c.openBrace + 1;

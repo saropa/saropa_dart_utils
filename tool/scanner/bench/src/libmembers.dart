@@ -21,7 +21,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 /// named-argument labels); [name] is the current local name in the project code.
 class P {
   P(this.type, this.libName, this.kind, {this.def, String? name})
-    : name = name ?? libName;
+      : name = name ?? libName;
 
   final String type;
   final String libName;
@@ -30,12 +30,12 @@ class P {
   final String? def;
 
   P copy({String? kind, bool dropDef = false}) => P(
-    type,
-    libName,
-    kind ?? this.kind,
-    def: dropDef ? null : def,
-    name: name,
-  );
+        type,
+        libName,
+        kind ?? this.kind,
+        def: dropDef ? null : def,
+        name: name,
+      );
 
   bool get isNamedKind => kind == 'named' || kind == 'reqnamed';
 }
@@ -68,7 +68,7 @@ class LibMember {
   final String bodySrc; // '=> expr;' or '{ ... }'
   final bool bodyIsExpr;
   final String
-  libRel; // path under lib/, e.g. string/string_case_extensions.dart
+      libRel; // path under lib/, e.g. string/string_case_extensions.dart
   final int line;
 
   String get id =>
@@ -385,14 +385,13 @@ class Extractor {
 
   /// Pass 1 collects every public member name in the library; pass 2 extracts.
   void run() {
-    final files =
-        Directory(libDir)
-            .listSync(recursive: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.dart'))
-            .map((f) => f.path)
-            .toList()
-          ..sort();
+    final files = Directory(libDir)
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'))
+        .map((f) => f.path)
+        .toList()
+      ..sort();
     final parsed = <String, (String, CompilationUnit)>{};
     for (final path in files) {
       final src = File(path).readAsStringSync();
@@ -510,8 +509,7 @@ class Extractor {
           if (m is! MethodDeclaration ||
               m.isOperator ||
               m.isSetter ||
-              !m.isStatic)
-            continue;
+              !m.isStatic) continue;
           _member(
             rel,
             src,
@@ -569,8 +567,7 @@ class Extractor {
     final bodySrc = src.substring(body.offset, body.end);
     if (bodySrc.length < 28 || bodySrc.length > 1100) return;
     if (bodySrc.contains('_') &&
-        RegExp(r'(?<![A-Za-z0-9$])_[A-Za-z]').hasMatch(bodySrc))
-      return;
+        RegExp(r'(?<![A-Za-z0-9$])_[A-Za-z]').hasMatch(bodySrc)) return;
     if (RegExp(r'\bk[A-Z]\w+').hasMatch(bodySrc)) return;
     if (RegExp(r'\bcharacters\b|\bCharacters\b').hasMatch(bodySrc)) return;
     if (RegExp(r'\bthis\.\w+\s*=[^=]').hasMatch(bodySrc))
@@ -588,8 +585,7 @@ class Extractor {
         }
         if (inner is! SimpleFormalParameter ||
             inner.type == null ||
-            inner.name == null)
-          return;
+            inner.name == null) return;
         final String k;
         if (fp.isRequiredPositional) {
           k = 'req';
@@ -635,8 +631,7 @@ class Extractor {
       if (!_isBareReference(n)) {
         // member selector: must be core or a local; reject library-only names
         final p = n.parent;
-        final selector =
-            (p is PropertyAccess && p.propertyName == n) ||
+        final selector = (p is PropertyAccess && p.propertyName == n) ||
             (p is PrefixedIdentifier && p.identifier == n) ||
             (p is MethodInvocation && p.methodName == n);
         if (selector && libNames.contains(id) && !core.contains(id)) return;
@@ -966,8 +961,7 @@ Fn? reformat(Fn f, Random rng) {
     if (prev != null) {
       final adjacent = prev.end == t.offset;
       if (!adjacent) {
-        final nl =
-            prev.lexeme == ';' ||
+        final nl = prev.lexeme == ';' ||
             prev.lexeme == '{' ||
             t.lexeme == '}' && style != 0;
         if (nl && (style != 0 || prev.lexeme == '{')) {
@@ -1026,9 +1020,8 @@ Fn? addComments(Fn f, Random rng) {
       }
       k++;
     }
-    final last = body.block.statements.isEmpty
-        ? null
-        : body.block.statements.last;
+    final last =
+        body.block.statements.isEmpty ? null : body.block.statements.last;
     if (last != null) edits.add(Edit(last.end, last.end, ' // done'));
   } else if (body is ExpressionFunctionBody) {
     edits.add(
@@ -1151,8 +1144,7 @@ Fn? removeGuard(Fn f, Random rng) {
   for (final s in st.take(st.length - 1)) {
     if (s is! IfStatement || s.elseStatement != null) continue;
     final t = s.thenStatement;
-    final isRet =
-        t is ReturnStatement ||
+    final isRet = t is ReturnStatement ||
         t is ExpressionStatement && t.expression is ThrowExpression ||
         t is Block &&
             t.statements.isNotEmpty &&
@@ -1180,8 +1172,7 @@ Fn? reorderIndependent(Fn f, Random rng) {
   for (var i = 0; i + 1 < st.length - 1; i++) {
     final a = st[i], b = st[i + 1];
     if (a is! VariableDeclarationStatement ||
-        b is! VariableDeclarationStatement)
-      continue;
+        b is! VariableDeclarationStatement) continue;
     final da = {for (final v in a.variables.variables) v.name.lexeme};
     final db = {for (final v in b.variables.variables) v.name.lexeme};
     final ua = _idents(a), ub = _idents(b);
@@ -1338,7 +1329,7 @@ Fn? idiomVariant(Fn f, Random rng) {
 /// text, the expected-call expression and the 0-based host line range of the
 /// inlined fragment, or null when the body cannot be inlined.
 ({String text, String call, int startLine, int endLine, String hostName})?
-inlineSite(Fn f, Random rng, String hostName) {
+    inlineSite(Fn f, Random rng, String hostName) {
   final fd = parseFn(f.text);
   if (fd == null) return null;
   final body = fd.functionExpression.body;

@@ -93,8 +93,7 @@ List<Row> _readMd(String path) {
     final v = _norm(ver.group(1)!);
     if (v == null) continue;
     final m = jsonDecode(meta.group(1)!) as Map<String, dynamic>;
-    final reason =
-        RegExp(r'\*\*reason:\*\*[ \t]*([^\n]*)')
+    final reason = RegExp(r'\*\*reason:\*\*[ \t]*([^\n]*)')
             .firstMatch(block)
             ?.group(1)
             ?.trim() ??
@@ -241,27 +240,42 @@ void main(List<String> argv) {
   );
   json['overall'] = all;
 
-  _table('By similarity bucket', rows, (r) => _simBucket(r.sim), [
-    '<0.70',
-    '0.70-0.79',
-    '0.80-0.89',
-    '0.90-0.94',
-    '>=0.95',
-    'na',
-  ], json);
-  _table('By size bucket (lines)', rows, (r) => _sizeBucket(r.size), [
-    '1',
-    '2-4',
-    '5-9',
-    '10-24',
-    '25+',
-  ], json);
-  _table('By safety tier', rows, (r) => r.tier, [
-    'safe',
-    'review',
-    'unsafe',
-    'none',
-  ], json);
+  _table(
+      'By similarity bucket',
+      rows,
+      (r) => _simBucket(r.sim),
+      [
+        '<0.70',
+        '0.70-0.79',
+        '0.80-0.89',
+        '0.90-0.94',
+        '>=0.95',
+        'na',
+      ],
+      json);
+  _table(
+      'By size bucket (lines)',
+      rows,
+      (r) => _sizeBucket(r.size),
+      [
+        '1',
+        '2-4',
+        '5-9',
+        '10-24',
+        '25+',
+      ],
+      json);
+  _table(
+      'By safety tier',
+      rows,
+      (r) => r.tier,
+      [
+        'safe',
+        'review',
+        'unsafe',
+        'none',
+      ],
+      json);
 
   // false-positive reasons
   final reasons = <String, int>{};
@@ -273,9 +287,8 @@ void main(List<String> argv) {
   }
   if (reasons.isNotEmpty) {
     print('\nReasons for real-but-skip / false:');
-    for (final e
-        in (reasons.entries.toList()
-          ..sort((x, y) => y.value.compareTo(x.value)))) {
+    for (final e in (reasons.entries.toList()
+      ..sort((x, y) => y.value.compareTo(x.value)))) {
       print('  ${e.value.toString().padLeft(3)}  ${e.key}');
     }
     json['reasons'] = reasons;
@@ -356,8 +369,7 @@ void main(List<String> argv) {
     final agree = pairs.where((p) => p.$1 == p.$2).length / n;
     var pe = 0.0;
     for (final v in _verdicts) {
-      pe +=
-          pairs.where((p) => p.$1 == v).length /
+      pe += pairs.where((p) => p.$1 == v).length /
           n *
           pairs.where((p) => p.$2 == v).length /
           n;

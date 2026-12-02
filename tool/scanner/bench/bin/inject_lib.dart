@@ -33,7 +33,7 @@ class _Op {
 
 class _Case {
   _Case(this.code, this.call, {this.regionStart = 0, int? regionEnd})
-    : regionEnd = regionEnd ?? '\n'.allMatches(code.trimRight()).length;
+      : regionEnd = regionEnd ?? '\n'.allMatches(code.trimRight()).length;
   final String code;
   final String call;
   final int regionStart, regionEnd; // 0-based lines within code
@@ -110,8 +110,13 @@ const _fieldNames = [('id', 'int'), ('label', 'String')];
 _Case? _nameClash(LibMember m, Random rng, int k) {
   final def = defaultFor(m.ret);
   if (def == null && m.ret != 'void') return null;
-  final cls =
-      '${_cap(['Ticket', 'Badge', 'Token', 'Crate', 'Widget'][rng.nextInt(5)])}$k';
+  final cls = '${_cap([
+    'Ticket',
+    'Badge',
+    'Token',
+    'Crate',
+    'Widget'
+  ][rng.nextInt(5)])}$k';
   final params = <P>[for (final p in m.params) p.copy()];
   final plist = _paramList(params);
   final b = StringBuffer()
@@ -184,8 +189,7 @@ _Case? _partial(LibMember m, Random rng, String n) {
   final def = defaultFor(m.ret);
   if (fd == null ||
       body is! BlockFunctionBody ||
-      body.block.statements.length < 3)
-    return null;
+      body.block.statements.length < 3) return null;
   final st = body.block.statements;
   final keep = max(1, st.length ~/ 2);
   final head = c.text.substring(0, body.offset);
@@ -204,18 +208,18 @@ _Case? _partial(LibMember m, Random rng, String n) {
 }
 
 List<String> _imports(String code) => [
-  if (RegExp(r'\b(Random|Point|Rectangle)\b|\b(min|max|pow|sqrt)\(')
-      .hasMatch(code))
-    "import 'dart:math';",
-  if (RegExp(
-    r'\b(Uint8List|Int32List|ByteData|Uint16List|Float64List|Uint32List)\b',
-  ).hasMatch(code))
-    "import 'dart:typed_data';",
-  if (RegExp(
-    r'\b(LinkedHashSet|LinkedHashMap|Queue|SplayTreeMap|SplayTreeSet|ListQueue)\b',
-  ).hasMatch(code))
-    "import 'dart:collection';",
-];
+      if (RegExp(r'\b(Random|Point|Rectangle)\b|\b(min|max|pow|sqrt)\(')
+          .hasMatch(code))
+        "import 'dart:math';",
+      if (RegExp(
+        r'\b(Uint8List|Int32List|ByteData|Uint16List|Float64List|Uint32List)\b',
+      ).hasMatch(code))
+        "import 'dart:typed_data';",
+      if (RegExp(
+        r'\b(LinkedHashSet|LinkedHashMap|Queue|SplayTreeMap|SplayTreeSet|ListQueue)\b',
+      ).hasMatch(code))
+        "import 'dart:collection';",
+    ];
 
 // ------------------------------------------------------------------ main
 
@@ -248,7 +252,9 @@ Future<void> main(List<String> argv) async {
   final a = p.parse(argv);
   // Strict tryParse helper: bad flag value throws a clear ArgumentError.
   final seed = parseIntArg('seed', a['seed'] as String?);
-  final libDir = Directory(a['lib'] as String).absolute.path
+  final libDir = Directory(a['lib'] as String)
+      .absolute
+      .path
       .replaceAll(RegExp(r'[\\/]\.?$'), '');
   final libResolved = Directory(libDir).resolveSymbolicLinksSync();
   final ex = Extractor(libResolved)..run();
@@ -301,11 +307,9 @@ Future<void> main(List<String> argv) async {
       if (selected.length >= want) break;
       // priority categories get 3 picks per round, the long tail 1
       final take = prio.contains(c) ? 3 : 1;
-      for (
-        var t = 0;
-        t < take && cursor[c]! < byCat[c]!.length && selected.length < want;
-        t++
-      ) {
+      for (var t = 0;
+          t < take && cursor[c]! < byCat[c]!.length && selected.length < want;
+          t++) {
         selected.add(byCat[c]![cursor[c]!]);
         cursor[c] = cursor[c]! + 1;
         progressed = true;
