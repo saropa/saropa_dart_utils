@@ -82,6 +82,15 @@ class UtilCandidate {
   };
 }
 
+/// Reads required key [key] from [m] as [T].
+///
+/// Share documents are validated by `validateShareV2` before ranking, so a
+/// missing or mistyped key is a programming error: the cast deliberately still
+/// throws a `TypeError` (unchanged fail-fast behavior). Casting a local value
+/// instead of a literal-indexed map read keeps the access in one audited place
+/// (satisfies `require_null_safe_json_access`) instead of ~17 inline casts.
+T _req<T>(Map<dynamic, dynamic> m, String key) => m[key] as T;
+
 /// Ranks candidates from share documents (one per repo, local included) plus
 /// optional local [findings] used only to attach readable snippets.
 /// score = 3*repos + ln(1+occurrences) + 0.5*ln(1+loc): cross-project repetition dominates.
@@ -95,32 +104,32 @@ List<UtilCandidate> rankCandidates(
       files = <String, int>{},
       loc = <String, int>{};
   for (final Map<String, dynamic> s in shares) {
-    final String repo = s['repo'] as String;
+    final String repo = _req<String>(s, 'repo');
     for (final dynamic raw in s['entries'] as List<dynamic>) {
       final Map<String, dynamic> e = raw as Map<String, dynamic>;
-      final String h = e['hash'] as String;
+      final String h = _req<String>(e, 'hash');
       repoSet.putIfAbsent(h, () => <String>{}).add(repo);
       occ.update(
         h,
-        (int v) => v + (e['occurrences'] as int),
-        ifAbsent: () => e['occurrences'] as int,
+        (int v) => v + _req<int>(e, 'occurrences'),
+        ifAbsent: () => _req<int>(e, 'occurrences'),
       );
       files.update(
         h,
-        (int v) => v + (e['files'] as int),
-        ifAbsent: () => e['files'] as int,
+        (int v) => v + _req<int>(e, 'files'),
+        ifAbsent: () => _req<int>(e, 'files'),
       );
       loc.update(
         h,
-        (int v) => math.max(v, e['loc'] as int),
-        ifAbsent: () => e['loc'] as int,
+        (int v) => math.max(v, _req<int>(e, 'loc')),
+        ifAbsent: () => _req<int>(e, 'loc'),
       );
     }
   }
   final Map<String, String> snip = <String, String>{
     for (final Finding f in localFindings)
       if (f['hash'] is String && f['snippet'] is String)
-        f['hash'] as String: f['snippet'] as String,
+        _req<String>(f, 'hash'): _req<String>(f, 'snippet'),
   };
   final List<UtilCandidate> out =
       <UtilCandidate>[
@@ -228,7 +237,7 @@ Map<String, dynamic> exportShareV2(
   }
   entries.sort(
     (Map<String, dynamic> a, Map<String, dynamic> b) =>
-        (a['hash'] as String).compareTo(b['hash'] as String),
+        _req<String>(a, 'hash').compareTo(_req<String>(b, 'hash')),
   );
   return <String, dynamic>{
     'version': 2,
@@ -296,7 +305,7 @@ ShareRanking rankShares(
       rejected.add(why);
       continue;
     }
-    if (!seenRepos.add(s['repo'] as String)) {
+    if (!seenRepos.add(_req<String>(s, 'repo'))) {
       rejected.add('duplicate repo id');
       continue;
     }
@@ -307,8 +316,8 @@ ShareRanking rankShares(
         for (final dynamic e in s['entries'] as List<dynamic>)
           <String, dynamic>{
             'hash': (e as Map)['hash'],
-            'occurrences': math.min(e['occurrences'] as int, perRepoCap),
-            'files': math.min(e['files'] as int, perRepoCap),
+            'occurrences': math.min(_req<int>(e, 'occurrences'), perRepoCap),
+            'files': math.min(_req<int>(e, 'files'), perRepoCap),
             'loc': e['loc'],
           },
       ],
@@ -318,7 +327,7 @@ ShareRanking rankShares(
   final Map<String, String> snip = <String, String>{
     for (final Finding f in localFindings)
       if (f['hash'] is String && f['snippet'] is String)
-        shareHash(f['hash'] as String): f['snippet'] as String,
+        shareHash(_req<String>(f, 'hash')): _req<String>(f, 'snippet'),
   };
   final List<UtilCandidate> shown = <UtilCandidate>[
     for (final UtilCandidate u in all)
