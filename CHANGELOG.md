@@ -38,6 +38,23 @@ cspell:disable
 
 ---
 
+## [2.1.2]
+
+Release pipeline fixes only: the 2.1.1 publish was blocked by a CI formatting check, so this release carries the same features with a working publish. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-2)
+
+<details>
+<summary>Maintenance</summary>
+
+- **CI: format check resolves scanner packages first** — `publish.yml` runs `dart pub get` in `tool/scanner` before `dart format --set-exit-if-changed .`. Without it, `package:lints` could not be resolved, the nested `tool/scanner/analysis_options.yaml` was ignored, and 251 scanner files were reformatted at the root page width, failing the 2.1.1 publish.
+- **Publish: test runner stall watchdog** — `scripts/modules/test_runner.py` kills a test batch that prints nothing for 240 s and retries it once, instead of hanging the whole publish (three batches sat idle for 22 minutes while the same files passed alone in 11 s). A second stall is reported as a failure.
+- **Publish: Abort / Retry / Ignore on every failing step** — a failed step no longer ends the run; the script asks whether to abort, retry or ignore, and ignored steps are listed in the release summary.
+- **Publish: extension `.vsix` is built in the project root** — `<root>/saropa-utils-<version>.vsix` instead of `extension/`; `*.vsix` is gitignored at the root.
+- **Extension version kept in lockstep** — `extension/package.json` bumped with `pubspec.yaml` (2.1.2).
+
+</details>
+
+---
+
 ## [2.1.1]
 
 
