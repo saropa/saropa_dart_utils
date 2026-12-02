@@ -4,12 +4,16 @@ Publish saropa_dart_utils package to pub.dev and create GitHub release.
 
 This script automates the complete release workflow for a Dart/Flutter package.
 
-  NEVER INTERACTIVE: this script never prompts (no input(), [y/N], retry/abort/
-  ignore menus, "press Enter"). Every decision is automatic, printed with its
-  reason, and the run continues. A failing step is RECORDED, not fatal: every
-  independent step still runs, steps that depend on a failed step are SKIPPED
-  (reason printed), and a final summary lists OK/WARN/FAILED/SKIPPED with exact
-  re-run commands. The exit code is non-zero when anything failed.
+  NEVER QUITS ON A FAILURE: whenever any step fails (false return, error, crash,
+  Ctrl+C) the script prints the failure and asks [A]bort / [R]etry / [I]gnore
+  (scripts/modules/step_prompt.py, wired once in Report.attempt). Retry re-runs
+  the step; Ignore records it as IGNORED and continues; Abort ends the run
+  cleanly with the summary. EOF on stdin (non-interactive) defaults to Abort.
+  Steps that depend on a failed or ignored step are SKIPPED (reason printed),
+  except that ignoring an advisory step (capabilities-index, working-tree, audit,
+  docs) still lets dependents run; ignoring anything else keeps dependents
+  skipped. A final summary lists OK/WARN/IGNORED/FAILED/SKIPPED with exact
+  re-run commands. The exit code is non-zero when anything failed or was ignored.
 
   Default mode = audit + full release workflow. Use --audit-only to run only the
   audit, or --skip-audit to skip it.
@@ -128,7 +132,7 @@ Exit Codes:
     6 - Format, docs, pre-publish validation or tag check failed
     7 - Publish failed (pub.dev; wins when other steps failed too)
     8 - Git operations or GitHub release failed
-    9 - (unused: the script no longer cancels or prompts)
+    9 - Interrupted (Ctrl+C) between steps
     10 - --strict-audit and the audit had findings
     11 - Extension package/publish failed (re-run with --extension-only)
     Several failures: pub.dev (7) wins, otherwise the first failure's code.
@@ -155,9 +159,9 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Publish saropa_dart_utils to pub.dev and the Saropa Utils extension. "
-            "NEVER interactive: failures are recorded, independent steps keep "
-            "running, dependent steps are skipped, and a final summary lists "
-            "re-run commands. The extension is built to one .vsix path and that "
+            "A failing step prompts Abort/Retry/Ignore (EOF on stdin aborts); "
+            "dependent steps of a failed/ignored step are skipped, and a final "
+            "summary lists re-run commands. The extension is built to one .vsix path and that "
             "file is published, in parallel with the pub.dev wait."
         )
     )
@@ -208,21 +212,44 @@ def main() -> int:
     ui.enable_ansi_support()
     ui.show_saropa_logo()
     ui.print_colored(
-        f"  Saropa Dart Utils publisher script v{SCRIPT_VERSION} (non-interactive)",
+        f"  Saropa Dart Utils publisher script v{SCRIPT_VERSION} "
+        "(failures prompt Abort/Retry/Ignore)",
         ui.Color.MAGENTA,
     )
     project_dir = Path(__file__).resolve().parent.parent
-    rep = release_report.Report()
-    # WHY one summary for every mode: whatever ran, the operator gets the same
-    # OK/FAILED/SKIPPED list, re-run commands and exit code.
-    if args.audit_only:
-        release_flow.run_audit_step(project_dir, rep, args.strict_audit)
-    elif args.extension_only:
-        _extension_only(project_dir, rep)
-    else:
-        release_flow.run_release(project_dir, args, rep)
+    rep = release_report.Report(ignore_safe=release_flow.IGNORE_SAFE)
+    _run_mode(args, project_dir, rep)
+    # WHY one summary for every mode and every exit path (done, aborted, crashed):
+    # the operator always gets the same OK/FAILED/IGNORED/SKIPPED list, re-run
+    # commands and exit code.
     rep.print_summary()
     return rep.exit_code()
+
+
+def _run_mode(args: argparse.Namespace, project_dir: Path,
+              rep: release_report.Report) -> None:
+    """Run the selected mode; Abort and stray crashes end here, never the process."""
+    try:
+        if args.audit_only:
+            release_flow.run_audit_step(project_dir, rep, args.strict_audit)
+        elif args.extension_only:
+            _extension_only(project_dir, rep)
+        else:
+            release_flow.run_release(project_dir, args, rep)
+    except release_report.AbortRun:
+        # Operator chose Abort: the failing step is already recorded as FAILED.
+        ui.print_warning("Aborted by the operator; printing the summary.")
+    except KeyboardInterrupt:
+        # Ctrl+C between steps (not inside one): treat exactly like Abort.
+        rep.add("run", release_report.FAILED, "interrupted (Ctrl+C) between steps",
+                rep.script_cmd(), ExitCode.USER_CANCELLED.value)
+        rep.aborted_at = "run"
+    except Exception as exc:  # noqa: BLE001 - glue-code crash outside any step
+        # Not retryable (no single step to re-run): record, then summarize.
+        ui.print_error(f"Unexpected crash outside a step: {type(exc).__name__}: {exc}")
+        rep.add("run", release_report.FAILED, f"crashed: {type(exc).__name__}: {exc}",
+                rep.script_cmd(), ExitCode.VALIDATION_FAILED.value)
+        rep.aborted_at = "run"
 
 
 if __name__ == "__main__":

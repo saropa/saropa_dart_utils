@@ -1,8 +1,9 @@
-"""The non-interactive release pipeline driven by scripts/publish.py.
+"""The release pipeline driven by scripts/publish.py.
 
 Every function here either returns normally or raises `StepError`; nothing prompts
-and nothing exits the process. `Report` (release_report.py) records each outcome
-and decides which dependent steps to skip. See that module for the policy.
+or exits the process directly. Every step runs through `Report.run`/`attempt`
+(release_report.py), the one place that shows the Abort/Retry/Ignore prompt,
+records each outcome and decides which dependent steps to skip.
 
 Step names (used as dependency keys) are the NAME_* constants below.
 """
@@ -23,7 +24,7 @@ from . import platform as platform_mod
 from . import ui
 from . import version_changelog as vc
 from . import workflow
-from .release_report import Report, StepError, WARN, FAILED
+from .release_report import Report, StepError, WARN
 
 ExitCode = constants.ExitCode
 
@@ -50,13 +51,21 @@ TRIGGER = "pubdev-trigger"
 EXT_PUB = "extension-publish"
 GH_REL = "github-release"
 VERIFY = "pubdev-verify"
+CONTEXT = "release-context"
+LINKS = "changelog-links"
 
 # Steps whose failure blocks every irreversible release step (commit/push, tag,
 # pub.dev, GitHub release, Marketplace publish). Extension packaging and the
 # audit are NOT here: packaging is independent, and audit is advisory unless
 # --strict-audit adds it.
-GATES = [VERSION, INTRO, TAG_FREE, PREREQ, SYNC, FORMAT, TESTS, ANALYSIS, NOTES,
-         DOCS, DRYRUN]
+GATES = [VERSION, CONTEXT, INTRO, LINKS, TAG_FREE, PREREQ, SYNC, FORMAT, TESTS,
+         ANALYSIS, NOTES, DOCS, DRYRUN]
+
+# Steps whose IGNORED status still satisfies dependents: advisory or cosmetic
+# only (index regen, working-tree report, audit, local docs). Everything else
+# (tests, analysis, git, version, publish...) keeps dependents SKIPPED when
+# ignored because proceeding could ship a broken or wrong release.
+IGNORE_SAFE = frozenset({CAPS, TREE, AUDIT, DOCS})
 
 # Top-N findings echoed per audit category (full list is always in the report).
 TERMINAL_FINDINGS_LIMIT = 10
@@ -184,31 +193,37 @@ def _show_findings(findings: dict[str, list[str]]) -> None:
 
 
 def run_audit_step(project_dir: Path, rep: Report, strict: bool) -> None:
-    """Run the quality audit and record it; never prompts.
+    """Run the quality audit under the central Abort/Retry/Ignore loop.
 
-    Former ignore/retry/abort menu is replaced by: findings are ADVISORY (WARN,
-    release continues, full report path printed) unless --strict-audit, where
-    findings FAIL the step and therefore skip the release steps.
+    Findings are ADVISORY (WARN, release continues, full report path printed)
+    unless --strict-audit, where findings FAIL the step (prompt; unless ignored
+    the release steps are skipped). An audit crash also goes to the prompt.
     """
     rerun = rep.script_cmd("--audit-only")
-    try:
+    result: dict = {}
+
+    def audit_fn() -> bool:
         findings, report_path = audit.run_audit(project_dir)
-    except Exception as exc:  # noqa: BLE001 - an audit crash must not stop the run
-        rep.add(AUDIT, WARN, f"audit crashed: {type(exc).__name__}: {exc}", rerun)
+        result["findings"] = findings
+        result["detail"] = (f"{sum(len(v) for v in findings.values())} finding(s); "
+                            f"report {report_path}")
+        if findings:
+            _show_findings(findings)
+            ui.print_info(f"Full audit report: {report_path}")
+        # Strict mode turns findings into a step failure so the prompt appears.
+        if findings and strict:
+            raise StepError(f"--strict-audit: {result['detail']}")
+        return True
+
+    if not rep.attempt(AUDIT, audit_fn, ExitCode.AUDIT_FAILED, rerun):
         return
-    if not findings:
+    if not result["findings"]:
         ui.print_success("Audit found no quality issues.")
         rep.add(AUDIT, "OK")
         return
-    _show_findings(findings)
-    ui.print_info(f"Full audit report: {report_path}")
-    detail = f"{sum(len(v) for v in findings.values())} finding(s); report {report_path}"
-    if strict:
-        ui.print_error("--strict-audit: findings fail the audit; release steps skipped.")
-        rep.add(AUDIT, FAILED, detail, rerun, ExitCode.AUDIT_FAILED.value)
-    else:
-        ui.print_warning("Audit findings are advisory; continuing (use --strict-audit to gate).")
-        rep.add(AUDIT, WARN, detail, rerun)
+    # Reached only when not strict: advisory findings never block.
+    ui.print_warning("Audit findings are advisory; continuing (use --strict-audit to gate).")
+    rep.add(AUDIT, WARN, result["detail"], rerun)
 
 
 def build_extension(project_dir: Path, version: str, rep: Report) -> None:
@@ -249,18 +264,28 @@ def run_extension_only(project_dir: Path, version: str, rep: Report) -> None:
     if not rep.gate(EXT_PUB, [EXT_PACK], rerun):
         return
     job = parallel_extension.start_extension(project_dir, extension.vsix_path(project_dir, version))
-    finish_extension(job, version, rep)
+    finish_extension(job, project_dir, version, rep)
 
 
-def finish_extension(job: Any, version: str, rep: Report) -> None:
-    """Join the background upload and record the Marketplace outcome."""
-    result = job.join()
+def finish_extension(job: Any, project_dir: Path, version: str, rep: Report) -> None:
+    """Join the background upload and record the Marketplace outcome.
+
+    The first attempt reports the already-running job; a Retry starts a fresh
+    upload of the same .vsix and waits for it.
+    """
     rerun = rep.script_cmd("--extension-only")
-    if parallel_extension.report_extension(result, version):
-        rep.add(EXT_PUB, "OK")
-    else:
-        rep.add(EXT_PUB, FAILED, f"vsce exit {result.code}", rerun,
-                ExitCode.EXTENSION_FAILED.value)
+    jobs = [job]
+
+    def publish() -> bool:
+        # Retry path: the previous job is spent, so start a new one.
+        current = jobs.pop() if jobs else parallel_extension.start_extension(
+            project_dir, extension.vsix_path(project_dir, version))
+        result = current.join()
+        if parallel_extension.report_extension(result, version):
+            return True
+        raise StepError(f"vsce exit {result.code}")
+
+    rep.run(EXT_PUB, publish, ExitCode.EXTENSION_FAILED, rerun)
 
 
 def _pre_release_steps(project_dir: Path, args: Any, rep: Report, ctx: dict) -> None:
@@ -271,8 +296,10 @@ def _pre_release_steps(project_dir: Path, args: Any, rep: Report, ctx: dict) -> 
             ExitCode.PREREQUISITES_FAILED, rep.script_cmd())
     rep.run(TREE, lambda: workflow.check_working_tree(project_dir)[0],
             ExitCode.WORKING_TREE_FAILED, f"{cd}git status")
-    rep.run(SYNC, lambda: workflow.check_remote_sync(project_dir, ctx["branch"]),
-            ExitCode.WORKING_TREE_FAILED, f"{cd}git pull origin {ctx['branch']}")
+    # Needs a known branch; skipped (not crashed) when release-context failed.
+    if rep.gate(SYNC, [CONTEXT], rep.script_cmd()):
+        rep.run(SYNC, lambda: workflow.check_remote_sync(project_dir, ctx["branch"]),
+                ExitCode.WORKING_TREE_FAILED, f"{cd}git pull origin {ctx['branch']}")
     rep.run(CAPS, lambda: regenerate_capabilities(project_dir), ExitCode.VALIDATION_FAILED,
             f"{cd}dart run tool/gen_capabilities.dart")
     rep.run(FORMAT, lambda: workflow.format_code(project_dir),
@@ -345,13 +372,26 @@ def _github_and_verify(project_dir: Path, version: str, rep: Report, ctx: dict) 
             pass
 
 
+def _show_changelog(project_dir: Path) -> bool:
+    """Display the CHANGELOG; a step so a display crash reaches the prompt."""
+    vc.display_changelog(project_dir)
+    return True
+
+
 def run_release(project_dir: Path, args: Any, rep: Report) -> None:
     """Full pipeline: every independent step runs; dependents skip on failure."""
     ctx: dict = {"extension": not args.skip_extension, "full_docs": args.full_docs,
-                 "branch": workflow.get_current_branch(project_dir),
-                 "remote": workflow.get_remote_url(project_dir),
-                 "package": vc.get_package_name(project_dir / "pubspec.yaml")}
+                 "branch": "", "remote": "", "package": ""}
     state: dict[str, str] = {}
+
+    def gather() -> bool:
+        # WHY a step: git/pubspec lookups can raise; they must hit the prompt.
+        ctx["branch"] = workflow.get_current_branch(project_dir)
+        ctx["remote"] = workflow.get_remote_url(project_dir)
+        ctx["package"] = vc.get_package_name(project_dir / "pubspec.yaml")
+        return True
+
+    rep.run(CONTEXT, gather, ExitCode.VALIDATION_FAILED, rep.script_cmd())
 
     def resolve() -> bool:
         state["v"] = resolve_version(project_dir, args.bump)
@@ -367,7 +407,8 @@ def run_release(project_dir: Path, args: Any, rep: Report) -> None:
     ctx["gates"] = gates
     if version:
         _version_steps(project_dir, version, args, rep)
-        vc.display_changelog(project_dir)
+        rep.run("changelog-display", lambda: _show_changelog(project_dir),
+                ExitCode.CHANGELOG_FAILED, rep.script_cmd())
     else:
         for name in (INTRO, TAG_FREE, LOCKSTEP, EXT_PACK):
             rep.skip(name, "no valid version (see 'version' failure)", rep.script_cmd())
@@ -389,7 +430,7 @@ def run_release(project_dir: Path, args: Any, rep: Report) -> None:
         for name in (COMMIT, TAG, TRIGGER, GH_REL, VERIFY):
             rep.skip(name, "no valid version", rep.script_cmd())
     if job is not None:
-        finish_extension(job, version or "", rep)
+        finish_extension(job, project_dir, version or "", rep)
 
 
 def _version_steps(project_dir: Path, version: str, args: Any, rep: Report) -> None:
@@ -410,8 +451,12 @@ def _version_steps(project_dir: Path, version: str, args: Any, rep: Report) -> N
                 f"edit CHANGELOG.md, then {rep.script_cmd()}")
     # A new major pushes the previous one onto its N.x/ page; rewrite now so the
     # release commit carries them.
-    for name in vc.retarget_old_major_links(project_dir, version):
-        ui.print_success(f"{name}: moved older-major links to their N.x/ pages")
+    def links() -> bool:
+        for name in vc.retarget_old_major_links(project_dir, version):
+            ui.print_success(f"{name}: moved older-major links to their N.x/ pages")
+        return True
+
+    rep.run(LINKS, links, ExitCode.CHANGELOG_FAILED, rep.script_cmd())
 
     def tag() -> bool:
         check_tag_free(project_dir, version)
