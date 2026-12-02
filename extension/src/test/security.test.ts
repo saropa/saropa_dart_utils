@@ -3,7 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
-import { actionableDartRunError, fallbackScannerCwd, formatCommandLine, planSpawn, validateCommand } from '../core/spawn-safety';
+import { actionableDartRunError, fallbackScannerCwd, formatCommandLine, planSpawn, resolveRunCwd, validateCommand } from '../core/spawn-safety';
 import { isSafeRelativePath, readJsonCapped, resolveInsideWorkspace } from '../core/safe-path';
 import { UNTRUSTED_MESSAGE, UntrustedWorkspaceError, assertTrusted } from '../core/trust';
 import { CliScannerClient } from '../core/scanner-client';
@@ -140,6 +140,14 @@ describe('dart run fallback cwd', () => {
     expect(fallbackScannerCwd('/ws', '', (p) => p === path.join(dir, 'pubspec.yaml'))).toBe(dir);
     expect(fallbackScannerCwd('/ws', '', () => false)).toBeUndefined();
     expect(fallbackScannerCwd('/ws', 'custom', () => true)).toBeUndefined();
+  });
+  it('resolveRunCwd: root for resolved binaries, tool/scanner fallback, explicit path wins', () => {
+    const dir = path.join('/ws', 'tool', 'scanner');
+    const has = (p: string): boolean => p === path.join(dir, 'pubspec.yaml');
+    expect(resolveRunCwd('/ws', undefined, has)).toBe('/ws');
+    expect(resolveRunCwd('/ws', '', has)).toBe(dir);
+    expect(resolveRunCwd('/ws', '', () => false)).toBe('/ws');
+    expect(resolveRunCwd('/ws', 'custom', has)).toBe(path.resolve('/ws', 'custom'));
   });
   it('adds setting guidance only to package-not-found errors', () => {
     expect(actionableDartRunError('Could not find package saropa_scan')).toContain('saropaUtils.scannerPath');

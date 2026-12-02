@@ -38,13 +38,14 @@ cspell:disable
 
 ---
 
-## [Unreleased]
+## [2.1.1]
 
-The Saropa Utils findings list now has its own icon in the Activity Bar instead of hiding inside the Explorer. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+The Saropa Utils findings list now has its own icon in the Activity Bar instead of hiding inside the Explorer [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-1)
 
 ### Fixed
 
 - **Extension: "Find opportunities" failed with `Could not find package saropa_scan`** — the `dart run saropa_scan:saropa_scan` fallback ran in the workspace root, where the package cannot be resolved. With `saropaUtils.scannerPath` empty it now runs in `<workspace>/tool/scanner` when that folder has a `pubspec.yaml` (`fallbackScannerCwd`). If `dart run` still cannot find the package, the error now names the `saropaUtils.scannerPath` and `saropaUtils.cli.path` settings.
+- **Extension: every scanner command now shares one working-directory rule** — "Find repeated code", fix, doctor, explain and exclude edits all pick the `dart run` folder through a single helper (`resolveRunCwd`), so none can drift from "Find opportunities". Installs built before this fix (such as the 2.1.0 VSIX) must be rebuilt and reinstalled to pick it up.
 
 ### Changed
 
