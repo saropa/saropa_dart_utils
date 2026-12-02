@@ -34,7 +34,6 @@ analyzer:
     - "build/**"
     - "dependency_overrides/**"
     - "example/**"
-    - "tool/scanner/demo/**"
     - "ios/**"
     - "ktlint"
     - "lib/generated_plugin_registrant.dart"
@@ -42,6 +41,7 @@ analyzer:
     - "test/.test_coverage.dart"
     - "tool/**"
 
+    - "extension/scanner-src/**"
   language:
     strict-casts: true
     strict-inference: true
