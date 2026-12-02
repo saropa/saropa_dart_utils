@@ -45,7 +45,7 @@ jobs:
       - run: npx --yes @vscode/vsce@3.2.1 package --no-dependencies -o saropa-utils-universal.vsix
         env:
           SAROPA_SKIP_SCANNER_BUNDLE: '1'
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vsix-universal
           path: extension/*.vsix
