@@ -370,13 +370,21 @@
         }
       }
     },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "saropaUtils",
+          "title": "%viewContainer.saropaUtils.title%",
+          "icon": "media/icon-activitybar.svg"
+        }
+      ]
+    },
     "views": {
-      "explorer": [
+      "saropaUtils": [
         {
           "id": "saropaUtils.findings",
           "name": "%view.findings.name%",
           "icon": "media/icon-activitybar.svg",
-          "visibility": "collapsed",
           "when": "saropaUtils.isDartProject"
         }
       ]

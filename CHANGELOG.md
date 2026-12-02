@@ -38,6 +38,16 @@ cspell:disable
 
 ---
 
+## [Unreleased]
+
+The Saropa Utils findings list now has its own icon in the Activity Bar instead of hiding inside the Explorer. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+### Changed
+
+- **Extension: findings view moved to its own Activity Bar container** — `saropaUtils.findings` was a collapsed section under Explorer, easy to miss. It now lives in a dedicated `saropaUtils` container (`contributes.viewsContainers.activitybar`, title key `viewContainer.saropaUtils.title`, icon `media/icon-activitybar.svg`, a single-color `currentColor` SVG as the Activity Bar requires). The view keeps its id, name, `saropaUtils.isDartProject` gate and welcome text, so `saropaUtils.findings.focus` still works. `"visibility": "collapsed"` was dropped because a container's only view cannot be meaningfully collapsed.
+
+---
+
 ## [2.1.0]
 
 Changelog links and the package homepage now point to saropa.com, and there is a new optional `saropa_scan` tool and "Saropa Utils" VS Code extension that find code you could replace with this library. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-0)

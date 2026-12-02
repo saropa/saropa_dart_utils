@@ -35,6 +35,7 @@
   "command.groupBy.title": "Group Findings By...",
   "command.excludeList.title": "Edit Exclude List",
   "command.fixFinding.title": "Fix Finding",
+  "viewContainer.saropaUtils.title": "Saropa Utils",
   "view.findings.name": "Saropa Utils",
   "command.doctor.title": "Doctor",
   "command.explainFinding.title": "Explain This Finding",
