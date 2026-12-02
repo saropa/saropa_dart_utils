@@ -38,6 +38,16 @@ cspell:disable
 
 ---
 
+## [Unreleased]
+
+Locally built extension packages now include the scanner, so there is nothing to set up by hand. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+### Fixed
+
+- **Extension: local .vsix builds shipped without the scanner** — `extension/bin/<platform-arch>/` was only filled by the CI release workflow. `vscode:prepublish` now runs `extension/scripts/bundle_scanner.py` (`npm run bundle-scanner`), which compiles `tool/scanner` for the host platform and skips when the exe is newer than the scanner sources. Covers `npm run vsix*` and the release script.
+
+---
+
 ## [2.1.1]
 
 The Saropa Utils findings list now has its own icon in the Activity Bar instead of hiding inside the Explorer [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-1)
