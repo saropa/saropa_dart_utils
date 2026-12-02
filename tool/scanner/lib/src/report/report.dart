@@ -72,9 +72,11 @@ Map<String, dynamic> summarize(
   final clusters = <Object>{
     for (final f in findings)
       if (isRepeatedCode(f))
-        (f.extra['cluster'] is Map
+        // Cast to Object?: Map<dynamic,dynamic>['id'] is dynamic, which is not
+        // assignable to the Set<Object> element type. Falls back to the hash.
+        ((f.extra['cluster'] is Map
                 ? (f.extra['cluster'] as Map)['id']
-                : null) ??
+                : null) as Object?) ??
             f.hash,
   };
   return <String, dynamic>{

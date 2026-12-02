@@ -33,6 +33,7 @@ Purpose, restated: find where code could use `saropa_dart_utils` (primary), and 
 
 ### Fixed
 
+- Two analyzer type errors in the scanner source: local-rename declaration tokens in `assure/inline.dart` are now typed `Token` (were `dynamic`), and the repeated-code cluster id in `report/report.dart` is cast to `Object?` before joining the `Set<Object>`. Behavior unchanged.
 - `dupes` no longer crashes on error-recovered syntax trees (it failed with a `RangeError` on two of 15 real codebases).
 - `helpers` now finds the demo's redundant helpers (3 found).
 - Provenance trailers record a real catalog hash (previously the hash of empty input); `verify-provenance` reported `ok` on a 9-commit demo run (the earlier same-run drift report was not reproduced, but only that one scenario was re-run).

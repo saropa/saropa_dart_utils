@@ -4,6 +4,7 @@ library;
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 
 import 'assure_types.dart';
@@ -416,7 +417,9 @@ RoundTrip roundTrip(AssureRequest req, UtilSig util) {
     for (final SimpleIdentifier id in lr.ids) {
       edits.add(_Edit(id.offset - boff, id.end - boff, localRename[id.name]!));
     }
-    for (final dynamic t in lr.decls) {
+    // Typed as Token (was dynamic): dynamic offsets/ends failed
+    // argument_type_not_assignable against _Edit's int parameters.
+    for (final Token t in lr.decls) {
       edits.add(_Edit(t.offset - boff, t.end - boff, localRename[t.lexeme]!));
     }
   }
@@ -765,7 +768,8 @@ class _LocalRenamer extends RecursiveAstVisitor<void> {
   _LocalRenamer(this.names);
   final Set<String> names;
   final List<SimpleIdentifier> ids = <SimpleIdentifier>[];
-  final List<dynamic> decls = <dynamic>[];
+  // Declaration name tokens to rename; all entries are Tokens.
+  final List<Token> decls = <Token>[];
   @override
   void visitSimpleIdentifier(SimpleIdentifier node) {
     if (names.contains(node.name) && isVariableReference(node)) ids.add(node);
