@@ -110,3 +110,6 @@ extension/bin/
 
 # Scanner run output (cache, history, logs): never committed
 .saropa_scan/
+
+# Release extension package built by scripts/publish.py (kept in project root)
+*.vsix

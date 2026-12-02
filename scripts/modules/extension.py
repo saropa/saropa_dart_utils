@@ -131,13 +131,14 @@ def extension_name(project_dir: Path) -> str:
 def vsix_path(project_dir: Path, version: str) -> Path:
     """THE single, stable location of the release .vsix (absolute).
 
-    `extension/<name>-<version>.vsix` is what `vsce package` names its output when
-    run in extension/, and matches the sibling Saropa extensions (the .vsix sits at
-    the extension root, gitignored via `*.vsix`). Every consumer (build, publish,
-    summary) derives the path HERE so the file that is built is provably the file
-    that is published.
+    The .vsix lives in the PROJECT ROOT (`<root>/<name>-<version>.vsix`, gitignored
+    via `*.vsix`), not in extension/: the release artifact must be easy to find and
+    must not sit inside the extension source tree that vsce packages. `vsce package
+    --out` takes an absolute path, so running vsce from extension/ still writes it
+    here. Every consumer (build, publish, summary) derives the path HERE so the
+    file that is built is provably the file that is published.
     """
-    return (project_dir / "extension" / f"{extension_name(project_dir)}-{version}.vsix").resolve()
+    return (project_dir / f"{extension_name(project_dir)}-{version}.vsix").resolve()
 
 
 def vsce_package_argv(out: Path) -> list[str] | None:
