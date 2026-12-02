@@ -62,6 +62,8 @@ jobs:
       - run: npm ci
         working-directory: extension
       - run: npx --yes @vscode/vsce@3.2.1 package --no-dependencies --target ${{ matrix.vsce }} -o saropa-utils-${{ matrix.vsce }}.vsix
+        env:
+          SAROPA_SKIP_SCANNER_BUNDLE: '1'
         working-directory: extension
       - uses: actions/upload-artifact@v4
         with:
@@ -82,6 +84,8 @@ jobs:
       - run: npm ci
         working-directory: extension
       - run: npx --yes @vscode/vsce@3.2.1 package --no-dependencies -o saropa-utils-universal.vsix
+        env:
+          SAROPA_SKIP_SCANNER_BUNDLE: '1'
         working-directory: extension
       - uses: actions/upload-artifact@v4
         with:

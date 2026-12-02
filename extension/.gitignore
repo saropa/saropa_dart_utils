@@ -9,3 +9,6 @@ bin/
 # test-host/README.md, which made `dart pub publish --dry-run` warn (exit 65) and fail the v2.1.0 publish.
 /README.md
 /CHANGELOG.md
+
+# Staged by scripts/bundle_scanner.py from tool/scanner; never commit (single source is tool/scanner)
+scanner-src/
