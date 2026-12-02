@@ -42,6 +42,10 @@ cspell:disable
 
 The Saropa Utils findings list now has its own icon in the Activity Bar instead of hiding inside the Explorer. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
 
+### Fixed
+
+- **Extension: "Find opportunities" failed with `Could not find package saropa_scan`** — the `dart run saropa_scan:saropa_scan` fallback ran in the workspace root, where the package cannot be resolved. With `saropaUtils.scannerPath` empty it now runs in `<workspace>/tool/scanner` when that folder has a `pubspec.yaml` (`fallbackScannerCwd`). If `dart run` still cannot find the package, the error now names the `saropaUtils.scannerPath` and `saropaUtils.cli.path` settings.
+
 ### Changed
 
 - **Extension: more actions surfaced in the findings view** — the empty-state welcome now offers Scan Workspace, Find opportunities, Find repeated code, Fix all safe, Check package versions, Open report and Open Settings (text in `viewsWelcome.empty` in `package.nls.json`). The view title bar now shows Scan Workspace, Find opportunities, Find repeated code and Fix all safe as icons ahead of Group by, Open report and Open Settings (`navigation@1`-`@7`). Overflow keeps Open HTML report, Refresh catalog, Show run log and Check package versions (`overflow@1`-`@4`). Rationale: scans were buried in overflow although they are the first thing a new user needs; `package.json` cannot hold comments, so the reasoning is recorded here. Each command already had a codicon, so no `contributes.commands` change.
