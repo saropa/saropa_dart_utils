@@ -131,7 +131,8 @@ class ProvenanceConfig {
       ..addOption(
         'comment',
         allowed: <String>['off', 'brief', 'full'],
-        help: 'Comment left at each fixed site (default brief; config: provenance.comment).',
+        help:
+            'Comment left at each fixed site (default brief; config: provenance.comment).',
       )
       ..addOption(
         'provenance-comment',
@@ -160,7 +161,8 @@ class ProvenanceConfig {
       )
       ..addOption(
         'branch',
-        help: 'Create a branch first (empty value or "auto" = saropa-scan/<timestamp>).',
+        help:
+            'Create a branch first (empty value or "auto" = saropa-scan/<timestamp>).',
       )
       ..addOption(
         'commit-per',
@@ -200,9 +202,9 @@ class ProvenanceConfig {
     final bool wantsGit = r['git'] == false
         ? false
         : (r['git'] == true ||
-              r['branch'] != null ||
-              r['commit-per'] != null ||
-              g.enabled);
+            r['branch'] != null ||
+            r['commit-per'] != null ||
+            g.enabled);
     final Object? b = r['branch'];
     return ProvenanceConfig(
       comment: (r['comment'] ?? r['provenance-comment']) != null
@@ -215,9 +217,8 @@ class ProvenanceConfig {
       git: GitOptions(
         enabled: wantsGit,
         branch: b != null || g.branch,
-        branchName: (b is String && b.isNotEmpty && b != 'auto')
-            ? b
-            : g.branchName,
+        branchName:
+            (b is String && b.isNotEmpty && b != 'auto') ? b : g.branchName,
         commitPer: r['commit-per'] != null
             ? CommitPer.parse(r['commit-per'])
             : g.commitPer,
@@ -237,16 +238,18 @@ class ProvenanceConfig {
 }
 
 GitOptions _gitFromMap(Map<dynamic, dynamic> m) => GitOptions(
-  enabled: m['enabled'] == true,
-  branch: m['branch'] == true || m['branch'] is String,
-  branchName: m['branch'] is String ? jsonReq<String>(m, 'branch') : null,
-  commitPer: CommitPer.parse(m['commitPer']),
-  allowDirty: m['allowDirty'] == true,
-  sign: SignMode.parse(m['sign']),
-  signKey: jsonOpt<String>(m, 'signKey'),
-  notes: m['notes'] != false,
-  commitManifest: m['commitManifest'] != false,
-  coAuthors: (m['coAuthors'] is List)
-      ? (jsonReq<List<dynamic>>(m, 'coAuthors')).map((Object? e) => '$e').toList()
-      : const <String>[],
-);
+      enabled: m['enabled'] == true,
+      branch: m['branch'] == true || m['branch'] is String,
+      branchName: m['branch'] is String ? jsonReq<String>(m, 'branch') : null,
+      commitPer: CommitPer.parse(m['commitPer']),
+      allowDirty: m['allowDirty'] == true,
+      sign: SignMode.parse(m['sign']),
+      signKey: jsonOpt<String>(m, 'signKey'),
+      notes: m['notes'] != false,
+      commitManifest: m['commitManifest'] != false,
+      coAuthors: (m['coAuthors'] is List)
+          ? (jsonReq<List<dynamic>>(m, 'coAuthors'))
+              .map((Object? e) => '$e')
+              .toList()
+          : const <String>[],
+    );

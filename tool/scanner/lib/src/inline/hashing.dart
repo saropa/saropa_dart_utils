@@ -33,8 +33,7 @@ class NormalizerHasher implements InlineHasher {
     // for inlining evidence use the raw literal text instead.
     final sb = StringBuffer();
     for (final t in u.tokens) {
-      final lit =
-          t.abstractText == 'STR' ||
+      final lit = t.abstractText == 'STR' ||
           t.abstractText == 'INT' ||
           t.abstractText == 'DBL';
       sb
@@ -89,8 +88,7 @@ String canonicalForHash(String text) {
       body.accept(_CountName(n, () => uses++));
       if (uses == 1) {
         final init = prev.variables.variables.first.initializer!;
-        inner =
-            '${text.substring(body.block.leftBracket.end, prev.offset)}'
+        inner = '${text.substring(body.block.leftBracket.end, prev.offset)}'
             'return ${text.substring(init.offset, init.end)};';
       }
     }

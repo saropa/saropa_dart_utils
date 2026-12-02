@@ -46,11 +46,11 @@ class CheckError {
 /// Result of [extractLibrary].
 class ExtractedLibrary {
   ExtractedLibrary.ok(String this.source, this.packages, this.removed)
-    : failure = null;
+      : failure = null;
   ExtractedLibrary.failed(String this.failure)
-    : source = null,
-      packages = const <String>{},
-      removed = const <String>[];
+      : source = null,
+        packages = const <String>{},
+        removed = const <String>[];
 
   /// Pruned source, or null on failure.
   final String? source;
@@ -149,9 +149,8 @@ PreparedLibrary? prepareLibrary(
       if (!pf.existsSync()) return null;
       final String psrc = pf.readAsStringSync();
       final punit = parseString(content: psrc, throwIfDiagnostics: false).unit;
-      final PartOfDirective? po = punit.directives
-          .whereType<PartOfDirective>()
-          .firstOrNull;
+      final PartOfDirective? po =
+          punit.directives.whereType<PartOfDirective>().firstOrNull;
       if (po == null) return null;
       // The part's declarations are appended to the library text below.
       partTexts.add(psrc.replaceRange(0, po.end, ''.padRight(po.end)));
@@ -189,8 +188,8 @@ PreparedLibrary? prepareLibrary(
       dropped.add(pkgUri);
       final String? local =
           pkgUri.startsWith('package:$pkg/') && localFor != null
-          ? localFor(pkgUri)
-          : null;
+              ? localFor(pkgUri)
+              : null;
       if (local != null) {
         // Replace by the member-pruned sibling copy of that library.
         final String q = src.substring(d.uri.offset, d.uri.end)[0];
@@ -275,9 +274,8 @@ Future<ExtractedLibrary> extractLibrary({
           'compile error outside any member: ${er.message}',
         );
       }
-      final String key = best.isMember
-          ? '${best.owner}.${best.name}'
-          : best.name;
+      final String key =
+          best.isMember ? '${best.owner}.${best.name}' : best.name;
       if (text.substring(best.start, best.end).trim().isEmpty)
         continue; // already blanked this round
       if (protected.contains(key) ||

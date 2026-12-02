@@ -92,12 +92,12 @@ class UtilIndex {
 
   /// Template tokens at retrieval level (holes `$H`).
   List<String> l3Of_(int i) => _l3.putIfAbsent(i, () {
-    final m = members[i];
-    return <String>[
-      for (var k = 0; k < m.tokens.length; k++)
-        m.holeOfToken[k] >= 0 ? r'$H' : l3Of(m.tokens[k]),
-    ];
-  });
+        final m = members[i];
+        return <String>[
+          for (var k = 0; k < m.tokens.length; k++)
+            m.holeOfToken[k] >= 0 ? r'$H' : l3Of(m.tokens[k]),
+        ];
+      });
 
   final Map<int, int> _info = <int, int>{};
 
@@ -105,23 +105,22 @@ class UtilIndex {
   /// that are neither parameters, locals nor keywords (operators and literals
   /// alone make a body too generic to trust).
   int informative(int i) => _info.putIfAbsent(i, () {
-    final m = members[i];
-    var n = 0;
-    for (var k = 0; k < m.tokens.length; k++) {
-      if (m.holeOfToken[k] >= 0) continue;
-      final t = m.tokens[k];
-      if (t.isEmpty ||
-          localTokenRe.hasMatch(t) ||
-          isLiteralText(t) ||
-          m.typeParams.contains(t))
-        continue;
-      final c = t.codeUnitAt(0);
-      final ident =
-          (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || c == 0x5f;
-      if (ident && !informativeStop.contains(t)) n++;
-    }
-    return n;
-  });
+        final m = members[i];
+        var n = 0;
+        for (var k = 0; k < m.tokens.length; k++) {
+          if (m.holeOfToken[k] >= 0) continue;
+          final t = m.tokens[k];
+          if (t.isEmpty ||
+              localTokenRe.hasMatch(t) ||
+              isLiteralText(t) ||
+              m.typeParams.contains(t)) continue;
+          final c = t.codeUnitAt(0);
+          final ident =
+              (c >= 0x61 && c <= 0x7a) || (c >= 0x41 && c <= 0x5a) || c == 0x5f;
+          if (ident && !informativeStop.contains(t)) n++;
+        }
+        return n;
+      });
 
   /// Retrieval tables for [o] (cached per gram size / posting cap / body size).
   Retrieval retrieval(LibMatchOptions o) {
@@ -139,9 +138,9 @@ class UtilIndex {
 
   /// Members that can never be retrieved because they are too small.
   int unretrievable(LibMatchOptions o) => List<int>.generate(
-    members.length,
-    (i) => i,
-  ).where((i) => members[i].matchable && anchors(o, i) < 2).length;
+        members.length,
+        (i) => i,
+      ).where((i) => members[i].matchable && anchors(o, i) < 2).length;
 }
 
 class Retrieval {

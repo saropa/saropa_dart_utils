@@ -67,8 +67,8 @@ bool pidAlive(int pid) {
     final r = Process.runSync('kill', <String>['-0', '$pid']);
     if (r.exitCode == 0) return true;
     return r.stderr.toString().toLowerCase().contains(
-      'not permitted',
-    ); // EPERM: exists, other user
+          'not permitted',
+        ); // EPERM: exists, other user
   } on Object {
     return true; // inconclusive: prefer "alive"; the heartbeat age still catches dead holders
   }

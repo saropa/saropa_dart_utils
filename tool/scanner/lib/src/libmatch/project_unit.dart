@@ -161,9 +161,9 @@ class ProjectUnit {
 
   /// Texts of variables declared inside `[s, e)`.
   Set<String> declaredTexts(int s, int e) => <String>{
-    for (var i = s; i < e; i++)
-      if (declTokens.contains(i)) text[i],
-  };
+        for (var i = s; i < e; i++)
+          if (declTokens.contains(i)) text[i],
+      };
 }
 
 class _Collector extends UnifyingAstVisitor<void> {
@@ -222,9 +222,8 @@ class _Collector extends UnifyingAstVisitor<void> {
     if (node is Block) _block(node);
     if (node is VariableDeclaration) {
       final list = node.parent;
-      final type = list is VariableDeclarationList
-          ? list.type?.toSource()
-          : null;
+      final type =
+          list is VariableDeclarationList ? list.type?.toSource() : null;
       _decl(node.name.offset, type, node.name.lexeme);
     } else if (node is SimpleFormalParameter) {
       final n = node.name;

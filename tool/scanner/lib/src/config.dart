@@ -94,22 +94,23 @@ class ScanConfig {
     bool? libMatch,
     bool? strictVerification,
     bool? repeatedCode,
-  }) => ScanConfig(
-    include: include,
-    exclude: exclude ?? this.exclude,
-    severities: severities,
-    ignoreRules: ignoreRules,
-    minConfidence: minConfidence,
-    failOn: failOn,
-    catalogDirs: catalogDirs,
-    lowPriority: lowPriority,
-    lowPriorityMode: lowPriorityMode ?? this.lowPriorityMode,
-    lowPriorityFactor: lowPriorityFactor,
-    libMatch: libMatch ?? this.libMatch,
-    strictVerification: strictVerification ?? this.strictVerification,
-    repeatedCode: repeatedCode ?? this.repeatedCode,
-    dupes: dupes,
-  );
+  }) =>
+      ScanConfig(
+        include: include,
+        exclude: exclude ?? this.exclude,
+        severities: severities,
+        ignoreRules: ignoreRules,
+        minConfidence: minConfidence,
+        failOn: failOn,
+        catalogDirs: catalogDirs,
+        lowPriority: lowPriority,
+        lowPriorityMode: lowPriorityMode ?? this.lowPriorityMode,
+        lowPriorityFactor: lowPriorityFactor,
+        libMatch: libMatch ?? this.libMatch,
+        strictVerification: strictVerification ?? this.strictVerification,
+        repeatedCode: repeatedCode ?? this.repeatedCode,
+        dupes: dupes,
+      );
 
   static ScanConfig load(String root, {String? path}) {
     final f = File(path ?? p.join(root, configFileName));
@@ -159,7 +160,8 @@ class ScanConfig {
     }
     var repeated = false;
     final rawScan = jsonOpt<Object>(doc, 'scan');
-    if (rawScan is YamlMap && jsonOpt<Object>(rawScan, 'repeatedCode') != null) {
+    if (rawScan is YamlMap &&
+        jsonOpt<Object>(rawScan, 'repeatedCode') != null) {
       final v = jsonOpt<Object>(rawScan, 'repeatedCode');
       if (v is! bool)
         throw FormatException(
@@ -173,7 +175,10 @@ class ScanConfig {
       repeatedCode: repeated,
       dupes: dupes,
       include: strs(jsonOpt<Object>(doc, 'include')),
-      exclude: <String>[...defaultExcludes, ...strs(jsonOpt<Object>(doc, 'exclude'))],
+      exclude: <String>[
+        ...defaultExcludes,
+        ...strs(jsonOpt<Object>(doc, 'exclude'))
+      ],
       severities: sev,
       ignoreRules: strs(jsonOpt<Object>(doc, 'ignore')).toSet(),
       minConfidence: (jsonOpt<num>(doc, 'minConfidence') ?? 0).toDouble(),
@@ -183,7 +188,8 @@ class ScanConfig {
           ? strs(jsonOpt<Object>(doc, 'lowPriority'))
           : defaultLowPriority,
       lowPriorityMode: jsonOpt<String>(doc, 'lowPriorityMode') ?? 'low',
-      lowPriorityFactor: (jsonOpt<num>(doc, 'lowPriorityFactor') ?? 0.5).toDouble(),
+      lowPriorityFactor:
+          (jsonOpt<num>(doc, 'lowPriorityFactor') ?? 0.5).toDouble(),
     );
   }
 }

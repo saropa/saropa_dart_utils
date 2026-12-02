@@ -143,12 +143,12 @@ class UlfIndex {
         h[c == 2
             ? 0
             : c <= 4
-            ? 1
-            : c <= 8
-            ? 2
-            : c <= 16
-            ? 3
-            : 4]++;
+                ? 1
+                : c <= 8
+                    ? 2
+                    : c <= 16
+                        ? 3
+                        : 4]++;
       }
       sb.writeln(
         '${kLevelNames[l]}   ${n.toString().padLeft(8)} ${li.buckets.toString().padLeft(8)}   '
@@ -174,8 +174,7 @@ class UlfIndex {
         final p = table.parent[i];
         if (p >= 0 &&
             uf.lineOf(table.start[p]) == line &&
-            table.kind[i] != kKindSeq)
-          continue;
+            table.kind[i] != kKindSeq) continue;
         roots.add(i);
       }
     }

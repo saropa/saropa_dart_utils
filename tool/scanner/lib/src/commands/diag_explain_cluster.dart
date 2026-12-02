@@ -95,7 +95,7 @@ class ExplainClusterCommand implements SubcommandRunner {
       c.err.writeln(
         hits.isEmpty
             ? 'No cluster "$id" among ${clusters.length} cluster(s) with --min-statements $minSt --min-occurrences $minOcc '
-                  '--similarity $sim. Ids are only stable for identical options.${sample.isEmpty ? '' : ' Known: $sample'}'
+                '--similarity $sim. Ids are only stable for identical options.${sample.isEmpty ? '' : ' Known: $sample'}'
             : 'Id prefix "$id" is ambiguous (${hits.map((k) => k.id).join(', ')}).',
       );
       return 2;

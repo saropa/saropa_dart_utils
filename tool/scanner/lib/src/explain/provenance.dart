@@ -44,4 +44,5 @@ String runLogLine(
   int tMs,
   String ev, [
   Map<String, Object?> fields = const {},
-]) => jsonEncode({'t': tMs, 'ev': ev, ...fields});
+]) =>
+    jsonEncode({'t': tMs, 'ev': ev, ...fields});

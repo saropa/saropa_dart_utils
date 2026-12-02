@@ -48,12 +48,10 @@ class AdoptionScore {
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'adopted': adopted,
-    'replaceable': replaceable,
-    'percent': percent == null
-        ? null
-        : roundTo(percent!, 1),
-  };
+        'adopted': adopted,
+        'replaceable': replaceable,
+        'percent': percent == null ? null : roundTo(percent!, 1),
+      };
 }
 
 /// Result of [computeAdoption].
@@ -64,16 +62,16 @@ class AdoptionReport {
   final Map<String, AdoptionScore> perPackage;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'overall': overall.toJson(),
-    'perPackage': <String, dynamic>{
-      for (final MapEntry<String, AdoptionScore> e in perPackage.entries)
-        e.key: e.value.toJson(),
-    },
-    'perFile': <String, dynamic>{
-      for (final MapEntry<String, AdoptionScore> e in perFile.entries)
-        e.key: e.value.toJson(),
-    },
-  };
+        'overall': overall.toJson(),
+        'perPackage': <String, dynamic>{
+          for (final MapEntry<String, AdoptionScore> e in perPackage.entries)
+            e.key: e.value.toJson(),
+        },
+        'perFile': <String, dynamic>{
+          for (final MapEntry<String, AdoptionScore> e in perFile.entries)
+            e.key: e.value.toJson(),
+        },
+      };
 }
 
 /// Computes adoption. [adoptedByFile] maps file -> util call sites already used.
@@ -148,13 +146,12 @@ class TrendPoint {
 List<TrendPoint> loadAdoptionTrend(String projectDir) {
   final Directory dir = Directory('$projectDir/.saropa_scan/history');
   if (!dir.existsSync()) return <TrendPoint>[];
-  final List<File> files =
-      dir
-          .listSync()
-          .whereType<File>()
-          .where((File f) => f.uri.pathSegments.last.startsWith('adoption_'))
-          .toList()
-        ..sort((File a, File b) => a.path.compareTo(b.path));
+  final List<File> files = dir
+      .listSync()
+      .whereType<File>()
+      .where((File f) => f.uri.pathSegments.last.startsWith('adoption_'))
+      .toList()
+    ..sort((File a, File b) => a.path.compareTo(b.path));
   final List<TrendPoint> out = <TrendPoint>[];
   double? prev;
   for (final File f in files) {
@@ -188,8 +185,7 @@ String renderAdoptionLine(AdoptionReport r, List<TrendPoint> trend) {
   if (p == null)
     return 'Adoption n/a (no util usages or replaceable code found)';
   final double? d = trend.isEmpty ? null : trend.last.delta;
-  final String ds = d == null
-      ? ''
-      : ' (${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)} vs last)';
+  final String ds =
+      d == null ? '' : ' (${d >= 0 ? '+' : ''}${d.toStringAsFixed(1)} vs last)';
   return 'Adoption ${p.toStringAsFixed(1)}%$ds';
 }

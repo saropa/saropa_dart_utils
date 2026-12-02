@@ -86,7 +86,8 @@ class ShareCommand implements SubcommandRunner {
       ..addOption(
         'output',
         abbr: 'o',
-        help: 'export: file to write (default .saropa_scan/share.json). Nothing is ever uploaded',
+        help:
+            'export: file to write (default .saropa_scan/share.json). Nothing is ever uploaded',
       )
       ..addFlag(
         'preview',
@@ -95,11 +96,13 @@ class ShareCommand implements SubcommandRunner {
       )
       ..addOption(
         'repo-name',
-        help: 'export: repository name used only as input to the (unlinkable) repo id; default: project directory name',
+        help:
+            'export: repository name used only as input to the (unlinkable) repo id; default: project directory name',
       )
       ..addOption(
         'pepper-file',
-        help: 'export: file holding your private pepper (created if missing; default ~/.saropa_scan/share_pepper)',
+        help:
+            'export: file holding your private pepper (created if missing; default ~/.saropa_scan/share_pepper)',
       )
       ..addOption(
         'from-findings',
@@ -119,7 +122,8 @@ class ShareCommand implements SubcommandRunner {
       )
       ..addOption(
         'local-findings',
-        help: 'rank: your own duplicate findings JSON, used to show readable snippets for hashes you also have',
+        help:
+            'rank: your own duplicate findings JSON, used to show readable snippets for hashes you also have',
       );
     addRootOption(parser);
   }

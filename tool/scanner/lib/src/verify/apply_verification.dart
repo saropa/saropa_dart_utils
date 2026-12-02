@@ -116,7 +116,8 @@ List<CatalogEntry> applyVerification(
   List<CatalogEntry> catalog,
   Map<String, dynamic> report, {
   bool strict = true,
-}) => applyVerificationDetailed(catalog, report, strict: strict).entries;
+}) =>
+    applyVerificationDetailed(catalog, report, strict: strict).entries;
 
 /// Like [applyVerification] but also reports what changed.
 AppliedVerification applyVerificationDetailed(

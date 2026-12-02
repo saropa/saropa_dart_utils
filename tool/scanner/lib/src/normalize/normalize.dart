@@ -251,8 +251,8 @@ NormalizedUnit normalizeSource(
       localIdx = {};
     }
     if (scope == null) {
-      while (scopeCursor < renamers.length &&
-          renamers[scopeCursor].end <= off) {
+      while (
+          scopeCursor < renamers.length && renamers[scopeCursor].end <= off) {
         scopeCursor++;
       }
       if (scopeCursor < renamers.length && renamers[scopeCursor].start <= off) {
@@ -387,8 +387,7 @@ NormalizedUnit normalizeSource(
     if (a != null && b != null && b > a) spans.add(StatementSpan(a, b));
   }
   if (canonSpans.isNotEmpty) {
-    spans = <StatementSpan>[...spans, ...canonSpans]
-      ..sort((x, y) {
+    spans = <StatementSpan>[...spans, ...canonSpans]..sort((x, y) {
         final c = x.start.compareTo(y.start);
         return c != 0 ? c : y.end.compareTo(x.end);
       });
@@ -441,8 +440,7 @@ void _swapNullFirst(List<CanonToken> toks) {
       final xIsAtom =
           RegExp(r'^[\$A-Za-z_]').hasMatch(x.text) && x.text != 'null';
       final before = i > 0 ? toks[i - 1].text : '';
-      final tight =
-          before == '' ||
+      final tight = before == '' ||
           const {
             '(',
             '&&',

@@ -73,7 +73,7 @@ class JobsDecision {
 
 class AdaptiveJobs {
   AdaptiveJobs(this.cfg, {required int cores})
-    : _jobs = initialJobs(cores, cfg.maxJobs);
+      : _jobs = initialJobs(cores, cfg.maxJobs);
 
   final AdaptiveConfig cfg;
   int _jobs;
@@ -139,9 +139,8 @@ class AdaptiveJobs {
     // 2. CPU: other load = load average minus our own runnable workers.
     if (reason == null) {
       final load = s.load1;
-      final ext = load == null
-          ? null
-          : (load - own).clamp(0, double.infinity) / cores;
+      final ext =
+          load == null ? null : (load - own).clamp(0, double.infinity) / cores;
       final psi = s.psiCpu10;
       if (ext != null && ext > cfg.loadHigh) {
         target = 1;
@@ -162,11 +161,9 @@ class AdaptiveJobs {
     // 3. Scale up only after a quiet streak and with memory headroom.
     if (reason == null) {
       final load = s.load1;
-      final ext = load == null
-          ? null
-          : (load - own).clamp(0, double.infinity) / cores;
-      final quiet =
-          (ext == null || ext < cfg.loadLow) &&
+      final ext =
+          load == null ? null : (load - own).clamp(0, double.infinity) / cores;
+      final quiet = (ext == null || ext < cfg.loadLow) &&
           (s.psiCpu10 == null || s.psiCpu10! < cfg.psiUp);
       final known = ext != null || s.psiCpu10 != null;
       if (quiet && known && !holdUp) {

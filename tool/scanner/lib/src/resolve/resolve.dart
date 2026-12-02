@@ -62,9 +62,8 @@ Future<List<Finding>> verifyFindings(
         m == true
             ? _with(
                 f,
-                confidence: f.confidence + 0.05 > 0.99
-                    ? 0.99
-                    : f.confidence + 0.05,
+                confidence:
+                    f.confidence + 0.05 > 0.99 ? 0.99 : f.confidence + 0.05,
               )
             : _unresolved(f),
       );
@@ -106,15 +105,15 @@ Finding _unresolved(Finding f) {
 }
 
 Finding _with(Finding f, {double? confidence, Fix? fix}) => Finding(
-  kind: f.kind,
-  ruleId: f.ruleId,
-  file: f.file,
-  range: f.range,
-  severity: f.severity,
-  message: f.message,
-  snippet: f.snippet,
-  hash: f.hash,
-  fix: fix ?? f.fix,
-  related: f.related,
-  confidence: confidence ?? f.confidence,
-);
+      kind: f.kind,
+      ruleId: f.ruleId,
+      file: f.file,
+      range: f.range,
+      severity: f.severity,
+      message: f.message,
+      snippet: f.snippet,
+      hash: f.hash,
+      fix: fix ?? f.fix,
+      related: f.related,
+      confidence: confidence ?? f.confidence,
+    );

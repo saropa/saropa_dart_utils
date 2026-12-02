@@ -36,26 +36,26 @@ class LibMatchOptions {
   });
 
   factory LibMatchOptions.preset(LibMatchPreset p) => switch (p) {
-    LibMatchPreset.strict => const LibMatchOptions(
-      similarity: 0.95,
-      minBodyTokens: 16,
-      minLiteralTokens: 30,
-      minNearTokens: 48,
-      minMatchedTokens: 36,
-      maxDiffRuns: 2,
-    ),
-    LibMatchPreset.balanced => const LibMatchOptions(),
-    LibMatchPreset.loose => const LibMatchOptions(
-      similarity: 0.75,
-      minBodyTokens: 10,
-      minLiteralTokens: 14,
-      minNearTokens: 20,
-      minMatchedTokens: 12,
-      maxDiffRuns: 6,
-      anchorHitRatio: 0.45,
-      nearMinSimilarity: 0,
-    ),
-  };
+        LibMatchPreset.strict => const LibMatchOptions(
+            similarity: 0.95,
+            minBodyTokens: 16,
+            minLiteralTokens: 30,
+            minNearTokens: 48,
+            minMatchedTokens: 36,
+            maxDiffRuns: 2,
+          ),
+        LibMatchPreset.balanced => const LibMatchOptions(),
+        LibMatchPreset.loose => const LibMatchOptions(
+            similarity: 0.75,
+            minBodyTokens: 10,
+            minLiteralTokens: 14,
+            minNearTokens: 20,
+            minMatchedTokens: 12,
+            maxDiffRuns: 6,
+            anchorHitRatio: 0.45,
+            nearMinSimilarity: 0,
+          ),
+      };
 
   /// Minimum token-LCS ratio for a near-miss (before the size correction).
   final double similarity;
@@ -117,28 +117,30 @@ class LibMatchOptions {
     int? ulfLevels,
     bool? includeDiverges,
     bool? includeLiteralChanged,
-  }) => LibMatchOptions(
-    similarity: similarity ?? this.similarity,
-    sizeC: sizeC,
-    minBodyTokens: minBodyTokens,
-    minLiteralTokens: minLiteralTokens,
-    minNearTokens: minNearTokens,
-    minMatchedTokens: minMatchedTokens,
-    maxDiffRuns: maxDiffRuns,
-    gramK: gramK,
-    anchorHitRatio: anchorHitRatio,
-    maxPosting: maxPosting,
-    maxRunStatements: maxRunStatements,
-    includeUnproven: includeUnproven ?? this.includeUnproven,
-    nearMinSimilarity: nearMinSimilarity ?? this.nearMinSimilarity,
-    includeDiverges: includeDiverges ?? this.includeDiverges,
-    includeLiteralChanged: includeLiteralChanged ?? this.includeLiteralChanged,
-    allowFlutter: allowFlutter ?? this.allowFlutter,
-    allowDeprecated: allowDeprecated,
-    proveSafe: proveSafe,
-    candidates: candidates ?? this.candidates,
-    ulfLevels: ulfLevels ?? this.ulfLevels,
-  );
+  }) =>
+      LibMatchOptions(
+        similarity: similarity ?? this.similarity,
+        sizeC: sizeC,
+        minBodyTokens: minBodyTokens,
+        minLiteralTokens: minLiteralTokens,
+        minNearTokens: minNearTokens,
+        minMatchedTokens: minMatchedTokens,
+        maxDiffRuns: maxDiffRuns,
+        gramK: gramK,
+        anchorHitRatio: anchorHitRatio,
+        maxPosting: maxPosting,
+        maxRunStatements: maxRunStatements,
+        includeUnproven: includeUnproven ?? this.includeUnproven,
+        nearMinSimilarity: nearMinSimilarity ?? this.nearMinSimilarity,
+        includeDiverges: includeDiverges ?? this.includeDiverges,
+        includeLiteralChanged:
+            includeLiteralChanged ?? this.includeLiteralChanged,
+        allowFlutter: allowFlutter ?? this.allowFlutter,
+        allowDeprecated: allowDeprecated,
+        proveSafe: proveSafe,
+        candidates: candidates ?? this.candidates,
+        ulfLevels: ulfLevels ?? this.ulfLevels,
+      );
 
   /// Part of the per-file cache key.
   String get cacheKey =>

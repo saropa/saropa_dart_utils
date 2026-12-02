@@ -173,9 +173,8 @@ String buildCommitMessage(
     ..writeln('Rules: ${s.rules.map(oneLine).join(', ')}')
     ..writeln('Assurance: ${s.assurances.map(oneLine).join(', ')}')
     ..writeln('Files:');
-  final int shown = s.files.length > maxFileLines
-      ? maxFileLines
-      : s.files.length;
+  final int shown =
+      s.files.length > maxFileLines ? maxFileLines : s.files.length;
   for (int i = 0; i < shown; i++) {
     b.writeln('  - ${oneLine(s.files[i])}');
   }
@@ -206,8 +205,8 @@ Map<String, List<String>> parseTrailers(String message) {
   final Map<String, List<String>> out = <String, List<String>>{};
   if (paras.length < 2) return out;
   for (final String line in paras.last.split('\n')) {
-    final Match? m = RegExp(r'^([A-Za-z][A-Za-z0-9-]*):[ \t]+(.*?)\s*$')
-        .firstMatch(line);
+    final Match? m =
+        RegExp(r'^([A-Za-z][A-Za-z0-9-]*):[ \t]+(.*?)\s*$').firstMatch(line);
     if (m == null) return <String, List<String>>{}; // not a pure trailer block
     (out[m.group(1)!] ??= <String>[]).add(m.group(2)!);
   }
@@ -229,10 +228,9 @@ Map<String, List<String>> parseTrailers(String message) {
 /// Git workflow for one fix session.
 class GitSession {
   GitSession(this.git, this.options, {bool Function(String path)? pathExists})
-    : _exists =
-          pathExists ??
-          ((String p) =>
-              FileSystemEntity.typeSync(p) != FileSystemEntityType.notFound);
+      : _exists = pathExists ??
+            ((String p) =>
+                FileSystemEntity.typeSync(p) != FileSystemEntityType.notFound);
 
   final GitClient git;
   final GitOptions options;
@@ -275,12 +273,10 @@ class GitSession {
         hint: 'Run inside a repository, or drop --git/--branch/--commit-per.',
       );
     }
-    final String top = (await _git(<String>['rev-parse', '--show-toplevel']))
-        .stdout
-        .trim();
-    final String prefix = (await _git(<String>['rev-parse', '--show-prefix']))
-        .stdout
-        .trim();
+    final String top =
+        (await _git(<String>['rev-parse', '--show-toplevel'])).stdout.trim();
+    final String prefix =
+        (await _git(<String>['rev-parse', '--show-prefix'])).stdout.trim();
     final GitResult gd = await _git(<String>[
       'rev-parse',
       '--absolute-git-dir',
@@ -292,7 +288,8 @@ class GitSession {
       throw GitProvenanceError(
         GitErrorCode.detachedHead,
         'HEAD is detached',
-        hint: 'Check out a branch first (git switch <branch>), or use --branch on a branch tip.',
+        hint:
+            'Check out a branch first (git switch <branch>), or use --branch on a branch tip.',
       );
     }
     final String branch = sym.stdout.trim().replaceFirst('refs/heads/', '');
@@ -303,8 +300,8 @@ class GitSession {
       final String path = r.stdout.trim();
       final String abs =
           (path.startsWith('/') || RegExp(r'^[A-Za-z]:[\\/]').hasMatch(path))
-          ? path
-          : '${git.workDir}/$path';
+              ? path
+              : '${git.workDir}/$path';
       return _exists(abs);
     }
 
@@ -320,7 +317,8 @@ class GitSession {
       throw GitProvenanceError(
         GitErrorCode.rebaseInProgress,
         'a rebase (or am) is in progress',
-        hint: 'Finish it (git rebase --continue) or abort it (git rebase --abort).',
+        hint:
+            'Finish it (git rebase --continue) or abort it (git rebase --abort).',
       );
     }
     if (await inProgress('CHERRY_PICK_HEAD')) {
@@ -343,7 +341,8 @@ class GitSession {
       '--verify',
       '-q',
       'HEAD',
-    ])).ok;
+    ]))
+        .ok;
 
     final GitResult ls = await _git(<String>[
       'ls-files',
@@ -384,7 +383,8 @@ class GitSession {
         GitErrorCode.dirtyTree,
         'working tree has uncommitted changes to tracked files: '
         '${l.take(8).join(', ')}${l.length > 8 ? ', ... (${l.length} total)' : ''}',
-        hint: 'Commit or stash them, or pass --allow-dirty (the fix then still refuses files you modified).',
+        hint:
+            'Commit or stash them, or pass --allow-dirty (the fix then still refuses files you modified).',
       );
     }
     final Set<String> targets = <String>{
@@ -396,7 +396,8 @@ class GitSession {
       throw GitProvenanceError(
         GitErrorCode.dirtyTargets,
         'files the fix would modify have local changes: ${clash.take(8).join(', ')}',
-        hint: 'Commit/stash those files first; a commit must contain only the tool\'s edits.',
+        hint:
+            'Commit/stash those files first; a commit must contain only the tool\'s edits.',
       );
     }
     return ctx;
@@ -500,10 +501,8 @@ class GitSession {
     for (final List<String> chunk in _chunks(files)) {
       final GitResult r = await _git(<String>['hash-object', '--', ...chunk]);
       if (!r.ok) continue;
-      final List<String> ids = r.stdout
-          .split('\n')
-          .where((String s) => s.isNotEmpty)
-          .toList();
+      final List<String> ids =
+          r.stdout.split('\n').where((String s) => s.isNotEmpty).toList();
       if (ids.length != chunk.length) continue;
       for (int i = 0; i < chunk.length; i++) {
         out[chunk[i]] = ids[i];
@@ -614,9 +613,9 @@ class GitSession {
     );
     final bool cfgSign =
         (await _git(<String>['config', '--bool', '--get', 'commit.gpgsign']))
-            .stdout
-            .trim() ==
-        'true';
+                .stdout
+                .trim() ==
+            'true';
 
     // Expected blobs (what git should store) for hook-modification detection.
     final Map<String, String> expectedBlob = await blobIds(
@@ -714,7 +713,8 @@ class GitSession {
         throw GitProvenanceError(
           GitErrorCode.hookRejected,
           'a git hook rejected the commit; working-tree changes are intact.\n${c.stderr.trim()}${c.stdout.trim().isEmpty ? '' : '\n${c.stdout.trim()}'}',
-          hint: 'Fix what the hook reports and commit the files yourself, or undo with: saropa_scan fix --undo',
+          hint:
+              'Fix what the hook reports and commit the files yourself, or undo with: saropa_scan fix --undo',
         );
       }
       throw GitProvenanceError(
@@ -723,8 +723,8 @@ class GitSession {
       );
     }
 
-    final String sha = (await _git(<String>['rev-parse', 'HEAD'])).stdout
-        .trim();
+    final String sha =
+        (await _git(<String>['rev-parse', 'HEAD'])).stdout.trim();
 
     bool signed = false;
     final GitResult raw = await _git(<String>['cat-file', 'commit', 'HEAD']);
@@ -745,10 +745,8 @@ class GitSession {
       '--batch-check',
     ], stdin: '${repoToRoot.keys.map((String k) => 'HEAD:$k').join('\n')}\n');
     if (tree.ok) {
-      final List<String> lines = tree.stdout
-          .split('\n')
-          .where((String s) => s.isNotEmpty)
-          .toList();
+      final List<String> lines =
+          tree.stdout.split('\n').where((String s) => s.isNotEmpty).toList();
       final List<String> keys = repoToRoot.keys.toList();
       for (int i = 0; i < lines.length && i < keys.length; i++) {
         final String committed = lines[i].split(' ').first;
@@ -763,10 +761,8 @@ class GitSession {
       '-z',
       'HEAD',
     ]);
-    final Set<String> leftSet = left.stdout
-        .split('\u0000')
-        .where((String s) => s.isNotEmpty)
-        .toSet();
+    final Set<String> leftSet =
+        left.stdout.split('\u0000').where((String s) => s.isNotEmpty).toSet();
     final List<String> leftovers = <String>[
       for (final MapEntry<String, String> e in repoToRoot.entries)
         if (leftSet.contains(e.key)) e.value,
@@ -820,8 +816,8 @@ class GitSession {
     final String h = r.stdout.trim();
     final String dir =
         (h.startsWith('/') || RegExp(r'^[A-Za-z]:[\\/]').hasMatch(h))
-        ? h
-        : '${git.workDir}/$h';
+            ? h
+            : '${git.workDir}/$h';
     for (final String n in <String>[
       'pre-commit',
       'commit-msg',

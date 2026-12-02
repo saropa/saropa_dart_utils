@@ -53,12 +53,12 @@ class VerifyIssue {
       (status == VerifyStatus.missing);
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'commit': commit,
-    'step': step,
-    'status': status.name,
-    if (file != null) 'file': file,
-    'detail': detail,
-  };
+        'commit': commit,
+        'step': step,
+        'status': status.name,
+        if (file != null) 'file': file,
+        'detail': detail,
+      };
 }
 
 class VerifyReport {
@@ -73,12 +73,12 @@ class VerifyReport {
       issues.any((VerifyIssue i) => i.status == VerifyStatus.drifted);
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'rev': rev,
-    'commitsChecked': commitsChecked,
-    'filesChecked': filesChecked,
-    'ok': !hasErrors,
-    'issues': issues.map((VerifyIssue i) => i.toJson()).toList(),
-  };
+        'rev': rev,
+        'commitsChecked': commitsChecked,
+        'filesChecked': filesChecked,
+        'ok': !hasErrors,
+        'issues': issues.map((VerifyIssue i) => i.toJson()).toList(),
+      };
 
   String toText() {
     final StringBuffer b = StringBuffer()
@@ -101,8 +101,8 @@ class VerifyReport {
       hasErrors
           ? 'RESULT: FAILED (manifest/commit content disagrees with what the tool recorded)'
           : hasDrift
-          ? 'RESULT: ok, with drift (files edited after the scan commits)'
-          : 'RESULT: ok',
+              ? 'RESULT: ok, with drift (files edited after the scan commits)'
+              : 'RESULT: ok',
     );
     return b.toString();
   }
@@ -131,9 +131,8 @@ Future<VerifyReport> verifyProvenance(
       ),
     ]);
   }
-  final String prefix = (await git.run(<String>['rev-parse', '--show-prefix']))
-      .stdout
-      .trim();
+  final String prefix =
+      (await git.run(<String>['rev-parse', '--show-prefix'])).stdout.trim();
   final GitResult log = await git.run(<String>[
     'log',
     '--format=%H%x1f%B%x1e',

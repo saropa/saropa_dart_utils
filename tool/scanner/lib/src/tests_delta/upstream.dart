@@ -10,10 +10,10 @@ import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 /// Heuristics that decide whether project data may leave the project.
 class Scrubber {
   Scrubber(Iterable<String> projectWords)
-    : words = <String>{
-        for (final w in projectWords)
-          if (w.trim().length >= 3) w.toLowerCase(),
-      };
+      : words = <String>{
+          for (final w in projectWords)
+            if (w.trim().length >= 3) w.toLowerCase(),
+        };
 
   final Set<String> words;
 
@@ -84,14 +84,15 @@ String? _callExpr(
 }) {
   if (inputs.any((i) => RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i))) {
     // Named args: only the receiver-less/extension fallback supports them.
-    final pos = inputs
-        .where((i) => !RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i))
-        .toList();
-    final named = inputs
-        .where((i) => RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i))
-        .toList();
+    final pos =
+        inputs.where((i) => !RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i)).toList();
+    final named =
+        inputs.where((i) => RegExp(r'^[A-Za-z_]\w*:\s').hasMatch(i)).toList();
     if (template != null || pos.isEmpty) return null;
-    return '${pos.first}.$member(${<String>[...pos.skip(1), ...named].join(', ')})';
+    return '${pos.first}.$member(${<String>[
+      ...pos.skip(1),
+      ...named
+    ].join(', ')})';
   }
   if (template != null && template.contains(r'$')) {
     var t = template;
@@ -157,8 +158,8 @@ String _titleFor(
   List<String> localNames,
   Scrubber s,
 ) {
-  final classes = (jsonOpt<List<dynamic>>(c, 'classes') ?? <dynamic>[])
-      .cast<String>();
+  final classes =
+      (jsonOpt<List<dynamic>>(c, 'classes') ?? <dynamic>[]).cast<String>();
   final out = jsonReq<String>(c, 'out');
   final ins = (jsonReq<List<dynamic>>(c, 'in')).cast<String>();
   var user = d.test.title.trim();
@@ -166,8 +167,7 @@ String _titleFor(
     user = user.replaceAll(RegExp('\\b${RegExp.escape(n)}\\b'), member);
   }
   user = s.clean(user);
-  final usable =
-      user.isNotEmpty &&
+  final usable = user.isNotEmpty &&
       !s.isPii(user) &&
       user.length <= 80 &&
       !user.contains('\n');
@@ -245,9 +245,14 @@ List<UpstreamCandidate> collectCandidates(
           );
           continue;
         }
-        final title = _titleFor(d, c, tg.utilMember, <String>[
-          if (tg.localName != null) tg.localName!,
-        ], s);
+        final title = _titleFor(
+            d,
+            c,
+            tg.utilMember,
+            <String>[
+              if (tg.localName != null) tg.localName!,
+            ],
+            s);
         final live = byUtil[tg.utilId]!;
         var t = title;
         var n = 2;
@@ -260,7 +265,8 @@ List<UpstreamCandidate> collectCandidates(
             t,
             ins,
             out,
-            (jsonOpt<List<dynamic>>(c, 'classes') ?? <dynamic>[]).cast<String>(),
+            (jsonOpt<List<dynamic>>(c, 'classes') ?? <dynamic>[])
+                .cast<String>(),
           ),
         );
       }

@@ -75,7 +75,8 @@ void addDiagFlags(ArgParser parser) {
     )
     ..addOption(
       'root',
-      help: 'Project root (default: nearest folder with pubspec.yaml / saropa_scan.yaml)',
+      help:
+          'Project root (default: nearest folder with pubspec.yaml / saropa_scan.yaml)',
     );
 }
 

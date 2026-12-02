@@ -5,5 +5,5 @@ import '../runner_api.dart';
 import 'libmatch_command.dart';
 
 Map<String, SubcommandRunner> libmatchCommands() => <String, SubcommandRunner>{
-  'libmatch': LibMatchCommand(),
-};
+      'libmatch': LibMatchCommand(),
+    };

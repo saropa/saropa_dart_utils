@@ -137,8 +137,7 @@ class LibMatchRunner {
     } else if (config.include.isNotEmpty) {
       for (final inc in config.include) {
         if (Directory(p.join(rootN, inc)).existsSync() ||
-            File(p.join(rootN, inc)).existsSync())
-          starts.add(inc);
+            File(p.join(rootN, inc)).existsSync()) starts.add(inc);
       }
     } else {
       starts.add(rootN);
@@ -180,22 +179,23 @@ class LibMatchRunner {
           if (d['key'] == cacheKey) {
             ((d['files'] as Map<String, dynamic>?) ?? const <String, dynamic>{})
                 .forEach((rel, v) {
-                  if (v is! Map<String, dynamic> ||
-                      v['h'] is! String ||
-                      v['f'] is! List ||
-                      v['b'] is! String)
-                    return;
-                  if (sha256Hex(jsonEncode(v['f'])) != v['b']) return;
-                  if (!verifySeal(v['s'] as String?, <String>[
+              if (v is! Map<String, dynamic> ||
+                  v['h'] is! String ||
+                  v['f'] is! List ||
+                  v['b'] is! String) return;
+              if (sha256Hex(jsonEncode(v['f'])) != v['b']) return;
+              if (!verifySeal(
+                  v['s'] as String?,
+                  <String>[
                     cacheKey,
                     rel,
                     // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
                     jsonReq<String>(v, 'h'),
                     jsonReq<String>(v, 'b'),
-                  ], secret: secret))
-                    return;
-                  cache[rel] = v;
-                });
+                  ],
+                  secret: secret)) return;
+              cache[rel] = v;
+            });
           }
         }
       } on Object {
@@ -272,14 +272,16 @@ class LibMatchRunner {
       // confidence and never auto-fixed as `safe`.
       for (var i = 0; i < findings.length; i++) {
         final f = findings[i];
-        if (!matchesAny(jsonReq<String>(f, 'file'), config.lowPriority)) continue;
+        if (!matchesAny(jsonReq<String>(f, 'file'), config.lowPriority))
+          continue;
         final fix = f['fix'] as Map<String, dynamic>?;
         findings[i] = <String, dynamic>{
           ...f,
           'severity': 'info',
           'message': '${f['message']} (low priority: test/example code)',
           'confidence': roundTo(
-            (((f['confidence'] as num?) ?? 0) * config.lowPriorityFactor).toDouble(),
+            (((f['confidence'] as num?) ?? 0) * config.lowPriorityFactor)
+                .toDouble(),
             3,
           ),
           if (fix != null)

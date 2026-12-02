@@ -214,10 +214,10 @@ class SyntacticTypes {
         final members = n is ClassDeclaration
             ? n.members
             : n is MixinDeclaration
-            ? n.members
-            : n is ExtensionDeclaration
-            ? n.members
-            : (n as EnumDeclaration).members;
+                ? n.members
+                : n is ExtensionDeclaration
+                    ? n.members
+                    : (n as EnumDeclaration).members;
         for (final m in members) {
           if (m is FieldDeclaration) {
             final t = _fromList(m.fields, name, depth);
@@ -255,8 +255,8 @@ class SyntacticTypes {
   static String? _core(String n) => _supers.containsKey(n) ? n : null;
 
   static String? _base(String t) {
-    final m = RegExp(r'^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)')
-        .firstMatch(t);
+    final m =
+        RegExp(r'^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)').firstMatch(t);
     if (m == null) return null;
     final n = m.group(1)!;
     return n.contains('.') ? n.split('.').last : n;
@@ -276,7 +276,6 @@ class _Exact extends GeneralizingAstVisitor<void> {
     if (found == null &&
         node is Expression &&
         node.offset == start &&
-        node.end == end)
-      found = node;
+        node.end == end) found = node;
   }
 }

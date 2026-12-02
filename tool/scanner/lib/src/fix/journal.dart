@@ -157,8 +157,7 @@ String writeJournal(
 ) {
   final DateTime now = DateTime.now().toUtc();
   String two(int n) => n.toString().padLeft(2, '0');
-  final String base =
-      '${now.year}${two(now.month)}${two(now.day)}'
+  final String base = '${now.year}${two(now.month)}${two(now.day)}'
       'T${two(now.hour)}${two(now.minute)}${two(now.second)}'
       '${now.millisecond.toString().padLeft(3, '0')}';
   String id = base;
@@ -210,14 +209,13 @@ void restoreJournal(String root, {String? runId, bool force = false}) {
     dir = Directory(p.join(ur.path, runId));
     if (!dir.existsSync()) throw StateError('Unknown undo run "$runId"');
   } else {
-    final List<String> ids =
-        ur
-            .listSync(followLinks: false)
-            .whereType<Directory>()
-            .map((Directory d) => p.basename(d.path))
-            .where(_safeId.hasMatch)
-            .toList()
-          ..sort();
+    final List<String> ids = ur
+        .listSync(followLinks: false)
+        .whereType<Directory>()
+        .map((Directory d) => p.basename(d.path))
+        .where(_safeId.hasMatch)
+        .toList()
+      ..sort();
     for (final String id in ids.reversed) {
       final Map<String, dynamic> m = _manifest(Directory(p.join(ur.path, id)));
       if (m['undone'] != true) {
@@ -240,7 +238,8 @@ void restoreJournal(String root, {String? runId, bool force = false}) {
     throw StateError('Invalid undo manifest: files');
   final String realDir = dir.resolveSymbolicLinksSync();
   final List<({String target, String rel, File backup, Map<String, dynamic> f})>
-  plan = <({String target, String rel, File backup, Map<String, dynamic> f})>[];
+      plan =
+      <({String target, String rel, File backup, Map<String, dynamic> f})>[];
   for (final Object? raw in rawFiles) {
     if (raw is! Map<String, dynamic>)
       throw StateError('Invalid undo manifest: entry');
@@ -303,8 +302,7 @@ bool _isSafeRel(String s) {
   final String n = s.replaceAll(r'\', '/');
   if (n.startsWith('/') ||
       RegExp(r'^[A-Za-z]:').hasMatch(n) ||
-      n.startsWith('~'))
-    return false;
+      n.startsWith('~')) return false;
   return !n.split('/').contains('..');
 }
 

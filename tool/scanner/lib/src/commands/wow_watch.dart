@@ -112,13 +112,14 @@ class WatchCommand implements SubcommandRunner {
     }
 
     Map<String, String> snapshot() => readSources(
-      root,
-      projectDartFiles(
-        root,
-        cfg,
-        useGitignore: c.useGitignore,
-      ).where((String f) => sub == null || f == sub || f.startsWith('$sub/')),
-    );
+          root,
+          projectDartFiles(
+            root,
+            cfg,
+            useGitignore: c.useGitignore,
+          ).where(
+              (String f) => sub == null || f == sub || f.startsWith('$sub/')),
+        );
 
     int total() {
       int n = 0;
@@ -197,8 +198,8 @@ class WatchCommand implements SubcommandRunner {
             final String names = changed.isEmpty
                 ? '${removed.length} file(s) removed'
                 : (changed.length <= 2
-                      ? changed.join(', ')
-                      : '${changed.take(2).join(', ')} +${changed.length - 2} more');
+                    ? changed.join(', ')
+                    : '${changed.take(2).join(', ')} +${changed.length - 2} more');
             emit(
               '${_clock(DateTime.now())} $names: $tot finding(s) in total (${delta >= 0 ? '+' : ''}$delta)',
               <String, dynamic>{

@@ -35,12 +35,12 @@ class FixRunner {
   final List<String> _warnings = <String>[];
 
   _Loaded? _load(String abs) => _cache.putIfAbsent(abs, () {
-    final File f = File(abs);
-    if (!f.existsSync()) return null;
-    final List<int> bytes = f.readAsBytesSync();
-    final SourceFile? s = SourceFile.decode(bytes);
-    return s == null ? null : _Loaded(bytes, s);
-  });
+        final File f = File(abs);
+        if (!f.existsSync()) return null;
+        final List<int> bytes = f.readAsBytesSync();
+        final SourceFile? s = SourceFile.decode(bytes);
+        return s == null ? null : _Loaded(bytes, s);
+      });
 
   /// Applies (or, with [dryRun], previews) the fixes in [findings].
   ///
@@ -188,16 +188,16 @@ class FixRunner {
     // ---- 2. library resolution for import insertion ----------------------
     final Map<String, String?> libOf = <String, String?>{};
     String? libraryFor(String abs) => libOf.putIfAbsent(abs, () {
-      final _Loaded? l = _load(abs);
-      if (l == null) return null;
-      final ({String? name, String? uri})? po = partOf(l.src.text);
-      if (po == null) return abs;
-      if (po.uri != null) {
-        final String t = p.normalize(p.join(p.dirname(abs), po.uri!));
-        return File(t).existsSync() ? t : null;
-      }
-      return _findLibraryByName(rootAbs, abs, po.name!);
-    });
+          final _Loaded? l = _load(abs);
+          if (l == null) return null;
+          final ({String? name, String? uri})? po = partOf(l.src.text);
+          if (po == null) return abs;
+          if (po.uri != null) {
+            final String t = p.normalize(p.join(p.dirname(abs), po.uri!));
+            return File(t).existsSync() ? t : null;
+          }
+          return _findLibraryByName(rootAbs, abs, po.name!);
+        });
 
     for (final int i in accepted.keys.toList()) {
       final FixFinding f = accepted[i]!;
@@ -297,20 +297,18 @@ class FixRunner {
         for (final String bad in texts.keys.toList()) {
           final _Loaded l = _load(bad)!;
           if (texts[bad] == l.src.text ||
-              syntaxErrorCount(texts[bad]!) <= l.errors)
-            continue;
-          final List<int> cands =
-              accepted.keys
-                  .where(
-                    (int i) => resolved[i]!.any(
-                      (_Edit e) =>
-                          e.path == bad ||
-                          (accepted[i]!.addImports.isNotEmpty &&
-                              libraryFor(e.path) == bad),
-                    ),
-                  )
-                  .toList()
-                ..sort();
+              syntaxErrorCount(texts[bad]!) <= l.errors) continue;
+          final List<int> cands = accepted.keys
+              .where(
+                (int i) => resolved[i]!.any(
+                  (_Edit e) =>
+                      e.path == bad ||
+                      (accepted[i]!.addImports.isNotEmpty &&
+                          libraryFor(e.path) == bad),
+                ),
+              )
+              .toList()
+            ..sort();
           final Set<int> kept = <int>{};
           for (final int c in cands) {
             final Set<int> trial = <int>{
@@ -347,11 +345,10 @@ class FixRunner {
     }
 
     // ---- 4. diff, journal, write -----------------------------------------
-    final List<String> changedAbs =
-        outputs.keys
-            .where((String k) => outputs[k] != _load(k)!.src.text)
-            .toList()
-          ..sort();
+    final List<String> changedAbs = outputs.keys
+        .where((String k) => outputs[k] != _load(k)!.src.text)
+        .toList()
+      ..sort();
     final StringBuffer diff = StringBuffer();
     for (final String path in changedAbs) {
       diff.write(unifiedDiff(rel(path), _load(path)!.src.text, outputs[path]!));

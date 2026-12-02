@@ -8,9 +8,9 @@ import 'util_model.dart';
 class CallPlan {
   CallPlan.ok(this.call, this.args, this.omitted) : reject = null;
   CallPlan.rejected(this.reject)
-    : call = '',
-      args = const <String>[],
-      omitted = const <String>[];
+      : call = '',
+        args = const <String>[],
+        omitted = const <String>[];
 
   final String call;
 
@@ -182,8 +182,7 @@ bool isPure(List<String> t) {
         x == 'await' ||
         x == 'throw' ||
         x == 'new' ||
-        x == 'yield')
-      return false;
+        x == 'yield') return false;
     if (x == '=' ||
         x == '+=' ||
         x == '-=' ||
@@ -266,8 +265,7 @@ String? typeConflict(
   if (ub == 'dynamic' ||
       ub == 'Object' ||
       utilTypeParams.contains(ub) ||
-      pb == 'dynamic')
-    return null;
+      pb == 'dynamic') return null;
   if (_isNullable(projType) && !_isNullable(utilType) && ub != 'Object') {
     return 'nullable $projType passed to non-nullable $utilType';
   }

@@ -57,7 +57,8 @@ class UlfMember {
   /// Resolved node indices (filled at end of file); -1 if absent.
   int bodyNode = -1; // block / expression
   int retNode = -1; // returned expression of a single-return body
-  int seqNode = -1; // statement window covering the whole block (>=2 stmts) or the single stmt
+  int seqNode =
+      -1; // statement window covering the whole block (>=2 stmts) or the single stmt
   String get label => owner.isEmpty ? name : '$owner.$name';
 }
 
@@ -213,8 +214,7 @@ class UlfHasher {
     var name = t.toString();
     if (name.endsWith('Impl')) name = name.substring(0, name.length - 4);
     if (name == 'PrefixedIdentifier' || name == 'PropertyAccess') name = 'Prop';
-    final record =
-        n is! SimpleIdentifier &&
+    final record = n is! SimpleIdentifier &&
         (n is Statement ||
             n is Expression ||
             n is CollectionElement ||
@@ -225,8 +225,7 @@ class UlfHasher {
             n is CatchClause ||
             n is VariableDeclaration ||
             n is SwitchExpressionCase);
-    final closing =
-        n is Block ||
+    final closing = n is Block ||
         n is SwitchMember ||
         n is ForStatement ||
         n is ForElement ||
@@ -596,8 +595,7 @@ class UlfHasher {
       return;
     }
     final ki = _kindOf(n);
-    final isLibMember =
-        _libFlag == 1 &&
+    final isLibMember = _libFlag == 1 &&
         (n is MethodDeclaration ||
             (n is FunctionDeclaration && n.parent is CompilationUnit));
     final savedImplicit = _implicitThis;
@@ -631,8 +629,7 @@ class UlfHasher {
         ents = <SyntacticEntity>[n.rightOperand, n.operator, n.leftOperand];
       }
     }
-    final declLike =
-        opt.normalizeDecls &&
+    final declLike = opt.normalizeDecls &&
         (n is VariableDeclarationList ||
             n is SimpleFormalParameter ||
             n is DeclaredIdentifier);
@@ -723,8 +720,8 @@ class UlfHasher {
           final String v = n is SimpleStringLiteral
               ? n.value
               : n is InterpolationString
-              ? n.value
-              : t.lexeme;
+                  ? n.value
+                  : t.lexeme;
           final h = hashString(v);
           _p[0] = _p[1] = h;
           _p[2] = _p[3] = _litStr;
@@ -842,12 +839,11 @@ class UlfHasher {
   }
 
   int? _propSeed;
-  int _prop() => _propSeed ??=
-      _kindsById[_kindByName.putIfAbsent('Prop', () {
-            final id = _kindsById.length;
-            _kindsById.add(_Kind(id, 'Prop', hashString('Prop'), true, false));
-            return id;
-          })]
+  int _prop() => _propSeed ??= _kindsById[_kindByName.putIfAbsent('Prop', () {
+        final id = _kindsById.length;
+        _kindsById.add(_Kind(id, 'Prop', hashString('Prop'), true, false));
+        return id;
+      })]
           .seed;
 
   // ---- statement sequences -------------------------------------------------------------
@@ -941,14 +937,13 @@ class UlfHasher {
         }
         if (len >= 2 && (len <= w || isFull)) {
           // record window
-          final hasNext =
-              (len + 1 <= w && j + 1 <= limit) ||
+          final hasNext = (len + 1 <= w && j + 1 <= limit) ||
               (i == 0 && len + 1 > w && j + 1 == m - 1 && len + 1 >= 2);
           final idx0 = table.length;
           final p2 = i >= 1
               ? ((len + 1) <= w
-                    ? recIdx[(i - 1) * (w + 2) + len + 1]
-                    : (i == 1 && j == m - 1 ? fullIdx : -1))
+                  ? recIdx[(i - 1) * (w + 2) + len + 1]
+                  : (i == 1 && j == m - 1 ? fullIdx : -1))
               : -1;
           // exported = union minus declared
           var ec = 0;

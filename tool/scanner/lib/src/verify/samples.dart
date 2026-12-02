@@ -374,8 +374,8 @@ List<String>? _functionSamples(String ret, List<String> args) {
     final bool aNull = a.endsWith('?');
     final String v = aNull ? '(e!)' : 'e';
     List<String> fns(List<String> bodies) => <String>[
-      for (final String b in bodies) '($p) => $b',
-    ];
+          for (final String b in bodies) '($p) => $b',
+        ];
     if (at == 'int' || at == 'num' || at == 'double') {
       final String b = v;
       if (r == 'bool')
@@ -444,8 +444,8 @@ List<String>? _functionSamples(String ret, List<String> args) {
     final String b = _eT(args[1]);
     final String sig = '${args[0]} a, ${args[1]} b';
     List<String> fns(List<String> bodies) => <String>[
-      for (final String x in bodies) '($sig) => $x',
-    ];
+          for (final String x in bodies) '($sig) => $x',
+        ];
     if (r == 'int' && a == b && (a == 'int' || a == 'num'))
       return fns(<String>['a - b', 'b - a', '0', 'a.compareTo(b)']);
     if (r == 'int' && a == 'String' && b == 'String')
@@ -526,8 +526,8 @@ List<String>? samplesFor(String type, {bool receiver = true}) {
 }
 
 List<String>? _generic(String base) {
-  final RegExpMatch? cm = RegExp(r'^(List|Iterable|Set)<(.+)>$')
-      .firstMatch(base);
+  final RegExpMatch? cm =
+      RegExp(r'^(List|Iterable|Set)<(.+)>$').firstMatch(base);
   if (cm != null) {
     final String kind = cm.group(1)!;
     final String elem = cm.group(2)!.trim();
@@ -559,8 +559,10 @@ List<String>? _generic(String base) {
     final List<String>? kp = _pool(_eT(k));
     final List<String>? vp = _pool(_eT(v));
     if (kp == null || vp == null || kp.length < 4) return null;
-    String m(List<(String, String)> ps) =>
-        '<$k, $v>{${ps.map(((String, String) x) => '${x.$1}: ${x.$2}').join(', ')}}';
+    String m(List<(String, String)> ps) => '<$k, $v>{${ps.map(((
+          String,
+          String
+        ) x) => '${x.$1}: ${x.$2}').join(', ')}}';
     return <String>[
       m(<(String, String)>[]),
       m(<(String, String)>[(kp[1], vp[1])]),
@@ -587,22 +589,22 @@ String? concreteType(String receiverType) {
   String? out;
   switch (t) {
     case 'String' ||
-        'int' ||
-        'num' ||
-        'double' ||
-        'DateTime' ||
-        'Duration' ||
-        'bool' ||
-        'Uri':
+          'int' ||
+          'num' ||
+          'double' ||
+          'DateTime' ||
+          'Duration' ||
+          'bool' ||
+          'Uri':
       out = t;
     case 'List<T>' ||
-        'Iterable<T>' ||
-        'Iterable<num>' ||
-        'List<num>' ||
-        'List<int>' ||
-        'Iterable<int>' ||
-        'List' ||
-        'Iterable':
+          'Iterable<T>' ||
+          'Iterable<num>' ||
+          'List<num>' ||
+          'List<int>' ||
+          'Iterable<int>' ||
+          'List' ||
+          'Iterable':
       out = 'List<int>';
     case 'List<String>' || 'Iterable<String>':
       out = 'List<String>';
@@ -655,9 +657,8 @@ String _expandTypedefs(String type, SigIndex sigs) {
         final td = sigs.typedefs[m.group(1)!];
         if (td == null) return m.group(0)!;
         changed = true;
-        final List<String> args = m.group(2) == null
-            ? <String>[]
-            : splitTop(m.group(2)!);
+        final List<String> args =
+            m.group(2) == null ? <String>[] : splitTop(m.group(2)!);
         String body = td.body;
         for (int i = 0; i < td.params.length; i++) {
           body = body.replaceAll(
@@ -768,18 +769,16 @@ _Hints _deriveHints(
   SigMember? m;
   final String rt = e.receiverType.replaceAll(RegExp(r'[<?].*'), '');
   if (recvKey != null || implicitEnumRecv) {
-    final List<SigMember> inst = cands
-        .where((SigMember c) => !c.isStatic && c.onType != null)
-        .toList();
+    final List<SigMember> inst =
+        cands.where((SigMember c) => !c.isStatic && c.onType != null).toList();
     if (inst.isEmpty) return h;
     m = inst.firstWhere(
       (SigMember c) => rt.isNotEmpty && c.onType!.startsWith(rt),
       orElse: () => inst.first,
     );
   } else {
-    final List<SigMember> st = cands
-        .where((SigMember c) => c.isStatic || c.onType == null)
-        .toList();
+    final List<SigMember> st =
+        cands.where((SigMember c) => c.isStatic || c.onType == null).toList();
     if (st.isEmpty) return h;
     m = st.first;
   }
@@ -790,10 +789,8 @@ _Hints _deriveHints(
     if (on.startsWith('Iterable<') &&
         RegExp(
           '\\\$$recvKey(?:\\.(?:asMap|sort|sublist|removeAt|removeLast|insert|indexWhere)\\b|\\[)',
-        ).hasMatch(e.pattern))
-      on = 'List<${on.substring(9)}';
-    final bool dotted =
-        RegExp('\\\$${recvKey}\\.').hasMatch(e.pattern) ||
+        ).hasMatch(e.pattern)) on = 'List<${on.substring(9)}';
+    final bool dotted = RegExp('\\\$${recvKey}\\.').hasMatch(e.pattern) ||
         RegExp('\\\$${recvKey}\\.').hasMatch(repl);
     if (on.endsWith('?') &&
         dotted &&
@@ -803,9 +800,8 @@ _Hints _deriveHints(
     h.onType = on;
     h.types[recvKey] = on;
   }
-  final List<SigParam> positional = m.params
-      .where((SigParam p) => !p.named)
-      .toList();
+  final List<SigParam> positional =
+      m.params.where((SigParam p) => !p.named).toList();
   int pi = 0;
   for (final String raw in argSrc.isEmpty ? <String>[] : splitTop(argSrc)) {
     String a = raw.trim();
@@ -899,9 +895,8 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
     }
   }
 
-  final _Hints hints = sigs == null
-      ? _Hints()
-      : _deriveHints(e, repl, sigs, binders);
+  final _Hints hints =
+      sigs == null ? _Hints() : _deriveHints(e, repl, sigs, binders);
 
   // Expression holes: a non-binder hole in the body of a replacement lambda
   // `($X) => ... $K ...` becomes a function-typed parameter applied to $X.
@@ -952,8 +947,7 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
   if (recvKey == null &&
       hints.types.isEmpty &&
       recvType != null &&
-      enumKeys.isEmpty)
-    recvKey = '1';
+      enumKeys.isEmpty) recvKey = '1';
   if (recvKey == null) {
     // Static / top-level replacement: every hole must be typed by the signature.
     if (hints.types.isEmpty) {
@@ -999,14 +993,9 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
     if (pm != null) {
       final String? ct =
           types[pm.group(1)!] ?? (pm.group(1) == recvKey ? recvType : null);
-      final String elem = ct != null && _isCollection(ct)
-          ? _elementOf(ct)
-          : 'int';
-      return 'bool Function(${_stripNull(elem) == 'String'
-          ? 'String'
-          : _stripNull(elem) == 'int'
-          ? 'int'
-          : elem})';
+      final String elem =
+          ct != null && _isCollection(ct) ? _elementOf(ct) : 'int';
+      return 'bool Function(${_stripNull(elem) == 'String' ? 'String' : _stripNull(elem) == 'int' ? 'int' : elem})';
     }
     if (has(r'@K\('))
       return recvIsCollection
@@ -1047,8 +1036,7 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
   }
 
   final List<HoleSpec> params = <HoleSpec>[];
-  final bool usesNow =
-      RegExp(r'\.now\(\)').hasMatch(pattern) ||
+  final bool usesNow = RegExp(r'\.now\(\)').hasMatch(pattern) ||
       RegExp(r'\.now\(\)').hasMatch(repl);
   for (final String k in ordered) {
     if (binders.contains(k) || nameHoles.contains(k) || enumKeys.contains(k))
@@ -1106,9 +1094,8 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
   // Thin the largest sample list until the cross product fits.
   int product() =>
       params.fold<int>(1, (int a, HoleSpec h) => a * h.literals.length);
-  final List<List<String>> lits = params
-      .map((HoleSpec h) => h.literals)
-      .toList();
+  final List<List<String>> lits =
+      params.map((HoleSpec h) => h.literals).toList();
   final List<List<String>> labs = params.map((HoleSpec h) => h.labels).toList();
   while (product() > maxCombinations) {
     int big = 0;
@@ -1121,22 +1108,21 @@ SynthesisResult synthesise(CatalogEntry e, {SigIndex? sigs}) {
 
   // Dart has no unparenthesised lambda parameters: `$2 => ...` becomes `(b2) => ...`.
   String bare(String s) => s.replaceAllMapped(
-    RegExp(r'(?<![\w$)])\$([1-9A-F])\s*=>'),
-    (Match m) => '(\$${m.group(1)}) =>',
-  );
+        RegExp(r'(?<![\w$)])\$([1-9A-F])\s*=>'),
+        (Match m) => '(\$${m.group(1)}) =>',
+      );
   String subst(String s) => bare(s).replaceAllMapped(_holeRe, (Match m) {
-    final String k = m.group(1)!;
-    if (binders.contains(k)) return 'b$k';
-    if (nameHoles.contains(k)) return 'length';
-    if (enumKeys.contains(k)) return '_VerifyEnum';
-    if (funcHoles.containsKey(k))
-      return 'h$k(${funcHoles[k]!.map((String b) => 'b$b').join(', ')})';
-    return 'h$k';
-  });
+        final String k = m.group(1)!;
+        if (binders.contains(k)) return 'b$k';
+        if (nameHoles.contains(k)) return 'length';
+        if (enumKeys.contains(k)) return '_VerifyEnum';
+        if (funcHoles.containsKey(k))
+          return 'h$k(${funcHoles[k]!.map((String b) => 'b$b').join(', ')})';
+        return 'h$k';
+      });
 
   final String trimmed = pattern.trim();
-  final bool statement =
-      trimmed.endsWith(';') ||
+  final bool statement = trimmed.endsWith(';') ||
       trimmed.startsWith('if ') ||
       trimmed.startsWith('if(');
   if (statement && recvKey == null)

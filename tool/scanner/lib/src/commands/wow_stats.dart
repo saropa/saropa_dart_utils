@@ -40,12 +40,13 @@ const Map<String, String> _hex = <String, String>{
 Map<String, dynamic> badgeJson(
   double? percent, {
   String label = 'saropa adoption',
-}) => <String, dynamic>{
-  'schemaVersion': 1,
-  'label': label,
-  'message': badgeMessage(percent),
-  'color': badgeColor(percent),
-};
+}) =>
+    <String, dynamic>{
+      'schemaVersion': 1,
+      'label': label,
+      'message': badgeMessage(percent),
+      'color': badgeColor(percent),
+    };
 
 String _xml(String s) => s
     .replaceAll('&', '&amp;')
@@ -86,7 +87,8 @@ class StatsCommand implements SubcommandRunner {
       )
       ..addOption(
         'badge',
-        help: 'Write a README badge: *.svg = SVG, anything else = shields.io endpoint JSON',
+        help:
+            'Write a README badge: *.svg = SVG, anything else = shields.io endpoint JSON',
       )
       ..addOption(
         'top',
@@ -99,7 +101,8 @@ class StatsCommand implements SubcommandRunner {
       )
       ..addOption(
         'files-from',
-        help: 'Only measure the files listed in this file (one per line, - = stdin)',
+        help:
+            'Only measure the files listed in this file (one per line, - = stdin)',
       )
       ..addFlag(
         'record',
@@ -214,21 +217,20 @@ class StatsCommand implements SubcommandRunner {
     }
 
     List<MapEntry<String, AdoptionScore>> lowest(Map<String, AdoptionScore> m) {
-      final List<MapEntry<String, AdoptionScore>> l =
-          m.entries
-              .where(
-                (MapEntry<String, AdoptionScore> e) => e.value.percent != null,
-              )
-              .toList()
-            ..sort((
-              MapEntry<String, AdoptionScore> a,
-              MapEntry<String, AdoptionScore> b,
-            ) {
-              final int k = a.value.percent!.compareTo(b.value.percent!);
-              return k != 0
-                  ? k
-                  : b.value.replaceable.compareTo(a.value.replaceable);
-            });
+      final List<MapEntry<String, AdoptionScore>> l = m.entries
+          .where(
+            (MapEntry<String, AdoptionScore> e) => e.value.percent != null,
+          )
+          .toList()
+        ..sort((
+          MapEntry<String, AdoptionScore> a,
+          MapEntry<String, AdoptionScore> b,
+        ) {
+          final int k = a.value.percent!.compareTo(b.value.percent!);
+          return k != 0
+              ? k
+              : b.value.replaceable.compareTo(a.value.replaceable);
+        });
       return l.take(top).toList();
     }
 
@@ -242,9 +244,7 @@ class StatsCommand implements SubcommandRunner {
           'root': root,
           'filesScanned': scan.filesScanned,
           ...report.toJson(),
-          'deltaVsLast': delta == null
-              ? null
-              : roundTo(delta, 1),
+          'deltaVsLast': delta == null ? null : roundTo(delta, 1),
           'trend': <dynamic>[
             for (final TrendPoint t in before)
               <String, dynamic>{
@@ -298,7 +298,10 @@ class StatsCommand implements SubcommandRunner {
     }
     if (before.isNotEmpty) {
       c.out.writeln(
-        'Trend: ${[for (final TrendPoint t in before.reversed.take(5).toList().reversed) t.percent == null ? 'n/a' : '${t.percent!.toStringAsFixed(1)}%'].join(' -> ')}'
+        'Trend: ${[
+          for (final TrendPoint t in before.reversed.take(5).toList().reversed)
+            t.percent == null ? 'n/a' : '${t.percent!.toStringAsFixed(1)}%'
+        ].join(' -> ')}'
         '${now == null ? '' : ' -> ${now.toStringAsFixed(1)}%'}',
       );
     }

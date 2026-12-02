@@ -37,7 +37,7 @@ class UtilMemberTests {
 
 class UtilTestsIndex {
   UtilTestsIndex({this.utilVersion = '', Map<String, UtilMemberTests>? members})
-    : members = members ?? <String, UtilMemberTests>{};
+      : members = members ?? <String, UtilMemberTests>{};
 
   static const int schema = 1;
   final String utilVersion;
@@ -74,9 +74,9 @@ class UtilTestsIndex {
     final files = <String>[];
     final fileIdx = <String, int>{};
     int idx(String f) => fileIdx.putIfAbsent(f, () {
-      files.add(f);
-      return files.length - 1;
-    });
+          files.add(f);
+          return files.length - 1;
+        });
     final ms = <String, dynamic>{};
     for (final k in members.keys.toList()..sort()) {
       final m = members[k]!;
@@ -97,16 +97,19 @@ class UtilTestsIndex {
   }
 
   static UtilTestsIndex fromJson(Map<String, dynamic> j) {
-    final files = ((jsonOpt<List<dynamic>>(j, 'files')) ?? <dynamic>[])
-        .cast<String>();
+    final files =
+        ((jsonOpt<List<dynamic>>(j, 'files')) ?? <dynamic>[]).cast<String>();
     final ms = <String, UtilMemberTests>{};
-    ((jsonOpt<Map<String, dynamic>>(j, 'members')) ?? <String, dynamic>{}).forEach((
+    ((jsonOpt<Map<String, dynamic>>(j, 'members')) ?? <String, dynamic>{})
+        .forEach((
       k,
       v,
     ) {
       final m = v as Map<String, dynamic>;
       ms[k] = UtilMemberTests(
-        ((jsonOpt<List<dynamic>>(m, 'cls')) ?? <dynamic>[]).cast<String>().toSet(),
+        ((jsonOpt<List<dynamic>>(m, 'cls')) ?? <dynamic>[])
+            .cast<String>()
+            .toSet(),
         <UtilCase>[
           for (final c in (jsonOpt<List<dynamic>>(m, 'c') ?? <dynamic>[]))
             UtilCase(
@@ -187,10 +190,8 @@ Set<String> declaredMembers(Directory libDir) {
 final RegExp _numberPrefix = RegExp(r'^\s*\d+[.)]\s*');
 
 String cleanTitle(String t) {
-  var s = t
-      .replaceFirst(_numberPrefix, '')
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  var s =
+      t.replaceFirst(_numberPrefix, '').replaceAll(RegExp(r'\s+'), ' ').trim();
   if (s.length > 60) s = '${s.substring(0, 57)}...';
   return s;
 }
@@ -202,12 +203,12 @@ UtilTestsIndex buildUtilTestsIndex(String utilRoot) {
   final testDir = Directory(p.join(utilRoot, 'test'));
   final files = testDir.existsSync()
       ? (testDir
-            .listSync(recursive: true, followLinks: true)
-            .whereType<File>()
-            .where((f) => f.path.endsWith('_test.dart'))
-            .map((f) => f.path)
-            .toList()
-          ..sort())
+          .listSync(recursive: true, followLinks: true)
+          .whereType<File>()
+          .where((f) => f.path.endsWith('_test.dart'))
+          .map((f) => f.path)
+          .toList()
+        ..sort())
       : <String>[];
   final out = <String, UtilMemberTests>{};
   final seen = <String, Set<String>>{};

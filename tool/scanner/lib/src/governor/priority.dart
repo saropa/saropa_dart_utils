@@ -12,18 +12,18 @@ enum PriorityLevel {
   idle;
 
   static PriorityLevel parse(String s) => PriorityLevel.values.firstWhere(
-    (l) => l.name == s,
-    orElse: () => throw FormatException(
-      '--priority must be normal, low or idle, got "$s"',
-    ),
-  );
+        (l) => l.name == s,
+        orElse: () => throw FormatException(
+          '--priority must be normal, low or idle, got "$s"',
+        ),
+      );
 
   /// Unix nice value for this level.
   int get nice => switch (this) {
-    PriorityLevel.normal => 0,
-    PriorityLevel.low => 10,
-    PriorityLevel.idle => 19,
-  };
+        PriorityLevel.normal => 0,
+        PriorityLevel.low => 10,
+        PriorityLevel.idle => 19,
+      };
 }
 
 /// What happened when applying a level.
@@ -33,10 +33,10 @@ class PriorityResult {
   final bool applied;
   final String detail;
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'level': level.name,
-    'applied': applied,
-    'detail': detail,
-  };
+        'level': level.name,
+        'applied': applied,
+        'detail': detail,
+      };
 }
 
 /// Runs an OS tool; injectable so tests can observe the commands.
@@ -47,7 +47,7 @@ typedef ToolRunner = Future<QuietResult?> Function(
 
 class PriorityController {
   PriorityController({ToolRunner? runner})
-    : _run = runner ?? ((e, a) => runQuiet(e, a));
+      : _run = runner ?? ((e, a) => runQuiet(e, a));
 
   final ToolRunner _run;
   final Set<int> _done = <int>{};

@@ -129,20 +129,20 @@ class FixCommand implements SubcommandRunner {
     c.progress.start(<String>['discover', 'scan', 'apply']);
 
     Future<ScanResult> scanOnce() => runScanAsync(
-      ScanOptions(
-        root: c.root,
-        paths: target == p.normalize(c.root)
-            ? const <String>[]
-            : <String>[target],
-        config: config,
-        jobs: c.jobs,
-        useCache: c.useCache,
-        useGitignore: c.useGitignore,
-        progress: c.progress,
-        cancel: c.cancel,
-      ),
-      c.catalog,
-    );
+          ScanOptions(
+            root: c.root,
+            paths: target == p.normalize(c.root)
+                ? const <String>[]
+                : <String>[target],
+            config: config,
+            jobs: c.jobs,
+            useCache: c.useCache,
+            useGitignore: c.useGitignore,
+            progress: c.progress,
+            cancel: c.cancel,
+          ),
+          c.catalog,
+        );
 
     final ScanResult scan;
     try {
@@ -178,9 +178,10 @@ class FixCommand implements SubcommandRunner {
         dryRun: dryRun,
         limit: limit,
         rescan: multiStep
-            ? () async => (await scanOnce()).findings
-                  .map((Finding f) => f.toJson())
-                  .toList()
+            ? () async => (await scanOnce())
+                .findings
+                .map((Finding f) => f.toJson())
+                .toList()
             : null,
         onWarning: (String w) => c.err.writeln('warning: $w'),
       );
@@ -209,9 +210,8 @@ class FixCommand implements SubcommandRunner {
         c.err.writeln('warning: $w');
       }
     }
-    final int commits = rep.steps
-        .where((StepReport s) => s.commit != null)
-        .length;
+    final int commits =
+        rep.steps.where((StepReport s) => s.commit != null).length;
     final String how;
     if (dryRun || runIds.isEmpty) {
       how = '';
@@ -220,8 +220,7 @@ class FixCommand implements SubcommandRunner {
           ' Committed in $commits commit(s)${rep.branch == null ? '' : ' on ${rep.branch}'}. '
           'Undo with: saropa_scan revert --run ${rep.sessionId}';
     } else {
-      how =
-          ' Undo with: saropa_scan fix --undo'
+      how = ' Undo with: saropa_scan fix --undo'
           '${runIds.length == 1 ? ' --run-id ${runIds.single}' : ''}';
     }
     c.out.writeln(

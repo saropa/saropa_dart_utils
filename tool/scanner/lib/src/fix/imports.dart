@@ -69,9 +69,8 @@ ImportOutcome ensureImport(
     content: text,
     throwIfDiagnostics: false,
   ).unit;
-  final List<ImportDirective> imports = unit.directives
-      .whereType<ImportDirective>()
-      .toList();
+  final List<ImportDirective> imports =
+      unit.directives.whereType<ImportDirective>().toList();
 
   // 1. satisfied / extendable existing imports.
   for (final ImportDirective d in imports) {
@@ -126,14 +125,12 @@ bool _exposes(ImportDirective d, List<String> symbols) {
   if (symbols.isEmpty) return false;
   for (final Combinator c in d.combinators) {
     if (c is ShowCombinator) {
-      final Set<String> shown = c.shownNames
-          .map((SimpleIdentifier n) => n.toString())
-          .toSet();
+      final Set<String> shown =
+          c.shownNames.map((SimpleIdentifier n) => n.toString()).toSet();
       if (!symbols.every(shown.contains)) return false;
     } else if (c is HideCombinator) {
-      final Set<String> hidden = c.hiddenNames
-          .map((SimpleIdentifier n) => n.toString())
-          .toSet();
+      final Set<String> hidden =
+          c.hiddenNames.map((SimpleIdentifier n) => n.toString()).toSet();
       if (symbols.any(hidden.contains)) return false;
     }
   }
@@ -148,9 +145,8 @@ String _rewriteCombinators(
   final List<String> parts = <String>[];
   for (final Combinator c in d.combinators) {
     if (c is ShowCombinator) {
-      final List<String> names = c.shownNames
-          .map((SimpleIdentifier n) => n.toString())
-          .toList();
+      final List<String> names =
+          c.shownNames.map((SimpleIdentifier n) => n.toString()).toList();
       for (final String s in symbols) {
         if (!names.contains(s)) names.add(s);
       }
@@ -265,9 +261,8 @@ String _insert(
   }
 
   // No imports yet.
-  final LibraryDirective? lib = unit.directives
-      .whereType<LibraryDirective>()
-      .firstOrNull;
+  final LibraryDirective? lib =
+      unit.directives.whereType<LibraryDirective>().firstOrNull;
   if (lib != null) {
     final int at = _afterLine(text, lib.end);
     final bool noEol = at > 0 && text[at - 1] != '\n' && text[at - 1] != '\r';
@@ -281,8 +276,8 @@ String _insert(
   final Token? first = unit.directives.isNotEmpty
       ? unit.directives.first.beginToken
       : (unit.declarations.isNotEmpty
-            ? unit.declarations.first.beginToken
-            : null);
+          ? unit.declarations.first.beginToken
+          : null);
   if (first == null) return '$text$line$eol';
   final int at = _lineStart(text, _attachedStart(text, first));
   return text.replaceRange(at, at, '$line$eol$eol');

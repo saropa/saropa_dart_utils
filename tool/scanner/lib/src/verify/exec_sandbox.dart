@@ -83,15 +83,17 @@ Map<String, String> scrubbedEnvironment(
     return null;
   }
 
-  final String exeDir = exe != null && ctx.isAbsolute(exe)
-      ? ctx.dirname(exe)
-      : '';
+  final String exeDir =
+      exe != null && ctx.isAbsolute(exe) ? ctx.dirname(exe) : '';
   final String? sysRoot = get('SystemRoot') ?? get('windir');
   final List<String> path = <String>[
     if (exeDir.isNotEmpty) exeDir,
     if (win) ...<String>[
       if (sysRoot != null) ...<String>[ctx.join(sysRoot, 'System32'), sysRoot],
-    ] else ...<String>['/usr/bin', '/bin'],
+    ] else ...<String>[
+      '/usr/bin',
+      '/bin'
+    ],
   ];
   final String? cache = pubCachePath(env: real, windows: win);
   return <String, String>{

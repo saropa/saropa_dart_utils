@@ -24,8 +24,7 @@ import '../json_access.dart';
     final File m = File(p.join(d.path, 'manifest.json'));
     if (!m.existsSync() ||
         FileSystemEntity.isLinkSync(m.path) ||
-        m.lengthSync() > 4 << 20)
-      continue;
+        m.lengthSync() > 4 << 20) continue;
     try {
       final Object? j = jsonDecode(m.readAsStringSync());
       if (j is! Map<String, dynamic>) continue;
@@ -146,8 +145,7 @@ class PrDescriptionCommand implements SubcommandRunner {
       applied,
       libVersion: args['lib-version'] as String?,
     );
-    final String date =
-        (args['date'] as String?) ??
+    final String date = (args['date'] as String?) ??
         DateTime.now().toIso8601String().substring(0, 10);
     final String? changelog = args['changelog'] == true
         ? buildChangelogEntry(

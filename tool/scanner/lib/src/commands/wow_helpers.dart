@@ -24,12 +24,14 @@ class HelpersCommand implements SubcommandRunner {
       ..addFlag(
         'json',
         negatable: false,
-        help: 'Print the findings as contract JSON (feed it to `fix --from-findings`)',
+        help:
+            'Print the findings as contract JSON (feed it to `fix --from-findings`)',
       )
       ..addOption(
         'output',
         abbr: 'o',
-        help: 'Write the contract JSON findings to this file instead of printing a report',
+        help:
+            'Write the contract JSON findings to this file instead of printing a report',
       );
     addRootOption(parser);
   }
@@ -83,7 +85,8 @@ class HelpersCommand implements SubcommandRunner {
       c.out.writeln('No redundant helpers found in ${sources.length} file(s).');
     } else {
       for (final Map<String, dynamic> f in findings) {
-        final Map<dynamic, dynamic> r = jsonReq<Map<dynamic, dynamic>>(f, 'range');
+        final Map<dynamic, dynamic> r =
+            jsonReq<Map<dynamic, dynamic>>(f, 'range');
         final int unredirected = (f['unredirectedUses'] as int?) ?? 0;
         c.out.writeln(
           '${f['file']}:${r['startLine']}: ${f['message']}'

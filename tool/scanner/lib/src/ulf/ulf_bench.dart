@@ -139,12 +139,12 @@ _Extract? _extract(String src, UlfMember m) {
       final members = d is ClassDeclaration
           ? d.members
           : d is ExtensionDeclaration
-          ? d.members
-          : d is MixinDeclaration
-          ? d.members
-          : d is EnumDeclaration
-          ? d.members
-          : const <ClassMember>[];
+              ? d.members
+              : d is MixinDeclaration
+                  ? d.members
+                  : d is EnumDeclaration
+                      ? d.members
+                      : const <ClassMember>[];
       for (final c in members) {
         if (c is MethodDeclaration &&
             c.name.lexeme == m.name &&
@@ -175,8 +175,7 @@ _Extract? _extract(String src, UlfMember m) {
   // identifier occurrences of declared names (not property/method names)
   for (final id in col.idents) {
     final p = id.parent;
-    final isMember =
-        (p is PrefixedIdentifier && identical(p.identifier, id)) ||
+    final isMember = (p is PrefixedIdentifier && identical(p.identifier, id)) ||
         (p is PropertyAccess && identical(p.propertyName, id)) ||
         (p is MethodInvocation &&
             identical(p.methodName, id) &&
@@ -243,8 +242,8 @@ bool _looksMember(SimpleIdentifier id) {
 (int, int) _bodyRange(FunctionBody b) => b is ExpressionFunctionBody
     ? (b.expression.offset, b.expression.end)
     : b is BlockFunctionBody
-    ? (b.block.offset, b.block.end)
-    : (-1, -1);
+        ? (b.block.offset, b.block.end)
+        : (-1, -1);
 
 String _apply(String s, List<_Edit> edits, {String Function(_Edit)? text}) {
   final es = [...edits]..sort((a, b) => b.start.compareTo(a.start));
@@ -283,8 +282,7 @@ String runHitBench(String libDir, {int n = 150, int seed = 7}) {
       '==',
       'noSuchMethod',
       'build',
-    }.contains(m.name))
-      continue;
+    }.contains(m.name)) continue;
     var stateless = true;
     final off = t.fvOff[m.bodyNode];
     if (off >= 0) {
@@ -506,8 +504,8 @@ String runScaling() {
     if (shape == 'chain') {
       b.write('void f(int p0) {\n');
       for (var i = 1; i <= k; i++) {
-        final uses = [for (var j = 0; j < i; j++) j == 0 ? 'p0' : 'v$j']
-            .join(' + ');
+        final uses =
+            [for (var j = 0; j < i; j++) j == 0 ? 'p0' : 'v$j'].join(' + ');
         b.write('{ var v$i = $uses;\n');
       }
       b.write('use(v$k);\n');

@@ -262,8 +262,7 @@ class _BodyScan extends RecursiveAstVisitor<void> {
       );
     }
     if (node.name == 'matchesGoldenFile' ||
-        node.name == 'matchesReferenceImage')
-      flags.add('golden');
+        node.name == 'matchesReferenceImage') flags.add('golden');
     super.visitSimpleIdentifier(node);
   }
 
@@ -390,8 +389,7 @@ UnitCase _caseOf(MethodInvocation expectCall, int line) {
 List<String>? _callInputs(Expression? target, ArgumentList l) {
   final inputs = <String>[];
   if (target != null) {
-    final isStatic =
-        target is SimpleIdentifier &&
+    final isStatic = target is SimpleIdentifier &&
         target.name.isNotEmpty &&
         target.name[0].toUpperCase() == target.name[0] &&
         target.name[0].toLowerCase() != target.name[0];

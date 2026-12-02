@@ -114,12 +114,10 @@ Explanation explainAt(
     final pat = CompiledPattern.compile(e.pattern);
     if (pat == null) continue;
     for (final m in findMatches(unit, pat, guards: e.guards)) {
-      final s = unit.lineInfo
-          .getLocation(unit.tokens[m.start].offset)
-          .lineNumber;
-      final en = unit.lineInfo
-          .getLocation(unit.tokens[m.end - 1].end)
-          .lineNumber;
+      final s =
+          unit.lineInfo.getLocation(unit.tokens[m.start].offset).lineNumber;
+      final en =
+          unit.lineInfo.getLocation(unit.tokens[m.end - 1].end).lineNumber;
       if (line < s || line > en) continue;
       out.add(
         _explainOne(
@@ -212,8 +210,7 @@ RuleExplanation _explainOne(
       'tier ${e.safety} = catalog value; import ${e.import.isEmpty ? '(none)' : e.import}',
     ),
   );
-  final survived =
-      !dropped &&
+  final survived = !dropped &&
       survivors.any((f) => f.ruleId == e.id && f.range.startLine == startLine);
   if (!dropped && !survived) {
     steps.add(

@@ -156,10 +156,10 @@ class LibMatchSummary {
 
   /// `summary.libmatch` (JSON): `dropped` = hidden near matches + own definitions skipped.
   Map<String, dynamic> toSummaryJson() => libmatchSummary(
-    exact: exact,
-    near: near,
-    dropped: hiddenNear + ownDefinitionsSkipped,
-  );
+        exact: exact,
+        near: near,
+        dropped: hiddenNear + ownDefinitionsSkipped,
+      );
 
   final bool ran;
   final String indexOrigin;
@@ -177,20 +177,20 @@ class LibMatchSummary {
   final String? error;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'ran': ran,
-    'index': indexOrigin,
-    if (indexNote.isNotEmpty) 'indexNote': indexNote,
-    'indexUtilVersion': indexUtilVersion,
-    'members': members,
-    'found': found,
-    'corroboratedCatalogFindings': corroborated,
-    'suppressedByCatalog': suppressed,
-    'exact': exact,
-    'near': near,
-    'hiddenNear': hiddenNear,
-    'ownDefinitionsSkipped': ownDefinitionsSkipped,
-    if (error != null) 'error': error,
-  };
+        'ran': ran,
+        'index': indexOrigin,
+        if (indexNote.isNotEmpty) 'indexNote': indexNote,
+        'indexUtilVersion': indexUtilVersion,
+        'members': members,
+        'found': found,
+        'corroboratedCatalogFindings': corroborated,
+        'suppressedByCatalog': suppressed,
+        'exact': exact,
+        'near': near,
+        'hiddenNear': hiddenNear,
+        'ownDefinitionsSkipped': ownDefinitionsSkipped,
+        if (error != null) 'error': error,
+      };
 
   /// One footer clause.
   String get footer {
@@ -323,7 +323,10 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
   bool libSilenced(Map<String, dynamic> f) {
     final ev = jsonOpt<Map<dynamic, dynamic>>(f, 'libmatch');
     final util = ev == null ? '' : '${jsonOpt<Object>(ev, 'util')}';
-    final ids = <String>['${jsonOpt<Object>(f, 'ruleId')}', ...?catalogIdsByUtil[util]];
+    final ids = <String>[
+      '${jsonOpt<Object>(f, 'ruleId')}',
+      ...?catalogIdsByUtil[util]
+    ];
     final rng = jsonOpt<Map<dynamic, dynamic>>(f, 'range');
     final line = (rng == null ? null : jsonOpt<int>(rng, 'startLine')) ?? 0;
     final sup = suppressionsOf('${jsonOpt<Object>(f, 'file')}');
@@ -357,8 +360,8 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
   final note = origin.startsWith('prebuilt:')
       ? ''
       : origin == 'embedded'
-      ? 'util index built into the executable'
-      : 'util index built on the fly from the installed package ($origin)';
+          ? 'util index built into the executable'
+          : 'util index built on the fly from the installed package ($origin)';
   final summary = LibMatchSummary(
     ran: true,
     indexOrigin: origin,
@@ -369,12 +372,8 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
     corroborated: m.corroborated,
     suppressed: m.suppressed,
     flutterSuppressed: run.flutterSuppressed,
-    exact: m.libFindings
-        .where((f) => _libTier(f) != 'near')
-        .length,
-    near: m.libFindings
-        .where((f) => _libTier(f) == 'near')
-        .length,
+    exact: m.libFindings.where((f) => _libTier(f) != 'near').length,
+    near: m.libFindings.where((f) => _libTier(f) == 'near').length,
     hiddenNear: run.hiddenNear.length,
     ownDefinitionsSkipped: run.selfSkipped,
   );
@@ -400,8 +399,7 @@ List<Finding> _annotate(
           String? s;
           if (ev != null) {
             util = '${jsonOpt<Object>(ev, 'util')}';
-            s =
-                since.byId['${jsonOpt<Object>(ev, 'memberId')}'] ??
+            s = since.byId['${jsonOpt<Object>(ev, 'memberId')}'] ??
                 since.sinceOf(util);
           } else {
             util = utilOf[f.ruleId] ?? f.ruleId;
@@ -560,9 +558,8 @@ Future<PipelineResult> runPipeline(
     libMatch: libSummary,
     projectUtil: projectUtil,
     resolveStats: rstats,
-    hiddenTypeAmbiguous: hidden
-        .where((f) => ambiguousIds.contains(f.ruleId))
-        .length,
+    hiddenTypeAmbiguous:
+        hidden.where((f) => ambiguousIds.contains(f.ruleId)).length,
   );
 }
 
@@ -676,8 +673,7 @@ Future<List<Finding>> resolveFindings(
   for (final e in catalog) {
     if (e.receiverType.isEmpty ||
         !e.isMatchable ||
-        (ambiguousOnly && !e.isTypeAmbiguous))
-      continue;
+        (ambiguousOnly && !e.isTypeAmbiguous)) continue;
     final prev = typed[e.id];
     if (prev == null || (!prev.isTypeAmbiguous && e.isTypeAmbiguous))
       typed[e.id] = e;
@@ -744,20 +740,17 @@ Future<List<Finding>> resolveFindings(
           Finding? recovered;
           for (final alt in alternates) {
             if (alt.finding.ruleId == f.ruleId ||
-                !_overlaps(alt.finding.range, f.range))
-              continue;
+                !_overlaps(alt.finding.range, f.range)) continue;
             final ae = alt.entry;
             if (ae.receiverType.isEmpty ||
                 alt.receiverOffset == null ||
-                alt.receiverLength == null)
-              continue;
+                alt.receiverLength == null) continue;
             if (findings.any(
               (o) =>
                   !identical(o, f) &&
                   o.file == f.file &&
                   _overlaps(o.range, alt.finding.range),
-            ))
-              continue;
+            )) continue;
             bool? aok;
             try {
               aok = await v.expressionMatches(
@@ -792,9 +785,8 @@ Future<List<Finding>> resolveFindings(
           stats?.unresolved++;
           // Unproven receiver type: never `safe`. Rules that already ship below the display tier
           // (`needsResolve`) keep their low confidence; other ambiguous rules are lowered.
-          final lowered = f.confidence - 0.15 < 0.05
-              ? 0.05
-              : f.confidence - 0.15;
+          final lowered =
+              f.confidence - 0.15 < 0.05 ? 0.05 : f.confidence - 0.15;
           // A `needsResolve` rule whose receiver stays unproven is never above the display tier,
           // whatever confidence the rule ships with (it is only a candidate until proven).
           final needs = typed[f.ruleId]?.needsResolve ?? false;

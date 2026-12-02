@@ -9,8 +9,8 @@ import 'diag_explain_cluster.dart';
 import 'diag_why_not.dart';
 
 Map<String, SubcommandRunner> diagCommands() => <String, SubcommandRunner>{
-  'explain': ExplainCommand(),
-  'why-not': WhyNotCommand(),
-  'explain-cluster': ExplainClusterCommand(),
-  'doctor': DoctorCommand(),
-};
+      'explain': ExplainCommand(),
+      'why-not': WhyNotCommand(),
+      'explain-cluster': ExplainClusterCommand(),
+      'doctor': DoctorCommand(),
+    };

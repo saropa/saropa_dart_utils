@@ -22,8 +22,7 @@ import '../state_dir.dart';
 const JsonEncoder _pretty = JsonEncoder.withIndent('  ');
 
 String _resolveRoot(ArgResults args, RunContext c) {
-  final given =
-      (args['root'] as String?) ??
+  final given = (args['root'] as String?) ??
       (args.rest.isNotEmpty ? args.rest.first : null);
   if (given == null) return c.root;
   final abs = p.normalize(p.absolute(given));
@@ -74,7 +73,8 @@ void _commonFlags(ArgParser parser) => parser
   )
   ..addOption(
     'findings',
-    help: 'Findings JSON from `saropa_scan scan --format json` (default: .saropa_scan/last_run.json)',
+    help:
+        'Findings JSON from `saropa_scan scan --format json` (default: .saropa_scan/last_run.json)',
   )
   ..addOption(
     'util-index',
@@ -102,7 +102,8 @@ class TestsCommand implements SubcommandRunner {
       ..addFlag(
         'duplicates',
         negatable: false,
-        help: 'Also detect copy-pasted tests that could be table-driven (info, review-only)',
+        help:
+            'Also detect copy-pasted tests that could be table-driven (info, review-only)',
       );
   }
 
@@ -187,7 +188,8 @@ class UpstreamCommand implements SubcommandRunner {
       ..addFlag(
         'consent',
         negatable: false,
-        help: 'Confirm the cases may be shared (alternative to `upstream.enabled: true` in the user-level config; the repository saropa_scan.yaml is ignored)',
+        help:
+            'Confirm the cases may be shared (alternative to `upstream.enabled: true` in the user-level config; the repository saropa_scan.yaml is ignored)',
       );
   }
 
@@ -197,18 +199,17 @@ class UpstreamCommand implements SubcommandRunner {
   bool _enabled([Map<String, String>? env, String? configDirOverride]) {
     try {
       final e = env ?? Platform.environment;
-      final dir =
-          configDirOverride ??
+      final dir = configDirOverride ??
           (Platform.isWindows
               ? (e['APPDATA'] == null
-                    ? null
-                    : p.join(e['APPDATA']!, 'saropa_scan'))
+                  ? null
+                  : p.join(e['APPDATA']!, 'saropa_scan'))
               : (e['XDG_CONFIG_HOME'] != null &&
-                        e['XDG_CONFIG_HOME']!.isNotEmpty
-                    ? p.join(e['XDG_CONFIG_HOME']!, 'saropa_scan')
-                    : (e['HOME'] == null
-                          ? null
-                          : p.join(e['HOME']!, '.config', 'saropa_scan'))));
+                      e['XDG_CONFIG_HOME']!.isNotEmpty
+                  ? p.join(e['XDG_CONFIG_HOME']!, 'saropa_scan')
+                  : (e['HOME'] == null
+                      ? null
+                      : p.join(e['HOME']!, '.config', 'saropa_scan'))));
       if (dir == null) return false;
       final f = File(p.join(dir, 'config.yaml'));
       if (!f.existsSync() || f.lengthSync() > 1024 * 1024) return false;

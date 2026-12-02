@@ -54,9 +54,8 @@ String ciWorkflowYaml({
       ? ''
       : toolDir.replaceAll(r'\', '/').replaceAll(RegExp(r'/+$'), '');
   final bool compiled = exe == 'compiled';
-  final String entry = dir.isEmpty
-      ? 'bin/saropa_scan.dart'
-      : '$dir/bin/saropa_scan.dart';
+  final String entry =
+      dir.isEmpty ? 'bin/saropa_scan.dart' : '$dir/bin/saropa_scan.dart';
   final String cmd = compiled
       ? './saropa_scan'
       : (dir.isEmpty ? 'dart run saropa_scan' : 'dart run $entry');
@@ -124,11 +123,13 @@ class CiCommand implements SubcommandRunner {
         'exe',
         defaultsTo: 'compiled',
         allowed: <String>['compiled', 'dart-run'],
-        help: 'init: run the scanner as a compiled executable or through `dart run`',
+        help:
+            'init: run the scanner as a compiled executable or through `dart run`',
       )
       ..addOption(
         'tool-dir',
-        help: 'init: directory (relative to the repository) that holds the scanner package, when it is not a dependency',
+        help:
+            'init: directory (relative to the repository) that holds the scanner package, when it is not a dependency',
       )
       ..addOption(
         'workflow',
@@ -168,7 +169,8 @@ class CiCommand implements SubcommandRunner {
       )
       ..addOption(
         'files-from',
-        help: 'check: only scan the files listed in this file (one per line, - = stdin)',
+        help:
+            'check: only scan the files listed in this file (one per line, - = stdin)',
       )
       ..addFlag(
         'annotations',

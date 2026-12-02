@@ -33,9 +33,8 @@ String newSessionId([DateTime? now]) {
 /// or, for duplicate/near-duplicate findings, `hash`; other findings group by
 /// rule id.
 List<FixStep> planSteps(List<Map<String, dynamic>> findings, CommitPer per) {
-  final List<Map<String, dynamic>> fixable = findings
-      .where((Map<String, dynamic> f) => f['fix'] is Map)
-      .toList();
+  final List<Map<String, dynamic>> fixable =
+      findings.where((Map<String, dynamic> f) => f['fix'] is Map).toList();
   if (per == CommitPer.run) return <FixStep>[FixStep('run', 'run', fixable)];
   final Map<String, FixStep> by = <String, FixStep>{};
   for (final Map<String, dynamic> f in fixable) {
@@ -43,8 +42,7 @@ List<FixStep> planSteps(List<Map<String, dynamic>> findings, CommitPer per) {
     String key = '${f['ruleId'] ?? ''}';
     if (per == CommitPer.cluster) {
       final String k = '${f['kind'] ?? ''}';
-      final Object? cid =
-          f['clusterId'] ??
+      final Object? cid = f['clusterId'] ??
           ((k == 'duplicate' || k == 'near-duplicate') ? f['hash'] : null);
       if (cid != null) {
         kind = 'cluster';
@@ -55,12 +53,15 @@ List<FixStep> planSteps(List<Map<String, dynamic>> findings, CommitPer per) {
       kind,
       key,
       <Map<String, dynamic>>[],
-    )).findings.add(f);
+    ))
+        .findings
+        .add(f);
   }
-  return by.values.toList()..sort(
-    (FixStep a, FixStep b) =>
-        '${a.kind}${a.key}'.compareTo('${b.kind}${b.key}'),
-  );
+  return by.values.toList()
+    ..sort(
+      (FixStep a, FixStep b) =>
+          '${a.kind}${a.key}'.compareTo('${b.kind}${b.key}'),
+    );
 }
 
 /// What happened in one step.
@@ -149,9 +150,13 @@ Future<ProvenanceFixReport> runFixWithProvenance({
       rules: rules,
       limit: limit,
     );
-    return ProvenanceFixReport(session, null, <StepReport>[
-      StepReport(step: steps.first, fix: r),
-    ], warnings);
+    return ProvenanceFixReport(
+        session,
+        null,
+        <StepReport>[
+          StepReport(step: steps.first, fix: r),
+        ],
+        warnings);
   }
 
   GitSession? gs;
@@ -162,7 +167,8 @@ Future<ProvenanceFixReport> runFixWithProvenance({
       for (final Map<String, dynamic> f in findings)
         if (f['fix'] is Map)
           for (final Object? e
-              in ((jsonReq<Map>(f, 'fix'))['edits'] as List<dynamic>? ?? <dynamic>[]))
+              in ((jsonReq<Map>(f, 'fix'))['edits'] as List<dynamic>? ??
+                  <dynamic>[]))
             if (e is Map) '${e['file'] ?? f['file']}',
     };
     await gs.preflight(targetFiles: targets.toList());
@@ -211,8 +217,10 @@ Future<ProvenanceFixReport> runFixWithProvenance({
     String? mPath;
     Map<String, dynamic>? sealed;
     if (config.manifest || useGit) {
-      final ({Map<String, List<int>> before, Map<String, List<int>> after})
-      bytes = readRunBytes(rootAbs, r.runId!);
+      final ({
+        Map<String, List<int>> before,
+        Map<String, List<int>> after
+      }) bytes = readRunBytes(rootAbs, r.runId!);
       final Map<String, String> blobs = gs != null
           ? await gs.blobIds(bytes.after.keys.toList())
           : const <String, String>{};
@@ -233,9 +241,8 @@ Future<ProvenanceFixReport> runFixWithProvenance({
     }
     CommitOutcome? co;
     if (gs != null && sealed != null) {
-      final Set<String> ruleIds = applied
-          .map((Map<String, dynamic> f) => '${f['ruleId']}')
-          .toSet();
+      final Set<String> ruleIds =
+          applied.map((Map<String, dynamic> f) => '${f['ruleId']}').toSet();
       final Set<String> assur = applied.map(assuranceOf).toSet();
       final int edits = (jsonReq<List<dynamic>>(sealed, 'edits')).length;
       try {

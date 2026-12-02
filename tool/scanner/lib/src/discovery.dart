@@ -144,9 +144,8 @@ String relPosix(String root, String abs, {p.Context? context}) {
   final rel = c.relative(abs, from: root);
   if (c.isAbsolute(rel)) {
     final prefix = c.rootPrefix(rel);
-    final tail = c
-        .split(rel.substring(prefix.length))
-        .where((s) => s.isNotEmpty);
+    final tail =
+        c.split(rel.substring(prefix.length)).where((s) => s.isNotEmpty);
     return p.posix.joinAll(<String>[
       '..',
       prefix.replaceAll(RegExp(r'[\\/:]+'), '_'),

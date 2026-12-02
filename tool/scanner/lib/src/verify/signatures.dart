@@ -106,14 +106,14 @@ class SigIndex {
   }
 
   List<SigMember> membersOf(String path) => _byFile.putIfAbsent(path, () {
-    try {
-      final File f = File(path);
-      if (!f.existsSync()) return <SigMember>[];
-      return _parse(path, f.readAsStringSync());
-    } on Object {
-      return <SigMember>[];
-    }
-  });
+        try {
+          final File f = File(path);
+          if (!f.existsSync()) return <SigMember>[];
+          return _parse(path, f.readAsStringSync());
+        } on Object {
+          return <SigMember>[];
+        }
+      });
 
   /// Members named [name] declared in the library at [importUri] (and the
   /// libraries it re-exports). [owner] narrows to a class/extension name.
@@ -137,8 +137,8 @@ class SigIndex {
         final String? ep = d.startsWith('package:')
             ? pathOf(d)
             : (d.contains(':')
-                  ? null
-                  : p.normalize(p.join(p.dirname(path), d)));
+                ? null
+                : p.normalize(p.join(p.dirname(path), d)));
         if (ep != null) visit(ep, depth + 1);
       }
     }
@@ -184,10 +184,10 @@ class SigIndex {
       }
     }
     Map<String, String> tvars(TypeParameterList? l) => <String, String>{
-      if (l != null)
-        for (final TypeParameter t in l.typeParameters)
-          t.name.lexeme: t.bound?.toSource() ?? '',
-    };
+          if (l != null)
+            for (final TypeParameter t in l.typeParameters)
+              t.name.lexeme: t.bound?.toSource() ?? '',
+        };
     String ptype(FormalParameter fp) {
       FormalParameter q = fp;
       if (q is DefaultFormalParameter) q = q.parameter;
@@ -201,15 +201,15 @@ class SigIndex {
     }
 
     List<SigParam> params(FormalParameterList? l) => <SigParam>[
-      if (l != null)
-        for (final FormalParameter fp in l.parameters)
-          SigParam(
-            fp.name?.lexeme ?? '_',
-            ptype(fp),
-            named: fp.isNamed,
-            required: fp.isRequired,
-          ),
-    ];
+          if (l != null)
+            for (final FormalParameter fp in l.parameters)
+              SigParam(
+                fp.name?.lexeme ?? '_',
+                ptype(fp),
+                named: fp.isNamed,
+                required: fp.isRequired,
+              ),
+        ];
     void add({
       required String name,
       required String owner,

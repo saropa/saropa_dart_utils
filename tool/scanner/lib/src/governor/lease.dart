@@ -32,26 +32,27 @@ class LeaseInfo {
     String command, {
     String? fingerprint,
     String? root,
-  }) => LeaseInfo(
-    pid: selfPid,
-    startedAt: DateTime.now().toUtc(),
-    command: command,
-    token:
-        '$selfPid-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}',
-    procStart: procStartToken(selfPid),
-    fingerprint: fingerprint,
-    root: root,
-  );
+  }) =>
+      LeaseInfo(
+        pid: selfPid,
+        startedAt: DateTime.now().toUtc(),
+        command: command,
+        token:
+            '$selfPid-${DateTime.now().microsecondsSinceEpoch}-${Random().nextInt(1 << 30)}',
+        procStart: procStartToken(selfPid),
+        fingerprint: fingerprint,
+        root: root,
+      );
 
   factory LeaseInfo.fromJson(Map<String, dynamic> j) => LeaseInfo(
-    pid: jsonReq<int>(j, 'pid'),
-    startedAt: _parseStartedAt(jsonReq<String>(j, 'startedAt')),
-    command: (jsonOpt<String>(j, 'command')) ?? '',
-    token: (jsonOpt<String>(j, 'token')) ?? '',
-    procStart: jsonOpt<String>(j, 'procStart'),
-    fingerprint: jsonOpt<String>(j, 'fingerprint'),
-    root: jsonOpt<String>(j, 'root'),
-  );
+        pid: jsonReq<int>(j, 'pid'),
+        startedAt: _parseStartedAt(jsonReq<String>(j, 'startedAt')),
+        command: (jsonOpt<String>(j, 'command')) ?? '',
+        token: (jsonOpt<String>(j, 'token')) ?? '',
+        procStart: jsonOpt<String>(j, 'procStart'),
+        fingerprint: jsonOpt<String>(j, 'fingerprint'),
+        root: jsonOpt<String>(j, 'root'),
+      );
 
   /// tryParse + explicit FormatException: a corrupt lease file must fail
   /// loudly with the same exception type DateTime.parse threw, plus a message.
@@ -68,14 +69,14 @@ class LeaseInfo {
   final String? root;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'pid': pid,
-    'startedAt': startedAt.toIso8601String(),
-    'command': command,
-    'token': token,
-    if (procStart != null) 'procStart': procStart,
-    if (fingerprint != null) 'fingerprint': fingerprint,
-    if (root != null) 'root': root,
-  };
+        'pid': pid,
+        'startedAt': startedAt.toIso8601String(),
+        'command': command,
+        'token': token,
+        if (procStart != null) 'procStart': procStart,
+        if (fingerprint != null) 'fingerprint': fingerprint,
+        if (root != null) 'root': root,
+      };
 }
 
 /// Snapshot of an existing lease.
@@ -95,14 +96,14 @@ class LeaseHolder {
   bool get stale => staleReason != null;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'pid': info?.pid,
-    'startedAt': info?.startedAt.toIso8601String(),
-    'command': info?.command,
-    'heartbeatAgeMs': heartbeatAge.inMilliseconds,
-    'stale': stale,
-    if (staleReason != null) 'staleReason': staleReason,
-    if (progress != null) 'progress': progress,
-  };
+        'pid': info?.pid,
+        'startedAt': info?.startedAt.toIso8601String(),
+        'command': info?.command,
+        'heartbeatAgeMs': heartbeatAge.inMilliseconds,
+        'stale': stale,
+        if (staleReason != null) 'staleReason': staleReason,
+        if (progress != null) 'progress': progress,
+      };
 }
 
 /// Outcome of one acquisition attempt.
@@ -127,8 +128,8 @@ class FileLease {
     this.heartbeatEvery = const Duration(seconds: 3),
     PidProbe? probe,
     bool useIsolate = true,
-  }) : _probe = probe ?? pidAlive,
-       _useIsolate = useIsolate;
+  })  : _probe = probe ?? pidAlive,
+        _useIsolate = useIsolate;
 
   final String path;
   final Duration staleAfter;

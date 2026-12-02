@@ -18,11 +18,11 @@ class FixRange {
   const FixRange(this.startLine, this.startCol, this.endLine, this.endCol);
 
   factory FixRange.fromJson(Map<String, dynamic> j) => FixRange(
-    jsonReq<int>(j, 'startLine'),
-    jsonReq<int>(j, 'startCol'),
-    jsonReq<int>(j, 'endLine'),
-    jsonReq<int>(j, 'endCol'),
-  );
+        jsonReq<int>(j, 'startLine'),
+        jsonReq<int>(j, 'startCol'),
+        jsonReq<int>(j, 'endLine'),
+        jsonReq<int>(j, 'endCol'),
+      );
 
   final int startLine;
   final int startCol;
@@ -39,11 +39,11 @@ class FixEdit {
   const FixEdit(this.file, this.range, this.newText, {this.oldText});
 
   factory FixEdit.fromJson(Map<String, dynamic> j) => FixEdit(
-    jsonReq<String>(j, 'file'),
-    FixRange.fromJson(jsonReq<Map<String, dynamic>>(j, 'range')),
-    jsonReq<String>(j, 'newText'),
-    oldText: jsonOpt<String>(j, 'oldText'),
-  );
+        jsonReq<String>(j, 'file'),
+        FixRange.fromJson(jsonReq<Map<String, dynamic>>(j, 'range')),
+        jsonReq<String>(j, 'newText'),
+        oldText: jsonOpt<String>(j, 'oldText'),
+      );
 
   final String file;
   final FixRange range;
@@ -75,7 +75,8 @@ class FixFinding {
         ? FixRange.fromJson(rng)
         : const FixRange(1, 1, 1, 1);
     final List<FixEdit> edits = <FixEdit>[];
-    for (final Object? e in (jsonOpt<List<dynamic>>(fix, 'edits')) ?? <dynamic>[]) {
+    for (final Object? e
+        in (jsonOpt<List<dynamic>>(fix, 'edits')) ?? <dynamic>[]) {
       if (e is! Map<String, dynamic>) continue;
       final Map<String, dynamic> m = <String, dynamic>{...e};
       m['file'] ??= file;
@@ -128,11 +129,11 @@ class SkippedFix {
   final String reason;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'ruleId': ruleId,
-    'file': file,
-    'range': range,
-    'reason': reason,
-  };
+        'ruleId': ruleId,
+        'file': file,
+        'range': range,
+        'reason': reason,
+      };
 }
 
 /// Outcome of [FixRunner.run].
@@ -168,11 +169,11 @@ class FixResult {
   final List<String> warnings;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'runId': runId,
-    'dryRun': dryRun,
-    'applied': appliedCount,
-    'changedFiles': changedFiles,
-    'skipped': skipped.map((SkippedFix s) => s.toJson()).toList(),
-    'warnings': warnings,
-  };
+        'runId': runId,
+        'dryRun': dryRun,
+        'applied': appliedCount,
+        'changedFiles': changedFiles,
+        'skipped': skipped.map((SkippedFix s) => s.toJson()).toList(),
+        'warnings': warnings,
+      };
 }

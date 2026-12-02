@@ -86,59 +86,59 @@ class LibFinding {
 
   /// Contract Finding JSON (kind `replaceable`) plus a `libmatch` evidence map.
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'kind': 'replaceable',
-    'ruleId': ruleId,
-    'file': rel,
-    'range': <String, dynamic>{
-      'startLine': startLine,
-      'startCol': startCol,
-      'endLine': endLine,
-      'endCol': endCol,
-    },
-    'severity': diverges ? 'warning' : 'info',
-    'message': message,
-    'snippet': snippet,
-    'hash': hash,
-    'fix': replacement == null
-        ? null
-        : <String, dynamic>{
-            'safety': safety,
-            'edits': <Map<String, dynamic>>[
-              <String, dynamic>{
-                'file': rel,
-                'range': <String, dynamic>{
-                  'startLine': startLine,
-                  'startCol': startCol,
-                  'endLine': endLine,
-                  'endCol': endCol,
-                },
-                'newText': replacement,
+        'kind': 'replaceable',
+        'ruleId': ruleId,
+        'file': rel,
+        'range': <String, dynamic>{
+          'startLine': startLine,
+          'startCol': startCol,
+          'endLine': endLine,
+          'endCol': endCol,
+        },
+        'severity': diverges ? 'warning' : 'info',
+        'message': message,
+        'snippet': snippet,
+        'hash': hash,
+        'fix': replacement == null
+            ? null
+            : <String, dynamic>{
+                'safety': safety,
+                'edits': <Map<String, dynamic>>[
+                  <String, dynamic>{
+                    'file': rel,
+                    'range': <String, dynamic>{
+                      'startLine': startLine,
+                      'startCol': startCol,
+                      'endLine': endLine,
+                      'endCol': endCol,
+                    },
+                    'newText': replacement,
+                  },
+                ],
+                // A hostile index must not inject imports: only allow-listed URIs reach a fix.
+                'addImports': <String>[
+                  if (isAllowedImportUri(member.importUri)) member.importUri,
+                ],
+                'importSymbols': <String>[
+                  member.container.isEmpty ? member.name : member.container,
+                ],
               },
-            ],
-            // A hostile index must not inject imports: only allow-listed URIs reach a fix.
-            'addImports': <String>[
-              if (isAllowedImportUri(member.importUri)) member.importUri,
-            ],
-            'importSymbols': <String>[
-              member.container.isEmpty ? member.name : member.container,
-            ],
-          },
-    'related': const <Map<String, dynamic>>[],
-    'confidence': roundTo(confidence, 3),
-    'libmatch': <String, dynamic>{
-      'util': member.qualified,
-      'memberId': member.id,
-      'utilFile': 'lib/${member.file}',
-      'tier': tier.name,
-      'similarity': roundTo(similarity, 3),
-      'proof': proof,
-      'windowKind': windowKind.name,
-      'tokens': windowTokens,
-      if (bindings.isNotEmpty) 'bindings': bindings,
-      if (diffs.isNotEmpty) 'diffs': diffs,
-      if (corroboratedBy != null) 'corroboratedBy': corroboratedBy,
-    },
-  };
+        'related': const <Map<String, dynamic>>[],
+        'confidence': roundTo(confidence, 3),
+        'libmatch': <String, dynamic>{
+          'util': member.qualified,
+          'memberId': member.id,
+          'utilFile': 'lib/${member.file}',
+          'tier': tier.name,
+          'similarity': roundTo(similarity, 3),
+          'proof': proof,
+          'windowKind': windowKind.name,
+          'tokens': windowTokens,
+          if (bindings.isNotEmpty) 'bindings': bindings,
+          if (diffs.isNotEmpty) 'diffs': diffs,
+          if (corroboratedBy != null) 'corroboratedBy': corroboratedBy,
+        },
+      };
 }
 
 /// A candidate that was found but rejected (kept for `--include-unproven`
@@ -531,31 +531,30 @@ class LibMatcher {
     }
     final cands = <int, List<String>>{};
     for (final e in votes.entries) {
-      final sorted =
-          e.value.entries
-              .where(
-                (x) => pu.isExprSpan(
-                  first[e.key]![x.key]!,
-                  first[e.key]![x.key]! + 1,
-                ),
-              )
-              .toList()
-            ..sort((a, b) => b.value.compareTo(a.value));
+      final sorted = e.value.entries
+          .where(
+            (x) => pu.isExprSpan(
+              first[e.key]![x.key]!,
+              first[e.key]![x.key]! + 1,
+            ),
+          )
+          .toList()
+        ..sort((a, b) => b.value.compareTo(a.value));
       if (sorted.isNotEmpty)
         cands[e.key] = <String>[for (final x in sorted.take(3)) x.key];
     }
     // Pass 2: holes must match their own binding (no accidental operand matches).
     Alignment? alignWith(Map<int, String> bt) => alignTokens(tl, len, (i, j) {
-      final pj = pu.l3[w.s + j];
-      final ti = tl3[i];
-      final h = m.holeOfToken[i];
-      if (h >= 0) {
-        final b = bt[h];
-        return b != null ? pu.text[w.s + j] == b : _holeLike(pj);
-      }
-      if (tp.contains(ti)) return _holeLike(pj);
-      return ti == pj;
-    });
+          final pj = pu.l3[w.s + j];
+          final ti = tl3[i];
+          final h = m.holeOfToken[i];
+          if (h >= 0) {
+            final b = bt[h];
+            return b != null ? pu.text[w.s + j] == b : _holeLike(pj);
+          }
+          if (tp.contains(ti)) return _holeLike(pj);
+          return ti == pj;
+        });
     final bindText = <int, String>{
       for (final e in cands.entries) e.key: e.value.first,
     };
@@ -578,8 +577,7 @@ class LibMatcher {
     final ratio = fa.ratio(tl, len);
     if (ratio < thr || ratio >= 0.999) return null;
     if (fa.lcs < options.minMatchedTokens) return null;
-    final big =
-        fa.aOnly.where((r) => r.$2 - r.$1 >= 3).length +
+    final big = fa.aOnly.where((r) => r.$2 - r.$1 >= 3).length +
         fa.bOnly.where((r) => r.$2 - r.$1 >= 3).length;
     final small = fa.aOnly.length + fa.bOnly.length - big;
     if (big + (small + 2) ~/ 3 > options.maxDiffRuns) return null;

@@ -114,15 +114,15 @@ class TypeVerifier {
   final List<AnalysisContextCollection> _extra = <AnalysisContextCollection>[];
 
   static bool _validSdk(String dir) => File(
-    p.join(
-      dir,
-      'lib',
-      '_internal',
-      'sdk_library_metadata',
-      'lib',
-      'libraries.dart',
-    ),
-  ).existsSync();
+        p.join(
+          dir,
+          'lib',
+          '_internal',
+          'sdk_library_metadata',
+          'lib',
+          'libraries.dart',
+        ),
+      ).existsSync();
 
   /// A compiled (AOT) exe cannot locate the SDK by itself. Search, in order: `DART_SDK`,
   /// `dart` on PATH (resolving symlinks; a Flutter `bin/dart` shim maps to
@@ -145,10 +145,9 @@ class TypeVerifier {
     final sep = Platform.isWindows ? ';' : ':';
     for (final dir in (Platform.environment['PATH'] ?? '').split(sep)) {
       if (dir.isEmpty) continue;
-      for (final n
-          in Platform.isWindows
-              ? <String>['dart.exe', 'dart.bat']
-              : <String>['dart']) {
+      for (final n in Platform.isWindows
+          ? <String>['dart.exe', 'dart.bat']
+          : <String>['dart']) {
         final dart = File(p.join(dir, n));
         if (!dart.existsSync()) continue;
         try {
@@ -296,8 +295,8 @@ class TypeVerifier {
 
   /// `Iterable<T>?` -> `Iterable`; null for empty/unusable text.
   static String? baseTypeName(String t) {
-    final m = RegExp(r'^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)')
-        .firstMatch(t);
+    final m =
+        RegExp(r'^\s*([A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)?)').firstMatch(t);
     if (m == null) return null;
     final n = m.group(1)!;
     return n.contains('.') ? n.split('.').last : n;
@@ -335,8 +334,7 @@ class _ExactExpression extends GeneralizingAstVisitor<void> {
     if (found == null &&
         node is Expression &&
         node.offset == start &&
-        node.end == end)
-      found = node;
+        node.end == end) found = node;
   }
 }
 
@@ -384,13 +382,13 @@ class _ReceiverCollector extends RecursiveAstVisitor<void> {
 
   /// Drops candidates nested inside another candidate's receiver.
   List<Expression> outermost() => <Expression>[
-    for (final a in _c)
-      if (!_c.any(
-        (b) =>
-            !identical(a, b) &&
-            a.node.offset >= b.receiver.offset &&
-            a.node.end <= b.receiver.end,
-      ))
-        a.receiver,
-  ];
+        for (final a in _c)
+          if (!_c.any(
+            (b) =>
+                !identical(a, b) &&
+                a.node.offset >= b.receiver.offset &&
+                a.node.end <= b.receiver.end,
+          ))
+            a.receiver,
+      ];
 }

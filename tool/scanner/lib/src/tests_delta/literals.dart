@@ -112,8 +112,7 @@ String? litText(Expression? e) {
     final name = e.methodName.name;
     if (_nonDeterministic.contains(name)) return null;
     final t = e.target;
-    final isCtor =
-        (t == null && _upperFirst(name)) ||
+    final isCtor = (t == null && _upperFirst(name)) ||
         (t is SimpleIdentifier && _upperFirst(t.name));
     if (!isCtor) return null;
     final args = _litArgs(e.argumentList);

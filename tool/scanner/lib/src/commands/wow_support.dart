@@ -33,9 +33,8 @@ void addRootOption(ArgParser parser) {
 
 /// Project root for this invocation: `--root` when given, else the context's.
 String rootOf(ArgResults args, RunContext c) {
-  final String? r = args.options.contains('root')
-      ? args['root'] as String?
-      : null;
+  final String? r =
+      args.options.contains('root') ? args['root'] as String? : null;
   if (r == null) return c.root;
   return _findRoot(r);
 }
@@ -46,8 +45,7 @@ String _findRoot(String start) {
   final String origin = dir;
   while (true) {
     if (File(p.join(dir, configFileName)).existsSync() ||
-        File(p.join(dir, 'pubspec.yaml')).existsSync())
-      return dir;
+        File(p.join(dir, 'pubspec.yaml')).existsSync()) return dir;
     final String parent = p.dirname(dir);
     if (parent == dir) return origin;
     dir = parent;
@@ -71,9 +69,8 @@ String? targetPath(ArgResults args, {int offset = 0}) {
 
 /// Reads `--files-from` (one path per line, `-` = stdin) into absolute paths.
 List<String> readFilesFrom(String spec, String root) {
-  final String text = spec == '-'
-      ? _readStdin()
-      : File(spec).readAsStringSync();
+  final String text =
+      spec == '-' ? _readStdin() : File(spec).readAsStringSync();
   return <String>[
     for (final String l in const LineSplitter().convert(text))
       if (l.trim().isNotEmpty)
@@ -185,8 +182,7 @@ List<String> projectDartFiles(
   if (cfg.include.isNotEmpty) {
     for (final String inc in cfg.include) {
       if (Directory(p.join(root, inc)).existsSync() ||
-          File(p.join(root, inc)).existsSync())
-        starts.add(inc);
+          File(p.join(root, inc)).existsSync()) starts.add(inc);
     }
   } else {
     starts.add(root);
@@ -287,11 +283,11 @@ Map<String, dynamic> findingsDocument(
 /// Catalog member names (`orEmpty` from `StringExt.orEmpty`) used to count
 /// already-adopted util call sites.
 Set<String> catalogMemberNames(List<CatalogEntry> catalog) => <String>{
-  for (final CatalogEntry e in catalog)
-    if (e.util.isNotEmpty &&
-        RegExp(r'^[A-Za-z_]\w*$').hasMatch(e.util.split('.').last))
-      e.util.split('.').last,
-};
+      for (final CatalogEntry e in catalog)
+        if (e.util.isNotEmpty &&
+            RegExp(r'^[A-Za-z_]\w*$').hasMatch(e.util.split('.').last))
+          e.util.split('.').last,
+    };
 
 /// Writes [text] to [path] atomically, creating parent directories. [path]
 /// must come from [underRoot] (validated: inside the project, no symlinks);

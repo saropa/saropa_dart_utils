@@ -52,8 +52,7 @@ class MetricsIndex {
 
   /// Adds or replaces a file.
   void add(FileMetrics fm) {
-    final sorted = [...fm.functions]
-      ..sort(
+    final sorted = [...fm.functions]..sort(
         (a, b) => _key(
           a.range.startLine,
           a.range.startCol,

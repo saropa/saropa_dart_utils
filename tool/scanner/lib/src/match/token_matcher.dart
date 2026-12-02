@@ -15,9 +15,9 @@ const Set<String> _litKinds = <String>{'STR', 'STRI', 'INT', 'DBL'};
 /// A compiled template (e.g. `$1.startsWith($2) ? $1 : $2 + $1`).
 class CompiledPattern {
   CompiledPattern._(this.tokens, this.source, this.looseTop, this.isStatement)
-    : holes = <String?>[for (final t in tokens) _holeName(t.text)],
-      level = _topLevel(tokens),
-      topOp = _topOp(tokens);
+      : holes = <String?>[for (final t in tokens) _holeName(t.text)],
+        level = _topLevel(tokens),
+        topOp = _topOp(tokens);
 
   static final RegExp _stmtStart = RegExp(
     r'^(if|for|while|do|switch|try|return|throw|final|var|const|late|break|continue|assert)\b',
@@ -107,8 +107,7 @@ bool _isIdent(String s) {
   if (s.isEmpty) return false;
   for (var i = 0; i < s.length; i++) {
     final c = s.codeUnitAt(i);
-    final ok =
-        c == 0x24 ||
+    final ok = c == 0x24 ||
         c == 0x5F ||
         (c >= 0x41 && c <= 0x5A) ||
         (c >= 0x61 && c <= 0x7A) ||
@@ -209,8 +208,7 @@ int _topLevel(List<CanonToken> toks) {
     if (t == '..' || t == '?..') lv = 1;
     if (lv == 0) continue;
     if ((t == '-' || t == '+') &&
-        (i == 0 || (_prec[toks[i - 1].text] ?? 0) > 0))
-      continue; // unary
+        (i == 0 || (_prec[toks[i - 1].text] ?? 0) > 0)) continue; // unary
     if (lv < lowest) lowest = lv;
   }
   return lowest;
@@ -219,11 +217,11 @@ int _topLevel(List<CanonToken> toks) {
 /// Precedence of the operator token that sits next to a match (0 = the
 /// neighbour is a bracket/separator/statement boundary that accepts anything).
 int _ctxLevel(String t) => switch (t) {
-  '&&' => 4,
-  '||' => 3,
-  '?' => 1,
-  _ => 0,
-};
+      '&&' => 4,
+      '||' => 3,
+      '?' => 1,
+      _ => 0,
+    };
 
 bool _boundaryOk(NormalizedUnit u, CompiledPattern pat, int s, int e) {
   final toks = u.tokens;
@@ -288,15 +286,13 @@ int _match(
   if (name != null) {
     final isArg = name.codeUnitAt(0) >= 0x41;
     // Look-ahead: the next concrete pattern token must follow the capture.
-    final nextConcrete = pi + 1 < p.length && pat.holes[pi + 1] == null
-        ? p[pi + 1].text
-        : null;
+    final nextConcrete =
+        pi + 1 < p.length && pat.holes[pi + 1] == null ? p[pi + 1].text : null;
     final ends = isArg ? _argEnds(toks, ti) : _operandEnds(u, ti);
     for (var k = ends.length - 1; k >= 0; k--) {
       final e = ends[k];
       if (nextConcrete != null &&
-          (e >= toks.length || toks[e].text != nextConcrete))
-        continue;
+          (e >= toks.length || toks[e].text != nextConcrete)) continue;
       final text = _capText(u, ti, e);
       final prior = caps[name];
       if (prior != null && _norm(prior) != _norm(text)) continue;

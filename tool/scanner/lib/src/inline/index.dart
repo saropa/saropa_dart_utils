@@ -258,10 +258,10 @@ class _Collect extends RecursiveAstVisitor<void> {
       _owned(node.name.lexeme, OwnerKind.classLike, node);
   @override
   void visitExtensionDeclaration(ExtensionDeclaration node) => _owned(
-    node.name?.lexeme ?? '<ext@${node.offset}>',
-    OwnerKind.extension,
-    node,
-  );
+        node.name?.lexeme ?? '<ext@${node.offset}>',
+        OwnerKind.extension,
+        node,
+      );
 
   @override
   void visitTopLevelVariableDeclaration(TopLevelVariableDeclaration node) {

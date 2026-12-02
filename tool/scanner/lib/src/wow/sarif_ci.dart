@@ -75,16 +75,15 @@ String _escProp(String s) =>
 
 /// GitHub Actions workflow-command annotation lines (`::warning file=...`).
 List<String> githubAnnotations(List<Finding> findings) => <String>[
-  for (final Finding f in findings)
-    '::${f['severity'] == 'warning' ? 'warning' : 'notice'} '
-        'file=${_escProp(findingFile(f))},line=${findingStartLine(f)},endLine=${findingEndLine(f)},'
-        'title=${_escProp((f['ruleId'] as String?) ?? 'saropa_scan')}::${_escData((f['message'] as String?) ?? '')}',
-];
+      for (final Finding f in findings)
+        '::${f['severity'] == 'warning' ? 'warning' : 'notice'} '
+            'file=${_escProp(findingFile(f))},line=${findingStartLine(f)},endLine=${findingEndLine(f)},'
+            'title=${_escProp((f['ruleId'] as String?) ?? 'saropa_scan')}::${_escData((f['message'] as String?) ?? '')}',
+    ];
 
 /// Line-number independent identity so baselines survive unrelated edits.
 String baselineKey(Finding f) {
-  final String basis =
-      (f['hash'] as String?) ??
+  final String basis = (f['hash'] as String?) ??
       ((f['snippet'] as String?) ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
   return sha256
       .convert(utf8.encode('v1|${f['ruleId']}|${findingFile(f)}|$basis'))

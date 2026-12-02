@@ -189,9 +189,8 @@ bool removeExclude(File file, String glob) {
     if (removed)
       lines[b.keyLine] = '${m.group(1)}[${kept.join(', ')}]${m.group(3)}';
   } else {
-    final drop = b.itemLines
-        .where((i) => _itemValue(lines[i]) == glob)
-        .toList();
+    final drop =
+        b.itemLines.where((i) => _itemValue(lines[i]) == glob).toList();
     removed = drop.isNotEmpty;
     for (final i in drop.reversed) {
       lines.removeAt(i);

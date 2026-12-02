@@ -33,13 +33,13 @@ class SystemSample {
   final String source;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'cores': cores,
-    'load1': load1,
-    'psiCpu10': psiCpu10,
-    'freeMemMb': freeMemMb,
-    'totalMemMb': totalMemMb,
-    'source': source,
-  };
+        'cores': cores,
+        'load1': load1,
+        'psiCpu10': psiCpu10,
+        'freeMemMb': freeMemMb,
+        'totalMemMb': totalMemMb,
+        'source': source,
+      };
 }
 
 abstract class SystemSampler {
@@ -216,12 +216,15 @@ class WindowsSampler implements SystemSampler {
   @override
   Future<SystemSample> sample() async {
     final cores = Platform.numberOfProcessors;
-    final r = await runQuiet('powershell', <String>[
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      r'$o=Get-CimInstance Win32_OperatingSystem; $c=(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average; "$($o.FreePhysicalMemory) $($o.TotalVisibleMemorySize) $c"',
-    ], timeout: const Duration(seconds: 8));
+    final r = await runQuiet(
+        'powershell',
+        <String>[
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          r'$o=Get-CimInstance Win32_OperatingSystem; $c=(Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average; "$($o.FreePhysicalMemory) $($o.TotalVisibleMemorySize) $c"',
+        ],
+        timeout: const Duration(seconds: 8));
     if (r == null || r.exitCode != 0)
       return SystemSample(cores: cores, source: 'windows');
     return parseWindows(r.stdout, cores);

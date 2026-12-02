@@ -22,12 +22,13 @@ Map<String, dynamic> resolveSummary({
   int dropped = 0,
   int unresolved = 0,
   int hiddenTypeAmbiguous = 0,
-}) => <String, dynamic>{
-  'confirmed': confirmed,
-  'dropped': dropped,
-  'unresolved': unresolved,
-  'hiddenTypeAmbiguous': hiddenTypeAmbiguous,
-};
+}) =>
+    <String, dynamic>{
+      'confirmed': confirmed,
+      'dropped': dropped,
+      'unresolved': unresolved,
+      'hiddenTypeAmbiguous': hiddenTypeAmbiguous,
+    };
 
 /// `summary.libmatch`: library-match findings shown by tier (`exact` = proven/exact/literal copies,
 /// `near` = near copies shown) and `dropped` = candidates removed (own helpers, hidden near matches).
@@ -35,7 +36,8 @@ Map<String, dynamic> libmatchSummary({
   int exact = 0,
   int near = 0,
   int dropped = 0,
-}) => <String, dynamic>{'exact': exact, 'near': near, 'dropped': dropped};
+}) =>
+    <String, dynamic>{'exact': exact, 'near': near, 'dropped': dropped};
 
 /// The text-footer clause for [resolveSummary] (null when there is nothing to say); keeps the
 /// text footer and the JSON counts on one source.
@@ -141,20 +143,21 @@ Map<String, dynamic> toJsonDocument(
   Map<String, dynamic>? meta,
   Map<String, dynamic>? resolve,
   Map<String, dynamic>? libmatch,
-}) => <String, dynamic>{
-  'version': 1,
-  'tool': 'saropa_scan',
-  'toolVersion': toolVersion,
-  'root': root,
-  'summary': summarize(
-    findings,
-    filesScanned: filesScanned,
-    resolve: resolve,
-    libmatch: libmatch,
-  ),
-  'findings': findings.map((f) => f.toJson()).toList(),
-  ...?meta,
-};
+}) =>
+    <String, dynamic>{
+      'version': 1,
+      'tool': 'saropa_scan',
+      'toolVersion': toolVersion,
+      'root': root,
+      'summary': summarize(
+        findings,
+        filesScanned: filesScanned,
+        resolve: resolve,
+        libmatch: libmatch,
+      ),
+      'findings': findings.map((f) => f.toJson()).toList(),
+      ...?meta,
+    };
 
 String renderJson(
   List<Finding> findings, {
@@ -163,16 +166,17 @@ String renderJson(
   Map<String, dynamic>? meta,
   Map<String, dynamic>? resolve,
   Map<String, dynamic>? libmatch,
-}) => _pretty.convert(
-  toJsonDocument(
-    findings,
-    root: root,
-    filesScanned: filesScanned,
-    meta: meta,
-    resolve: resolve,
-    libmatch: libmatch,
-  ),
-);
+}) =>
+    _pretty.convert(
+      toJsonDocument(
+        findings,
+        root: root,
+        filesScanned: filesScanned,
+        meta: meta,
+        resolve: resolve,
+        libmatch: libmatch,
+      ),
+    );
 
 /// One Finding JSON object per line.
 String renderJsonl(List<Finding> findings) =>
@@ -196,11 +200,11 @@ String truncateReplacement(String message, {int maxChars = 100}) {
 
 /// Distinct files named by [findings] (their own file plus related locations).
 int distinctFiles(List<Finding> findings) => <String>{
-  for (final f in findings) ...<String>[
-    f.file,
-    for (final r in f.related) r.file,
-  ],
-}.length;
+      for (final f in findings) ...<String>[
+        f.file,
+        for (final r in f.related) r.file,
+      ],
+    }.length;
 
 /// One-line run summary: `N findings in M files (S scanned), K hidden ...`.
 String renderFooter(
@@ -247,9 +251,9 @@ const String repeatedSectionTitle = 'Repeated code worth extracting';
 
 /// Findings split into the two peer report sections (others stay with the first).
 (List<Finding>, List<Finding>) splitSections(List<Finding> findings) => (
-  findings.where((f) => !isRepeatedCode(f)).toList(),
-  findings.where(isRepeatedCode).toList(),
-);
+      findings.where((f) => !isRepeatedCode(f)).toList(),
+      findings.where(isRepeatedCode).toList(),
+    );
 
 String renderText(
   List<Finding> findings, {
@@ -260,13 +264,11 @@ String renderText(
 }) {
   final sb = StringBuffer();
   void line(Finding f) {
-    final fixTag = f.fix == null || f.fix!.edits.isEmpty
-        ? ''
-        : ' [fix:${f.fix!.safety}]';
+    final fixTag =
+        f.fix == null || f.fix!.edits.isEmpty ? '' : ' [fix:${f.fix!.safety}]';
     final nu = f.extra['needsUpgrade'];
-    final up = nu is Map
-        ? ' [needs saropa_dart_utils >=${nu['minVersion']}]'
-        : '';
+    final up =
+        nu is Map ? ' [needs saropa_dart_utils >=${nu['minVersion']}]' : '';
     final msg = truncate ? truncateReplacement(f.message) : f.message;
     sb.writeln(
       '${f.file}:${f.range.startLine}:${f.range.startCol}: ${f.severity}: $msg (${f.ruleId})$fixTag$up',

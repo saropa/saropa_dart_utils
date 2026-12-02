@@ -241,7 +241,8 @@ class CatalogMatcher {
     }
     final huge = _regex.isNotEmpty && hasHugeLine(source);
     for (final (e, re) in _regex) {
-      if (huge) break; // regex cannot be interrupted: never run it over a minified-size line
+      if (huge)
+        break; // regex cannot be interrupted: never run it over a minified-size line
       if (ignoreRules.contains(e.id) || severities[e.id] == 'off') continue;
       if (re.hasMatch(source)) return true;
     }
@@ -322,16 +323,17 @@ class CatalogMatcher {
     Map<String, String> severities = const <String, String>{},
     Set<String> ignoreRules = const <String>{},
     double minConfidence = 0.0,
-  }) => <Finding>[
-    for (final m in scanSourceDetailed(
-      source,
-      relPath,
-      severities: severities,
-      ignoreRules: ignoreRules,
-      minConfidence: minConfidence,
-    ))
-      m.finding,
-  ];
+  }) =>
+      <Finding>[
+        for (final m in scanSourceDetailed(
+          source,
+          relPath,
+          severities: severities,
+          ignoreRules: ignoreRules,
+          minConfidence: minConfidence,
+        ))
+          m.finding,
+      ];
 
   /// Like [scanSource] but keeps each finding's rule entry, captures and
   /// receiver (`$1`) range for later type verification.
@@ -341,13 +343,14 @@ class CatalogMatcher {
     Map<String, String> severities = const <String, String>{},
     Set<String> ignoreRules = const <String>{},
     double minConfidence = 0.0,
-  }) => scanChecked(
-    source,
-    relPath,
-    severities: severities,
-    ignoreRules: ignoreRules,
-    minConfidence: minConfidence,
-  ).findings;
+  }) =>
+      scanChecked(
+        source,
+        relPath,
+        severities: severities,
+        ignoreRules: ignoreRules,
+        minConfidence: minConfidence,
+      ).findings;
 
   /// Never throws: a file that overflows the analyzer, is too large or runs
   /// out of time yields [ScanOutcome.error] (with whatever was found so far).
@@ -518,8 +521,7 @@ class CatalogMatcher {
             (lo < fixStarts.length && fixStarts[lo] < c.to)) {
           // Lost the overlap: keep it aside so a type check that rejects the winner can retry it.
           if (seen.add('${f.ruleId}|${c.from}|${c.to}') &&
-              !sup.isSuppressed(f.ruleId, f.range.startLine))
-            rejected.add(c);
+              !sup.isSuppressed(f.ruleId, f.range.startLine)) rejected.add(c);
           continue;
         }
       }
@@ -573,18 +575,18 @@ class CatalogMatcher {
   }
 
   Finding _withSeverity(Finding f, String sev) => Finding(
-    kind: f.kind,
-    ruleId: f.ruleId,
-    file: f.file,
-    range: f.range,
-    severity: sev,
-    message: f.message,
-    snippet: f.snippet,
-    hash: f.hash,
-    fix: f.fix,
-    related: f.related,
-    confidence: f.confidence,
-  );
+        kind: f.kind,
+        ruleId: f.ruleId,
+        file: f.file,
+        range: f.range,
+        severity: sev,
+        message: f.message,
+        snippet: f.snippet,
+        hash: f.hash,
+        fix: f.fix,
+        related: f.related,
+        confidence: f.confidence,
+      );
 
   Finding _make(
     CatalogEntry e,
@@ -606,8 +608,7 @@ class CatalogMatcher {
     if (e.replacement != null && e.replacement!.isNotEmpty) {
       final newText = applyTemplate(e.replacement!, caps);
       if (_syntaxOk(newText)) {
-        final needsImport =
-            e.import.isNotEmpty &&
+        final needsImport = e.import.isNotEmpty &&
             isAllowedFixImportUri(e.import) &&
             !(_hasImport[e.import] ??= source.contains(e.import));
         // A hole the pattern repeats (`g().isNotEmpty ? g().last : null`) is evaluated twice by the
@@ -639,9 +640,8 @@ class CatalogMatcher {
       range: range,
       severity: e.id.startsWith('deprecated.') ? 'warning' : 'info',
       message: message,
-      snippet: snippet.length > 160
-          ? '${snippet.substring(0, 157)}...'
-          : snippet,
+      snippet:
+          snippet.length > 160 ? '${snippet.substring(0, 157)}...' : snippet,
       hash: hash.isEmpty ? exactHashOfText(snippet) : hash,
       fix: fix,
       confidence: e.confidence,
@@ -727,8 +727,7 @@ const int maxCatalogRegexLength = 600;
 RegExp? compileCatalogRegex(String pattern) {
   if (pattern.length > maxCatalogRegexLength ||
       hasNestedQuantifier(pattern) ||
-      hasRiskyRegexShape(pattern))
-    return null;
+      hasRiskyRegexShape(pattern)) return null;
   var p = pattern;
   if (RegExp(r'^\(?\\w[+*]').hasMatch(p)) p = '(?<!\\w)$p';
   try {
@@ -864,8 +863,7 @@ bool hasRiskyRegexShape(String pattern) {
             n.text == '.' ||
             n.text == '(' ||
             n.min != 1 ||
-            n.max != 1)
-          break;
+            n.max != 1) break;
         out.add(n.text);
       }
       return out;
@@ -911,8 +909,7 @@ bool hasRiskyRegexShape(String pattern) {
             (n.text == '.' ||
                 n.text == r'\S' ||
                 n.text == r'\W' ||
-                n.text.startsWith('[^')))
-          wildStars++;
+                n.text.startsWith('[^'))) wildStars++;
         if (n.wildcard && (n.max == -1 ? n.min > 10 : n.max > 1000))
           risky = true;
         if (n.text == '(') {
@@ -952,8 +949,7 @@ bool hasNestedQuantifier(String pattern) {
         if (stack.isEmpty) break;
         final had = stack.removeLast();
         final next = i + 1 < pattern.length ? pattern[i + 1] : '';
-        final quantified =
-            next == '+' ||
+        final quantified = next == '+' ||
             next == '*' ||
             (next == '{' &&
                 RegExp(r'^\{\d*,\d*\}').hasMatch(pattern.substring(i + 1)));
@@ -964,8 +960,7 @@ bool hasNestedQuantifier(String pattern) {
         if (stack.isNotEmpty) stack[stack.length - 1] = true;
       case '{':
         if (RegExp(r'^\{\d+,\}').hasMatch(pattern.substring(i)) &&
-            stack.isNotEmpty)
-          stack[stack.length - 1] = true;
+            stack.isNotEmpty) stack[stack.length - 1] = true;
     }
   }
   return false;

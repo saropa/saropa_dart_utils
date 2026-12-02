@@ -37,7 +37,8 @@ class UlfCommand implements SubcommandRunner {
       ..addFlag('help', abbr: 'h', negatable: false)
       ..addOption(
         'lib',
-        help: 'saropa_dart_utils lib/ directory used as the library corpus (auto-detected)',
+        help:
+            'saropa_dart_utils lib/ directory used as the library corpus (auto-detected)',
       )
       ..addFlag(
         'no-lib',
@@ -47,7 +48,8 @@ class UlfCommand implements SubcommandRunner {
       ..addOption(
         'level',
         defaultsTo: 'L1',
-        help: 'Abstraction level: L0 exact, L1 alpha+holes, L2 +literals, L3 shape, all',
+        help:
+            'Abstraction level: L0 exact, L1 alpha+holes, L2 +literals, L3 shape, all',
       )
       ..addOption(
         'min-tokens',
@@ -143,8 +145,7 @@ class UlfCommand implements SubcommandRunner {
     var projAbs = p.normalize(p.absolute(proj));
     final isLookup = action == 'lookup';
     var projDir = isLookup ? _projectDirOf(projAbs) : projAbs;
-    final sameAsLib =
-        libDir != null &&
+    final sameAsLib = libDir != null &&
         p.equals(p.canonicalize(projDir), p.canonicalize(libDir));
     final repeat = _intOpt(args.option('repeat'), 'repeat');
     if (libDir != null && args['no-lib'] != true && !sameAsLib)
@@ -299,8 +300,8 @@ String? _findLib(String? explicit) {
       final pub = File(p.join(d, 'pubspec.yaml'));
       if (pub.existsSync() &&
           pub.readAsStringSync().contains(
-            RegExp(r'^name:\s*saropa_dart_utils', multiLine: true),
-          ) &&
+                RegExp(r'^name:\s*saropa_dart_utils', multiLine: true),
+              ) &&
           Directory(p.join(d, 'lib')).existsSync()) {
         return p.join(d, 'lib');
       }

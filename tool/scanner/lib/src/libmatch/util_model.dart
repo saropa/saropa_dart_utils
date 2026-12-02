@@ -14,13 +14,13 @@ class UtilParam {
   });
 
   factory UtilParam.fromJson(Map<String, dynamic> j) => UtilParam(
-    // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
-    name: jsonReq<String>(j, 'n'),
-    type: (j['t'] as String?) ?? 'dynamic',
-    named: (j['named'] as bool?) ?? false,
-    required: (j['req'] as bool?) ?? true,
-    defaultText: j['def'] as String?,
-  );
+        // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+        name: jsonReq<String>(j, 'n'),
+        type: (j['t'] as String?) ?? 'dynamic',
+        named: (j['named'] as bool?) ?? false,
+        required: (j['req'] as bool?) ?? true,
+        defaultText: j['def'] as String?,
+      );
 
   final String name;
   final String type;
@@ -34,12 +34,12 @@ class UtilParam {
   bool get nullable => type.endsWith('?') || type == 'dynamic';
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'n': name,
-    if (type != 'dynamic') 't': type,
-    if (named) 'named': true,
-    if (!required) 'req': false,
-    if (defaultText != null) 'def': defaultText,
-  };
+        'n': name,
+        if (type != 'dynamic') 't': type,
+        if (named) 'named': true,
+        if (!required) 'req': false,
+        if (defaultText != null) 'def': defaultText,
+      };
 }
 
 /// Kind of util member.
@@ -116,9 +116,8 @@ class UtilMember {
       skipReason: (j['skip'] as String?) ?? '',
       tokens: tk,
       lits: lits,
-      holeOfToken: hl.length == tk.length
-          ? hl
-          : List<int>.filled(tk.length, -1),
+      holeOfToken:
+          hl.length == tk.length ? hl : List<int>.filled(tk.length, -1),
       exportedFromBarrel: (j['barrel'] as bool?) ?? false,
       typeParams: <String>[
         for (final t in (j['tp'] as List<dynamic>? ?? const <dynamic>[]))
@@ -182,18 +181,18 @@ class UtilMember {
 
   /// Hole names in `$k` order: `__recv` first for instance members.
   List<String> get holeNames => <String>[
-    if (hasReceiver) '__recv',
-    for (final p in params) p.name,
-  ];
+        if (hasReceiver) '__recv',
+        for (final p in params) p.name,
+      ];
 
   /// Identifier used for each hole inside [body]: parameters named like a
   /// contextual keyword (`source`, `get`, ...) are renamed `__p<i>` because
   /// the shared normaliser never renames those.
   List<String> get bodyNames => <String>[
-    if (hasReceiver) '__recv',
-    for (var i = 0; i < params.length; i++)
-      unrenamedNames.contains(params[i].name) ? '__p$i' : params[i].name,
-  ];
+        if (hasReceiver) '__recv',
+        for (var i = 0; i < params.length; i++)
+          unrenamedNames.contains(params[i].name) ? '__p$i' : params[i].name,
+      ];
 
   /// Rule id: `lib.<category>.<member>`.
   String get ruleId => 'lib.$category.$name';
@@ -202,34 +201,34 @@ class UtilMember {
   String get qualified => container.isEmpty ? name : '$container.$name';
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'id': id,
-    'cat': category,
-    'name': name,
-    'kind': kind.name,
-    if (container.isNotEmpty) 'ctr': container,
-    if (receiverType.isNotEmpty) 'recv': receiverType,
-    'params': params.map((p) => p.toJson()).toList(),
-    'ret': returnType,
-    'file': file,
-    'import': importUri,
-    'body': body,
-    'expr': bodyIsExpr,
-    if (isAsync) 'async': true,
-    if (doc.isNotEmpty) 'doc': doc,
-    if (flutter) 'flutter': true,
-    if (deprecated) 'dep': true,
-    if (since != null) 'since': since,
-    if (exportedFromBarrel) 'barrel': true,
-    if (typeParams.isNotEmpty) 'tp': typeParams,
-    if (!matchable) 'match': false,
-    if (skipReason.isNotEmpty) 'skip': skipReason,
-    if (tokens.isNotEmpty) 'tk': tokens,
-    if (lits.isNotEmpty)
-      'lits': <String, String>{
-        for (final e in lits.entries) '${e.key}': e.value,
-      },
-    if (holeOfToken.any((h) => h >= 0)) 'hole': holeOfToken,
-  };
+        'id': id,
+        'cat': category,
+        'name': name,
+        'kind': kind.name,
+        if (container.isNotEmpty) 'ctr': container,
+        if (receiverType.isNotEmpty) 'recv': receiverType,
+        'params': params.map((p) => p.toJson()).toList(),
+        'ret': returnType,
+        'file': file,
+        'import': importUri,
+        'body': body,
+        'expr': bodyIsExpr,
+        if (isAsync) 'async': true,
+        if (doc.isNotEmpty) 'doc': doc,
+        if (flutter) 'flutter': true,
+        if (deprecated) 'dep': true,
+        if (since != null) 'since': since,
+        if (exportedFromBarrel) 'barrel': true,
+        if (typeParams.isNotEmpty) 'tp': typeParams,
+        if (!matchable) 'match': false,
+        if (skipReason.isNotEmpty) 'skip': skipReason,
+        if (tokens.isNotEmpty) 'tk': tokens,
+        if (lits.isNotEmpty)
+          'lits': <String, String>{
+            for (final e in lits.entries) '${e.key}': e.value,
+          },
+        if (holeOfToken.any((h) => h >= 0)) 'hole': holeOfToken,
+      };
 }
 
 /// Normalised literal value used for exact-literal comparison.
@@ -321,9 +320,9 @@ final RegExp _identRe = RegExp(r'[A-Za-z_$][A-Za-z0-9_$]*');
 /// plain identifier replaced by `_`: equal shapes may still differ in which
 /// variable is used, so a shape match alone never proves equivalence.
 String interpShape(String v) => v.replaceAllMapped(_identRe, (m) {
-  final before = m.start > 0 ? v[m.start - 1] : '';
-  return before == '.' ? m[0]! : '_';
-});
+      final before = m.start > 0 ? v[m.start - 1] : '';
+      return before == '.' ? m[0]! : '_';
+    });
 
 /// True when interpolated literals [a] and [b] are equal after consistently
 /// renaming identifiers of [a] to those of [b] (one-to-one, recorded in [map]).

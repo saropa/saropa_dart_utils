@@ -37,8 +37,7 @@ String? nestingProblem(String src) {
         if (++chain[chain.length - 1] > maxOperatorChain)
           return 'over $maxOperatorChain operator-chain terms';
       case 0x27 || 0x22: // quotes
-        final triple =
-            i + 2 < n &&
+        final triple = i + 2 < n &&
             src.codeUnitAt(i + 1) == c &&
             src.codeUnitAt(i + 2) == c;
         if (triple) {
@@ -73,15 +72,15 @@ String? nestingProblem(String src) {
       case 0x3B || 0x2C: // ; ,
         chain[chain.length - 1] = 0;
       case 0x2B ||
-          0x2D ||
-          0x2A ||
-          0x25 ||
-          0x26 ||
-          0x7C ||
-          0x5E ||
-          0x3F ||
-          0x2E ||
-          0x7E:
+            0x2D ||
+            0x2A ||
+            0x25 ||
+            0x26 ||
+            0x7C ||
+            0x5E ||
+            0x3F ||
+            0x2E ||
+            0x7E:
         if (++chain[chain.length - 1] > maxOperatorChain)
           return 'over $maxOperatorChain operator-chain terms';
     }

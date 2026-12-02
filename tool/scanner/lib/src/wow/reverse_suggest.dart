@@ -75,14 +75,14 @@ class UtilCandidate {
   /// Snippet from a LOCAL finding only (null if only seen in remote shares).
   final String? localSnippet;
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'hash': hash,
-    'repos': repos,
-    'occurrences': occurrences,
-    'files': files,
-    'loc': loc,
-    'score': roundTo(score, 2),
-    if (localSnippet != null) 'snippet': localSnippet,
-  };
+        'hash': hash,
+        'repos': repos,
+        'occurrences': occurrences,
+        'files': files,
+        'loc': loc,
+        'score': roundTo(score, 2),
+        if (localSnippet != null) 'snippet': localSnippet,
+      };
 }
 
 /// Ranks candidates from share documents (one per repo, local included) plus
@@ -125,25 +125,24 @@ List<UtilCandidate> rankCandidates(
       if (f['hash'] is String && f['snippet'] is String)
         jsonReq<String>(f, 'hash'): jsonReq<String>(f, 'snippet'),
   };
-  final List<UtilCandidate> out =
-      <UtilCandidate>[
-        for (final String h in repoSet.keys)
-          if (repoSet[h]!.length >= minRepos)
-            UtilCandidate(
-              h,
-              repoSet[h]!.length,
-              occ[h]!,
-              files[h]!,
-              loc[h]!,
-              3 * repoSet[h]!.length +
-                  math.log(1 + occ[h]!) +
-                  0.5 * math.log(1 + loc[h]!),
-              snip[h],
-            ),
-      ]..sort((UtilCandidate a, UtilCandidate b) {
-        final int c = b.score.compareTo(a.score);
-        return c != 0 ? c : a.hash.compareTo(b.hash);
-      });
+  final List<UtilCandidate> out = <UtilCandidate>[
+    for (final String h in repoSet.keys)
+      if (repoSet[h]!.length >= minRepos)
+        UtilCandidate(
+          h,
+          repoSet[h]!.length,
+          occ[h]!,
+          files[h]!,
+          loc[h]!,
+          3 * repoSet[h]!.length +
+              math.log(1 + occ[h]!) +
+              0.5 * math.log(1 + loc[h]!),
+          snip[h],
+        ),
+  ]..sort((UtilCandidate a, UtilCandidate b) {
+      final int c = b.score.compareTo(a.score);
+      return c != 0 ? c : a.hash.compareTo(b.hash);
+    });
   return out;
 }
 

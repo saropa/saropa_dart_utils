@@ -44,12 +44,12 @@ class DoctorCheck {
   final Map<String, dynamic> data;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'id': id,
-    'status': status,
-    'summary': summary,
-    if (hint != null) 'hint': hint,
-    if (data.isNotEmpty) 'data': data,
-  };
+        'id': id,
+        'status': status,
+        'summary': summary,
+        if (hint != null) 'hint': hint,
+        if (data.isNotEmpty) 'data': data,
+      };
 }
 
 class DoctorCommand implements SubcommandRunner {
@@ -64,7 +64,8 @@ class DoctorCommand implements SubcommandRunner {
     addDiagFlags(parser);
     parser.addOption(
       'why-skipped',
-      help: 'Explain why one path is skipped by discovery (path relative to the root)',
+      help:
+          'Explain why one path is skipped by discovery (path relative to the root)',
     );
   }
 
@@ -95,12 +96,11 @@ class DoctorCommand implements SubcommandRunner {
     final libUtil = libIdx.utilVersion;
     // Suggestions come from the catalog / index built for these util versions; the
     // project is compatible when it is at least as new (null = cannot tell).
-    final newest = <String?>[catalogUtil, libUtil]
-        .whereType<String>()
-        .fold<String?>(
-          null,
-          (a, b) => a == null || (compareVersions(b, a) ?? 0) > 0 ? b : a,
-        );
+    final newest =
+        <String?>[catalogUtil, libUtil].whereType<String>().fold<String?>(
+              null,
+              (a, b) => a == null || (compareVersions(b, a) ?? 0) > 0 ? b : a,
+            );
     final bool? compatible = projectUtil.version == null || newest == null
         ? null
         : (compareVersions(projectUtil.version, newest) ?? 0) >= 0;
@@ -235,13 +235,15 @@ DoctorCheck _sdk(String root) {
     if (lo != null && _cmp(running, lo) < 0 ||
         hi != null && _cmp(running, hi) >= 0) {
       status = 'warn';
-      hint = 'the running Dart does not satisfy the project constraint; use a matching SDK';
+      hint =
+          'the running Dart does not satisfy the project constraint; use a matching SDK';
     }
   }
   // Adoption: can the project take saropa_dart_utils?
   // Local binding so the YamlMap test promotes; jsonOpt avoids a raw index.
   final deps = pub['dependencies'];
-  final flutterDep = deps is YamlMap && jsonOpt<Object>(deps, 'flutter') != null;
+  final flutterDep =
+      deps is YamlMap && jsonOpt<Object>(deps, 'flutter') != null;
   final (lo, hi) = sdk == null ? (null, null) : _range(sdk);
   final need = _parseVer(_utilsSdkMin)!;
   final adopt = <String>[];
@@ -265,7 +267,8 @@ DoctorCheck _sdk(String root) {
   );
   if (adopt.isNotEmpty && status == 'ok') {
     status = 'warn';
-    hint = 'fixes import saropa_dart_utils, so the project must meet its SDK/Flutter requirements';
+    hint =
+        'fixes import saropa_dart_utils, so the project must meet its SDK/Flutter requirements';
   }
   return DoctorCheck(
     'sdk',
@@ -291,7 +294,8 @@ DoctorCheck _packageConfig(String root) {
       'package_config',
       'warn',
       '.dart_tool/package_config.json not found',
-      hint: 'run `dart pub get` (or flutter pub get); needed only for --resolve type checks',
+      hint:
+          'run `dart pub get` (or flutter pub get); needed only for --resolve type checks',
     );
   }
   final stale = <String>[];
@@ -335,8 +339,8 @@ Future<DoctorCheck> _catalog(RunContext c, ScanConfig cfg, String root) async {
       diskEntries = list.length;
       diskMatchable = list.where((e) => e.isMatchable).length;
       for (final f in dir.listSync().whereType<File>().where(
-        (f) => f.path.endsWith('.json'),
-      )) {
+            (f) => f.path.endsWith('.json'),
+          )) {
         try {
           final j = jsonDecode(f.readAsStringSync());
           if (j is Map && j['version'] != null) versions.add('${j['version']}');
@@ -533,9 +537,8 @@ DoctorCheck _config(String root, ScanConfig cfg, ScanConfig fileCfg) {
   String src(String key) => fileKeys.containsKey(key)
       ? '$configFileName:${fileKeys[key]}'
       : 'default';
-  final cliExtra = cfg.exclude
-      .where((g) => !fileCfg.exclude.contains(g))
-      .toList();
+  final cliExtra =
+      cfg.exclude.where((g) => !fileCfg.exclude.contains(g)).toList();
   final merged = mergeWithProvenance(<(String, Map<String, Object?>)>[
     (
       'default',
@@ -601,10 +604,9 @@ DoctorCheck _config(String root, ScanConfig cfg, ScanConfig fileCfg) {
       'minConfidence' => cfg.minConfidence,
       'failOn' => cfg.failOn,
       'catalog' => cfg.catalogDirs,
-      'lowPriority' =>
-        cfg.lowPriority.length > 4
-            ? '${cfg.lowPriority.length} globs'
-            : cfg.lowPriority,
+      'lowPriority' => cfg.lowPriority.length > 4
+          ? '${cfg.lowPriority.length} globs'
+          : cfg.lowPriority,
       'lowPriorityMode' => cfg.lowPriorityMode,
       _ => cfg.lowPriorityFactor,
     };
@@ -804,9 +806,8 @@ DoctorCheck _lowPriority(String root, ScanConfig cfg) {
       cfg.lowPriority,
       (g, path) => globToRegExp(g).hasMatch(path),
     );
-    final cls = ex != null
-        ? 'excluded'
-        : (low != null ? 'low-priority' : 'normal');
+    final cls =
+        ex != null ? 'excluded' : (low != null ? 'low-priority' : 'normal');
     rows.add(<String, dynamic>{'folder': d, 'class': cls, 'glob': ex ?? low});
     lines.add('$d/ -> $cls${(ex ?? low) != null ? ' (`${ex ?? low}`)' : ''}');
   }
@@ -1005,11 +1006,10 @@ DoctorCheck _environment(String root, RunContext c) {
     git = false;
   }
   final gi = File(p.join(root, '.gitignore'));
-  final ignored =
-      gi.existsSync() &&
+  final ignored = gi.existsSync() &&
       gi.readAsLinesSync().any(
-        (l) => RegExp(r'^/?\.saropa_scan/?\*{0,2}$').hasMatch(l.trim()),
-      );
+            (l) => RegExp(r'^/?\.saropa_scan/?\*{0,2}$').hasMatch(l.trim()),
+          );
   var writable = false;
   try {
     final d = Directory(p.join(root, '.saropa_scan'));
@@ -1021,8 +1021,7 @@ DoctorCheck _environment(String root, RunContext c) {
   } on Object {
     writable = false;
   }
-  final jobs =
-      c.jobs ??
+  final jobs = c.jobs ??
       (Platform.numberOfProcessors > 1 ? Platform.numberOfProcessors - 1 : 1);
   final lines = <String>[
     'git: ${git ? 'available' : 'not found (--changed-since needs it)'}',
@@ -1033,8 +1032,8 @@ DoctorCheck _environment(String root, RunContext c) {
   final status = !writable
       ? 'fail'
       : (!git || (!ignored && Directory(p.join(root, '.git')).existsSync())
-            ? 'warn'
-            : 'ok');
+          ? 'warn'
+          : 'ok');
   return DoctorCheck(
     'environment',
     status,
@@ -1042,8 +1041,8 @@ DoctorCheck _environment(String root, RunContext c) {
     hint: !writable
         ? 'the project directory is read-only: use --no-cache and --no-log'
         : (!ignored
-              ? 'add `.saropa_scan/` to .gitignore'
-              : (!git ? 'install git' : null)),
+            ? 'add `.saropa_scan/` to .gitignore'
+            : (!git ? 'install git' : null)),
     data: <String, dynamic>{
       'git': git,
       'gitignoreHasScanDir': ignored,

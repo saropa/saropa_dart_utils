@@ -190,7 +190,7 @@ Map<String, Map<String, String>> _readPackageConfig(
 /// pubspec constraints (network, then `--offline`), else a pub-cache scan
 /// (no transitive deps). Unresolvable packages are returned in `missing`.
 Future<({Map<String, Map<String, String>> found, Set<String> missing})>
-resolvePackages(
+    resolvePackages(
   Set<String> packages,
   String repoRoot, {
   bool fetch = true,
@@ -202,9 +202,8 @@ resolvePackages(
   // Package names come from repo source; only plain identifiers may reach the
   // generated pubspec (blocks YAML injection such as `x:\n  path: /`).
   final RegExp nameRe = RegExp(r'^[a-z_][a-z0-9_]{0,63}$');
-  final Set<String> bad = packages
-      .where((String k) => !nameRe.hasMatch(k))
-      .toSet();
+  final Set<String> bad =
+      packages.where((String k) => !nameRe.hasMatch(k)).toSet();
   if (bad.isNotEmpty) {
     final r = await resolvePackages(
       packages.difference(bad),
@@ -233,9 +232,8 @@ resolvePackages(
   );
   try {
     final File rootPub = File(p.join(repoRoot, 'pubspec.yaml'));
-    final String rootSrc = rootPub.existsSync()
-        ? rootPub.readAsStringSync()
-        : '';
+    final String rootSrc =
+        rootPub.existsSync() ? rootPub.readAsStringSync() : '';
     final StringBuffer y = StringBuffer()
       ..writeln('name: saropa_verify_deps')
       ..writeln('environment:')
@@ -308,16 +306,15 @@ resolvePackages(
     Directory? best;
     if (hosted.existsSync()) {
       for (final Directory host in hosted.listSync().whereType<Directory>()) {
-        final List<Directory> cands =
-            host
-                .listSync()
-                .whereType<Directory>()
-                .where((Directory d) => p.basename(d.path).startsWith('$pkg-'))
-                .toList()
-              ..sort(
-                (Directory a, Directory b) =>
-                    p.basename(a.path).compareTo(p.basename(b.path)),
-              );
+        final List<Directory> cands = host
+            .listSync()
+            .whereType<Directory>()
+            .where((Directory d) => p.basename(d.path).startsWith('$pkg-'))
+            .toList()
+          ..sort(
+            (Directory a, Directory b) =>
+                p.basename(a.path).compareTo(p.basename(b.path)),
+          );
         if (cands.isNotEmpty) best = cands.last;
       }
     }

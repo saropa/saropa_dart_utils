@@ -233,10 +233,8 @@ Future<EquivalenceResult> runEquivalence(
       );
     }
     final String prefix = '@@EQUIV@@$nonce:';
-    final List<String> lines = r.stdout
-        .split('\n')
-        .where((String l) => l.startsWith(prefix))
-        .toList();
+    final List<String> lines =
+        r.stdout.split('\n').where((String l) => l.startsWith(prefix)).toList();
     if (lines.length != 1)
       return EquivalenceResult(
         c.id,

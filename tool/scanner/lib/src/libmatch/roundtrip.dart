@@ -347,12 +347,10 @@ class _Subst extends RecursiveAstVisitor<void> {
     if (par is PropertyAccess && par.propertyName == node) return;
     if (par is MethodInvocation &&
         par.methodName == node &&
-        (par.target != null || par.isCascaded))
-      return;
+        (par.target != null || par.isCascaded)) return;
     if (par is Label || par is ConstructorFieldInitializer) return;
     if (par is Annotation || par is ConstructorName) return;
-    final shorthand =
-        par is InterpolationExpression &&
+    final shorthand = par is InterpolationExpression &&
         par.leftBracket.type == TokenType.STRING_INTERPOLATION_IDENTIFIER;
     final idx = names.indexOf(node.name);
     if (idx >= 0) {
@@ -364,9 +362,8 @@ class _Subst extends RecursiveAstVisitor<void> {
         wrap = needsParens(h.tokens);
       } else {
         final pi = idx - (m.hasReceiver ? 1 : 0);
-        final def = pi >= 0 && pi < m.params.length
-            ? m.params[pi].defaultText
-            : null;
+        final def =
+            pi >= 0 && pi < m.params.length ? m.params[pi].defaultText : null;
         if (def == null) {
           failed = 'parameter `${node.name}` has no binding';
           return;

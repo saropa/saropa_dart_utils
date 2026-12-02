@@ -20,7 +20,8 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
     )
     ..addOption(
       'repo-root',
-      help: 'saropa_dart_utils package root (default: found above the catalog dir)',
+      help:
+          'saropa_dart_utils package root (default: found above the catalog dir)',
     )
     ..addOption(
       'out-dir',
@@ -36,7 +37,8 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
     ..addFlag(
       'fetch-packages',
       defaultsTo: false,
-      help: 'OPT-IN: `dart pub get` third-party packages missing from the pub cache (network; fetched package code then runs in the harness)',
+      help:
+          'OPT-IN: `dart pub get` third-party packages missing from the pub cache (network; fetched package code then runs in the harness)',
     )
     ..addFlag(
       'allow-exec',
@@ -49,7 +51,8 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
       'trust-repo-package-config',
       defaultsTo: false,
       negatable: false,
-      help: 'resolve third-party packages from the repo .dart_tool/package_config.json',
+      help:
+          'resolve third-party packages from the repo .dart_tool/package_config.json',
     )
     ..addFlag('help', abbr: 'h', negatable: false);
   final ArgResults r;
@@ -77,9 +80,8 @@ Future<int> runVerifyCatalog(List<String> args, {IOSink? out}) async {
   final VerificationReport report = await verifyCatalog(
     catalogDir: dir,
     repoRoot: r.option('repo-root'),
-    outDir: r.option('out-dir') != null
-        ? Directory(r.option('out-dir')!)
-        : null,
+    outDir:
+        r.option('out-dir') != null ? Directory(r.option('out-dir')!) : null,
     batchSize: int.tryParse(r.option('batch-size') ?? '') ?? 40,
     dartExe: r.option('dart'),
     timeZone: r.option('tz'),

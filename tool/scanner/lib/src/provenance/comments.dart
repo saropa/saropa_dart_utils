@@ -203,9 +203,9 @@ CommentAugmentation augmentWithProvenanceComments(
   final List<_Plan> plans = <_Plan>[];
 
   _Ctx? ctx(String f) => ctxs.putIfAbsent(f, () {
-    final String? t = readSource(f);
-    return t == null ? null : _Ctx(t);
-  });
+        final String? t = readSource(f);
+        return t == null ? null : _Ctx(t);
+      });
 
   // Pass 0: edit spans per file (to avoid inserting inside another edit).
   final Map<int, List<(String, int, int, String, String?)>> resolved =
@@ -318,12 +318,10 @@ CommentAugmentation augmentWithProvenanceComments(
     if (p.site.eol && eolCount[key(p)]! > 1) {
       final _Ctx c = ctx(p.file)!;
       final es = resolved[p.findingIndex]!;
-      final int st = es
-          .map((e) => e.$2)
-          .reduce((int a, int b) => a < b ? a : b);
-      final int en = es
-          .map((e) => e.$3)
-          .reduce((int a, int b) => a > b ? a : b);
+      final int st =
+          es.map((e) => e.$2).reduce((int a, int b) => a < b ? a : b);
+      final int en =
+          es.map((e) => e.$3).reduce((int a, int b) => a > b ? a : b);
       p.site = _chooseSite(c, st, en, false) ?? p.site;
     }
   }

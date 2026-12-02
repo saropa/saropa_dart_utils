@@ -11,17 +11,17 @@ import '../runner_api.dart';
 import 'diag_common.dart';
 
 Map<String, dynamic> nearMissToJson(NearMiss n) => <String, dynamic>{
-  'ruleId': n.ruleId,
-  'line': n.line,
-  'matches': n.reason == 'matches',
-  'reason': n.reason,
-  'alignedPercent': (n.score * 100).round(),
-  'matchedTokens': n.matched,
-  'patternTokens': n.patternLength,
-  'expected': n.expected,
-  'actual': n.actual,
-  'text': n.toString(),
-};
+      'ruleId': n.ruleId,
+      'line': n.line,
+      'matches': n.reason == 'matches',
+      'reason': n.reason,
+      'alignedPercent': (n.score * 100).round(),
+      'matchedTokens': n.matched,
+      'patternTokens': n.patternLength,
+      'expected': n.expected,
+      'actual': n.actual,
+      'text': n.toString(),
+    };
 
 class WhyNotCommand implements SubcommandRunner {
   @override

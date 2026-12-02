@@ -39,14 +39,13 @@ class ToolContext {
 String catalogDigest(Directory dir) {
   final List<File> files = dir.existsSync()
       ? (dir
-            .listSync()
-            .whereType<File>()
-            .where((File f) => f.path.endsWith('.json'))
-            .toList()
-          ..sort(
-            (File a, File b) =>
-                p.basename(a.path).compareTo(p.basename(b.path)),
-          ))
+          .listSync()
+          .whereType<File>()
+          .where((File f) => f.path.endsWith('.json'))
+          .toList()
+        ..sort(
+          (File a, File b) => p.basename(a.path).compareTo(p.basename(b.path)),
+        ))
       : <File>[];
   final StringBuffer b = StringBuffer();
   for (final File f in files) {
@@ -181,9 +180,8 @@ Map<String, dynamic> buildManifest({
     for (final String path in paths)
       <String, dynamic>{
         'path': path,
-        'beforeHash': before[path] == null
-            ? null
-            : 'sha256:${sha256Hex(before[path]!)}',
+        'beforeHash':
+            before[path] == null ? null : 'sha256:${sha256Hex(before[path]!)}',
         'afterHash': 'sha256:${sha256Hex(after[path]!)}',
         if (afterBlobs[path] != null) 'afterBlob': afterBlobs[path],
       },
@@ -255,8 +253,8 @@ String writeManifest(String root, Map<String, dynamic> sealed) {
   for (final Object? e in jsonReq<List<dynamic>>(m, 'files')) {
     final Map<String, dynamic> f = e as Map<String, dynamic>;
     final String path = jsonReq<String>(f, 'path');
-    before[path] = File(p.join(dir.path, jsonReq<String>(f, 'backup')))
-        .readAsBytesSync();
+    before[path] =
+        File(p.join(dir.path, jsonReq<String>(f, 'backup'))).readAsBytesSync();
     after[path] = File(p.join(root, path)).readAsBytesSync();
   }
   return (before: before, after: after);

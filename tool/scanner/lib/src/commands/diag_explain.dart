@@ -13,29 +13,32 @@ import 'diag_common.dart';
 Map<String, dynamic> explanationToJson(
   Explanation x, {
   List<String> notes = const <String>[],
-}) => <String, dynamic>{
-  'file': x.file,
-  'line': x.line,
-  'normalised': x.lineTokens,
-  'flagged': x.flagged,
-  'notes': notes,
-  'rules': <Map<String, dynamic>>[
-    for (final r in x.rules)
-      <String, dynamic>{
-        'ruleId': r.entry.id,
-        'survived': r.survived,
-        'pattern': r.entry.pattern,
-        'replacement': r.entry.replacement,
-        'confidence': r.entry.confidence,
-        'safety': r.entry.safety,
-        'tokenStart': r.tokenStart,
-        'tokenEnd': r.tokenEnd,
-        'tokens': r.tokens,
-        'holes': r.holes,
-        'steps': <Map<String, dynamic>>[for (final s in r.steps) s.toJson()],
-      },
-  ],
-};
+}) =>
+    <String, dynamic>{
+      'file': x.file,
+      'line': x.line,
+      'normalised': x.lineTokens,
+      'flagged': x.flagged,
+      'notes': notes,
+      'rules': <Map<String, dynamic>>[
+        for (final r in x.rules)
+          <String, dynamic>{
+            'ruleId': r.entry.id,
+            'survived': r.survived,
+            'pattern': r.entry.pattern,
+            'replacement': r.entry.replacement,
+            'confidence': r.entry.confidence,
+            'safety': r.entry.safety,
+            'tokenStart': r.tokenStart,
+            'tokenEnd': r.tokenEnd,
+            'tokens': r.tokens,
+            'holes': r.holes,
+            'steps': <Map<String, dynamic>>[
+              for (final s in r.steps) s.toJson()
+            ],
+          },
+      ],
+    };
 
 class ExplainCommand implements SubcommandRunner {
   @override

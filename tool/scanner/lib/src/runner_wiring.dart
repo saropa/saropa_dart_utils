@@ -13,11 +13,11 @@ import 'runner_api.dart';
 
 /// Optional subcommand runners, keyed by command name.
 Map<String, SubcommandRunner> optionalRunners() => <String, SubcommandRunner>{
-  'fix': FixCommand(),
-  ...diagCommands(),
-  ...wowCommands(),
-  ...provenanceCommands(),
-  ...libmatchCommands(),
-  ...testsCommands(),
-  ...ulfCommands(),
-};
+      'fix': FixCommand(),
+      ...diagCommands(),
+      ...wowCommands(),
+      ...provenanceCommands(),
+      ...libmatchCommands(),
+      ...testsCommands(),
+      ...ulfCommands(),
+    };

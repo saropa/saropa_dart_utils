@@ -49,9 +49,8 @@ class IncrementalCache {
           'version': 1,
           'fingerprint': fingerprint,
           'files': <String, dynamic>{
-            for (final MapEntry<String, ({String hash, List<Finding> findings})>
-                e
-                in _files.entries)
+            for (final MapEntry<String,
+                ({String hash, List<Finding> findings})> e in _files.entries)
               e.key: <String, dynamic>{
                 'hash': e.value.hash,
                 'findings': e.value.findings,
@@ -77,18 +76,17 @@ class IncrementalCache {
 
   /// Drops entries for files not in [existing]. Returns number removed.
   int prune(Set<String> existing) {
-    final List<String> dead = _files.keys
-        .where((String k) => !existing.contains(k))
-        .toList();
+    final List<String> dead =
+        _files.keys.where((String k) => !existing.contains(k)).toList();
     dead.forEach(_files.remove);
     return dead.length;
   }
 
   /// Files among [contents] whose content changed (or are new).
   List<String> changed(Map<String, String> contents) => <String>[
-    for (final MapEntry<String, String> e in contents.entries)
-      if (!isFresh(e.key, e.value)) e.key,
-  ];
+        for (final MapEntry<String, String> e in contents.entries)
+          if (!isFresh(e.key, e.value)) e.key,
+      ];
 
   /// Scans only changed files with [scanFile] and returns all findings
   /// (cached + fresh) in path order. Reports counts via [stats].
@@ -122,9 +120,8 @@ Map<String, String> readDartFiles(String root) {
     root,
   ).listSync(recursive: true, followLinks: false)) {
     if (e is! File || !e.path.endsWith('.dart')) continue;
-    final String rel = e.absolute.path
-        .substring(base.length + 1)
-        .replaceAll(r'\', '/');
+    final String rel =
+        e.absolute.path.substring(base.length + 1).replaceAll(r'\', '/');
     if (rel.split('/').any((String s) => s.startsWith('.') || s == 'build'))
       continue;
     out[rel] = e.readAsStringSync();
@@ -148,8 +145,7 @@ StreamSubscription<void> watchLoop(
         last!.length == now.length &&
         last!.entries.every(
           (MapEntry<String, String> e) => now[e.key] == e.value,
-        ))
-      return;
+        )) return;
     last = now;
     int rescanned = 0;
     final List<Finding> fs = cache.scanIncremental(

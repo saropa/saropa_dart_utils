@@ -37,8 +37,7 @@ int _rangeInt(Finding f, String key, int fallback) {
 int findingStartLine(Finding f) => _rangeInt(f, 'startLine', 1);
 
 /// 1-based end line (falls back to start line).
-int findingEndLine(Finding f) =>
-    _rangeInt(f, 'endLine', findingStartLine(f));
+int findingEndLine(Finding f) => _rangeInt(f, 'endLine', findingStartLine(f));
 
 /// Number of source lines the finding spans.
 int findingLoc(Finding f) {
@@ -51,11 +50,11 @@ bool isReplaceable(Finding f) => f['kind'] == 'replaceable';
 
 /// Builds a range map.
 Map<String, int> makeRange(int sl, int sc, int el, int ec) => <String, int>{
-  'startLine': sl,
-  'startCol': sc,
-  'endLine': el,
-  'endCol': ec,
-};
+      'startLine': sl,
+      'startCol': sc,
+      'endLine': el,
+      'endCol': ec,
+    };
 
 /// Converts a string offset to (1-based line, 1-based col).
 ({int line, int col}) offsetToLineCol(String text, int offset) {

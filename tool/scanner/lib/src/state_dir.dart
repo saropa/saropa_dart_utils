@@ -71,8 +71,7 @@ List<int>? readStateBytes(
   try {
     final path = statePath(root, rel);
     if (FileSystemEntity.typeSync(path, followLinks: false) !=
-        FileSystemEntityType.file)
-      return null;
+        FileSystemEntityType.file) return null;
     final f = File(path);
     if (f.lengthSync() > maxBytes) return null;
     return f.readAsBytesSync();
@@ -133,8 +132,7 @@ void pruneStateFiles(String root, String rel, bool Function(String name) test) {
   try {
     final path = statePath(root, rel);
     if (FileSystemEntity.typeSync(path, followLinks: false) !=
-        FileSystemEntityType.directory)
-      return;
+        FileSystemEntityType.directory) return;
     for (final e in Directory(path).listSync(followLinks: false)) {
       final n = p.basename(e.path);
       if (e is File && test(n)) {

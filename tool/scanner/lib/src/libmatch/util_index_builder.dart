@@ -31,17 +31,17 @@ class LibIndexData {
   });
 
   factory LibIndexData.fromJson(Map<String, dynamic> j) => LibIndexData(
-    version: (j['version'] as int?) ?? 0,
-    libHash: (j['libHash'] as String?) ?? '',
-    package: (j['package'] as String?) ?? 'saropa_dart_utils',
-    generated: (j['generated'] as String?) ?? '',
-    utilVersion: j['utilVersion'] as String?,
-    ulf: j['ulf'] as Map<String, dynamic>?,
-    members: [
-      for (final m in (j['members'] as List<dynamic>? ?? const <dynamic>[]))
-        UtilMember.fromJson(m as Map<String, dynamic>),
-    ],
-  );
+        version: (j['version'] as int?) ?? 0,
+        libHash: (j['libHash'] as String?) ?? '',
+        package: (j['package'] as String?) ?? 'saropa_dart_utils',
+        generated: (j['generated'] as String?) ?? '',
+        utilVersion: j['utilVersion'] as String?,
+        ulf: j['ulf'] as Map<String, dynamic>?,
+        members: [
+          for (final m in (j['members'] as List<dynamic>? ?? const <dynamic>[]))
+            UtilMember.fromJson(m as Map<String, dynamic>),
+        ],
+      );
 
   final int version;
   final String libHash;
@@ -56,14 +56,14 @@ class LibIndexData {
   Map<String, dynamic>? ulf;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'version': version,
-    'libHash': libHash,
-    'package': package,
-    'generated': generated,
-    if (utilVersion != null) 'utilVersion': utilVersion,
-    'members': members.map((m) => m.toJson()).toList(),
-    if (ulf != null) 'ulf': ulf,
-  };
+        'version': version,
+        'libHash': libHash,
+        'package': package,
+        'generated': generated,
+        if (utilVersion != null) 'utilVersion': utilVersion,
+        'members': members.map((m) => m.toJson()).toList(),
+        if (ulf != null) 'ulf': ulf,
+      };
 }
 
 /// Content hash of a `lib/` directory (paths + file contents).
@@ -427,8 +427,7 @@ class LibIndexBuilder {
       'visibleForTesting',
       'internal',
       'protected',
-    }))
-      return null;
+    })) return null;
     final isStatic = m.isStatic;
     final kind = m.isGetter
         ? (isStatic ? UtilKind.staticMethod : UtilKind.getter)
@@ -526,9 +525,8 @@ class LibIndexBuilder {
     var unsupported = '';
     for (final fp in params?.parameters ?? const <FormalParameter>[]) {
       final inner = fp is DefaultFormalParameter ? fp.parameter : fp;
-      final def = fp is DefaultFormalParameter
-          ? fp.defaultValue?.toSource()
-          : null;
+      final def =
+          fp is DefaultFormalParameter ? fp.defaultValue?.toSource() : null;
       if (inner is! SimpleFormalParameter) {
         unsupported = 'complex-parameter';
         break;
@@ -677,8 +675,7 @@ class LibIndexBuilder {
       holes = <int>[];
     }
     final rel = fi.rel;
-    final exported =
-        _exported(barrelAllowed, rel, topName) ||
+    final exported = _exported(barrelAllowed, rel, topName) ||
         _exportedViaBarrelChain(barrelAllowed, rel, topName);
     final uri = exported
         ? 'package:$packageName/$packageName.dart'
@@ -888,8 +885,7 @@ class _ThisVisitor extends RecursiveAstVisitor<void> {
     if (!hasRecv) return false;
     if (locals.contains(name) ||
         staticNames.contains(name) ||
-        topLevel.contains(name))
-      return false;
+        topLevel.contains(name)) return false;
     if (_builtinNames.contains(name)) return false;
     final c = name.codeUnitAt(0);
     if (c >= 0x41 && c <= 0x5a) return false; // Type or Constant-like
@@ -903,8 +899,7 @@ class _ThisVisitor extends RecursiveAstVisitor<void> {
     if (par is PropertyAccess && par.propertyName == node) return;
     if (par is MethodInvocation &&
         par.methodName == node &&
-        (par.target != null || par.isCascaded))
-      return;
+        (par.target != null || par.isCascaded)) return;
     if (par is Label) return;
     if (par is ConstructorFieldInitializer) return;
     if (par is Annotation || par is ConstructorName) return;

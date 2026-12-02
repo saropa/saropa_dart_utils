@@ -121,16 +121,14 @@ class _Impure extends RecursiveAstVisitor<void> {
   @override
   void visitPostfixExpression(PostfixExpression n) {
     if (n.operator.type == TokenType.PLUS_PLUS ||
-        n.operator.type == TokenType.MINUS_MINUS)
-      bad();
+        n.operator.type == TokenType.MINUS_MINUS) bad();
     super.visitPostfixExpression(n);
   }
 
   @override
   void visitPrefixExpression(PrefixExpression n) {
     if (n.operator.type == TokenType.PLUS_PLUS ||
-        n.operator.type == TokenType.MINUS_MINUS)
-      bad();
+        n.operator.type == TokenType.MINUS_MINUS) bad();
     super.visitPrefixExpression(n);
   }
 }
@@ -212,9 +210,9 @@ class Expander {
   List<_Hoist> _pending = <_Hoist>[];
 
   List<ParamInfo> paramsOf(FnDef f) => <ParamInfo>[
-    if (f.needsReceiver) const ParamInfo('self'),
-    ...f.params,
-  ];
+        if (f.needsReceiver) const ParamInfo('self'),
+        ...f.params,
+      ];
 
   /// Level-0 canonical text (extension receiver bound to explicit `self`).
   String base(FnDef f) {
@@ -232,9 +230,9 @@ class Expander {
   }
 
   Set<String> _siblings(FnDef f) => <String>{
-    for (final s in index.byOwner[f.owner] ?? const <FnDef>[])
-      if (s.needsReceiver && s.file == f.file) s.name,
-  };
+        for (final s in index.byOwner[f.owner] ?? const <FnDef>[])
+          if (s.needsReceiver && s.file == f.file) s.name,
+      };
 
   int tokens(String text) =>
       _tokMemo.putIfAbsent(text, () => normalizeSource(text).tokens.length);
@@ -498,11 +496,11 @@ class Expander {
             ),
           );
           return needParen(
-                last.expression!.precedence,
-                m.parent,
-                m,
-                postfix: isTargetCtx(m),
-              )
+            last.expression!.precedence,
+            m.parent,
+            m,
+            postfix: isTargetCtx(m),
+          )
               ? '($lastText)'
               : lastText;
         }
@@ -612,8 +610,7 @@ class Expander {
       _RefVisitor(
         (n, parent) {
           final name = n.name;
-          final isCall =
-              parent is MethodInvocation &&
+          final isCall = parent is MethodInvocation &&
               parent.methodName == n &&
               parent.target == null &&
               !parent.isCascaded;
@@ -626,8 +623,7 @@ class Expander {
               return;
             }
             var t = b.text;
-            final inInterp =
-                parent is InterpolationExpression &&
+            final inInterp = parent is InterpolationExpression &&
                 parent.leftBracket.lexeme == r'$';
             if (inInterp) {
               edits.add(_Edit(n.offset, n.end, '{$t}'));
@@ -635,9 +631,9 @@ class Expander {
             }
             final postfixCtx =
                 parent is PrefixedIdentifier && parent.prefix == n ||
-                parent is MethodInvocation && parent.target == n ||
-                parent is PropertyAccess && parent.target == n ||
-                parent is IndexExpression && parent.target == n;
+                    parent is MethodInvocation && parent.target == n ||
+                    parent is PropertyAccess && parent.target == n ||
+                    parent is IndexExpression && parent.target == n;
             if (needParen(b.prec, parent, n, postfix: postfixCtx)) t = '($t)';
             edits.add(_Edit(n.offset, n.end, t));
             return;
@@ -656,8 +652,7 @@ class Expander {
             final unqualCall = isCall;
             if (!lower ||
                 index.topLevelNames.contains(name) ||
-                _coreFns.contains(name))
-              return;
+                _coreFns.contains(name)) return;
             if (unqualCall &&
                 !ext.contains(name) &&
                 index.byName.containsKey(name) &&
@@ -665,8 +660,7 @@ class Expander {
               return;
             }
             final r = recv.atom ? recv.text : '(${recv.text})';
-            final inInterp =
-                parent is InterpolationExpression &&
+            final inInterp = parent is InterpolationExpression &&
                 parent.leftBracket.lexeme == r'$';
             edits.add(
               _Edit(n.offset, n.end, inInterp ? '{$r.$name}' : '$r.$name'),
@@ -745,8 +739,7 @@ extension on _Cand {
       final p = node.parent;
       if (p == null) return;
       if (p is Statement) {
-        final ok =
-            p.parent is Block &&
+        final ok = p.parent is Block &&
             (p is ReturnStatement ||
                 p is ExpressionStatement ||
                 p is VariableDeclarationStatement ||
@@ -757,8 +750,7 @@ extension on _Cand {
         return;
       }
       if (p is FunctionExpression ||
-          p is ConditionalExpression && p.condition != node)
-        return;
+          p is ConditionalExpression && p.condition != node) return;
       if (p is BinaryExpression && p.rightOperand == node) {
         final t = p.operator.lexeme;
         if (t == '&&' || t == '||' || t == '??') return;
@@ -779,8 +771,7 @@ extension on _Cand {
         final owner = p.parent;
         if (owner is MethodInvocation &&
             owner.target != null &&
-            !_isPure(owner.target!))
-          return;
+            !_isPure(owner.target!)) return;
       }
       node = p;
     }
@@ -841,8 +832,7 @@ class _UseVisitor extends RecursiveAstVisitor<void> {
 
   void _bump(String k, AstNode node) {
     final p = node.parent;
-    final asg =
-        p is AssignmentExpression && p.leftHandSide == node ||
+    final asg = p is AssignmentExpression && p.leftHandSide == node ||
         p is PostfixExpression &&
             p.operand == node &&
             (p.operator.type == TokenType.PLUS_PLUS ||
@@ -866,8 +856,7 @@ bool isRefPos(SimpleIdentifier n) {
   if (p is PropertyAccess && p.propertyName == n) return false;
   if (p is MethodInvocation &&
       p.methodName == n &&
-      (p.target != null || p.isCascaded))
-    return false;
+      (p.target != null || p.isCascaded)) return false;
   if (p is Label) return false;
   if (p is ConstructorName || p is NamedType) return false;
   return true;

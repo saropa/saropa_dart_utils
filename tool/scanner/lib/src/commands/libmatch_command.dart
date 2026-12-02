@@ -51,7 +51,8 @@ class LibMatchCommand implements SubcommandRunner {
       ..addFlag(
         'include-unproven',
         negatable: false,
-        help: 'Also report exact matches whose round-trip proof was inconclusive (review tier)',
+        help:
+            'Also report exact matches whose round-trip proof was inconclusive (review tier)',
       )
       ..addFlag(
         'diverges',
@@ -65,28 +66,33 @@ class LibMatchCommand implements SubcommandRunner {
       )
       ..addOption(
         'derive-catalog',
-        help: 'Write candidate catalog rules derived from proven matches to this file',
+        help:
+            'Write candidate catalog rules derived from proven matches to this file',
       )
       ..addOption(
         'flutter',
         allowed: <String>['auto', 'yes', 'no'],
         defaultsTo: 'auto',
-        help: 'Suggest Flutter-dependent utils (auto = only when the project depends on Flutter)',
+        help:
+            'Suggest Flutter-dependent utils (auto = only when the project depends on Flutter)',
       )
       ..addOption(
         'candidates',
         allowed: <String>['kgram', 'ulf', 'both'],
         defaultsTo: 'both',
-        help: 'Candidate provider: kgram (anchor k-gram voting), ulf (structural hash), both (union)',
+        help:
+            'Candidate provider: kgram (anchor k-gram voting), ulf (structural hash), both (union)',
       )
       ..addOption(
         'ulf-levels',
         defaultsTo: '2',
-        help: 'Highest ULF level used for candidates (1 alpha, 2 +literals, 3 shape)',
+        help:
+            'Highest ULF level used for candidates (1 alpha, 2 +literals, 3 shape)',
       )
       ..addOption(
         'lib',
-        help: 'saropa_dart_utils lib/ directory to index (default: prebuilt index or installed package)',
+        help:
+            'saropa_dart_utils lib/ directory to index (default: prebuilt index or installed package)',
       )
       ..addOption('index', help: 'Prebuilt util index file (libindex.json)')
       ..addFlag(
@@ -96,17 +102,20 @@ class LibMatchCommand implements SubcommandRunner {
       )
       ..addOption(
         'out',
-        help: 'With --build-index: output file (default: <catalog dir>/libindex.json)',
+        help:
+            'With --build-index: output file (default: <catalog dir>/libindex.json)',
       )
       ..addFlag(
         'catalog-dedupe',
         defaultsTo: true,
-        help: 'Prefer hand-written catalog findings; mark agreeing libmatch findings as corroborated',
+        help:
+            'Prefer hand-written catalog findings; mark agreeing libmatch findings as corroborated',
       )
       ..addFlag(
         'explain',
         negatable: false,
-        help: 'Also list candidates that were found but rejected, with the reason',
+        help:
+            'Also list candidates that were found but rejected, with the reason',
       )
       ..addFlag(
         'cache',
@@ -139,15 +148,14 @@ class LibMatchCommand implements SubcommandRunner {
         return 2;
       }
     }
-    var opts =
-        LibMatchOptions.preset(
-          LibMatchPreset.values.byName(args.option('preset') ?? ''),
-        ).copyWith(
-          similarity: minSim,
-          includeUnproven: args['include-unproven'] == true,
-          includeDiverges: args['diverges'] == true,
-          includeLiteralChanged: args['literals'] == true,
-        );
+    var opts = LibMatchOptions.preset(
+      LibMatchPreset.values.byName(args.option('preset') ?? ''),
+    ).copyWith(
+      similarity: minSim,
+      includeUnproven: args['include-unproven'] == true,
+      includeDiverges: args['diverges'] == true,
+      includeLiteralChanged: args['literals'] == true,
+    );
     opts = opts.copyWith(
       candidates: CandidateMode.values.byName(args.option('candidates') ?? ''),
       ulfLevels: (int.tryParse('${args['ulf-levels']}') ?? 2).clamp(1, 3),
@@ -231,7 +239,12 @@ class LibMatchCommand implements SubcommandRunner {
       File(deriveOut)
         ..parent.createSync(recursive: true)
         ..writeAsStringSync(
-          '${_pretty.convert(<String, dynamic>{'version': 1, 'source': 'saropa_scan libmatch --derive-catalog (candidates: review before adding to assets/catalog)', 'entries': entries})}\n',
+          '${_pretty.convert(<String, dynamic>{
+                'version': 1,
+                'source':
+                    'saropa_scan libmatch --derive-catalog (candidates: review before adding to assets/catalog)',
+                'entries': entries
+              })}\n',
         );
       c.err.writeln(
         'Wrote ${entries.length} candidate catalog rule(s) to $deriveOut',
@@ -279,12 +292,10 @@ class LibMatchCommand implements SubcommandRunner {
       );
     }
     if (format == 'text') {
-      final safe = lib
-          .where((f) => (f['fix'] as Map?)?['safety'] == 'safe')
-          .length;
-      final div = lib
-          .where((f) => '${f['ruleId']}'.endsWith('.diverges'))
-          .length;
+      final safe =
+          lib.where((f) => (f['fix'] as Map?)?['safety'] == 'safe').length;
+      final div =
+          lib.where((f) => '${f['ruleId']}'.endsWith('.diverges')).length;
       c.out.writeln(
         'libmatch: ${findings.length} finding(s) in ${res.files} file(s): $safe proven safe, '
         '$div near-copy divergence(s), ${findings.length - safe - div} review'
@@ -311,9 +322,8 @@ class LibMatchCommand implements SubcommandRunner {
     List<Map<String, dynamic>> lib,
     LibMatchRun res,
   ) {
-    final near = lib
-        .where((f) => (f['libmatch'] as Map?)?['tier'] == 'near')
-        .length;
+    final near =
+        lib.where((f) => (f['libmatch'] as Map?)?['tier'] == 'near').length;
     return libmatchSummary(
       exact: lib.length - near,
       near: near,
@@ -330,8 +340,7 @@ class LibMatchCommand implements SubcommandRunner {
       );
       return 2;
     }
-    final outPath =
-        args['out'] as String? ??
+    final outPath = args['out'] as String? ??
         p.join((await defaultCatalogDir()).path, prebuiltIndexName);
     final d = writeLibIndexFile(
       lib,

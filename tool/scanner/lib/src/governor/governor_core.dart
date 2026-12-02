@@ -131,18 +131,18 @@ class Governor {
     PriorityController? priority,
     int Function()? rssMb,
     this.options = const GovernorOptions(),
-  }) : sampler = CachedSampler(
-         sampler ?? platformSampler(),
-         ttl: Platform.isWindows
-             ? const Duration(seconds: 5)
-             : const Duration(seconds: 1),
-       ),
-       detector = CoexistenceDetector(
-         lister ?? platformLister(),
-         busyPercent: options.analyzerBusyPercent,
-       ),
-       priorityController = priority ?? PriorityController(),
-       rssMb = rssMb ?? (() => ProcessInfo.currentRss ~/ (1024 * 1024));
+  })  : sampler = CachedSampler(
+          sampler ?? platformSampler(),
+          ttl: Platform.isWindows
+              ? const Duration(seconds: 5)
+              : const Duration(seconds: 1),
+        ),
+        detector = CoexistenceDetector(
+          lister ?? platformLister(),
+          busyPercent: options.analyzerBusyPercent,
+        ),
+        priorityController = priority ?? PriorityController(),
+        rssMb = rssMb ?? (() => ProcessInfo.currentRss ~/ (1024 * 1024));
 
   final GovernorOptions options;
   final SystemSampler sampler;
@@ -153,11 +153,11 @@ class Governor {
   String get slotsDir => options.slotsDir ?? p.join(machineCacheDir(), 'slots');
 
   AdaptiveConfig _config(int cores) => AdaptiveConfig(
-    maxJobs: options.maxJobs ?? AdaptiveConfig.defaultMaxJobs(cores),
-    minFreeMemMb: options.minFreeMemoryMb,
-    maxMemoryMb: options.maxMemoryMb,
-    maxCpuPercent: options.maxCpuPercent,
-  );
+        maxJobs: options.maxJobs ?? AdaptiveConfig.defaultMaxJobs(cores),
+        minFreeMemMb: options.minFreeMemoryMb,
+        maxMemoryMb: options.maxMemoryMb,
+        maxCpuPercent: options.maxCpuPercent,
+      );
 
   /// Cheap plan (one sample, one cached analyzer check): jobs, priority, deferMs, reasons.
   Future<GovernorPlan> plan(String root) async => (await _plan()).$1;
@@ -186,9 +186,8 @@ class Governor {
     final plan = GovernorPlan(
       jobs: fixed ?? d.jobs,
       maxJobs: fixed ?? cfg.maxJobs,
-      priority: options.changePriority
-          ? options.priority
-          : PriorityLevel.normal,
+      priority:
+          options.changePriority ? options.priority : PriorityLevel.normal,
       deferMs: co.busy ? options.deferIfBusy.inMilliseconds : 0,
       reasons: reasons,
       polite: co.busy,
@@ -408,8 +407,7 @@ class GovernorSession {
       }
       if (!announced) {
         announced = true;
-        final sameWork =
-            _o.lock == LockPolicy.attach &&
+        final sameWork = _o.lock == LockPolicy.attach &&
             (fingerprint == null || h.info?.fingerprint == fingerprint);
         _say(
           'another scan is running (${_holderText(h)}); ${sameWork ? 'waiting to reuse its result' : 'waiting'}…',
@@ -472,9 +470,8 @@ class GovernorSession {
     try {
       if (!f.existsSync()) return null;
       if (f.statSync().modified.toUtc().isBefore(
-        info.startedAt.subtract(const Duration(seconds: 1)),
-      ))
-        return null;
+            info.startedAt.subtract(const Duration(seconds: 1)),
+          )) return null;
       jsonDecode(f.readAsStringSync()); // must be complete JSON
       return lastRunPath;
     } on Object {
@@ -483,9 +480,8 @@ class GovernorSession {
   }
 
   Future<AcquireResult?> _acquireSlot(List<String> notes, Stopwatch sw) async {
-    final timeout = _o.lock == LockPolicy.fail
-        ? Duration.zero
-        : _o.effectiveLockTimeout;
+    final timeout =
+        _o.lock == LockPolicy.fail ? Duration.zero : _o.effectiveLockTimeout;
     var announced = false;
     final mine = LeaseInfo.mine(command, fingerprint: fingerprint, root: root);
     while (true) {
@@ -619,18 +615,18 @@ class GovernorSession {
 
   /// Lines for the report footer / doctor: why this run was throttled (empty when it was not).
   List<String> footerLines() => <String>[
-    ..._throttleReasons,
-    if (_incomplete) 'results may be incomplete (memory budget)',
-    ..._notes,
-  ];
+        ..._throttleReasons,
+        if (_incomplete) 'results may be incomplete (memory budget)',
+        ..._notes,
+      ];
 
   /// Additive summary for the `done` event / last_run.json: `{"throttled":bool,"incomplete":bool,"reasons":[...]}`.
   Map<String, dynamic> summary() => <String, dynamic>{
-    'throttled': _throttleReasons.isNotEmpty,
-    'incomplete': _incomplete,
-    'reasons': footerLines(),
-    'jobs': _jobs,
-  };
+        'throttled': _throttleReasons.isNotEmpty,
+        'incomplete': _incomplete,
+        'reasons': footerLines(),
+        'jobs': _jobs,
+      };
 
   /// Releases lock and slot; idempotent. Always call from `finally`.
   void release() {

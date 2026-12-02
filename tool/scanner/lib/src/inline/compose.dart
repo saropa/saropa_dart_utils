@@ -64,22 +64,22 @@ class Composition {
   bool get chained => windows.any((w) => w.linkedToNext);
 
   Map<String, Object?> toJson() => <String, Object?>{
-    'project': project.id,
-    'kind': isComposition ? 'composition' : 'sub-method',
-    'windows': <Object?>[
-      for (final w in windows)
-        <String, Object?>{
-          'stmts': '${w.from}-${w.to}',
-          'lib': w.lib.id,
-          'libLevel': w.libLevel.level,
-        },
-    ],
-    'coverage': coverage,
-    'fidelity': fidelity,
-    'score': score,
-    'proposal': proposal,
-    if (notes.isNotEmpty) 'notes': notes,
-  };
+        'project': project.id,
+        'kind': isComposition ? 'composition' : 'sub-method',
+        'windows': <Object?>[
+          for (final w in windows)
+            <String, Object?>{
+              'stmts': '${w.from}-${w.to}',
+              'lib': w.lib.id,
+              'libLevel': w.libLevel.level,
+            },
+        ],
+        'coverage': coverage,
+        'fidelity': fidelity,
+        'score': score,
+        'proposal': proposal,
+        if (notes.isNotEmpty) 'notes': notes,
+      };
 }
 
 class _S {
@@ -226,8 +226,7 @@ class CompositionFinder {
           for (final u in s.uses) {
             if (!defined.contains(u) &&
                 scope[i].contains(u) &&
-                !inputs.contains(u))
-              inputs.add(u);
+                !inputs.contains(u)) inputs.add(u);
           }
           defined.addAll(s.defs);
         }
@@ -246,13 +245,11 @@ class CompositionFinder {
           'void f(${inputs.join(', ')}) {\n$bodyText\n}',
         );
         final h = matcher.hasher.hash(canon);
-        final hits = matcher.libMap[h.exact]
-            ?.where((x) => x.$1.id != f.id)
-            .toList();
+        final hits =
+            matcher.libMap[h.exact]?.where((x) => x.$1.id != f.id).toList();
         if (hits == null || hits.isEmpty) continue;
         // Prefer public, lowest-level, shortest id.
-        final sorted = [...hits]
-          ..sort((a, b) {
+        final sorted = [...hits]..sort((a, b) {
             final c = a.$2.level.compareTo(b.$2.level);
             if (c != 0) return c;
             final p = (a.$1.isPrivate ? 1 : 0).compareTo(
@@ -353,7 +350,7 @@ class CompositionFinder {
     final m = w.lib;
     final header =
         RegExp(r'^void f\(([^)]*)\)').firstMatch(w.libLevel.text)?.group(1) ??
-        '';
+            '';
     final canon = header.isEmpty
         ? <String>[]
         : header.split(',').map((e) => e.trim()).toList();

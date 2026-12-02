@@ -156,10 +156,10 @@ String _stripComments(String t) {
 
 /// Parses param names from a signature list like `String? s, int n`.
 List<String> parseParams(String sig) => <String>[
-  for (final String p in sig.split(','))
-    if (p.trim().isNotEmpty)
-      p.trim().split(RegExp(r'\s+')).last.replaceAll('this.', ''),
-];
+      for (final String p in sig.split(','))
+        if (p.trim().isNotEmpty)
+          p.trim().split(RegExp(r'\s+')).last.replaceAll('this.', ''),
+    ];
 
 /// Index of the matching `}` for the `{` at [open] (string/comment naive but
 /// quote-aware), or -1.
@@ -227,8 +227,7 @@ List<Finding> findRedundantHelpers(
       final String norm = normalizeBody(body, params);
       for (final HelperRule r in rs) {
         if (r.paramCount != params.length ||
-            !RegExp(r.bodyPattern).hasMatch(norm))
-          continue;
+            !RegExp(r.bodyPattern).hasMatch(norm)) continue;
         final int startOff = text.lastIndexOf('\n', m.start) + 1;
         final ({int line, int col}) a = offsetToLineCol(text, m.start);
         final ({int line, int col}) z = offsetToLineCol(text, end);

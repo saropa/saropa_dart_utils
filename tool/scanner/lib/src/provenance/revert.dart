@@ -71,8 +71,7 @@ Future<(List<ScanCommit>, List<String>)> findScanCommits(
     if (sel.run != null && !(tr['Saropa-Scan-Run']?.contains(sel.run) ?? false))
       continue;
     if (sel.step != null &&
-        !(tr['Saropa-Scan-Step']?.contains(sel.step) ?? false))
-      continue;
+        !(tr['Saropa-Scan-Step']?.contains(sel.step) ?? false)) continue;
     final ScanCommit c = ScanCommit(sha, parts[1], tr);
     if (sel.rule != null) {
       if (!c.rules.contains(sel.rule)) continue;
@@ -115,8 +114,8 @@ Future<RevertReport> revertScanCommits(
   if (dryRun) return RevertReport(commits, done, skipped, true);
   final List<String> sign = switch (options.sign) {
     SignMode.always => <String>[
-      options.signKey == null ? '-S' : '--gpg-sign=${options.signKey}',
-    ],
+        options.signKey == null ? '-S' : '--gpg-sign=${options.signKey}',
+      ],
     SignMode.never => <String>['--no-gpg-sign'],
     SignMode.auto => <String>[],
   };

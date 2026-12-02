@@ -135,12 +135,14 @@ class HooksCommand implements SubcommandRunner {
       ..addFlag(
         'force',
         negatable: false,
-        help: 'install: replace a pre-commit hook this tool did not write (the old one is kept as pre-commit.bak)',
+        help:
+            'install: replace a pre-commit hook this tool did not write (the old one is kept as pre-commit.bak)',
       )
       ..addOption(
         'command',
         defaultsTo: _defaultHookCommand,
-        help: 'install: how the hook invokes saropa_scan (e.g. a compiled executable path)',
+        help:
+            'install: how the hook invokes saropa_scan (e.g. a compiled executable path)',
       );
     addRootOption(parser);
   }
@@ -206,7 +208,8 @@ class HooksCommand implements SubcommandRunner {
       return hook.existsSync() ? 1 : 0;
     }
 
-    final String script = hookScript(command: args.option('command') ?? _defaultHookCommand);
+    final String script =
+        hookScript(command: args.option('command') ?? _defaultHookCommand);
     final bool force = args['force'] == true;
     if (hook.existsSync() &&
         force &&

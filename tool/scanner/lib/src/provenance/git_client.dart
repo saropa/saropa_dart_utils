@@ -56,12 +56,10 @@ class ProcessGitClient implements GitClient {
         ...?env,
       },
     );
-    final Future<String> out = proc.stdout
-        .transform(const Utf8Decoder(allowMalformed: true))
-        .join();
-    final Future<String> err = proc.stderr
-        .transform(const Utf8Decoder(allowMalformed: true))
-        .join();
+    final Future<String> out =
+        proc.stdout.transform(const Utf8Decoder(allowMalformed: true)).join();
+    final Future<String> err =
+        proc.stderr.transform(const Utf8Decoder(allowMalformed: true)).join();
     try {
       if (stdin != null) proc.stdin.add(utf8.encode(stdin));
       await proc.stdin.close();
@@ -82,29 +80,25 @@ class FakeGitClient implements GitClient {
   final List<List<String>> calls = <List<String>>[];
   final List<String?> stdins = <String?>[];
   final List<
-    ({
-      bool Function(List<String>) test,
-      GitResult Function(List<String>, String?) answer,
-    })
-  >
-  _handlers =
-      <
-        ({
-          bool Function(List<String>) test,
-          GitResult Function(List<String>, String?) answer,
-        })
-      >[];
+      ({
+        bool Function(List<String>) test,
+        GitResult Function(List<String>, String?) answer,
+      })> _handlers = <({
+    bool Function(List<String>) test,
+    GitResult Function(List<String>, String?) answer,
+  })>[];
 
   /// Answers calls whose args start with [prefix] (after the global `-c` pairs).
   void on(List<String> prefix, GitResult result) => onCall(
-    (List<String> a) => _startsWith(a, prefix),
-    (List<String> a, String? s) => result,
-  );
+        (List<String> a) => _startsWith(a, prefix),
+        (List<String> a, String? s) => result,
+      );
 
   void onCall(
     bool Function(List<String>) test,
     GitResult Function(List<String>, String?) answer,
-  ) => _handlers.add((test: test, answer: answer));
+  ) =>
+      _handlers.add((test: test, answer: answer));
 
   /// True if a recorded call starts with [prefix].
   bool called(List<String> prefix) =>

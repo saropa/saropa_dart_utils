@@ -23,8 +23,7 @@ String? findUtilsPackageRoot(String start) {
         RegExp(
           r'^name:\s*saropa_dart_utils\s*$',
           multiLine: true,
-        ).hasMatch(pub.readAsStringSync()))
-      return dir;
+        ).hasMatch(pub.readAsStringSync())) return dir;
     final String parent = p.dirname(dir);
     if (parent == dir) return null;
     dir = parent;
@@ -46,7 +45,8 @@ class VerifyEquivalenceCommand implements SubcommandRunner {
       ..addFlag(
         'allow-exec',
         negatable: false,
-        help: 'REQUIRED. Allow running a generated Dart harness (scrubbed environment, killed on timeout; no network or filesystem isolation)',
+        help:
+            'REQUIRED. Allow running a generated Dart harness (scrubbed environment, killed on timeout; no network or filesystem isolation)',
       )
       ..addFlag(
         'json',
@@ -76,15 +76,18 @@ class VerifyEquivalenceCommand implements SubcommandRunner {
       )
       ..addMultiOption(
         'sample',
-        help: 'Extra sample input as a Dart literal (repeatable); replaces the built-in edge cases',
+        help:
+            'Extra sample input as a Dart literal (repeatable); replaces the built-in edge cases',
       )
       ..addMultiOption(
         'import',
-        help: 'Extra import for the replacement: dart:core-family or package:saropa_dart_utils/... only',
+        help:
+            'Extra import for the replacement: dart:core-family or package:saropa_dart_utils/... only',
       )
       ..addOption(
         'package-root',
-        help: 'saropa_dart_utils checkout used to resolve util imports (default: found above the working directory)',
+        help:
+            'saropa_dart_utils checkout used to resolve util imports (default: found above the working directory)',
       )
       ..addOption(
         'timeout',
@@ -163,8 +166,7 @@ class VerifyEquivalenceCommand implements SubcommandRunner {
       );
       return 2;
     }
-    final String? pkgRoot =
-        (args['package-root'] as String?) ??
+    final String? pkgRoot = (args['package-root'] as String?) ??
         findUtilsPackageRoot(Directory.current.path);
     final int secs = int.tryParse(args.option('timeout') ?? '') ?? 60;
     c.err.writeln(

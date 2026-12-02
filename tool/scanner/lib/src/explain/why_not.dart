@@ -36,7 +36,7 @@ class NearMiss {
   String toString() => reason == 'matches'
       ? '$ruleId: pattern matches at line $line (use explain)'
       : '$ruleId: ${(score * 100).round()}% aligned at line $line; token ${matched + 1}/$patternLength '
-            'expected `$expected` but found `$actual` ($reason)';
+          'expected `$expected` but found `$actual` ($reason)';
 }
 
 final RegExp _hole = RegExp(r'^\$([1-9A-F])$');

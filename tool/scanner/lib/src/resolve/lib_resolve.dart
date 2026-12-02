@@ -38,7 +38,8 @@ Future<List<Map<String, dynamic>>> verifyLibFindings(
     for (final f in candidates) {
       final expected = _expected(f, recvOf)!;
       final ev = jsonReq<Map>(f, 'libmatch');
-      final text = ((jsonOpt<Map>(ev, 'bindings'))?['this'] as String?)?.trim() ?? '';
+      final text =
+          ((jsonOpt<Map>(ev, 'bindings'))?['this'] as String?)?.trim() ?? '';
       if (text.isEmpty) continue;
       final rel = '${f['file']}';
       final abs = p.normalize(p.join(root, rel));
@@ -66,11 +67,9 @@ Future<List<Map<String, dynamic>>> verifyLibFindings(
       );
       if (a == null || b == null || b < a) continue;
       final verdicts = <bool?>[];
-      for (
-        var at = src.indexOf(text, a);
-        at >= 0 && at + text.length <= b;
-        at = src.indexOf(text, at + 1)
-      ) {
+      for (var at = src.indexOf(text, a);
+          at >= 0 && at + text.length <= b;
+          at = src.indexOf(text, at + 1)) {
         if (_isIdent(text) &&
             (_wordChar(src, at - 1) || _wordChar(src, at + text.length)))
           continue;
@@ -103,7 +102,8 @@ String? _expected(Map<String, dynamic> f, Map<String, String> recvOf) {
   final ev = f['libmatch'];
   if (ev is! Map) return null;
   final t = recvOf['${ev['memberId']}'];
-  if (t == null || ((jsonOpt<Map>(ev, 'bindings'))?['this'] == null)) return null;
+  if (t == null || ((jsonOpt<Map>(ev, 'bindings'))?['this'] == null))
+    return null;
   return t;
 }
 

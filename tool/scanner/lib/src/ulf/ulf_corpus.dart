@@ -46,12 +46,10 @@ List<String> listDartFiles(String root) {
     final p = e.path;
     if (!p.endsWith('.dart') ||
         p.endsWith('.g.dart') ||
-        p.endsWith('.freezed.dart'))
-      continue;
+        p.endsWith('.freezed.dart')) continue;
     if (p.contains('/.dart_tool/') ||
         p.contains('/build/') ||
-        p.contains('/.git/'))
-      continue;
+        p.contains('/.git/')) continue;
     out.add(p);
   }
   out.sort();

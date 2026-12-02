@@ -331,13 +331,12 @@ Future<List<Finding>> findDuplicateTests(String root, {int jobs = 1}) async {
   final tests = <_DupTest>[];
   final dir = Directory(p.join(root, 'test'));
   if (!dir.existsSync()) return <Finding>[];
-  final files =
-      dir
-          .listSync(recursive: true, followLinks: false)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('_test.dart'))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+  final files = dir
+      .listSync(recursive: true, followLinks: false)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('_test.dart'))
+      .toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
   for (final f in files) {
     final rel = p.posix.joinAll(p.split(p.relative(f.path, from: root)));
     if (rel.contains('/.dart_tool/')) continue;
@@ -431,8 +430,7 @@ Finding? _proposal(List<_DupTest> members, double similarity) {
   for (final s in varying) {
     final kinds = members.map((m) => m.slots[s].kind).toSet()..remove('Null');
     if (kinds.length > 1 &&
-        kinds.difference(<String>{'int', 'double'}).isNotEmpty)
-      return null;
+        kinds.difference(<String>{'int', 'double'}).isNotEmpty) return null;
   }
   final first = members.first;
   final firstLc = _lc(first.lineStart, first.stmt.offset);

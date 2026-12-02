@@ -18,12 +18,12 @@ class UnifyTemplate {
   });
 
   factory UnifyTemplate.of(UtilMember m) => UnifyTemplate(
-    tokens: m.tokens,
-    lits: m.lits,
-    holeOfToken: m.holeOfToken,
-    holeCount: m.holeNames.length,
-    typeParams: m.typeParams.toSet(),
-  );
+        tokens: m.tokens,
+        lits: m.lits,
+        holeOfToken: m.holeOfToken,
+        holeCount: m.holeNames.length,
+        typeParams: m.typeParams.toSet(),
+      );
 
   final List<String> tokens;
   final Map<int, String> lits;
@@ -185,8 +185,7 @@ class _State {
     // by the round-trip proof, which never lets such a match become `safe` alone).
     if (uv.startsWith('i:') &&
         pv.startsWith('i:') &&
-        interpShape(uv) == interpShape(pv))
-      return true;
+        interpShape(uv) == interpShape(pv)) return true;
     if (exact) return false;
     diffs.add(LitDiff(ui, pi, uv, pv));
     return true;
@@ -217,8 +216,7 @@ class _State {
         if (pi >= pEnd) return false;
         // First occurrence: try each syntactically valid expression extent.
         final nextU = ui + 1 < uEnd ? t.tokens[ui + 1] : null;
-        final nextConcrete =
-            nextU != null &&
+        final nextConcrete = nextU != null &&
             t.holeOfToken[ui + 1] < 0 &&
             !localTokenRe.hasMatch(nextU) &&
             !isLiteralText(nextU) &&

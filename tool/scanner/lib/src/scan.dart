@@ -77,21 +77,23 @@ class ScanOptions {
     bool clearBaseline = false,
     bool? useCache,
     bool quiet = false,
-  }) => ScanOptions(
-    root: root,
-    paths: paths ?? this.paths,
-    config: config,
-    minConfidence: minConfidence,
-    changedSince: changedSince,
-    baselinePath: clearBaseline ? null : (baselinePath ?? this.baselinePath),
-    jobs: jobs,
-    useCache: useCache ?? this.useCache,
-    useGitignore: useGitignore,
-    progress: quiet ? null : progress,
-    cancel: cancel,
-    governor: governor,
-    maxFileBytes: maxFileBytes,
-  );
+  }) =>
+      ScanOptions(
+        root: root,
+        paths: paths ?? this.paths,
+        config: config,
+        minConfidence: minConfidence,
+        changedSince: changedSince,
+        baselinePath:
+            clearBaseline ? null : (baselinePath ?? this.baselinePath),
+        jobs: jobs,
+        useCache: useCache ?? this.useCache,
+        useGitignore: useGitignore,
+        progress: quiet ? null : progress,
+        cancel: cancel,
+        governor: governor,
+        maxFileBytes: maxFileBytes,
+      );
 }
 
 /// Default per-file size cap of the main scan path (bytes).
@@ -267,10 +269,11 @@ List<List<Object?>> _processBatch(
   CatalogMatcher m,
   _Env env,
   List<List<Object?>> items,
-) => <List<Object?>>[
-  for (final it in items)
-    _processFile(m, env, it[0]! as String, it[1] as String?),
-];
+) =>
+    <List<Object?>>[
+      for (final it in items)
+        _processFile(m, env, it[0]! as String, it[1] as String?),
+    ];
 
 /// Worker isolate entry: `[SendPort, catalogJson, root, severities, ignore, minConf]`.
 void _workerMain(List<Object?> init) {
@@ -388,9 +391,9 @@ ScanResult runScan(ScanOptions o, List<CatalogEntry> catalog) {
 }
 
 List<Finding> _findingsOf(Object? payload) => <Finding>[
-  for (final j in (payload as List<Object?>? ?? const <Object?>[]))
-    Finding.fromJson((j! as Map).cast<String, dynamic>()),
-];
+      for (final j in (payload as List<Object?>? ?? const <Object?>[]))
+        Finding.fromJson((j! as Map).cast<String, dynamic>()),
+    ];
 
 /// Runs the catalog scan with cache, isolates, progress and cancellation.
 /// Output ordering is deterministic (sorted by file, then position).
@@ -429,13 +432,11 @@ Future<ScanResult> runScanAsync(
   var cached = 0;
   var pre = 0;
   final gov = o.governor;
-  final jobs =
-      gov?.plan.maxJobs ??
+  final jobs = gov?.plan.maxJobs ??
       o.jobs ??
       defaultJobs(); // pool ceiling; --jobs N fixes it
-  final batchSize = n >= parallelMinFiles
-      ? (n / (jobs * 8)).ceil().clamp(8, 64)
-      : 64;
+  final batchSize =
+      n >= parallelMinFiles ? (n / (jobs * 8)).ceil().clamp(8, 64) : 64;
   final batches = <List<List<Object?>>>[];
   for (var i = 0; i < n; i += batchSize) {
     final end = (i + batchSize).clamp(0, n);
@@ -579,8 +580,7 @@ Future<bool> _runPool({
     if (w == null ||
         stopped ||
         (cancel?.isCancelled ?? false) ||
-        next >= batches.length)
-      return;
+        next >= batches.length) return;
     if (gate != null && !admitted && !gate.admit(i))
       return; // parked until the governor's limit allows it
     final b = next++;
@@ -644,15 +644,18 @@ Future<bool> _runPool({
       }
     });
     isolates.add(
-      await Isolate.spawn(_workerMain, <Object?>[
-        rp.sendPort,
-        catalogJson,
-        env.root,
-        env.severities,
-        env.ignoreRules.toList(),
-        env.minConf,
-        env.maxBytes,
-      ], onError: rp.sendPort),
+      await Isolate.spawn(
+          _workerMain,
+          <Object?>[
+            rp.sendPort,
+            catalogJson,
+            env.root,
+            env.severities,
+            env.ignoreRules.toList(),
+            env.minConf,
+            env.maxBytes,
+          ],
+          onError: rp.sendPort),
     );
   }
   await governor?.workersSpawned(); // lowers the new threads' priority
@@ -686,8 +689,7 @@ List<String> discoverFiles(ScanOptions o, List<String> errors) {
   } else if (o.config.include.isNotEmpty) {
     for (final inc in o.config.include) {
       if (Directory(p.join(root, inc)).existsSync() ||
-          File(p.join(root, inc)).existsSync())
-        starts.add(inc);
+          File(p.join(root, inc)).existsSync()) starts.add(inc);
     }
   } else {
     starts.add(root);
@@ -780,8 +782,10 @@ Set<String> loadBaseline(String path) {
 /// traverse a symlink (throws [UnsafePathException], a [FileSystemException]).
 void writeBaseline(String path, List<Finding> findings, {String? root}) {
   final fps = occurrenceFingerprints(findings).toSet().toList()..sort();
-  final text =
-      '${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{'version': 1, 'fingerprints': fps})}\n';
+  final text = '${const JsonEncoder.withIndent('  ').convert(<String, dynamic>{
+        'version': 1,
+        'fingerprints': fps
+      })}\n';
   final target = root == null ? path : userOutputPath(root, p.absolute(path));
   Directory(p.dirname(target)).createSync(recursive: true);
   atomicWrite(target, utf8.encode(text));

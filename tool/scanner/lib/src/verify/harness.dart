@@ -94,12 +94,10 @@ String generateEntrySource({
   if (s.preamble != null) b.writeln(s.preamble);
   final bool usesNow =
       s.original.contains('.now()') || s.replacement.contains('.now()');
-  final String sig = s.params
-      .map((HoleSpec h) => '${h.type} ${h.variable}')
-      .join(', ');
-  final String args = s.params
-      .map((HoleSpec h) => _copyOf(h, s.statement))
-      .join(', ');
+  final String sig =
+      s.params.map((HoleSpec h) => '${h.type} ${h.variable}').join(', ');
+  final String args =
+      s.params.map((HoleSpec h) => _copyOf(h, s.statement)).join(', ');
   if (s.statement) {
     b
       ..writeln(

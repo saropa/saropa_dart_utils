@@ -11,15 +11,15 @@ class Impact {
   final int complexityRemoved;
   final double minutesSaved;
   Impact operator +(Impact o) => Impact(
-    locSaved + o.locSaved,
-    complexityRemoved + o.complexityRemoved,
-    minutesSaved + o.minutesSaved,
-  );
+        locSaved + o.locSaved,
+        complexityRemoved + o.complexityRemoved,
+        minutesSaved + o.minutesSaved,
+      );
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'locSaved': locSaved,
-    'complexityRemoved': complexityRemoved,
-    'minutesSaved': roundTo(minutesSaved, 1),
-  };
+        'locSaved': locSaved,
+        'complexityRemoved': complexityRemoved,
+        'minutesSaved': roundTo(minutesSaved, 1),
+      };
 }
 
 final RegExp _branch = RegExp(
@@ -90,8 +90,9 @@ List<MapEntry<String, Impact>> impactByRule(List<Finding> findings) {
     final String k = (f['ruleId'] as String?) ?? 'unknown';
     m[k] = (m[k] ?? Impact(0, 0, 0)) + impactOf(f);
   }
-  return m.entries.toList()..sort(
-    (MapEntry<String, Impact> a, MapEntry<String, Impact> b) =>
-        b.value.minutesSaved.compareTo(a.value.minutesSaved),
-  );
+  return m.entries.toList()
+    ..sort(
+      (MapEntry<String, Impact> a, MapEntry<String, Impact> b) =>
+          b.value.minutesSaved.compareTo(a.value.minutesSaved),
+    );
 }

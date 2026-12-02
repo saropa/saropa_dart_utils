@@ -24,13 +24,14 @@ class FunctionMetrics {
   });
 
   factory FunctionMetrics.fromJson(Map<String, dynamic> j) => FunctionMetrics(
-    file: jsonReq<String>(j, 'file'),
-    name: jsonReq<String>(j, 'name'),
-    range: Range.fromJson(jsonReq<Map<String, dynamic>>(j, 'range')),
-    cyclomatic: jsonReq<int>(j, 'cyclomatic'),
-    loc: jsonReq<int>(j, 'loc'),
-    points: ((jsonOpt<List<dynamic>>(j, 'points')) ?? const <dynamic>[]).cast<int>(),
-  );
+        file: jsonReq<String>(j, 'file'),
+        name: jsonReq<String>(j, 'name'),
+        range: Range.fromJson(jsonReq<Map<String, dynamic>>(j, 'range')),
+        cyclomatic: jsonReq<int>(j, 'cyclomatic'),
+        loc: jsonReq<int>(j, 'loc'),
+        points: ((jsonOpt<List<dynamic>>(j, 'points')) ?? const <dynamic>[])
+            .cast<int>(),
+      );
 
   final String file;
 
@@ -52,13 +53,13 @@ class FunctionMetrics {
   final List<int> points;
 
   Map<String, dynamic> toJson({bool withPoints = true}) => <String, dynamic>{
-    'file': file,
-    'name': name,
-    'range': range.toJson(),
-    'cyclomatic': cyclomatic,
-    'loc': loc,
-    if (withPoints && points.isNotEmpty) 'points': points,
-  };
+        'file': file,
+        'name': name,
+        'range': range.toJson(),
+        'cyclomatic': cyclomatic,
+        'loc': loc,
+        if (withPoints && points.isNotEmpty) 'points': points,
+      };
 }
 
 /// All function records of one file.
@@ -70,12 +71,13 @@ class FileMetrics {
   });
 
   factory FileMetrics.fromJson(Map<String, dynamic> j) => FileMetrics(
-    file: jsonReq<String>(j, 'file'),
-    functions: ((jsonOpt<List<dynamic>>(j, 'functions')) ?? const <dynamic>[])
-        .map((e) => FunctionMetrics.fromJson(e as Map<String, dynamic>))
-        .toList(),
-    parseErrors: (jsonOpt<int>(j, 'parseErrors')) ?? 0,
-  );
+        file: jsonReq<String>(j, 'file'),
+        functions:
+            ((jsonOpt<List<dynamic>>(j, 'functions')) ?? const <dynamic>[])
+                .map((e) => FunctionMetrics.fromJson(e as Map<String, dynamic>))
+                .toList(),
+        parseErrors: (jsonOpt<int>(j, 'parseErrors')) ?? 0,
+      );
 
   final String file;
 
@@ -86,10 +88,9 @@ class FileMetrics {
   final int parseErrors;
 
   Map<String, dynamic> toJson({bool withPoints = true}) => <String, dynamic>{
-    'file': file,
-    'functions': functions
-        .map((f) => f.toJson(withPoints: withPoints))
-        .toList(),
-    if (parseErrors > 0) 'parseErrors': parseErrors,
-  };
+        'file': file,
+        'functions':
+            functions.map((f) => f.toJson(withPoints: withPoints)).toList(),
+        if (parseErrors > 0) 'parseErrors': parseErrors,
+      };
 }

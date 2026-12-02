@@ -43,9 +43,9 @@ exit \$status
 
 /// Parses `git diff --cached --name-only -z` output into .dart paths.
 List<String> parseStagedDart(String nulSeparated) => <String>[
-  for (final String p in nulSeparated.split('\u0000'))
-    if (p.endsWith('.dart')) p,
-];
+      for (final String p in nulSeparated.split('\u0000'))
+        if (p.endsWith('.dart')) p,
+    ];
 
 /// Returns staged Dart files by running git (injectable [runGit] for tests).
 Future<List<String>> stagedDartFiles(

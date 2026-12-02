@@ -63,12 +63,11 @@ MergeResult mergeWithCatalog(
     final ev =
         f['libmatch'] as Map<String, dynamic>? ?? const <String, dynamic>{};
     final util = ev['util'] as String? ?? '';
-    final name = util.contains('.')
-        ? util.substring(util.lastIndexOf('.') + 1)
-        : util;
+    final name =
+        util.contains('.') ? util.substring(util.lastIndexOf('.') + 1) : util;
     Map<String, dynamic>? hit;
-    for (final c
-        in byFile[jsonReq<String>(f, 'file')] ?? const <Map<String, dynamic>>[]) {
+    for (final c in byFile[jsonReq<String>(f, 'file')] ??
+        const <Map<String, dynamic>>[]) {
       if (_overlap(c, f)) {
         hit = c;
         break;
@@ -79,8 +78,7 @@ MergeResult mergeWithCatalog(
       continue;
     }
     suppressed++;
-    final edits =
-        ((hit['fix'] as Map?)?['edits'] as List?)
+    final edits = ((hit['fix'] as Map?)?['edits'] as List?)
             ?.map((e) => (e as Map)['newText'])
             .join(' ') ??
         '';
@@ -110,8 +108,7 @@ List<Map<String, dynamic>> deriveCatalogEntries(
     if (ev == null ||
         fix == null ||
         ev['tier'] != 'exact' ||
-        fix['safety'] != 'safe')
-      continue;
+        fix['safety'] != 'safe') continue;
     final id = ev['memberId'] as String?;
     if (id != null) byId[id] = (byId[id] ?? 0) + 1;
   }
@@ -128,8 +125,7 @@ List<Map<String, dynamic>> deriveCatalogEntries(
       (t) =>
           localTokenRe.hasMatch(t) &&
           (int.tryParse(t.substring(1)) ?? nHoles) >= nHoles,
-    ))
-      continue;
+    )) continue;
     final tmpl = index.templateOf(i);
     final holes = <int, BoundHole>{};
     for (var h = 0; h < nHoles; h++) {
@@ -157,6 +153,7 @@ List<Map<String, dynamic>> deriveCatalogEntries(
           'derived by saropa_scan libmatch from ${e.value} proven clone(s) of lib/${m.file}; review before adding',
     });
   }
-  entries.sort((a, b) => jsonReq<String>(a, 'id').compareTo(jsonReq<String>(b, 'id')));
+  entries.sort(
+      (a, b) => jsonReq<String>(a, 'id').compareTo(jsonReq<String>(b, 'id')));
   return entries;
 }

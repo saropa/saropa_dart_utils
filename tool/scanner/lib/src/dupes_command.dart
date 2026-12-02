@@ -75,8 +75,7 @@ CloneOptions buildCloneOptions(ArgResults? args, ScanConfig config) {
     return v.toDouble();
   }
 
-  final presetName =
-      str('preset') ??
+  final presetName = str('preset') ??
       // jsonOpt: null unless the YAML value is a String.
       jsonOpt<String>(cfg, 'preset');
   if (presetName != null && !CloneOptions.presetNames.contains(presetName)) {
@@ -87,14 +86,12 @@ CloneOptions buildCloneOptions(ArgResults? args, ScanConfig config) {
   var o = presetName == null
       ? CloneOptions.defaults()
       : CloneOptions.preset(presetName);
-  final uniform =
-      intOf('min-occurrences', str('min-occurrences'), 2) ??
+  final uniform = intOf('min-occurrences', str('min-occurrences'), 2) ??
       cfgInt('minOccurrences', 2);
   o = o.copyWith(
     similarity:
         ratio('similarity', str('similarity')) ?? cfgRatio('similarity'),
-    minStatements:
-        intOf('min-statements', str('min-statements'), 1) ??
+    minStatements: intOf('min-statements', str('min-statements'), 1) ??
         cfgInt('minStatements', 1),
     minTokens:
         intOf('min-tokens', str('min-tokens'), 0) ?? cfgInt('minTokens', 0),
@@ -102,19 +99,18 @@ CloneOptions buildCloneOptions(ArgResults? args, ScanConfig config) {
     minOccurrences: uniform,
     minOccurrencesLarge:
         intOf('min-occurrences-large', str('min-occurrences-large'), 2) ??
-        cfgInt('minOccurrencesLarge', 2),
+            cfgInt('minOccurrencesLarge', 2),
     minOccurrencesSmall:
         intOf('min-occurrences-small', str('min-occurrences-small'), 2) ??
-        cfgInt('minOccurrencesSmall', 2),
+            cfgInt('minOccurrencesSmall', 2),
     largeBlockStatements:
         intOf('large-block-statements', str('large-block-statements'), 1) ??
-        cfgInt('largeBlockStatements', 1),
+            cfgInt('largeBlockStatements', 1),
     largeBlockTokens:
         intOf('large-block-tokens', str('large-block-tokens'), 1) ??
-        cfgInt('largeBlockTokens', 1),
-    ignoreLiterals: flag('ignore-literals')
-        ? true
-        : jsonOpt<bool>(cfg, 'ignoreLiterals'),
+            cfgInt('largeBlockTokens', 1),
+    ignoreLiterals:
+        flag('ignore-literals') ? true : jsonOpt<bool>(cfg, 'ignoreLiterals'),
     ignoreIdentifiers: flag('ignore-identifiers') ? true : null,
     ignoreTypes: flag('ignore-types') ? true : null,
     callOrderSignificant: flag('call-order-insensitive') ? false : null,
@@ -126,8 +122,8 @@ CloneOptions buildCloneOptions(ArgResults? args, ScanConfig config) {
     // `--low-priority normal` and `--include-tests` both mean "test/example code takes part".
     excludeLowPriority:
         (flag('include-tests') || str('low-priority') == 'normal')
-        ? false
-        : null,
+            ? false
+            : null,
   );
   return o;
 }
@@ -193,8 +189,7 @@ Future<RepeatedCodeRun> runRepeatedCode({
     graphPath: state == null ? null : p.join(state, 'clone_graph.json'),
     registryPath: state == null ? null : p.join(state, 'clone_ids.json'),
     complexityWeight: complexityWeight,
-    onProgress:
-        onProgress ??
+    onProgress: onProgress ??
         (phase, done, total, file) =>
             c.progress.advance(phase, done, total, file: file),
     isCancelled: () => c.cancel?.isCancelled ?? false,
@@ -252,7 +247,8 @@ class CoreDupesCommand implements SubcommandRunner {
       )
       ..addOption(
         'min-statements',
-        help: 'Smallest repeated block to report, in statements, integer >= 1 (default 6; preset decides when given)',
+        help:
+            'Smallest repeated block to report, in statements, integer >= 1 (default 6; preset decides when given)',
       )
       ..addOption(
         'min-occurrences',
@@ -268,23 +264,28 @@ class CoreDupesCommand implements SubcommandRunner {
       )
       ..addOption(
         'min-occurrences-small',
-        help: 'Occurrences needed to report a small block, integer >= 2 (default 3; small repeats are idioms unless they recur)',
+        help:
+            'Occurrences needed to report a small block, integer >= 2 (default 3; small repeats are idioms unless they recur)',
       )
       ..addOption(
         'large-block-statements',
-        help: 'A block with at least this many meaningful statements is substantial (default 8)',
+        help:
+            'A block with at least this many meaningful statements is substantial (default 8)',
       )
       ..addOption(
         'large-block-tokens',
-        help: 'A block with at least this many tokens is substantial (default 60)',
+        help:
+            'A block with at least this many tokens is substantial (default 60)',
       )
       ..addOption(
         'similarity',
-        help: 'How alike two blocks must be to count as repeats, 0-1 (token-LCS ratio, size adjusted; default 0.85)',
+        help:
+            'How alike two blocks must be to count as repeats, 0-1 (token-LCS ratio, size adjusted; default 0.85)',
       )
       ..addOption(
         'min-tokens',
-        help: 'Ignore fuzzy (non-identical) matches shorter than this many tokens',
+        help:
+            'Ignore fuzzy (non-identical) matches shorter than this many tokens',
       )
       ..addOption(
         'max-gap',
@@ -294,7 +295,8 @@ class CoreDupesCommand implements SubcommandRunner {
       ..addFlag(
         'ignore-literals',
         negatable: false,
-        help: 'Treat blocks that differ only in literal values as identical (on by default except in preset strict)',
+        help:
+            'Treat blocks that differ only in literal values as identical (on by default except in preset strict)',
       )
       ..addFlag(
         'ignore-identifiers',
@@ -329,32 +331,38 @@ class CoreDupesCommand implements SubcommandRunner {
       ..addFlag(
         'no-noise-filter',
         negatable: false,
-        help: 'Turn the noise filters off (generated code, data tables, test/example paths, tiny clusters)',
+        help:
+            'Turn the noise filters off (generated code, data tables, test/example paths, tiny clusters)',
       )
       ..addFlag(
         'include-generated',
         negatable: false,
-        help: 'Cluster generated code too (generated headers, .g/.freezed/.pb files, l10n, FFI bindings)',
+        help:
+            'Cluster generated code too (generated headers, .g/.freezed/.pb files, l10n, FFI bindings)',
       )
       ..addFlag(
         'why-filtered',
         negatable: false,
-        help: 'Say how many files and clusters each noise filter removed (text: stderr; json: meta.noise)',
+        help:
+            'Say how many files and clusters each noise filter removed (text: stderr; json: meta.noise)',
       )
       ..addOption(
         'sweep',
         valueHelp: 'FROM:TO:STEP',
-        help: 'Print cluster counts per similarity threshold (e.g. 0.6:0.95:0.05) instead of findings; re-uses the saved graph',
+        help:
+            'Print cluster counts per similarity threshold (e.g. 0.6:0.95:0.05) instead of findings; re-uses the saved graph',
       )
       ..addOption(
         'explain-pair',
         valueHelp: 'A,B',
-        help: 'Explain why two locations are (not) similar: path:line,path:line (or path:line plus the second as a positional argument)',
+        help:
+            'Explain why two locations are (not) similar: path:line,path:line (or path:line plus the second as a positional argument)',
       )
       ..addFlag(
         'show-nested',
         negatable: false,
-        help: 'Also list clusters that are explained by (nested in) a bigger cluster',
+        help:
+            'Also list clusters that are explained by (nested in) a bigger cluster',
       )
       ..addOption(
         'engine',
@@ -362,7 +370,8 @@ class CoreDupesCommand implements SubcommandRunner {
         allowedHelp: <String, String>{
           'classic': 'token-LCS clone detector (the only engine in this build)',
         },
-        help: 'Clone engine [classic]. `ulf` is reserved for the unified-hash engine and not available yet',
+        help:
+            'Clone engine [classic]. `ulf` is reserved for the unified-hash engine and not available yet',
       )
       ..addOption(
         'min-confidence',
@@ -383,12 +392,14 @@ class CoreDupesCommand implements SubcommandRunner {
       ..addFlag(
         'no-complexity-weight',
         negatable: false,
-        help: 'Rank clusters by size only (default also weights by code complexity)',
+        help:
+            'Rank clusters by size only (default also weights by code complexity)',
       )
       ..addOption(
         'low-priority',
         allowed: <String>['skip', 'low', 'normal'],
-        help: 'How to treat tests/examples/tooling (default: left out of clusters; normal includes them)',
+        help:
+            'How to treat tests/examples/tooling (default: left out of clusters; normal includes them)',
       )
       ..addOption(
         'catalog-dir',
@@ -398,7 +409,8 @@ class CoreDupesCommand implements SubcommandRunner {
       ..addFlag(
         'no-log',
         negatable: false,
-        help: 'Do not write .saropa_scan/ (leave the scanned directory untouched)',
+        help:
+            'Do not write .saropa_scan/ (leave the scanned directory untouched)',
       );
   }
 
@@ -440,8 +452,7 @@ class CoreDupesCommand implements SubcommandRunner {
         options,
         state,
         c,
-        lowIn:
-            args['include-tests'] == true ||
+        lowIn: args['include-tests'] == true ||
             (args['low-priority'] ?? c.config.lowPriorityMode) == 'normal',
       );
     final pair = args.option('explain-pair');
@@ -490,9 +501,8 @@ class CoreDupesCommand implements SubcommandRunner {
         textFooter: false,
         resolve: resolveSummary(),
         libmatch: libmatchSummary(),
-        meta: whyFiltered
-            ? <String, dynamic>{'noise': run.noise.toJson()}
-            : null,
+        meta:
+            whyFiltered ? <String, dynamic>{'noise': run.noise.toJson()} : null,
       ),
     );
     if (whyFiltered && format != 'json') c.err.writeln(run.noise.describe());

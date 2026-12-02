@@ -44,13 +44,13 @@ class VerifyOutcome {
   final String? reason;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
-    'pattern': pattern,
-    'status': status,
-    'samples': samples,
-    if (divergedCount > 0) 'divergedCount': divergedCount,
-    if (divergences.isNotEmpty) 'divergences': divergences,
-    if (reason != null) 'reason': reason,
-  };
+        'pattern': pattern,
+        'status': status,
+        'samples': samples,
+        if (divergedCount > 0) 'divergedCount': divergedCount,
+        if (divergences.isNotEmpty) 'divergences': divergences,
+        if (reason != null) 'reason': reason,
+      };
 }
 
 /// Whole-catalog result.
@@ -79,9 +79,8 @@ class VerificationReport {
       final List<VerifyOutcome> os = byRule[id]!;
       final String st = aggregateStatus(os);
       counts[st] = (counts[st] ?? 0) + 1;
-      final List<VerifyOutcome> div = os
-          .where((VerifyOutcome o) => o.status == 'diverged')
-          .toList();
+      final List<VerifyOutcome> div =
+          os.where((VerifyOutcome o) => o.status == 'diverged').toList();
       rules[id] = <String, dynamic>{
         'verified': st == 'verified' || st == 'verified-extracted',
         'status': st,
@@ -345,18 +344,18 @@ Future<VerificationReport> verifyEntries(
   };
   final ({Map<String, Map<String, String>> found, Set<String> missing}) pk =
       await resolvePackages(
-        needed,
-        repoRoot,
-        fetch: fetchPackages,
-        dartExe: exe,
-        trustRepoPackageConfig: trustRepoPackageConfig,
-      );
+    needed,
+    repoRoot,
+    fetch: fetchPackages,
+    dartExe: exe,
+    trustRepoPackageConfig: trustRepoPackageConfig,
+  );
   final Set<String> allowedPkgs = <String>{...pk.found.keys};
   final List<_Job> runnable = <_Job>[];
   for (final _Job j in jobs) {
     final Set<String> miss = closures[j.entry.import]!.packages.intersection(
-      pk.missing,
-    );
+          pk.missing,
+        );
     if (miss.isNotEmpty) {
       outcomes.add(
         VerifyOutcome(
@@ -525,8 +524,7 @@ List<String> _usedUtilImports(
     final Set<String> files = sigs.filesDeclaring(n);
     if (files.isEmpty ||
         files.length > 3 ||
-        (own != null && files.contains(own)))
-      continue;
+        (own != null && files.contains(own))) continue;
     for (final String f in files) {
       final String rel = p.posix.joinAll(
         p.split(p.relative(f, from: p.join(repoRoot, 'lib'))),
@@ -570,11 +568,10 @@ Future<void> _runBatch(
 ) async {
   final Directory dir = freshTempDir('saropa_verify_');
   try {
-    final RegExpMatch? vm = RegExp(r'(\d+)\.(\d+)\.\d+')
-        .firstMatch(dartVersion);
-    final String langVersion = vm == null
-        ? '3.5'
-        : '${vm.group(1)}.${vm.group(2)}';
+    final RegExpMatch? vm =
+        RegExp(r'(\d+)\.(\d+)\.\d+').firstMatch(dartVersion);
+    final String langVersion =
+        vm == null ? '3.5' : '${vm.group(1)}.${vm.group(2)}';
     final Map<String, dynamic> cfg = <String, dynamic>{
       'configVersion': 2,
       'packages': <Map<String, String>>[
@@ -692,8 +689,8 @@ Future<void> _execute(
     final String why = r.timedOut
         ? 'timed out and was killed'
         : (r.memoryExceeded
-              ? 'exceeded the memory limit and was killed'
-              : 'exceeded the output limit and was killed');
+            ? 'exceeded the memory limit and was killed'
+            : 'exceeded the output limit and was killed');
     for (final int i in indices) {
       batch[i].outcome = VerifyOutcome(
         ruleId: batch[i].entry.id,
@@ -726,7 +723,8 @@ Future<void> _execute(
           ruleId: j.entry.id,
           pattern: j.entry.pattern,
           status: 'unverifiable',
-          reason: 'every sample was non-deterministic (original differs from itself)',
+          reason:
+              'every sample was non-deterministic (original differs from itself)',
         );
         continue;
       }
@@ -781,8 +779,8 @@ Future<void> _execute(
   }..retainAll(indices.toSet());
   if (culprits.isNotEmpty) {
     for (final int i in culprits) {
-      final RegExpMatch? m = RegExp('e$i\\.dart:\\d+:\\d+: Error: ([^\\n]*)')
-          .firstMatch(err);
+      final RegExpMatch? m =
+          RegExp('e$i\\.dart:\\d+:\\d+: Error: ([^\\n]*)').firstMatch(err);
       batch[i].outcome = VerifyOutcome(
         ruleId: batch[i].entry.id,
         pattern: batch[i].entry.pattern,
@@ -855,11 +853,10 @@ Future<void> _extractAll(
 ) async {
   final Directory dir = freshTempDir('saropa_extract_');
   try {
-    final RegExpMatch? vm = RegExp(r'(\d+)\.(\d+)\.\d+')
-        .firstMatch(dartVersion);
-    final String langVersion = vm == null
-        ? '3.5'
-        : '${vm.group(1)}.${vm.group(2)}';
+    final RegExpMatch? vm =
+        RegExp(r'(\d+)\.(\d+)\.\d+').firstMatch(dartVersion);
+    final String langVersion =
+        vm == null ? '3.5' : '${vm.group(1)}.${vm.group(2)}';
     final File cfgFile = File(p.join(dir.path, 'package_config.json'))
       ..writeAsStringSync(
         jsonEncode(<String, dynamic>{
@@ -1018,21 +1015,18 @@ String renderMarkdown(
     final List<VerifyOutcome> os = by[id]!;
     final String st = aggregateStatus(os);
     final String note = switch (st) {
-      'diverged' =>
-        os
+      'diverged' => os
             .where((VerifyOutcome o) => o.status == 'diverged')
             .map((VerifyOutcome o) {
-              final Map<String, dynamic> d = o.divergences.first;
-              return '`${_md(o.pattern)}`: ${o.divergedCount} divergence(s), e.g. ${_md('${d['input']}')} orig `${_md('${d['original']}')}` vs repl `${_md('${d['replacement']}')}`';
-            })
-            .join('<br>'),
+          final Map<String, dynamic> d = o.divergences.first;
+          return '`${_md(o.pattern)}`: ${o.divergedCount} divergence(s), e.g. ${_md('${d['input']}')} orig `${_md('${d['original']}')}` vs repl `${_md('${d['replacement']}')}`';
+        }).join('<br>'),
       'verified' => '',
-      _ =>
-        os
-            .map((VerifyOutcome o) => _md(o.reason ?? ''))
-            .where((String s) => s.isNotEmpty)
-            .toSet()
-            .join('<br>'),
+      _ => os
+          .map((VerifyOutcome o) => _md(o.reason ?? ''))
+          .where((String s) => s.isNotEmpty)
+          .toSet()
+          .join('<br>'),
     };
     b.writeln(
       '| `$id` | ${safety[id] ?? ''} | $st | ${os.fold<int>(0, (int a, VerifyOutcome o) => a + o.samples)} | $note |',
@@ -1088,12 +1082,11 @@ String divergenceKind(String original, String replacement) {
   if (ot && !rt) return 'original-throws';
   if (rt && !ot) return 'replacement-throws';
   final RegExpMatch? a = RegExp(r'^(?:int|double):(.*)$').firstMatch(original);
-  final RegExpMatch? b = RegExp(r'^(?:int|double):(.*)$')
-      .firstMatch(replacement);
+  final RegExpMatch? b =
+      RegExp(r'^(?:int|double):(.*)$').firstMatch(replacement);
   if (a != null &&
       b != null &&
-      num.tryParse(a.group(1)!) == num.tryParse(b.group(1)!))
-    return 'num-type';
+      num.tryParse(a.group(1)!) == num.tryParse(b.group(1)!)) return 'num-type';
   return 'value';
 }
 
@@ -1127,15 +1120,13 @@ Map<String, dynamic>? parseResultLine(String stdout, String nonce) {
       if (samples < 0 ||
           diverged < 0 ||
           diverged > samples ||
-          samples > 10000000)
-        return null;
+          samples > 10000000) return null;
       if (divs.length > 50) return null;
       for (final Object? d in divs) {
         if (d is! Map<String, dynamic>) return null;
         if (d['original'] is! String ||
             d['replacement'] is! String ||
-            d['input'] is! Map<String, dynamic>)
-          return null;
+            d['input'] is! Map<String, dynamic>) return null;
       }
       // A divergence count with no evidence, or evidence with count 0, is inconsistent.
       if ((diverged == 0) != divs.isEmpty) return null;

@@ -56,9 +56,8 @@ bool guardsPass(Map<String, dynamic> guards, Map<String, String> caps) {
   }
   final same = guards['sameTextHoles'];
   if (same is List && same.isNotEmpty) {
-    final groups = same.first is List
-        ? same.cast<List<dynamic>>()
-        : <List<dynamic>>[same];
+    final groups =
+        same.first is List ? same.cast<List<dynamic>>() : <List<dynamic>>[same];
     for (final g in groups) {
       final texts = <String>{
         for (final h in g) _squash(caps[_key(h)] ?? '\u0000${_key(h)}'),
