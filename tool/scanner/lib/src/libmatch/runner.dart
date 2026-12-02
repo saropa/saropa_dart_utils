@@ -12,12 +12,14 @@ import '../config.dart';
 import '../nesting_guard.dart';
 import '../discovery.dart';
 import '../progress.dart';
+// Sorted: '../round_to' sorts between '../progress' and '../state_dir'.
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 import '../state_dir.dart';
 import 'lib_matcher.dart';
 import 'options.dart';
 import 'util_index.dart';
 import 'util_index_builder.dart' show libIndexVersion;
-import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
+import '../json_access.dart';
 
 /// What a run produced.
 class LibMatchRun {
@@ -187,8 +189,9 @@ class LibMatchRunner {
                   if (!verifySeal(v['s'] as String?, <String>[
                     cacheKey,
                     rel,
-                    v['h'] as String,
-                    v['b'] as String,
+                    // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+                    jsonReq<String>(v, 'h'),
+                    jsonReq<String>(v, 'b'),
                   ], secret: secret))
                     return;
                   cache[rel] = v;
@@ -227,7 +230,7 @@ class LibMatchRunner {
         final hit = cache[rel];
         if (hit is Map<String, dynamic> && hit['h'] == h) {
           findings.addAll(
-            (hit['f'] as List<dynamic>).cast<Map<String, dynamic>>(),
+            (jsonReq<List<dynamic>>(hit, 'f')).cast<Map<String, dynamic>>(),
           );
           fresh[rel] = hit;
           cached++;
@@ -269,7 +272,7 @@ class LibMatchRunner {
       // confidence and never auto-fixed as `safe`.
       for (var i = 0; i < findings.length; i++) {
         final f = findings[i];
-        if (!matchesAny(f['file'] as String, config.lowPriority)) continue;
+        if (!matchesAny(jsonReq<String>(f, 'file'), config.lowPriority)) continue;
         final fix = f['fix'] as Map<String, dynamic>?;
         findings[i] = <String, dynamic>{
           ...f,

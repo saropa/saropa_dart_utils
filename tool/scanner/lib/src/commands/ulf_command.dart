@@ -116,7 +116,7 @@ class UlfCommand implements SubcommandRunner {
             'library lib/ directory not found; pass --lib',
           );
         c.out.write(
-          runHitBench(libDir, n: _intOpt(args['members'], 'members')),
+          runHitBench(libDir, n: _intOpt(args.option('members'), 'members')),
         );
         return 0;
     }
@@ -124,7 +124,7 @@ class UlfCommand implements SubcommandRunner {
     final opts = UlfOptions(
       fuzzy: fuzzy,
       debugCanon: action == 'collide',
-      window: _intOpt(args['window'], 'window'),
+      window: _intOpt(args.option('window'), 'window'),
     );
     final corpus = UlfCorpus(opts);
     String proj = target;
@@ -146,7 +146,7 @@ class UlfCommand implements SubcommandRunner {
     final sameAsLib =
         libDir != null &&
         p.equals(p.canonicalize(projDir), p.canonicalize(libDir));
-    final repeat = _intOpt(args['repeat'], 'repeat');
+    final repeat = _intOpt(args.option('repeat'), 'repeat');
     if (libDir != null && args['no-lib'] != true && !sameAsLib)
       corpus.addRoot(libDir, lib: true);
     final libFiles = corpus.files.length;
@@ -164,9 +164,9 @@ class UlfCommand implements SubcommandRunner {
       );
     }
     final ix = UlfIndex(corpus);
-    final level = _level(args['level'] as String);
-    final minTok = _intOpt(args['min-tokens'], 'min-tokens');
-    final top = _intOpt(args['top'], 'top');
+    final level = _level(args.option('level') ?? 'L1');
+    final minTok = _intOpt(args.option('min-tokens'), 'min-tokens');
+    final top = _intOpt(args.option('top'), 'top');
     switch (action) {
       case 'index':
         c.out.writeln(
@@ -201,7 +201,7 @@ class UlfCommand implements SubcommandRunner {
             c.out.writeln(
               '  x${x.occ.length} tok=${x.tokens} ${corpus.hasher.kindName(corpus.table.kind[x.occ.first])}',
             );
-            for (final o in x.occ.take(_intOpt(args['occ'], 'occ'))) {
+            for (final o in x.occ.take(_intOpt(args.option('occ'), 'occ'))) {
               c.out.writeln('     ${corpus.where(o)}');
             }
             c.out.writeln('     ${corpus.snippet(x.occ.first, maxLen: 110)}');
@@ -251,8 +251,16 @@ class UlfCommand implements SubcommandRunner {
 
 /// Parses a numeric CLI option. tryParse + FormatException so a bad value
 /// (e.g. `--top abc`) is a clear usage error, same exception type as before.
-int _intOpt(Object? raw, String name) =>
-    int.tryParse('$raw') ?? (throw FormatException('--$name must be an integer', raw));
+int _intOpt(Object? raw, String name) {
+  // WHY: '$raw' on null yields the string 'null', which hid a missing option
+  // behind a misleading message; handle null explicitly and quote the raw
+  // value so the usage error names both the option and what was supplied.
+  if (raw == null) {
+    throw FormatException('--$name expects an integer, got none');
+  }
+  return int.tryParse('$raw'.trim()) ??
+      (throw FormatException('--$name expects an integer, got "$raw"', raw));
+}
 
 int _level(String s) {
   final t = s.toLowerCase();

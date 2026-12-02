@@ -12,11 +12,13 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:path/path.dart' as p;
 
 import '../catalog/catalog.dart' show CatalogEntry;
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 import '../models.dart';
+// Sorted: '../round_to' sorts after '../models', before sibling imports.
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 import 'literals.dart';
 import 'test_parser.dart';
 import 'util_index.dart';
-import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 const int deltaSchema = 1;
 const double directThreshold = 0.6;
@@ -36,7 +38,7 @@ List<Finding> readFindings(String text) {
     ];
   }
   final list = decoded is Map
-      ? (decoded['findings'] as List<dynamic>? ?? <dynamic>[])
+      ? (jsonOpt<List<dynamic>>(decoded, 'findings') ?? <dynamic>[])
       : decoded as List<dynamic>;
   return <Finding>[
     for (final e in list) Finding.fromJson(e as Map<String, dynamic>),

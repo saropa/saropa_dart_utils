@@ -8,9 +8,10 @@ import 'dart:math' as math;
 
 import 'package:crypto/crypto.dart';
 
-import 'common.dart';
 import '../json_access.dart'; // jsonReq: shared fail-fast JSON reader
+// Sorted: '../round_to' sorts after '../json_access', before sibling imports.
 import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
+import 'common.dart';
 
 /// SHA-256 of [input] as 64 hex chars.
 String sha256Hex(String input) => sha256.convert(utf8.encode(input)).toString();
@@ -98,7 +99,7 @@ List<UtilCandidate> rankCandidates(
       loc = <String, int>{};
   for (final Map<String, dynamic> s in shares) {
     final String repo = jsonReq<String>(s, 'repo');
-    for (final dynamic raw in s['entries'] as List<dynamic>) {
+    for (final dynamic raw in jsonReq<List<dynamic>>(s, 'entries')) {
       final Map<String, dynamic> e = raw as Map<String, dynamic>;
       final String h = jsonReq<String>(e, 'hash');
       repoSet.putIfAbsent(h, () => <String>{}).add(repo);
@@ -306,7 +307,7 @@ ShareRanking rankShares(
       'version': 2,
       'repo': s['repo'],
       'entries': <dynamic>[
-        for (final dynamic e in s['entries'] as List<dynamic>)
+        for (final dynamic e in jsonReq<List<dynamic>>(s, 'entries'))
           <String, dynamic>{
             'hash': (e as Map)['hash'],
             'occurrences': math.min(jsonReq<int>(e, 'occurrences'), perRepoCap),

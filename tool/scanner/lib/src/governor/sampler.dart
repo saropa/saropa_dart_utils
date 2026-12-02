@@ -178,8 +178,17 @@ class MacSampler implements SystemSampler {
   /// free + inactive + speculative pages, in MB.
   static int? parseVmStat(String s) {
     final ps = RegExp(r'page size of (\d+) bytes').firstMatch(s);
-    // tryParse: unparseable page size falls back to the common 4096 default.
-    final size = ps == null ? 4096 : (int.tryParse(ps.group(1) ?? '') ?? 4096);
+    // WHY: 4096 is only a safe default when the header is absent. If the header
+    // matched but its number is unparseable (e.g. overflow), the output is
+    // corrupt, so report unknown (null) rather than guess a page size.
+    final int size;
+    if (ps == null) {
+      size = 4096;
+    } else {
+      final parsed = int.tryParse(ps.group(1) ?? '');
+      if (parsed == null) return null;
+      size = parsed;
+    }
     var pages = 0;
     var any = false;
     for (final key in <String>[

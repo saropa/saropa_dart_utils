@@ -2,11 +2,13 @@
 /// candidate catalog rules from proven matches.
 library;
 
+// Sorted: parent-relative imports precede sibling imports.
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 import 'call_builder.dart';
 import 'roundtrip.dart';
 import 'util_index.dart';
 import 'util_model.dart';
-import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
+import '../json_access.dart';
 
 /// Outcome of [mergeWithCatalog].
 class MergeResult {
@@ -29,8 +31,9 @@ class MergeResult {
 
 bool _overlap(Map<String, dynamic> a, Map<String, dynamic> b) {
   if (a['file'] != b['file']) return false;
-  final ra = a['range'] as Map<String, dynamic>;
-  final rb = b['range'] as Map<String, dynamic>;
+  // WHY: typed reader (json_access) instead of a raw literal-key cast; wrong/missing key -> FormatException, not TypeError.
+  final ra = jsonReq<Map<String, dynamic>>(a, 'range');
+  final rb = jsonReq<Map<String, dynamic>>(b, 'range');
   int key(Map<String, dynamic> r, String l, String c) =>
       (r[l] as int) * 100000 + (r[c] as int);
   final aStart = key(ra, 'startLine', 'startCol');
@@ -50,7 +53,7 @@ MergeResult mergeWithCatalog(
 ) {
   final byFile = <String, List<Map<String, dynamic>>>{};
   for (final c in catalog) {
-    (byFile[c['file'] as String] ??= <Map<String, dynamic>>[]).add(c);
+    (byFile[jsonReq<String>(c, 'file')] ??= <Map<String, dynamic>>[]).add(c);
   }
   final out = <Map<String, dynamic>>[];
   final raised = <Map<String, dynamic>>{};
@@ -65,7 +68,7 @@ MergeResult mergeWithCatalog(
         : util;
     Map<String, dynamic>? hit;
     for (final c
-        in byFile[f['file'] as String] ?? const <Map<String, dynamic>>[]) {
+        in byFile[jsonReq<String>(f, 'file')] ?? const <Map<String, dynamic>>[]) {
       if (_overlap(c, f)) {
         hit = c;
         break;
@@ -154,6 +157,6 @@ List<Map<String, dynamic>> deriveCatalogEntries(
           'derived by saropa_scan libmatch from ${e.value} proven clone(s) of lib/${m.file}; review before adding',
     });
   }
-  entries.sort((a, b) => (a['id'] as String).compareTo(b['id'] as String));
+  entries.sort((a, b) => jsonReq<String>(a, 'id').compareTo(jsonReq<String>(b, 'id')));
   return entries;
 }

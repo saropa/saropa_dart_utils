@@ -119,6 +119,20 @@ Map<String, String> scrubbedEnvironment(
 Directory freshTempDir(String prefix) =>
     Directory.systemTemp.createTempSync(prefix);
 
+/// True when the `/proc/<pid>/status` text [status] reports a resident set
+/// larger than [maxRssBytes].
+///
+/// WHY a separate pure function: the watchdog timer is Linux-only and cannot
+/// be exercised in tests; the parse decision lives here so it can be. An
+/// absent or unparseable `VmRSS` figure means "no reading" and returns false
+/// (never kill on garbage), while a valid figure over the limit returns true.
+bool rssExceedsLimit(String status, int maxRssBytes) {
+  final RegExpMatch? m = RegExp(r'VmRSS:\s+(\d+) kB').firstMatch(status);
+  // tryParse: a figure that overflows int is unparseable -> no reading.
+  final int? rssKb = m == null ? null : int.tryParse(m.group(1) ?? '');
+  return rssKb != null && rssKb * 1024 > maxRssBytes;
+}
+
 /// Runs [exe] with [args] in [workingDirectory] with a scrubbed environment.
 /// Kills the process (SIGKILL) on [timeout] or when combined output exceeds
 /// [maxOutputBytes]. Never inherits the parent environment.
@@ -174,11 +188,7 @@ Future<SandboxResult> runSandboxed(
     mem = Timer.periodic(const Duration(milliseconds: 200), (Timer _) {
       try {
         final String st = File('/proc/${proc.pid}/status').readAsStringSync();
-        final RegExpMatch? m = RegExp(r'VmRSS:\s+(\d+) kB').firstMatch(st);
-        // tryParse: an unparseable RSS figure means "no reading" (no kill),
-        // not a throw that the catch below would silently swallow anyway.
-        final int? rssKb = m == null ? null : int.tryParse(m.group(1) ?? '');
-        if (rssKb != null && rssKb * 1024 > maxRssBytes) {
+        if (rssExceedsLimit(st, maxRssBytes)) {
           memExceeded = true;
           kill();
         }

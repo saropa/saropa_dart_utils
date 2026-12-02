@@ -6,9 +6,11 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
+import '../../json_access.dart'; // jsonReq: fail-fast typed JSON reads
+// Sorted: '../../round_to' sorts directly after '../../json_access'.
+import '../../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 import '../clone_models.dart';
 import 'options.dart';
-import '../../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// One candidate block (function, whole statement list, statement run,
 /// expression) in the graph.
@@ -129,11 +131,11 @@ class SimilarityGraph {
 
   static SimilarityGraph fromJson(Map<String, dynamic> j) {
     final g = SimilarityGraph(
-      floor: (j['floor'] as num).toDouble(),
-      buildKey: j['buildKey'] as String,
-      digest: j['digest'] as String,
+      floor: jsonReq<num>(j, 'floor').toDouble(),
+      buildKey: jsonReq<String>(j, 'buildKey'),
+      digest: jsonReq<String>(j, 'digest'),
     );
-    for (final raw in j['nodes'] as List) {
+    for (final raw in jsonReq<List<dynamic>>(j, 'nodes')) {
       final r = raw as List;
       final b =
           CloneBlock(
@@ -169,7 +171,7 @@ class SimilarityGraph {
         ),
       );
     }
-    for (final raw in j['edges'] as List) {
+    for (final raw in jsonReq<List<dynamic>>(j, 'edges')) {
       final r = raw as List;
       g.edges.add(
         GraphEdge(

@@ -1,7 +1,8 @@
 // Feature 8: impact estimates (LOC saved, complexity removed, minutes saved).
 // CLI: scan --impact
-import 'common.dart';
+// Sorted: parent-relative imports precede sibling imports.
 import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
+import 'common.dart';
 
 /// Per-finding / total impact. Estimates are heuristics, labelled as such.
 class Impact {

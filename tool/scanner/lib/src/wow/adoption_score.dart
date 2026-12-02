@@ -7,9 +7,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'common.dart';
-import '../state_dir.dart';
+import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean map reads
+// Sorted: '../round_to' sorts between '../json_access' and '../state_dir'.
 import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
+import '../state_dir.dart';
+import 'common.dart';
 
 /// Counts usages of any of [memberNames] in [source] (`.name` or `name(`),
 /// ignoring comment-only lines. Only counted when the file imports the lib.
@@ -159,10 +161,15 @@ List<TrendPoint> loadAdoptionTrend(String projectDir) {
     try {
       final Map<String, dynamic> j =
           jsonDecode(f.readAsStringSync()) as Map<String, dynamic>;
-      final double? p = ((j['overall'] as Map)['percent'] as num?)?.toDouble();
+      // jsonReq keeps the old fail-fast (missing key -> caught below, file skipped).
+      final Map<dynamic, dynamic> overall = jsonReq<Map<dynamic, dynamic>>(
+        j,
+        'overall',
+      );
+      final double? p = jsonOpt<num>(overall, 'percent')?.toDouble();
       out.add(
         TrendPoint(
-          j['timestamp'] as String,
+          jsonReq<String>(j, 'timestamp'),
           p,
           (p != null && prev != null) ? p - prev : null,
         ),

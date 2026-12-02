@@ -6,11 +6,12 @@ import 'dart:io';
 import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
+// Sorted: '../round_to' sorts before '../runner_api' ('o' < 'u').
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 import '../runner_api.dart';
 import '../wow/adoption_score.dart';
 import '../wow/impact.dart';
 import 'wow_support.dart';
-import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// Colour band for an adoption percentage (shields.io colour names).
 String badgeColor(double? percent) {
@@ -150,7 +151,8 @@ class StatsCommand implements SubcommandRunner {
       return 0;
     }
 
-    final int top = int.tryParse(args['top'] as String) ?? 5;
+    // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
+    final int top = int.tryParse(args.option('top') ?? '') ?? 5;
     final String? minStr = args['min-adoption'] as String?;
     final double? minAdoption = minStr == null ? null : double.tryParse(minStr);
     if (minStr != null && minAdoption == null)

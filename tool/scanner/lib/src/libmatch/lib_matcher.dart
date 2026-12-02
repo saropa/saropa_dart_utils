@@ -8,6 +8,8 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart' show sha1;
 
+// Sorted: parent-relative imports precede sibling imports.
+import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 import 'call_builder.dart';
 import 'options.dart';
 import 'project_unit.dart';
@@ -16,7 +18,6 @@ import 'tokens.dart';
 import 'unifier.dart';
 import 'util_index.dart';
 import 'util_model.dart';
-import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 
 /// How a window relates to the util.
 enum MatchTier { near, literal, exact }

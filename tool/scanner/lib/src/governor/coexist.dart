@@ -5,8 +5,9 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'platform.dart';
+// Sorted: parent-relative imports precede sibling imports.
 import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
+import 'platform.dart';
 
 /// A process with its recent CPU use (percent of ONE core).
 class ProcSample {

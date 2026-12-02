@@ -155,10 +155,15 @@ class _State {
     while (log.length > mark) {
       final e = log.removeLast();
       if (e.startsWith('h')) {
-        // tryParse: log entries are written by this class; a malformed one
-        // has nothing to undo, so it is skipped instead of throwing.
+        // WHY: log entries are written only by this class, so a malformed
+        // 'h<N>' entry means internal state corruption. Silently skipping it
+        // would leave a stale hole binding and corrupt later unification, so
+        // fail loudly.
         final hole = int.tryParse(e.substring(1));
-        if (hole != null) holes.remove(hole);
+        if (hole == null) {
+          throw StateError('Malformed hole rollback log entry: "$e"');
+        }
+        holes.remove(hole);
       } else {
         final n = e.substring(1);
         final p = l2p.remove(n);
