@@ -36,6 +36,9 @@ abstract final class JsonUtils {
     } on FormatException catch (e, stackTrace) {
       // Structured log instead of debugPrint, so the stack trace is not printed
       // to stdout; the caller still gets null as the failure signal.
+      // The trace is kept for debugging: dart:developer log() feeds developer
+      // tooling, not UI. The rule only sees that when types are resolved.
+      // ignore: saropa_lints/avoid_stack_trace_in_production -- false positive: dart:developer log() is not user-visible
       log('JsonUtils.jsonDecodeSafe failed', error: e, stackTrace: stackTrace);
 
       return null;
@@ -94,6 +97,9 @@ abstract final class JsonUtils {
     } on FormatException catch (e, stackTrace) {
       // Structured log instead of debugPrint, so the stack trace is not printed
       // to stdout; the caller still gets false as the failure signal.
+      // The trace is kept for debugging: dart:developer log() feeds developer
+      // tooling, not UI. The rule only sees that when types are resolved.
+      // ignore: saropa_lints/avoid_stack_trace_in_production -- false positive: dart:developer log() is not user-visible
       log('JsonUtils.isJson testDecode failed', error: e, stackTrace: stackTrace);
 
       return false;
@@ -175,6 +181,9 @@ abstract final class JsonUtils {
     } on FormatException catch (e, stackTrace) {
       // Structured log instead of debugPrint, so the stack trace is not printed
       // to stdout; the caller still gets null as the failure signal.
+      // The trace is kept for debugging: dart:developer log() feeds developer
+      // tooling, not UI. The rule only sees that when types are resolved.
+      // ignore: saropa_lints/avoid_stack_trace_in_production -- false positive: dart:developer log() is not user-visible
       log('JsonUtils.tryJsonDecodeListMap failed', error: e, stackTrace: stackTrace);
 
       return null;
@@ -199,6 +208,9 @@ abstract final class JsonUtils {
     } on FormatException catch (e, stackTrace) {
       // Structured log instead of debugPrint, so the stack trace is not printed
       // to stdout; the caller still gets null as the failure signal.
+      // The trace is kept for debugging: dart:developer log() feeds developer
+      // tooling, not UI. The rule only sees that when types are resolved.
+      // ignore: saropa_lints/avoid_stack_trace_in_production -- false positive: dart:developer log() is not user-visible
       log('JsonUtils.tryJsonDecodeList failed', error: e, stackTrace: stackTrace);
 
       return null;
