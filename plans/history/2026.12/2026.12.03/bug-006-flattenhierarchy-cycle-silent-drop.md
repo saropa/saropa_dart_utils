@@ -120,7 +120,7 @@ group('flattenHierarchy malformed input', () {
 
 ## Commits
 
-<!-- Add commit hashes as fixes land. -->
+- `1c19dfc` Throw on cycles and conflicting ids in flattenHierarchy
 
 ---
 
