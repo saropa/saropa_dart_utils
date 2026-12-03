@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 Purpose, restated: find where code could use `saropa_dart_utils` (primary), and find repeated code worth extracting (useful without the package too).
 
+### Fixed
+
+- `scan`, `dupes` and `fix` failed on Windows with `SignalException: Failed to listen for SIGTERM` (errno 50). SIGTERM is no longer watched on Windows, and signal registration errors are ignored on every host.
+
 ### Added
 
 - Library match in `scan`, on by default (`--no-lib-match`, config `libMatch: false`): code that copies a util member is reported with the catalog findings, de-duplicated; agreeing findings corroborate each other. The prebuilt `assets/catalog/libindex.json` (1102 members, embedded in the executable) is used, else an index is built from the installed package. Reports lead with "N opportunities to use saropa_dart_utils in M files"; JSON summary gains `utilsOpportunities`, `utilsOpportunityFiles`, `byUtil`, `needsUpgrade`, `repeatedCodeClusters`.

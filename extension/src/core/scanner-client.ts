@@ -28,6 +28,12 @@ const LONG_RUNNING = new Set(['scan', 'dupes', 'fix']);
 const sleep = (ms: number, token: CancelToken): Promise<void> => new Promise((r) => { const t = setTimeout(r, ms); token.onCancel(() => { clearTimeout(t); r(); }); });
 interface RunOut { stdout: string; stderr: string; code: number; done?: Record<string, unknown> }
 
+/** Returned by refreshCatalog when there is nothing to regenerate; the command shows it instead of claiming a refresh. */
+export const CATALOG_BUILT_IN = 'The rule catalog is built into the scanner; new rules arrive with extension updates.';
+
+/** CLI message when `catalog --refresh` finds no saropa_dart_utils source tree to derive the catalog from. */
+const NO_LIBRARY_SOURCE = 'Cannot find the library lib/ directory';
+
 /** Cap on retained stdout/stderr text so a huge report cannot exhaust extension-host memory. */
 const MAX_CAPTURE = 256 * 1024 * 1024;
 
@@ -141,8 +147,19 @@ export class CliScannerClient implements ScannerClient {
     return r.stdout;
   }
 
-  refreshCatalog(root: string, token: CancelToken): Promise<string> {
-    return this.text(['catalog', '--refresh'], root, token);
+  /**
+   * `catalog --refresh` regenerates the catalog from a saropa_dart_utils source checkout. A compiled scanner (bundled, built
+   * or downloaded) carries its catalog inside the executable and has no such checkout, so that one refusal is a normal state:
+   * report the loaded catalog instead of failing. Every other error still rejects.
+   */
+  async refreshCatalog(root: string, token: CancelToken): Promise<string> {
+    try {
+      return await this.text(['catalog', '--refresh'], root, token);
+    } catch (e) {
+      if (!(e instanceof Error) || !e.message.includes(NO_LIBRARY_SOURCE)) { throw e; }
+      return `${CATALOG_BUILT_IN}
+${await this.text(['catalog'], root, token)}`;
+    }
   }
 
   async excludeList(root: string, token: CancelToken): Promise<string[]> {

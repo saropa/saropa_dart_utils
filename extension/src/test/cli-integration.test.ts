@@ -9,7 +9,7 @@ import * as path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Token } from '../core/cancel-token';
 import { parseDoctor } from '../core/doctor';
-import { CliScannerClient } from '../core/scanner-client';
+import { CATALOG_BUILT_IN, CliScannerClient } from '../core/scanner-client';
 import { ProgressEvent } from '../progress/progress-events';
 
 const BIN = process.env.SAROPA_SCAN_BIN;
@@ -22,6 +22,13 @@ describe.skipIf(!BIN || !fs.existsSync(BIN ?? ''))('real saropa_scan binary', ()
   beforeAll(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'saropa-demo-')); fs.cpSync(DEMO, root, { recursive: true }); });
   afterAll(() => { if (root) { fs.rmSync(root, { recursive: true, force: true }); } });
 
+  // Regression: a compiled scanner has no library source tree, which used to surface as a failed "Refresh Catalog".
+  it('refreshCatalog: a compiled scanner reports its built-in catalog instead of failing', async () => {
+    const out = await client.refreshCatalog(root, new Token());
+    expect(out.startsWith(CATALOG_BUILT_IN)).toBe(true);
+    expect(out).toContain('matchable rules');
+  });
+
   it('scan: exit 1 is success-with-findings, summary and progress parse', async () => {
     const ev: ProgressEvent[] = [];
     const r = await client.scan(opts(root), new Token(), (e) => ev.push(e));
@@ -29,7 +36,8 @@ describe.skipIf(!BIN || !fs.existsSync(BIN ?? ''))('real saropa_scan binary', ()
     expect(r.findings.length).toBeGreaterThan(0);
     expect(r.summary?.total).toBe(r.findings.length);
     expect(r.summary?.filesScanned).toBeGreaterThan(0);
-    expect(ev[0].event).toBe('start'); expect(ev[ev.length - 1].event).toBe('done');
+    // Polite mode adds --lock wait, so governor lock/throttle events may precede 'start'.
+    expect(ev.find((e) => e.event !== 'lock' && e.event !== 'throttle')?.event).toBe('start'); expect(ev[ev.length - 1].event).toBe('done');
     expect(r.hidden).toBe(0); // an explicit --min-confidence replaces the hidden-below-0.5 default
   });
   it('scan with a higher threshold returns fewer findings', async () => {

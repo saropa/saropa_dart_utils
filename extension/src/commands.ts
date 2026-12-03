@@ -5,6 +5,7 @@ import { Token } from './core/cancel-token';
 import { findingToDiagnostic, safetyAllowed } from './core/mapping';
 import { resolveInsideWorkspace } from './core/safe-path';
 import { LOG_DIR, reportPath } from './core/run-log';
+import { CATALOG_BUILT_IN } from './core/scanner-client';
 import { FindingStore } from './core/store';
 import { Finding, ScanCancelledError, ScannerClient } from './core/types';
 import { formatDoctor, parseDoctor } from './core/doctor';
@@ -104,7 +105,12 @@ export function registerCommands(d: CommandDeps): void {
     try { await vscode.window.showTextDocument(vscode.Uri.file(resolveInsideWorkspace(d.root(), `${LOG_DIR}/run.log`) ?? '')); } catch { d.output.show(); }
   });
   reg('refreshCatalog', async () => {
-    try { d.output.appendLine(await d.client.refreshCatalog(d.root(), new Token())); void vscode.window.showInformationMessage('Saropa catalog refreshed.'); }
+    try {
+      const out = await d.client.refreshCatalog(d.root(), new Token());
+      d.output.appendLine(out);
+      // A compiled scanner has nothing to regenerate; saying "refreshed" there would be false.
+      void vscode.window.showInformationMessage(out.startsWith(CATALOG_BUILT_IN) ? `Saropa Utils: ${CATALOG_BUILT_IN}` : 'Saropa catalog refreshed.');
+    }
     catch (e) { if (handleUntrusted(e)) { return; } void vscode.window.showErrorMessage(`Catalog refresh failed: ${e instanceof Error ? e.message : String(e)}`); }
   });
   reg('doctor', async () => {

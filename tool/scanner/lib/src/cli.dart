@@ -25,6 +25,7 @@ import 'report/report.dart';
 import 'runner_api.dart';
 import 'runner_wiring.dart';
 import 'scan.dart';
+import 'signals.dart';
 import 'state_dir.dart';
 import 'verify/apply_verification.dart';
 import 'verify/verify_cli.dart' show runVerifyCatalog;
@@ -280,25 +281,13 @@ Future<int> runCli(
   final cmd = args.first;
   final rest = args.sublist(1);
   final token = cancel ?? CancelToken();
-  final subs = <StreamSubscription<ProcessSignal>>[];
-  if (cancel == null && (cmd == 'scan' || cmd == 'fix' || cmd == 'dupes')) {
-    for (final sig in <ProcessSignal>[
-      ProcessSignal.sigint,
-      ProcessSignal.sigterm,
-    ]) {
-      try {
-        subs.add(
-          sig.watch().listen(
-                (_) => token.cancel(
-                  sig == ProcessSignal.sigint ? 'SIGINT' : 'SIGTERM',
-                ),
-              ),
-        );
-      } on Object {
-        // Signal not supported on this platform.
-      }
-    }
-  }
+  // Only the long-running commands need graceful cancellation, and only when the
+  // embedder has not supplied its own token. watchStopSignals skips signals the
+  // host cannot watch (SIGTERM on Windows).
+  final subs =
+      cancel == null && (cmd == 'scan' || cmd == 'fix' || cmd == 'dupes')
+          ? watchStopSignals(token.cancel)
+          : <StreamSubscription<ProcessSignal>>[];
   try {
     switch (cmd) {
       case 'scan':

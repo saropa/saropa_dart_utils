@@ -38,6 +38,24 @@ cspell:disable
 
 ---
 
+## [Unreleased]
+
+Scanner commands work on Windows again: scans, repeated-code search and fixes no longer fail with a `SIGTERM` error, and "Refresh Catalog" no longer reports a missing library folder. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+### Fixed
+
+- **Scanner: `scan`, `dupes` and `fix` failed on Windows with `SignalException: Failed to listen for SIGTERM` (errno 50)** — Windows cannot watch SIGTERM, and the refusal arrives as a stream error that the surrounding `try` never caught. Signal wiring now lives in `tool/scanner/lib/src/signals.dart` (`watchStopSignals`): SIGINT only on Windows, SIGINT and SIGTERM elsewhere, with registration errors ignored. `watch` uses the same helper, so it now also stops cleanly on SIGTERM outside Windows. Test: `tool/scanner/test/platform/signals_test.dart`.
+- **Extension: "Refresh Catalog" failed with `Cannot find the library lib/ directory`** — a compiled scanner carries its catalog inside the executable. The command now says so and writes the loaded catalog summary to the output channel; with a `saropa_dart_utils` source checkout it still regenerates.
+
+<details>
+<summary>Maintenance</summary>
+
+- **`JsonUtils`: suppressed four `avoid_stack_trace_in_production` false positives** — the flagged calls are `dart:developer` `log()`, which is not user-visible output. Stack traces are kept; no behavior change.
+
+</details>
+
+---
+
 ## [2.1.2]
 
 Release pipeline fixes only: the 2.1.1 publish was blocked by a CI formatting check, so this release carries the same features with a working publish. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-2)

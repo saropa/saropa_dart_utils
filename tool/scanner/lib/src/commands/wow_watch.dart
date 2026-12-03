@@ -14,6 +14,7 @@ import '../runner_api.dart';
 import '../scan.dart';
 import '../wow/incremental_cache.dart';
 import 'wow_support.dart';
+import '../signals.dart';
 import '../state_dir.dart';
 
 String _clock(DateTime t) =>
@@ -75,13 +76,10 @@ class WatchCommand implements SubcommandRunner {
       if (!stopped.isCompleted) stopped.complete();
     }
 
+    // Shared helper: ends the watch loop cleanly on SIGINT (and SIGTERM where the
+    // host supports it), and never fails the command if a signal is unwatchable.
     final List<StreamSubscription<ProcessSignal>> subs =
-        <StreamSubscription<ProcessSignal>>[];
-    try {
-      subs.add(ProcessSignal.sigint.watch().listen((_) => requestStop()));
-    } on Object {
-      // Signals unsupported on this platform.
-    }
+        watchStopSignals((_) => requestStop());
     unawaited(c.cancel?.whenCancelled.then((_) => requestStop()));
 
     final IncrementalCache cache = IncrementalCache(
