@@ -3,7 +3,7 @@
 **File:** `lib/graph/hierarchy_utils.dart`
 **Severity:** 🟡 Medium
 **Category:** Data Loss
-**Status:** Open
+**Status:** Closed
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -104,7 +104,17 @@ group('flattenHierarchy malformed input', () {
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+`lib/graph/hierarchy_utils.dart`, signature unchanged:
+
+- `flattenHierarchy` throws `ArgumentError`, naming the ids, for nodes unreachable from a root (parent cycle, self-parent, and their descendants).
+- It throws `ArgumentError`, naming the ids, for one id listed with different parents. Null and `''` compare as equal.
+- Exact duplicates behave as before: a repeated child is collapsed; a repeated root is emitted, with its subtree, once per listing.
+- A child map is built once (O(n)) and walked with an explicit stack. Output order for valid input is unchanged.
+- Dartdoc corrected on `flattenHierarchy` and `hierarchyFromParentIds` (behavior of the latter unchanged).
+
+`test/graph/hierarchy_utils_test.dart`: added ordering, 100000-deep chain, cycle, self-parent, conflicting duplicate and exact duplicate tests. 21 of 21 pass.
+
+`CHANGELOG.md`: entry under Unreleased.
 
 ---
 
