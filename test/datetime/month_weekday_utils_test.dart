@@ -75,6 +75,27 @@ void main() {
       );
     });
 
+    // Regression: stepping back with fixed 24h Durations crossed a DST change
+    // in zones that switch late in a month, yielding 01:00 or the previous day.
+    // The sweep covers pre-2007 US and current EU late-month transitions; it
+    // only exercises the bug when the host zone observes such a transition.
+    test('returns local midnight on the right weekday across DST changes', () {
+      for (int year = 1990; year <= 2035; year++) {
+        for (int month = DateTime.january; month <= DateTime.december; month++) {
+          for (int weekday = DateTime.monday; weekday <= DateTime.sunday; weekday++) {
+            final DateTime result = MonthWeekdayUtils.lastWeekdayOfMonth(year, month, weekday);
+            final DateTime midnight = DateTime(result.year, result.month, result.day);
+
+            expect(result, midnight);
+            expect(result.weekday, weekday);
+            expect(result.month, month);
+            // Last occurrence: one week later falls outside the month.
+            expect(DateTime(year, month, result.day + 7).month, isNot(month));
+          }
+        }
+      }
+    });
+
     test('handles December (next-month rollover) (last Thursday Dec 2026)', () {
       expect(
         MonthWeekdayUtils.lastWeekdayOfMonth(2026, 12, DateTime.thursday),

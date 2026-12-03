@@ -60,7 +60,6 @@ String formatDuration(
   final int hours = d.inHours % 24;
   final int minutes = d.inMinutes % 60;
   final int seconds = d.inSeconds % 60;
-  final int millis = d.inMilliseconds % 1000;
   final String? dPart = _formatUnit(days, isShort, 'd', _kDay, _kDays);
   if (dPart != null) parts.add(dPart);
   final String? hPart = _formatUnit(hours, isShort, 'h', _kHour, _kHours);
@@ -69,6 +68,9 @@ String formatDuration(
   if (mPart != null) parts.add(mPart);
   final String? sPart = _secondsPart(d, seconds, parts, isIncludeSeconds, isShort);
   if (sPart != null) parts.add(sPart);
+  // Computed beside its only use; Duration is immutable, so the value is the
+  // same wherever it is read.
+  final int millis = d.inMilliseconds % 1000;
   final String? msPart = _millisPart(millis, isIncludeMilliseconds, isShort);
   if (msPart != null) parts.add(msPart);
   return parts.isEmpty ? (isShort ? _kZeroS : _kZeroSeconds) : parts.join(' ');

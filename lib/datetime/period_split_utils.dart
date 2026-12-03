@@ -12,6 +12,7 @@ List<(DateTime, DateTime)> splitByMonth(DateTime start, DateTime end) {
     // Last day of the current month via calendar fields (day 0 of next month),
     // NOT `next.subtract(Duration(days: 1))`: a fixed 24h step on a LOCAL
     // DateTime drifts off midnight across a DST boundary.
+    // ignore: avoid_datetime_constructor -- intentional rollover: day 0 of the next month is the current month's last day
     final DateTime monthEnd = DateTime(cur.year, cur.month + 1, 0);
     final DateTime segmentEnd = next.isAfter(end) ? end : monthEnd;
     if (cur.isBefore(end) || cur.isAtSameMomentAs(end)) {

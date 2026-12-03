@@ -58,6 +58,7 @@ abstract final class DayInMonthCalculations {
   /// `firstDayOfMonth(2024, 3)` is `DateTime(2024, 3, 1)`.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: avoid_datetime_constructor -- normalizing an out-of-range month is the documented contract; the omitted day (1) exists in every month
   static DateTime firstDayOfMonth(int year, int month) => DateTime(year, month);
 
   /// Last calendar day of [month] in [year] at local midnight.
@@ -73,6 +74,7 @@ abstract final class DayInMonthCalculations {
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
+  // ignore: avoid_datetime_constructor -- intentional rollover: day 0 of the next month is this month's last day (month 13 becomes next January)
   static DateTime lastDay(int year, int month) => DateTime(year, month + 1, 0);
 
   // ---- Named ordinal-weekday wrappers (the additive readability layer) ----

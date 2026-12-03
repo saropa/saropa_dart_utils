@@ -131,13 +131,16 @@ class ResourcePool<T> {
   /// Audited: 2026-06-12 11:26 EDT
   Future<void> close() async {
     _isClosed = true;
-    final List<T> toDispose = List<T>.of(_idle);
-    _idle.clear();
     // Fail anyone parked on a slot that will now never free.
     for (final Completer<T> waiter in _waiters) {
       waiter.completeError(StateError('ResourcePool is closed'), StackTrace.current);
     }
     _waiters.clear();
+    // Snapshot then empty the idle list next to the disposal loop. Both stay
+    // ahead of the first await, and failing the waiters above runs no listener
+    // synchronously, so nothing can touch the idle list before this copy.
+    final List<T> toDispose = List<T>.of(_idle);
+    _idle.clear();
     for (final T resource in toDispose) {
       await _dispose(resource);
     }

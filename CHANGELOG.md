@@ -40,10 +40,11 @@ cspell:disable
 
 ## [Unreleased]
 
-Scanner commands work on Windows again: scans, repeated-code search and fixes no longer fail with a `SIGTERM` error, and "Refresh Catalog" no longer reports a missing library folder. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+Scanner commands work on Windows again: scans, repeated-code search and fixes no longer fail with a `SIGTERM` error, and "Refresh Catalog" no longer reports a missing library folder. The last-weekday-of-month helpers now stay on the correct date across daylight-saving changes. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
 
 ### Fixed
 
+- **`MonthWeekdayUtils.lastWeekdayOfMonth` could return the wrong date across a DST change** — it stepped back with fixed 24-hour `Duration`s on a local `DateTime`, so in a time zone that switches late in a month the result landed at 01:00, or at 23:00 on the previous day. It now uses calendar fields and returns local midnight. This also covers the `last*` helpers of `DayInMonthCalculations` that delegate to it. Test: `test/datetime/month_weekday_utils_test.dart`.
 - **Scanner: `scan`, `dupes` and `fix` failed on Windows with `SignalException: Failed to listen for SIGTERM` (errno 50)** — Windows cannot watch SIGTERM, and the refusal arrives as a stream error that the surrounding `try` never caught. Signal wiring now lives in `tool/scanner/lib/src/signals.dart` (`watchStopSignals`): SIGINT only on Windows, SIGINT and SIGTERM elsewhere, with registration errors ignored. `watch` uses the same helper, so it now also stops cleanly on SIGTERM outside Windows. Test: `tool/scanner/test/platform/signals_test.dart`.
 - **Extension: "Refresh Catalog" failed with `Cannot find the library lib/ directory`** — a compiled scanner carries its catalog inside the executable. The command now says so and writes the loaded catalog summary to the output channel; with a `saropa_dart_utils` source checkout it still regenerates.
 
@@ -51,6 +52,7 @@ Scanner commands work on Windows again: scans, repeated-code search and fixes no
 <summary>Maintenance</summary>
 
 - **`JsonUtils`: suppressed four `avoid_stack_trace_in_production` false positives** — the flagged calls are `dart:developer` `log()`, which is not user-visible output. Stack traces are kept; no behavior change.
+- **Lint cleanup** — resolved `avoid_datetime_constructor` (intentional rollovers carry a reasoned ignore), `move_variable_closer_to_its_usage` (`ResourcePool.close`, `formatDuration`, the cron field parser) and `document_analyzer_ignore_rationale` (`JsonUtils`). No behavior change.
 
 </details>
 

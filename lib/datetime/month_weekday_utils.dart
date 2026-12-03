@@ -2,10 +2,6 @@ import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/datetime/date_constants.dart';
 import 'package:saropa_dart_utils/datetime/date_time_extensions.dart';
 
-/// One day, used to step off a month boundary.
-/// Audited: 2026-06-12 11:26 EDT
-const Duration _oneDay = Duration(days: 1);
-
 /// Static `(year, month)`-keyed weekday-occurrence helpers, the no-seed
 /// counterpart to the `DateTime.getNthWeekdayOfMonthInYear` instance extension.
 ///
@@ -62,13 +58,22 @@ abstract final class MonthWeekdayUtils {
   static DateTime lastWeekdayOfMonth(int year, int month, int weekday) {
     // Day 0 of the NEXT month is the last day of THIS month (handles 28/29/30/31
     // and the December roll-over, where month + 1 = 13 normalizes to January).
-    final DateTime lastDayOfMonth = DateTime(year, month + 1).subtract(_oneDay);
+    // ignore: avoid_datetime_constructor -- intentional rollover: day 0 of the next month is this month's last day
+    final DateTime lastDayOfMonth = DateTime(year, month + 1, 0);
 
     // Step back to the most recent matching weekday. The +7 keeps the modulus
     // non-negative when the month ends earlier in the week than [weekday].
     final int daysToSubtract =
         (lastDayOfMonth.weekday - weekday + DateConstants.daysPerWeek) % DateConstants.daysPerWeek;
 
-    return lastDayOfMonth.subtract(Duration(days: daysToSubtract));
+    // Step back using calendar fields, NOT `subtract(Duration(days: ...))`: a
+    // fixed 24h step on a LOCAL DateTime that crosses a DST change lands at
+    // 23:00 of the previous day (wrong date) or 01:00 (not midnight). The day
+    // cannot roll over: it is at most 6 below the month's last day (>= 22).
+    return DateTime(
+      lastDayOfMonth.year,
+      lastDayOfMonth.month,
+      lastDayOfMonth.day - daysToSubtract,
+    );
   }
 }

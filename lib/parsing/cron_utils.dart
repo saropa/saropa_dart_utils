@@ -171,7 +171,6 @@ bool _parsePart(String part, int min, int max, Set<int> out) {
   if (stepSplit.length > 2) {
     return false;
   }
-  final String rangePart = stepSplit[0];
   int step = 1;
   if (stepSplit.length == 2) {
     final int? parsedStep = int.tryParse(stepSplit[1]);
@@ -185,6 +184,9 @@ bool _parsePart(String part, int min, int max, Set<int> out) {
   // forms here, each producing a different span that the step then walks.
   int rangeStart;
   int rangeEnd;
+  // Declared beside the branching that reads it; the split list is never
+  // mutated, and String.split always yields at least one element.
+  final String rangePart = stepSplit[0];
   if (rangePart == '*') {
     // Wildcard: the whole legal span for this field (e.g. 0-59 for minutes).
     rangeStart = min;
