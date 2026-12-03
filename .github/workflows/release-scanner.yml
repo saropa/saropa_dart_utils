@@ -71,7 +71,7 @@ jobs:
         env:
           SAROPA_SKIP_SCANNER_BUNDLE: '1'
         working-directory: extension
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vsix-${{ matrix.vsce }}
           path: extension/*.vsix
@@ -99,7 +99,7 @@ jobs:
         env:
           SAROPA_SKIP_SCANNER_BUNDLE: '1'
         working-directory: extension
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vsix-universal
           path: extension/*.vsix
