@@ -2,6 +2,8 @@ import 'dart:async';
 // dart:developer log replaces debugPrint: it passes the error and stack trace
 // as structured fields instead of printing them as text to stdout.
 import 'dart:developer' show log;
+// Why and when to remove the avoid_stack_trace_in_production ignores below:
+// see the note at the top of lib/json/json_utils.dart.
 
 import 'package:saropa_dart_utils/async/async_semaphore_utils.dart' show AsyncAction;
 
@@ -25,6 +27,7 @@ Future<List<Object?>> allSettled<T>(
     } on Object catch (e, st) {
       // Structured log instead of debugPrint, so the stack trace is not printed
       // to stdout. Error + stack are also returned to the caller in results.
+      // ignore: saropa_lints/avoid_stack_trace_in_production -- false positive: dart:developer log() is not user-visible
       log('allSettled: future $i failed', error: e, stackTrace: st);
       results[i] = <Object>[e, st];
     }
@@ -53,6 +56,7 @@ Future<T> retryTimes<T>(
       if (attempts >= maxAttempts) {
         // Structured log instead of debugPrint, so the stack trace is not printed
         // to stdout. The error is rethrown to the caller below.
+        // ignore: saropa_lints/avoid_stack_trace_in_production -- false positive: dart:developer log() is not user-visible
         log('retryTimes failed after $times', error: e, stackTrace: st);
         rethrow;
       }

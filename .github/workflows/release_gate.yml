@@ -47,3 +47,12 @@ jobs:
 
       - name: Publish dry run
         run: dart pub publish --dry-run
+
+      # Report only: lists saropa_lints ignore comments that no longer
+      # suppress anything. It works on a temporary copy and never blocks the
+      # gate; !cancelled() keeps the report when the dry run fails.
+      - name: Stale lint ignore report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 20
+        run: python3 scripts/check_stale_ignores.py

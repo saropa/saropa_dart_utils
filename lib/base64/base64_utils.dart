@@ -2,6 +2,8 @@ import 'dart:convert';
 // dart:developer log replaces debugPrint: it passes the error and stack trace
 // as structured fields instead of printing them as text to stdout.
 import 'dart:developer' show log;
+// Why and when to remove the avoid_stack_trace_in_production ignores below:
+// see the note at the top of lib/json/json_utils.dart.
 
 import 'package:flutter/foundation.dart';
 import 'package:meta/meta.dart';
@@ -56,6 +58,7 @@ abstract final class Base64Utils {
     } on FormatException catch (e, stackTrace) {
       // Structured log instead of debugPrint, so the stack trace is not printed
       // to stdout; the caller still gets null as the failure signal.
+      // ignore: saropa_lints/avoid_stack_trace_in_production -- false positive: dart:developer log() is not user-visible
       log('Base64Utils.compressText failed', error: e, stackTrace: stackTrace);
 
       return null;
@@ -101,6 +104,7 @@ abstract final class Base64Utils {
     } on FormatException catch (e, stackTrace) {
       // Structured log instead of debugPrint, so the stack trace is not printed
       // to stdout; the caller still gets null as the failure signal.
+      // ignore: saropa_lints/avoid_stack_trace_in_production -- false positive: dart:developer log() is not user-visible
       log('Base64Utils.decompressText failed', error: e, stackTrace: stackTrace);
 
       return null;
