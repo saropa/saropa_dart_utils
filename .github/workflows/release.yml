@@ -82,7 +82,7 @@ jobs:
           run-id: ${{ env.RUN_ID }}
           github-token: ${{ github.token }}
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v6
         with:
           # ovsx needs Node 22 or newer.
           node-version: "22"
