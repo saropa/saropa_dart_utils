@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saropa_dart_utils/caching/ttl_cache.dart';
 
-// TtlCache uses wall-clock DateTime.now() for expiry, which fake_async cannot
-// advance, so the expiry tests use short real delays instead.
+// The expiry tests drive TtlCache through its injectable clock. They used to
+// sleep for real, which failed under load whenever a delay overshot the TTL.
 void main() {
   group('TtlCache', () {
     test('ttl getter reflects the configured duration', () {
@@ -19,10 +19,15 @@ void main() {
       expect(TtlCache<String, int>(const Duration(minutes: 5)).get('nope'), isNull);
     });
 
-    test('returns null after the entry expires and purges it', () async {
-      final TtlCache<String, int> c = TtlCache<String, int>(const Duration(milliseconds: 20))
-        ..set('x', 1);
-      await Future<void>.delayed(const Duration(milliseconds: 50));
+    test('returns null after the entry expires and purges it', () {
+      // Virtual clock: time moves only when the test assigns it.
+      DateTime time = DateTime.utc(2026);
+      final TtlCache<String, int> c = TtlCache<String, int>(
+        const Duration(milliseconds: 20),
+        now: () => time,
+      )..set('x', 1);
+      // Just past the 20ms TTL.
+      time = time.add(const Duration(milliseconds: 21));
       expect(c.get('x'), isNull); // expired
       expect(c.toString(), contains('length: 0')); // purged on read
     });
@@ -33,14 +38,27 @@ void main() {
       expect(c.get('x'), 1);
     });
 
-    test('re-setting a key refreshes its expiry', () async {
-      final TtlCache<String, int> c = TtlCache<String, int>(const Duration(milliseconds: 60))
-        ..set('x', 1);
-      await Future<void>.delayed(const Duration(milliseconds: 40));
+    test('returns the value at the exact expiry instant', () {
+      // Pins the boundary, which only an injected clock can hit precisely.
+      DateTime time = DateTime.utc(2026);
+      final TtlCache<String, int> c = TtlCache<String, int>(
+        const Duration(milliseconds: 20),
+        now: () => time,
+      )..set('x', 1);
+      time = time.add(const Duration(milliseconds: 20));
+      expect(c.get('x'), 1);
+    });
+
+    test('re-setting a key refreshes its expiry', () {
+      // Virtual clock, so a busy machine cannot push the read past the TTL.
+      DateTime time = DateTime.utc(2026);
+      final TtlCache<String, int> c = TtlCache<String, int>(
+        const Duration(milliseconds: 60),
+        now: () => time,
+      )..set('x', 1);
+      time = time.add(const Duration(milliseconds: 40));
       c.set('x', 2); // refresh expiry to 60ms from now
-      await Future<void>.delayed(
-        const Duration(milliseconds: 40),
-      ); // 80ms total, 40ms since refresh
+      time = time.add(const Duration(milliseconds: 40)); // 80ms total, 40ms since refresh
       expect(c.get('x'), 2); // still valid because expiry was reset
     });
 
