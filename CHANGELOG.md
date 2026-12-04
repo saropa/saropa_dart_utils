@@ -38,9 +38,9 @@ cspell:disable
 
 ---
 
-## [Unreleased]
+## [2.2.1]
 
-Release tooling only; the library and extension are unchanged. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+A small housekeeping release: the example app now requires `material_ui` 1.12.0 or newer, and the library, scanner and extension code are the same as in 2.2.0. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-2-1)
 
 <details>
 <summary>Maintenance</summary>
