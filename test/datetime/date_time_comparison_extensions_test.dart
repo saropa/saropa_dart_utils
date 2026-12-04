@@ -221,6 +221,28 @@ void main() {
     });
 
     group('isDateAfterToday', () {
+      // Regression: a UTC `now` got a LOCAL midnight boundary built from its UTC
+      // date fields, off from the real end of the UTC day by the host offset.
+      // West of UTC the second expectation caught it, east of UTC the first.
+      test('should end today at UTC midnight for a UTC now', () {
+        final DateTime now = DateTime.utc(2026, 6, 15, 12);
+        expect(DateTime.utc(2026, 6, 15, 23, 59, 59, 999, 999).isDateAfterToday(now: now), isFalse);
+        expect(DateTime.utc(2026, 6, 16).isDateAfterToday(now: now), isTrue);
+        expect(DateTime.utc(2026, 6, 16, 0, 30).isDateAfterToday(now: now), isTrue);
+      });
+
+      test('should compare a local value by instant against a UTC today', () {
+        final DateTime now = DateTime.utc(2026, 6, 15, 12);
+        expect(DateTime.utc(2026, 6, 16, 1).toLocal().isDateAfterToday(now: now), isTrue);
+        expect(DateTime.utc(2026, 6, 15, 23).toLocal().isDateAfterToday(now: now), isFalse);
+      });
+
+      test('should roll a UTC now over a year boundary', () {
+        final DateTime now = DateTime.utc(2026, 12, 31, 23);
+        expect(DateTime.utc(2027).isDateAfterToday(now: now), isTrue);
+        expect(DateTime.utc(2026, 12, 31, 23, 30).isDateAfterToday(now: now), isFalse);
+      });
+
       test('true for tomorrow relative to now', () {
         expect(DateTime(2023, 6, 16).isDateAfterToday(now: DateTime(2023, 6, 15, 10)), isTrue);
       });

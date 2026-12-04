@@ -22,6 +22,7 @@ export 'datetime/date_constants.dart';
 export 'datetime/date_time_arithmetic_extensions.dart';
 export 'datetime/date_time_bounds_extensions.dart';
 export 'datetime/date_time_business_days_utils.dart';
+export 'datetime/date_time_calendar_day_extensions.dart';
 export 'datetime/date_time_calendar_extensions.dart';
 export 'datetime/date_time_clamp_extensions.dart';
 export 'datetime/date_time_comparison_extensions.dart';

@@ -96,6 +96,26 @@ void main() {
       }
     });
 
+    // Pinned case for US zones before 2007 (fall-back on October's last Sunday,
+    // 2005-10-30). Before the fix: 2005-10-29 01:00. After: 2005-10-29 00:00.
+    // A host without that transition (UTC) gets 00:00 from either version.
+    test('returns midnight for a step back across the October 2005 change', () {
+      expect(
+        MonthWeekdayUtils.lastWeekdayOfMonth(2005, DateTime.october, DateTime.saturday),
+        DateTime(2005, 10, 29),
+      );
+    });
+
+    // Pinned case for EU zones (spring-forward on 2025-03-30, with the month
+    // ending Monday the 31st). Before the fix: 2025-03-28 23:00, the wrong date.
+    // After: 2025-03-29 00:00. Only a host on EU rules can tell them apart.
+    test('returns the right date for a step back across the March 2025 change', () {
+      expect(
+        MonthWeekdayUtils.lastWeekdayOfMonth(2025, DateTime.march, DateTime.saturday),
+        DateTime(2025, 3, 29),
+      );
+    });
+
     test('handles December (next-month rollover) (last Thursday Dec 2026)', () {
       expect(
         MonthWeekdayUtils.lastWeekdayOfMonth(2026, 12, DateTime.thursday),

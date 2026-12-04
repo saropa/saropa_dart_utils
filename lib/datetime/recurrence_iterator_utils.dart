@@ -13,6 +13,7 @@
 /// occurrence and acts as DTSTART (occurrences before it are skipped).
 library;
 
+import 'package:saropa_dart_utils/datetime/date_time_calendar_day_extensions.dart';
 import 'package:saropa_dart_utils/datetime/rrule_parse_utils.dart';
 
 /// Lazily yields the occurrences of [rule] at and after [start], in ascending
@@ -114,10 +115,12 @@ List<DateTime> _candidatesFor(RecurrenceRule rule, DateTime start, DateTime anch
 /// Audited: 2026-06-12 11:26 EDT
 DateTime _advanceAnchor(RecurrenceRule rule, DateTime anchor) {
   switch (rule.frequency) {
+    // Day/week steps use the shared calendar-field helper (DST-safe, keeps the
+    // anchor's time of day and UTC-ness), replacing a private duplicate.
     case RecurFrequency.daily:
-      return _addDays(anchor, rule.interval);
+      return anchor.addCalendarDays(rule.interval);
     case RecurFrequency.weekly:
-      return _addDays(anchor, 7 * rule.interval);
+      return anchor.addCalendarDays(7 * rule.interval);
     case RecurFrequency.monthly:
       return _dateWith(anchor, anchor.year, anchor.month + rule.interval, 1);
     case RecurFrequency.yearly:
@@ -163,7 +166,11 @@ List<DateTime> _weeklyCandidates(RecurrenceRule rule, DateTime start, DateTime a
   final List<DateTime> out = <DateTime>[];
   for (final RecurWeekday day in days) {
     final int offset = (day.isoWeekday - rule.weekStart.isoWeekday + 7) % 7;
-    final DateTime date = _addDays(weekStart, offset);
+    // Bug fix: this took the time of day from the stepped anchor, so once an
+    // anchor fell in a spring-forward gap (02:30 -> 03:30) every later week
+    // kept 03:30. Taking the time from [start] (as the other frequencies do)
+    // re-applies the requested wall-clock time each week.
+    final DateTime date = _dateWith(start, weekStart.year, weekStart.month, weekStart.day + offset);
     if (rule.byMonths.isEmpty || rule.byMonths.contains(date.month)) {
       out.add(date);
     }
@@ -227,7 +234,7 @@ int? _resolveDay(int raw, int lastDay) {
 /// Audited: 2026-06-12 11:26 EDT
 DateTime _weekStartDate(DateTime date, RecurWeekday weekStart) {
   final int back = (date.weekday - weekStart.isoWeekday + 7) % 7;
-  return _addDays(date, -back);
+  return date.addCalendarDays(-back);
 }
 
 /// Builds a date at [year]/[month]/[day] carrying [reference]'s time-of-day and
@@ -260,8 +267,10 @@ DateTime _dateWith(DateTime reference, int year, int month, int day) {
   );
 }
 
-/// Shifts [date] by [days], preserving its time-of-day and UTC-ness. Built from
-/// calendar fields (not a `Duration`) so it never drifts across a DST boundary.
-/// Audited: 2026-06-12 11:26 EDT
-DateTime _addDays(DateTime date, int days) =>
-    _dateWith(date, date.year, date.month, date.day + days);
+// The private `_addDays(date, days)` that lived here rebuilt every field of
+// [date] with the day shifted, preserving time-of-day and UTC-ness: the same
+// contract as `DateTime.addCalendarDays`, which callers above now use. The one
+// difference is days == 0 (from `_weekStartDate` when the anchor already sits on
+// WKST): addCalendarDays returns the value itself, while the rebuild could pick
+// the other instant of a repeated fall-back hour. Returning it unchanged is
+// the correct result.

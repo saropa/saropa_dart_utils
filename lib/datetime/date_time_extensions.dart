@@ -1,6 +1,7 @@
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/datetime/date_constants.dart';
 import 'package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart';
+import 'package:saropa_dart_utils/datetime/date_time_calendar_day_extensions.dart';
 import 'package:saropa_dart_utils/datetime/date_time_utils.dart';
 import 'package:saropa_dart_utils/int/int_string_extensions.dart';
 
@@ -11,10 +12,6 @@ export 'date_time_comparison_extensions.dart';
 
 /// Error message for year values exceeding the maximum.
 const String _yearExceedsMaxMessage = '[year] must be <= 9999';
-
-/// One day duration, used for day arithmetic.
-/// Audited: 2026-06-12 11:26 EDT
-const Duration _oneDay = Duration(days: 1);
 
 /// Extensions on the [DateTime] class to provide additional functionality.
 extension DateTimeExtensions on DateTime {
@@ -74,7 +71,12 @@ extension DateTimeExtensions on DateTime {
   /// Returns a list of [DateTime] objects for consecutive days.
   ///
   /// Starts from `this` and generates [days] number of dates. If
-  /// [isStartOfDay] is `true` (default), each date is set to midnight.
+  /// [isStartOfDay] is `true` (default), each date after the first is set to
+  /// midnight; the first entry is always `this`, unchanged.
+  ///
+  /// When [isStartOfDay] is `false`, each date keeps the wall-clock time of
+  /// `this`. A day on which that time does not exist (a clock-change gap) gets
+  /// the shifted time for that day only.
   ///
   /// NOTE: returns an empty list when [days] is 0.
   /// Audited: 2026-06-12 11:26 EDT
@@ -86,7 +88,14 @@ extension DateTimeExtensions on DateTime {
       days,
       (_) {
         final DateTime result = currentDate;
-        currentDate = currentDate.nextDay(isStartOfDay: isStartOfDay);
+        // Midnight lists can chain, since truncation discards any shift. A
+        // kept time of day must come from `this`: chaining it carried a
+        // gap-shifted hour (02:30 -> 03:30) into every later day.
+        if (isStartOfDay) {
+          currentDate = result.nextDay();
+        } else {
+          currentDate = _nextDayAtTimeOf(this, result);
+        }
 
         return result;
       },
@@ -98,15 +107,31 @@ extension DateTimeExtensions on DateTime {
   /// This method calculates the day before the current [DateTime] object.
   /// It handles month and year changes correctly.
   /// [isStartOfDay] if true, returns the previous day at 00:00:00.
+  /// If false, keeps this value's wall-clock time on the previous calendar day
+  /// (not exactly 24 elapsed hours earlier, which differs across DST).
+  ///
+  /// The result keeps this value's kind: a UTC input yields UTC (midnight UTC
+  /// when [isStartOfDay] is true), a local input yields local.
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTime.utc(2026, 3, 8, 15).prevDay(); // 2026-03-07 00:00Z
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   DateTime prevDay({bool isStartOfDay = true}) {
-    DateTime result = subtract(_oneDay);
-    if (isStartOfDay) {
-      result = DateTime(result.year, result.month, result.day);
+    // Bug fix: a 24h Duration step from midnight after a 23-hour DST day landed
+    // two days back, skipping the short day. Step by calendar day instead.
+    DateTime result = addCalendarDays(-1);
+    // A zone that skipped a whole date (Pacific/Apia, Dec 30, 2011) pushes the
+    // missing date forward onto this one, so "previous" would return today and a
+    // backward loop would never end. Step over the missing date.
+    if (result.day == day) {
+      result = addCalendarDays(-2);
     }
 
-    return result;
+    // Truncate in the input's kind so a UTC value does not come back local.
+    return isStartOfDay ? result.startOfDayInKind : result;
   }
 
   /// Returns the next day.
@@ -114,15 +139,25 @@ extension DateTimeExtensions on DateTime {
   /// This method calculates the day after the current [DateTime] object.
   /// It handles month and year changes correctly.
   /// [isStartOfDay] if true, returns the next day at 00:00:00.
+  /// If false, keeps this value's wall-clock time on the next calendar day
+  /// (not exactly 24 elapsed hours later, which differs across DST).
+  ///
+  /// The result keeps this value's kind: a UTC input yields UTC (midnight UTC
+  /// when [isStartOfDay] is true), a local input yields local.
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTime.utc(2026, 3, 7, 15).nextDay(); // 2026-03-08 00:00Z
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   DateTime nextDay({bool isStartOfDay = true}) {
-    DateTime result = add(_oneDay);
-    if (isStartOfDay) {
-      result = DateTime(result.year, result.month, result.day);
-    }
+    // Bug fix: a 24h Duration step from midnight on a 25-hour DST day landed at
+    // 23:00 the same day, returning the input date. Step by calendar day.
+    final DateTime result = addCalendarDays(1);
 
-    return result;
+    // Truncate in the input's kind so a UTC value does not come back local.
+    return isStartOfDay ? result.startOfDayInKind : result;
   }
 
   /// Checks if the current year is a leap year using
@@ -217,4 +252,18 @@ extension DateTimeExtensions on DateTime {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String dayOfMonthOrdinal() => day.ordinal();
+}
+
+/// The date after [previous] carrying [start]'s wall-clock time, for
+/// `generateDayList(isStartOfDay: false)`.
+///
+/// The day count is taken from [previous] but the time of day from [start], so a
+/// gap-shifted time never propagates. Counting from [previous]'s date also means
+/// a date the zone skipped entirely cannot appear twice.
+DateTime _nextDayAtTimeOf(DateTime start, DateTime previous) {
+  // Count whole calendar days in UTC, where every day is exactly 24 hours.
+  final DateTime from = DateTime.utc(start.year, start.month, start.day);
+  final DateTime to = DateTime.utc(previous.year, previous.month, previous.day);
+
+  return start.addCalendarDays(to.difference(from).inDays + 1);
 }

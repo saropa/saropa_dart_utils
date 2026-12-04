@@ -1,4 +1,5 @@
 import 'package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart';
+import 'package:saropa_dart_utils/datetime/date_time_extensions.dart';
 
 /// Business days between two dates (excludes weekends; no holiday support).
 ///
@@ -23,18 +24,15 @@ DateTime addBusinessDays(DateTime date, int n) {
   // Zero offset is a no-op: return the original (with its time-of-day intact)
   // rather than the date-only normalization the loop would otherwise impose.
   if (n == 0) return date;
-  final DateTime d = DateTime(date.year, date.month, date.day);
-  // Sign of n picks the direction; the count is taken as magnitude so one loop
-  // body handles both forward and backward stepping.
-  final int step = n > 0 ? 1 : -1;
+  // Sign of n picks the direction; its magnitude is the business-day count.
   int remaining = n.abs();
-  DateTime current = d;
-  // Advance one calendar day per iteration (never n days at once) so weekend
-  // days in the span are stepped over without consuming the business-day count;
-  // remaining only decrements when the day landed on is a weekday.
+  DateTime current = DateTime(date.year, date.month, date.day);
+  // One calendar day per iteration, so weekend days are passed over without
+  // consuming the count. Bug fix: rebuilding `day - 1` looped forever (or
+  // recounted a day) where a zone skipped a whole date, such as Pacific/Apia on
+  // Dec 30, 2011; prevDay steps over it. Both helpers return midnight.
   while (remaining > 0) {
-    // Month and year rollover from the one-day step is intended.
-    current = DateTime(current.year, current.month, current.day + step);
+    current = n > 0 ? current.nextDay() : current.prevDay();
     if (!current.isWeekend) remaining--;
   }
   return current;

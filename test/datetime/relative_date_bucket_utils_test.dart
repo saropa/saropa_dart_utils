@@ -37,4 +37,30 @@ void main() {
       expect(relativeDateBucket(DateTime(2023, 6, 16), today), 'older');
     });
   });
+
+  // Regression: day counts came from the elapsed time between LOCAL midnights,
+  // so a span containing a 23-hour day truncated to one day short. These hold in
+  // every zone but only fail against the old code where the pinned date is a
+  // spring-forward day: Mar 8, 2026 (US) or Mar 29, 2026 (Europe/London).
+  group('relativeDateBucket across spring-forward', () {
+    test('should call the 23-hour day "yesterday" on the next day', () {
+      expect(relativeDateBucket(DateTime(2026, 3, 8), DateTime(2026, 3, 9)), 'yesterday'); // US
+      expect(relativeDateBucket(DateTime(2026, 3, 29), DateTime(2026, 3, 30)), 'yesterday'); // EU
+    });
+
+    test('should keep the 7 and 30 day boundaries exact', () {
+      expect(relativeDateBucket(DateTime(2026, 3, 1), DateTime(2026, 3, 9)), 'last 30 days'); // US
+      expect(relativeDateBucket(DateTime(2026, 2, 7), DateTime(2026, 3, 10)), 'older'); // US
+      expect(
+        relativeDateBucket(DateTime(2026, 3, 22), DateTime(2026, 3, 30)),
+        'last 30 days',
+      ); // EU
+      expect(relativeDateBucket(DateTime(2026, 2, 28), DateTime(2026, 3, 31)), 'older'); // EU
+    });
+
+    test('should count calendar fields for UTC and mixed-kind input', () {
+      expect(relativeDateBucket(DateTime.utc(2026, 3, 8, 23), DateTime(2026, 3, 9)), 'yesterday');
+      expect(relativeDateBucket(DateTime(2026, 3, 8), DateTime.utc(2026, 3, 9, 1)), 'yesterday');
+    });
+  });
 }

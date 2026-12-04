@@ -23,20 +23,24 @@ extension RelativeTimeUtils on DateTime {
   /// `23:59` on the next day still counts as tomorrow. Pass [now] to pin the
   /// clock for deterministic tests.
   ///
-  /// Not DST-safe across a transition: `now.add(Duration(days: 1))` advances a
-  /// fixed 24h, so on a "spring forward" (23h) or "fall back" (25h) local day
-  /// the resulting wall-clock date can land on the wrong calendar day.
+  /// DST-safe: tomorrow is found by stepping [now]'s calendar fields, not by
+  /// adding 24 elapsed hours, so a 23-hour or 25-hour local day cannot shift
+  /// the answer onto the wrong calendar day.
   ///
   /// Example:
   /// ```dart
   /// final now = DateTime(2024, 6, 15);
   /// DateTime(2024, 6, 16).isTomorrow(now: now); // true
   /// DateTime(2024, 6, 15).isTomorrow(now: now); // false
+  /// // US Eastern: Nov 1, 2026 is a 25-hour day.
+  /// DateTime(2026, 11, 2).isTomorrow(now: DateTime(2026, 11, 1)); // true
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   bool isTomorrow({DateTime? now}) {
-    final DateTime tomorrow = (now ?? DateTime.now()).add(const Duration(days: 1));
+    // Bug fix: `now.add(Duration(days: 1))` landed on 23:00 the SAME day from
+    // midnight of a 25-hour day (and skipped the 23-hour day from late evening).
+    final DateTime tomorrow = _shiftCalendarDay(now ?? DateTime.now(), 1);
 
     return isSameDateOnly(tomorrow);
   }
@@ -47,9 +51,8 @@ extension RelativeTimeUtils on DateTime {
   /// `00:01` on the prior day still counts as yesterday. Pass [now] to pin the
   /// clock for deterministic tests.
   ///
-  /// Not DST-safe across a transition (see [isTomorrow]): the fixed 24h shift
-  /// can land on the wrong calendar day on a "spring forward" / "fall back"
-  /// local day.
+  /// DST-safe (see [isTomorrow]): yesterday is found by stepping calendar
+  /// fields, so a 23-hour or 25-hour local day cannot shift the answer.
   ///
   /// Example:
   /// ```dart
@@ -59,7 +62,9 @@ extension RelativeTimeUtils on DateTime {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   bool isYesterday({DateTime? now}) {
-    final DateTime yesterday = (now ?? DateTime.now()).subtract(const Duration(days: 1));
+    // Bug fix: `now.subtract(Duration(days: 1))` skipped the 23-hour day just
+    // after midnight and stayed on the same day late on a 25-hour day.
+    final DateTime yesterday = _shiftCalendarDay(now ?? DateTime.now(), -1);
 
     return isSameDateOnly(yesterday);
   }
@@ -70,6 +75,7 @@ extension RelativeTimeUtils on DateTime {
   /// The boundary is exclusive: the exact start-of-today instant
   /// (`00:00:00.000`) returns `false`; one microsecond earlier returns `true`.
   /// Any time later in today also returns `false`. Pass [now] to pin the clock.
+  /// The boundary is midnight in [now]'s kind: UTC midnight for a UTC [now].
   ///
   /// Uses the offset-aware [DateTime.isBefore] (instant comparison), unlike the
   /// field-based [isYesterday] / [isTomorrow] — see the extension-level note on
@@ -88,11 +94,8 @@ extension RelativeTimeUtils on DateTime {
 
     // Midnight at the start of now's day; any instant before it is "older than
     // today". Building the boundary from fields drops the time-of-day of now.
-    final DateTime startOfToday = DateTime(
-      resolvedNow.year,
-      resolvedNow.month,
-      resolvedNow.day,
-    );
+    // Bug fix: built in now's kind; a UTC now used to get a LOCAL midnight.
+    final DateTime startOfToday = _midnightInKindOf(resolvedNow, 0);
 
     return isBefore(startOfToday);
   }
@@ -103,6 +106,10 @@ extension RelativeTimeUtils on DateTime {
   /// The boundary is exclusive: the exact start-of-yesterday instant returns
   /// `false` (it is yesterday, not older than yesterday); the entirety of
   /// yesterday and today also return `false`. Pass [now] to pin the clock.
+  ///
+  /// DST-safe: the boundary is yesterday's midnight built from calendar fields
+  /// in [now]'s kind (UTC midnight for a UTC [now], else local), so it is
+  /// correct even when yesterday was 23 or 25 hours long.
   ///
   /// Uses the offset-aware [DateTime.isBefore] (instant comparison) — see the
   /// extension-level note on mixing UTC and local receivers.
@@ -118,17 +125,38 @@ extension RelativeTimeUtils on DateTime {
   bool isOlderThanYesterday({DateTime? now}) {
     final DateTime resolvedNow = now ?? DateTime.now();
 
-    final DateTime startOfToday = DateTime(
-      resolvedNow.year,
-      resolvedNow.month,
-      resolvedNow.day,
-    );
-
-    // Subtracting a day from a midnight boundary is DST-safe here because the
-    // comparison is by instant, not by wall-clock field, so a 23h/25h local day
-    // cannot move the boundary onto the wrong side of the receiver.
-    final DateTime startOfYesterday = startOfToday.subtract(const Duration(days: 1));
+    // Bug fix: this was `startOfToday.subtract(Duration(days: 1))`, which the old
+    // comment wrongly called DST-safe. When yesterday was 25 hours long the
+    // boundary landed on 01:00 yesterday (00:30 yesterday counted as older);
+    // when it was 23 hours long it landed on 23:00 two days back. Building
+    // yesterday's midnight from calendar fields gives the true boundary.
+    final DateTime startOfYesterday = _midnightInKindOf(resolvedNow, -1);
 
     return isBefore(startOfYesterday);
   }
 }
+
+/// Midnight starting the calendar day [dayOffset] days from [now]'s day, in
+/// [now]'s kind (UTC or local).
+///
+/// Bug fix: the boundaries of isOlderThanToday / isOlderThanYesterday were
+/// always LOCAL, so a UTC `now` got local midnight of its UTC date, an instant
+/// off by the local offset. Built from calendar fields (not a Duration) so a
+/// 23-hour or 25-hour local day cannot move the boundary.
+DateTime _midnightInKindOf(DateTime now, int dayOffset) {
+  if (now.isUtc) {
+    // A day outside the month intentionally rolls into the adjacent month.
+    return DateTime.utc(now.year, now.month, now.day + dayOffset);
+  }
+  return DateTime(now.year, now.month, now.day + dayOffset);
+}
+
+/// [d]'s calendar date moved by [days], as a UTC midnight value.
+///
+/// Only the year/month/day fields of the result are meaningful: callers compare
+/// it with [DateTimeComparisonExtensions.isSameDateOnly]. UTC is used because it
+/// has no DST, so neither a 23/25-hour day nor a nonexistent local midnight can
+/// move the date, whatever zone [d] is in.
+DateTime _shiftCalendarDay(DateTime d, int days) =>
+    // A day outside 1..31 intentionally rolls into the adjacent month or year.
+    DateTime.utc(d.year, d.month, d.day + days);

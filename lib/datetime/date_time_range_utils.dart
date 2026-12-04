@@ -1,11 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/datetime/date_constants.dart';
+import 'package:saropa_dart_utils/datetime/date_time_calendar_day_extensions.dart';
 import 'package:saropa_dart_utils/datetime/date_time_extensions.dart';
-
-/// One day duration used for month-end calculations.
-/// Audited: 2026-06-12 11:26 EDT
-const Duration _oneDay = Duration(days: 1);
 
 /// Extension on [DateTimeRange] to provide additional functionality
 extension DateTimeRangeExtensions on DateTimeRange {
@@ -49,9 +46,13 @@ extension DateTimeRangeExtensions on DateTimeRange {
     for (int year = start.year; year <= end.year; year++) {
       // Local midnight on the 1st of the target month in this candidate year.
       final DateTime monthStart = DateTime(year, month);
-      // Last day of the month: one day before the 1st of the following month.
+      // Last day of the month: one CALENDAR day before the 1st of the following
+      // month. Bug fix: `subtract(Duration(days: 1))` is 24 elapsed hours, so
+      // when the month's last day is a 23-hour spring-forward day (Europe/London,
+      // Sunday Mar 31, 2024) it gave 23:00 on the day BEFORE, and a range
+      // starting on that last day skipped the whole month.
       // month + 1 == 13 with the day omitted rolls to January 1 by design.
-      final DateTime monthEnd = DateTime(year, month + 1).subtract(_oneDay);
+      final DateTime monthEnd = DateTime(year, month + 1).addCalendarDays(-1);
 
       // Skip this year if the entire month is outside the range
       if (monthEnd.isBefore(start) || monthStart.isAfter(end)) {

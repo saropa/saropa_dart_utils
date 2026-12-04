@@ -1,5 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/datetime/date_constants.dart';
+import 'package:saropa_dart_utils/datetime/date_time_calendar_day_extensions.dart';
 import 'package:saropa_dart_utils/datetime/date_time_extensions.dart';
 
 /// Static `(year, month)`-keyed weekday-occurrence helpers, the no-seed
@@ -58,7 +59,7 @@ abstract final class MonthWeekdayUtils {
   static DateTime lastWeekdayOfMonth(int year, int month, int weekday) {
     // Day 0 of the NEXT month is the last day of THIS month (handles 28/29/30/31
     // and the December roll-over, where month + 1 = 13 normalizes to January).
-    // ignore: avoid_datetime_constructor -- intentional rollover: day 0 of the next month is this month's last day
+    // ignore: saropa_lints/avoid_datetime_constructor -- intentional rollover: day 0 of the next month is this month's last day
     final DateTime lastDayOfMonth = DateTime(year, month + 1, 0);
 
     // Step back to the most recent matching weekday. The +7 keeps the modulus
@@ -66,14 +67,13 @@ abstract final class MonthWeekdayUtils {
     final int daysToSubtract =
         (lastDayOfMonth.weekday - weekday + DateConstants.daysPerWeek) % DateConstants.daysPerWeek;
 
-    // Step back using calendar fields, NOT `subtract(Duration(days: ...))`: a
-    // fixed 24h step on a LOCAL DateTime that crosses a DST change lands at
-    // 23:00 of the previous day (wrong date) or 01:00 (not midnight). The day
-    // cannot roll over: it is at most 6 below the month's last day (>= 22).
-    return DateTime(
-      lastDayOfMonth.year,
-      lastDayOfMonth.month,
-      lastDayOfMonth.day - daysToSubtract,
-    );
+    // Step back with the shared calendar-field helper, NOT
+    // `subtract(Duration(days: ...))`: a fixed 24h step on a LOCAL DateTime that
+    // crosses a DST change lands at 23:00 of the previous day (wrong date) or
+    // 01:00 (not midnight). The day cannot leave the month: it is at most 6
+    // below the month's last day (>= 28), so the result day is >= 22.
+    // Re-truncated after the step: where a zone skips midnight on the month's
+    // last day, lastDayOfMonth is 01:00 and that hour would be carried back.
+    return lastDayOfMonth.addCalendarDays(-daysToSubtract).startOfDayInKind;
   }
 }

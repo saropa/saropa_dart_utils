@@ -73,6 +73,56 @@ void main() {
       });
     });
 
+    // Regression: where clocks fall back, the repeated hour happens twice and the
+    // window end resolved to its FIRST occurrence, which for an input in the
+    // second pass lay before the input. US Eastern (Nov 1, 2026) and
+    // Europe/London (Oct 25, 2026) repeat 01:00-02:00; elsewhere these pass
+    // trivially.
+    group('quietUntil in a repeated fall-back hour', () {
+      final QuietHours smallHours = QuietHours.daily(60, 105); // 01:00-01:45
+
+      test('should never end before the input on either fall-back day', () {
+        // Real instants minute by minute, so both passes are covered without
+        // naming a zone's offset. Eight hours from each start spans the repeat.
+        final List<DateTime> instants = <DateTime>[
+          for (final DateTime from in <DateTime>[
+            DateTime.utc(2026, 10, 24, 22), // Europe/London
+            DateTime.utc(2026, 11, 1, 2), // US Eastern
+          ])
+            for (int m = 0; m < 8 * 60; m++) from.add(Duration(minutes: m)).toLocal(),
+        ];
+        for (final DateTime at in instants) {
+          final DateTime? until = smallHours.quietUntil(at);
+          // Null means not quiet at all, which cannot end too early.
+          expect(until == null || until.isAfter(at), isTrue, reason: '$at -> $until');
+        }
+      });
+
+      test('should end at the second 01:45 for an input in the second pass', () {
+        final DateTime? at = _secondPassOneThirty();
+        if (at == null) {
+          markTestSkipped('host zone is neither US Eastern nor Europe/London');
+          return;
+        }
+        // 15 minutes later is 01:45 on the same pass.
+        expect(smallHours.quietUntil(at), at.add(const Duration(minutes: 15)));
+      });
+
+      test('should chain adjacent windows inside the second pass', () {
+        final DateTime? at = _secondPassOneThirty();
+        if (at == null) {
+          markTestSkipped('host zone is neither US Eastern nor Europe/London');
+          return;
+        }
+        final QuietHours chained = QuietHours(<QuietWindow>[
+          const QuietWindow(60, 105), // 01:00-01:45
+          const QuietWindow(105, 150), // 01:45-02:30
+        ]);
+        // 02:30 is one real hour after the second 01:30.
+        expect(chained.quietUntil(at), at.add(const Duration(hours: 1)));
+      });
+    });
+
     test('should support multiple independent windows', () {
       final QuietHours lunchAndNight = QuietHours(<QuietWindow>[
         QuietWindow(720, 780), // 12:00–13:00 lunch
@@ -93,4 +143,22 @@ void main() {
       expect(until!.isUtc, isTrue);
     });
   });
+}
+
+/// The 2026 fall-back instant that reads 01:30 for the SECOND time in the host
+/// zone (US Eastern or Europe/London offsets), or null in any other zone. A UTC
+/// host also matches the London entry, where the expectations hold with no
+/// repeat to exercise.
+DateTime? _secondPassOneThirty() {
+  // Each instant paired with the standard-time offset it must carry.
+  for (final (DateTime utc, Duration offset) in <(DateTime, Duration)>[
+    (DateTime.utc(2026, 11, 1, 6, 30), const Duration(hours: -5)),
+    (DateTime.utc(2026, 10, 25, 1, 30), Duration.zero),
+  ]) {
+    final DateTime local = utc.toLocal();
+    if (local.hour == 1 && local.minute == 30 && local.timeZoneOffset == offset) {
+      return local;
+    }
+  }
+  return null;
 }

@@ -4,7 +4,8 @@
 /// Fields, in order: minute (0-59), hour (0-23), day-of-month (1-31),
 /// month (1-12), day-of-week (0-6, Sunday=0; 7 also accepted as Sunday).
 /// Each field supports `*`, single values, lists (`1,15`), ranges (`1-5`),
-/// and steps (`*/15`, `1-30/5`, `10/5`). Names (JAN, MON) are NOT supported —
+/// and steps (`*/15`, `1-30/5`, `10/5`; `a/n` runs from a to the field max, so
+/// `10/1` is 10 through the max). Names (JAN, MON) are NOT supported —
 /// numbers only — because that keeps the parser small and unambiguous.
 library;
 
@@ -208,18 +209,22 @@ bool _parsePart(String part, int min, int max, Set<int> out) {
   } else {
     // Single value. A bare "a" is just {a}; but "a/n" (a step with a single
     // start) means "from a to the field max, every n", so widen the end when
-    // a step is present.
+    // a step is present. Bug fix: this tested `step > 1`, so "a/1" collapsed
+    // to {a}; whether a "/" was written, not the step size, selects the form.
     final int? single = int.tryParse(rangePart);
     if (single == null) {
       return false;
     }
     rangeStart = single;
-    rangeEnd = step > 1 ? max : single;
+    rangeEnd = stepSplit.length == 2 ? max : single;
   }
 
   // Bounds guard: reject any value outside the field's legal range (e.g. a
-  // minute of 60, or day-of-month 32) before emitting.
-  if (rangeStart < min || rangeEnd > max) {
+  // minute of 60, or day-of-month 32) before emitting. Bug fix: the start was
+  // only checked against min, so "60/5" (start past max, end widened to max)
+  // emitted nothing yet returned true; inside a list ("1,60/5") the bad part
+  // was silently dropped instead of failing the parse.
+  if (rangeStart < min || rangeStart > max || rangeEnd > max) {
     return false;
   }
   // Emit every value in the resolved span, advancing by the step.

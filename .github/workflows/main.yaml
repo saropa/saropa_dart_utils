@@ -25,6 +25,24 @@ jobs:
   build:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/dart_package.yml@v2
 
+  # The runner's default zone is UTC, which has no DST, so the DST-pinned
+  # regression tests in test/datetime pass there without exercising anything.
+  # Re-run just that folder under a DST-observing zone (Europe/London) so a
+  # fixed 24h Duration step on a local DateTime fails CI. The default-zone run
+  # above is kept unchanged.
+  dst-zone-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+      - run: flutter pub get
+      - name: Run test/datetime in Europe/London
+        run: flutter test test/datetime
+        env:
+          TZ: Europe/London
+
   pana:
     uses: VeryGoodOpenSource/very_good_workflows/.github/workflows/pana.yml@v2
 

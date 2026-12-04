@@ -29,6 +29,24 @@ void main() {
     test('normalizes Sunday-as-7 to 0', () {
       expect(CronSchedule.tryParse('0 0 * * 7')!.daysOfWeek, <int>{0});
     });
+
+    // Regression: an out-of-range "a/n" start emitted nothing but still parsed,
+    // so inside a list the bad part was silently dropped ({1} for '1,60/5').
+    test('should reject an out-of-range step start inside a list', () {
+      expect(CronSchedule.tryParse('1,60/5 * * * *'), isNull);
+      expect(CronSchedule.tryParse('0 1,24/2 * * *'), isNull); // hour max 23
+    });
+
+    // Regression: "a/1" collapsed to {a} because the end only widened for a
+    // step > 1. Per the documented "a/n" form (from a to the field max, every
+    // n), a step of 1 covers a..max.
+    test('should treat a/1 as a through the field max', () {
+      expect(CronSchedule.tryParse('55/1 * * * *')!.minutes, <int>{55, 56, 57, 58, 59});
+    });
+
+    test('should keep a bare single value as just that value', () {
+      expect(CronSchedule.tryParse('5 * * * *')!.minutes, <int>{5});
+    });
   });
 
   group('nextRunAfter', () {

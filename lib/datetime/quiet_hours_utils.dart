@@ -11,6 +11,8 @@
 /// windows here apply every day.
 library;
 
+import 'package:saropa_dart_utils/datetime/date_time_calendar_day_extensions.dart';
+
 /// A daily quiet window in minutes past midnight. When [startMinute] <
 /// [endMinute] it is a same-day window `[start, end)`; when [startMinute] >
 /// [endMinute] it WRAPS past midnight (e.g. `1320`→`420` is 22:00–07:00). The
@@ -116,28 +118,45 @@ class QuietHours {
 
   /// The instant window [w] (which covers [at] at [minute]) ends. A same-day
   /// window ends today; a wrapped window ends tomorrow when [at] is in the
-  /// evening tail, today when it is in the morning head.
+  /// evening tail, today when it is in the morning head. The result is never
+  /// before [at], including in a repeated fall-back hour.
   /// Audited: 2026-06-12 11:26 EDT
   DateTime _endInstant(DateTime at, QuietWindow w, int minute) {
-    final DateTime day = _dateOnly(at);
-    if (w.startMinute < w.endMinute || minute < w.endMinute) {
-      return _atMinute(day, w.endMinute);
-    }
-    return _atMinute(_addDays(day, 1), w.endMinute);
+    // Same-kind midnight, so the end instant stays in the caller's zone.
+    final DateTime day = at.startOfDayInKind;
+    final bool isEndToday = w.startMinute < w.endMinute || minute < w.endMinute;
+    final DateTime end = _atMinute(isEndToday ? day : _addDays(day, 1), w.endMinute);
+    return _notBefore(end, at);
   }
+}
+
+/// Returns [end], moved to the second occurrence of its wall time when the first
+/// one is not after [at].
+///
+/// Bug fix: where clocks fall back, a wall time in the repeated hour names two
+/// instants and the `DateTime` constructor may pick the earlier one, so an [at]
+/// in the second pass got a quiet end that had already gone by. The covering
+/// window guarantees [end] reads later than [at] on the clock, so only that
+/// repeat can put it at or before [at]; the offset difference between the two is
+/// the length of the repeat (not assumed to be one hour). UTC never enters the
+/// adjustment because its wall times never repeat.
+DateTime _notBefore(DateTime end, DateTime at) {
+  if (end.isAfter(at)) {
+    return end;
+  }
+  return end.add(end.timeZoneOffset - at.timeZoneOffset);
 }
 
 /// Minutes past midnight for [t] (seconds/sub-second dropped — minute precision).
 /// Audited: 2026-06-12 11:26 EDT
 int _minuteOfDay(DateTime t) => t.hour * 60 + t.minute;
 
-/// Midnight on [d]'s calendar day, preserving its UTC-ness (so the returned
-/// instants stay in the input's zone).
-/// Audited: 2026-06-12 11:26 EDT
-DateTime _dateOnly(DateTime d) =>
-    d.isUtc ? DateTime.utc(d.year, d.month, d.day) : DateTime(d.year, d.month, d.day);
-
 /// Calendar-field day shift (not a `Duration`), DST-safe and UTC-preserving.
+///
+/// Deliberately NOT replaced by `DateTime.addCalendarDays`: UTC handling is the
+/// same, but this always returns midnight, while addCalendarDays keeps the
+/// input's time of day. Where a DST change skips local midnight,
+/// `startOfDayInKind` yields 01:00, which addCalendarDays would carry forward.
 /// Audited: 2026-06-12 11:26 EDT
 DateTime _addDays(DateTime d, int days) =>
     d.isUtc ? DateTime.utc(d.year, d.month, d.day + days) : DateTime(d.year, d.month, d.day + days);

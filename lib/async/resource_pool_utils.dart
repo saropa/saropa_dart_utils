@@ -125,6 +125,8 @@ class ResourcePool<T> {
 
   /// Closes the pool: disposes every idle resource, fails every waiting borrower
   /// with [StateError], and blocks new acquisitions. Awaits all idle disposals.
+  /// If a disposer throws, the remaining idle resources are still disposed and
+  /// the FIRST disposer error is then rethrown from [close].
   /// Resources still checked out are NOT disposed by the pool — return them
   /// before closing (or dispose them yourself); a late [release] just drops the
   /// reference from the count.
@@ -141,8 +143,29 @@ class ResourcePool<T> {
     // synchronously, so nothing can touch the idle list before this copy.
     final List<T> toDispose = List<T>.of(_idle);
     _idle.clear();
-    for (final T resource in toDispose) {
-      await _dispose(resource);
+    await _disposeAll(toDispose);
+  }
+
+  /// Disposes every resource in [resources], then rethrows the first failure.
+  ///
+  /// Bug fix: the loop used to `await` each disposal bare, so one throwing
+  /// disposer aborted the loop and leaked every later idle resource (their
+  /// sockets/connections were never closed). Each failure is now captured and
+  /// the loop continues; only after all disposals is the first error surfaced,
+  /// with its original stack trace, so the caller still learns of the failure.
+  Future<void> _disposeAll(List<T> resources) async {
+    (Object, StackTrace)? firstError;
+    for (final T resource in resources) {
+      try {
+        await _dispose(resource);
+      } on Object catch (error, stackTrace) {
+        // Keep the first failure only; later ones are dropped, matching the
+        // single-error contract of a Future.
+        firstError ??= (error, stackTrace);
+      }
+    }
+    if (firstError != null) {
+      Error.throwWithStackTrace(firstError.$1, firstError.$2);
     }
   }
 

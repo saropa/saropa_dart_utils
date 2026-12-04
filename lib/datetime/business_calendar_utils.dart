@@ -11,6 +11,8 @@
 /// query either way as long as the Y/M/D agree.
 library;
 
+import 'package:saropa_dart_utils/datetime/date_time_extensions.dart';
+
 /// A working-day calendar parameterized by a holiday set and a weekend
 /// definition. Immutable after construction; safe to share.
 class BusinessCalendar {
@@ -62,9 +64,12 @@ class BusinessCalendar {
   /// The first business day strictly before [date].
   /// Audited: 2026-06-12 11:26 EDT
   DateTime previousBusinessDay(DateTime date) {
-    DateTime d = _addDays(_dateOnly(date), -1);
+    // Bug fix: rebuilding `day - 1` loops forever where a zone skipped a whole
+    // date (Pacific/Apia, Dec 30, 2011): the missing date is pushed forward onto
+    // the day being left. prevDay steps over it and returns midnight.
+    DateTime d = _dateOnly(date).prevDay();
     while (!isBusinessDay(d)) {
-      d = _addDays(d, -1);
+      d = d.prevDay();
     }
     return d;
   }
@@ -80,11 +85,11 @@ class BusinessCalendar {
     // One sign drives both directions; magnitude is the business-day count. Step
     // a single calendar day per loop so weekend/holiday days in the span are
     // passed over without consuming the count.
-    final int step = n > 0 ? 1 : -1;
     int remaining = n.abs();
     DateTime current = _dateOnly(date);
     while (remaining > 0) {
-      current = _addDays(current, step);
+      // Backward steps use prevDay, which cannot stall on a skipped date.
+      current = n > 0 ? _addDays(current, 1) : current.prevDay();
       if (isBusinessDay(current)) {
         remaining--;
       }
@@ -135,6 +140,14 @@ class BusinessCalendar {
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 
 /// Calendar-field day shift (not a `Duration`), so stepping never drifts across
-/// a DST boundary. Day overflow/underflow is normalized by the constructor.
+/// a DST boundary. Day overflow is normalized by the constructor. For FORWARD
+/// steps only: a backward step can stall on a skipped date, so those use
+/// `prevDay`.
+///
+/// Deliberately NOT replaced by `DateTime.addCalendarDays`: this resets every
+/// step to local midnight, while addCalendarDays keeps the input's time of day.
+/// In a zone whose DST change skips local midnight, [_dateOnly] can yield 01:00
+/// and addCalendarDays would carry that 01:00 into every later day, breaking
+/// the documented midnight results; re-truncating here avoids that.
 /// Audited: 2026-06-12 11:26 EDT
 DateTime _addDays(DateTime d, int days) => DateTime(d.year, d.month, d.day + days);

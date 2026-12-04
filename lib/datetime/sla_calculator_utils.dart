@@ -12,6 +12,7 @@
 library;
 
 import 'package:saropa_dart_utils/datetime/business_calendar_utils.dart';
+import 'package:saropa_dart_utils/datetime/date_time_calendar_day_extensions.dart';
 
 /// A single open period within a day, expressed as minutes from midnight:
 /// `[startMinute, endMinute)`. `09:00–17:00` is `OpenWindow(540, 1020)`.
@@ -110,7 +111,8 @@ class SlaCalculator {
       return start;
     }
     Duration remaining = amount;
-    DateTime day = _dateOnly(start);
+    // Day cursor in start's kind, so window instants compare in the same zone.
+    DateTime day = start.startOfDayInKind;
     for (int scanned = 0; scanned < _maxScanDays; scanned++) {
       for (final (DateTime open, DateTime close) in _concreteWindows(day)) {
         // Skip windows that ended before `start` (only possible on the first day).
@@ -138,7 +140,8 @@ class SlaCalculator {
       return Duration.zero;
     }
     Duration total = Duration.zero;
-    DateTime day = _dateOnly(start);
+    // Day cursor in start's kind, so window instants compare in the same zone.
+    DateTime day = start.startOfDayInKind;
     while (!day.isAfter(end)) {
       for (final (DateTime open, DateTime close) in _concreteWindows(day)) {
         // Clip the window to the query span before adding its length.
@@ -180,13 +183,13 @@ class SlaCalculator {
   }
 }
 
-/// Midnight on [d]'s calendar day, preserving its UTC-ness so window instants
-/// built from it stay in the same zone as the caller's input.
-/// Audited: 2026-06-12 11:26 EDT
-DateTime _dateOnly(DateTime d) =>
-    d.isUtc ? DateTime.utc(d.year, d.month, d.day) : DateTime(d.year, d.month, d.day);
-
 /// Calendar-field day shift (not a `Duration`), DST-safe and UTC-preserving.
+///
+/// Deliberately NOT replaced by `DateTime.addCalendarDays`: UTC handling is the
+/// same, but this always returns midnight (the day cursor feeds `_atMinute`,
+/// which reads only the date), while addCalendarDays keeps the input's time of
+/// day. Where a DST change skips local midnight, `startOfDayInKind` yields
+/// 01:00, which addCalendarDays would carry into every later day of the scan.
 /// Audited: 2026-06-12 11:26 EDT
 DateTime _addDays(DateTime d, int days) =>
     d.isUtc ? DateTime.utc(d.year, d.month, d.day + days) : DateTime(d.year, d.month, d.day + days);
