@@ -3,7 +3,7 @@
 **File:** `lib/num/num_iterable_extensions.dart`
 **Severity:** 🟡 Medium
 **Category:** Logic Error
-**Status:** Open
+**Status:** Closed
 
 ---
 
@@ -52,3 +52,17 @@ Fold `list` instead of `this`.
 ## Missing Tests
 
 A lazy source with a call counter.
+
+---
+
+## Changes Made
+
+- `average` takes both the sum and the count from one materialized list.
+- The `bool`, `enum`, `int`, `double` and generic occurrence helpers also read their source once.
+- Tests: `test/num/num_iterable_extensions_test.dart`, `test/bool/bool_iterable_extensions_test.dart`, `test/enum/enum_iterable_extensions_test.dart`, `test/int/int_iterable_extensions_test.dart`.
+
+---
+
+## Commits
+
+- `6975d5b` (fix, tests, CHANGELOG)

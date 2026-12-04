@@ -3,7 +3,7 @@
 **File:** `tool/scanner/assets/catalog/seeds.json`, `seeds_collections.json`, `seeds_string.json`, `seeds_datetime.json`
 **Severity:** 🟡 Medium
 **Category:** Logic Error
-**Status:** Open
+**Status:** Closed
 
 ---
 
@@ -51,3 +51,19 @@ From source, not scanned:
 ## Related
 
 `isqrt` overflow at max `int` is tracked in `BUG-005-isqrt-int64-overflow-isPrime-wrong.md`.
+
+---
+
+## Changes Made
+
+- Six `util` names in `seeds.json` corrected; `tool/scanner/test/catalog/seed_util_resolution_test.dart` checks every seed `util` against its import (part files included) and pins the tiers below.
+- `review` instead of `safe`: `iterable.countWhere` (both files), `string.splitIntoLines`, the `isSameDay` forms of `datetime.isYesterday` / `isTomorrow`, `url.removeQuery`, `url.stripFragment`.
+- Guards: `string.isEquals` rejects `?.` on either operand; `map.ensureKey` uses the new `holeHasNoAwait` guard, so an awaited value produces no finding and no message.
+- Reasons and notes updated for the library fixes; embedded catalog regenerated.
+- Tests: `tool/scanner/test/catalog/collections_rules_test.dart`, `string_rules_test.dart`, `seed_util_resolution_test.dart`, e2e goldens regenerated.
+
+---
+
+## Commits
+
+- `6975d5b` (fix, tests, CHANGELOG)

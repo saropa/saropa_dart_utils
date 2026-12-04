@@ -3,7 +3,7 @@
 **File:** `lib/num/num_more_extensions.dart` and `lib/num/num_prime_utils.dart`
 **Severity:** 🟡 Medium
 **Category:** Edge Case
-**Status:** Open
+**Status:** Closed
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -110,13 +110,15 @@ group('isqrt boundaries', () {
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+- `isqrt` starts Newton at `n - n ~/ 2` (no `n + 1` overflow) and halves with `~/ 2` instead of `>> 1` (32-bit on the web).
+- The private `_isqrt` in `num_prime_utils.dart` is removed; `isPrime` and `primeFactors` call `isqrt`, and `primeFactors` recomputes the limit only when the remaining value shrinks.
+- Tests: `test/num/num_more_extensions_test.dart`, `test/num/num_prime_factorial_modulo_lerp_test.dart`.
 
 ---
 
 ## Commits
 
-<!-- Add commit hashes as fixes land. -->
+- `6975d5b` (fix, tests, CHANGELOG)
 
 ---
 

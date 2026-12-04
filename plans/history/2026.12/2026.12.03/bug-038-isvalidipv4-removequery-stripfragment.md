@@ -3,7 +3,7 @@
 **File:** `lib/parsing/parsing_more_utils.dart`, `lib/url/url_extensions.dart`, `lib/url/url_build_utils.dart`
 **Severity:** 🟡 Medium
 **Category:** Edge Case
-**Status:** Open
+**Status:** Closed
 
 ---
 
@@ -56,3 +56,17 @@ The `int.tryParse` and `Uri.replace` behavior was confirmed by running the SDK c
 ## Missing Tests
 
 The inputs above, asserting on `toString()`.
+
+---
+
+## Changes Made
+
+- `isValidIpv4` requires each part to match `^[0-9]{1,3}$`; `parsePortFromHostPort` accepts ASCII digits only.
+- `removeQuery` rebuilds the URI without the query (and fragment by default); `stripFragment` and `buildUri` use `removeFragment()`; `addQueryParameter` and `uriWithQueryParams` drop an empty query.
+- Tests: `test/parsing/parsing_more_utils_test.dart`, `test/url/url_extensions_test.dart`, `test/url/url_build_utils_test.dart`, `test/url/path_query_untested_test.dart`.
+
+---
+
+## Commits
+
+- `6975d5b` (fix, tests, CHANGELOG)

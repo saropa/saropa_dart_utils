@@ -3,7 +3,7 @@
 **File:** `lib/datetime/date_time_utils.dart`
 **Severity:** 🟡 Medium
 **Category:** Edge Case
-**Status:** Open
+**Status:** Closed
 
 ---
 
@@ -51,3 +51,17 @@ return DateTime(year, month + 1);
 ## Missing Tests
 
 A DST-zone case for a late-October fall-back, and December rollover.
+
+---
+
+## Changes Made
+
+- `firstDayNextMonth` returns `DateTime(year, month + 1)` (field arithmetic).
+- `DateTimeUtils.tomorrow` steps with `addCalendarDays(1)`.
+- Test: `test/datetime/date_time_utils_test.dart`.
+
+---
+
+## Commits
+
+- `6975d5b` (fix, tests, CHANGELOG)

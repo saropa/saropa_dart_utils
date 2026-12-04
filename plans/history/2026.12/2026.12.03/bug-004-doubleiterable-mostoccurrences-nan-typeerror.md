@@ -3,7 +3,7 @@
 **File:** `lib/double/double_iterable_extensions.dart` (also `lib/iterable/iterable_extensions.dart`)
 **Severity:** 🟡 Medium
 **Category:** Edge Case
-**Status:** Open
+**Status:** Closed
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -114,13 +114,16 @@ group('mostOccurrences / leastOccurrences NaN handling', () {
 
 ## Changes Made
 
-<!-- Fill in when a fix is written. -->
+- New internal `lib/src/iterable/frequency_map_utils.dart`: `frequencyMapOf` counts in one pass in a `LinkedHashMap` whose equality folds every NaN into one key; `pickFrequencyEntry` keeps the first-seen entry on a tie; `nanSafeMap` gives the same key handling to other maps.
+- `mostOccurrences` / `leastOccurrences` (double, int, generic), `List.topOccurrence` and `countBy` use it; `groupBy` and `groupByTransform` use `nanSafeMap`.
+- Behavior change: ties go to the first-seen value (was `HashMap` order).
+- Tests: `test/double/double_iterable_extensions_test.dart`, `test/int/int_iterable_extensions_test.dart`, `test/iterable/iterable_extensions_test.dart`, `test/iterable/iterable_more_extensions_test.dart`, `test/iterable/iterable_group_by_extensions_test.dart`, `test/list/list_extensions_test.dart`.
 
 ---
 
 ## Commits
 
-<!-- Add commit hashes as fixes land. -->
+- `6975d5b` (fix, tests, CHANGELOG)
 
 ---
 

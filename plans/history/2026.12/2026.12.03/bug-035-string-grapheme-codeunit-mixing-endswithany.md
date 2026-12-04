@@ -3,7 +3,7 @@
 **File:** `lib/string/string_case_extensions.dart`, `lib/string/string_manipulation_extensions.dart`, `lib/string/string_analysis_extensions.dart`
 **Severity:** 🔴 High
 **Category:** Data Loss / Edge Case
-**Status:** Open
+**Status:** Closed
 
 ---
 
@@ -64,3 +64,20 @@ Silent text corruption for names or messages containing emoji or decomposed acce
 ## Missing Tests
 
 Emoji first character, combining mark first cluster, emoji before the delimiter, multi-character suffix.
+
+---
+
+## Changes Made
+
+- `capitalize`, `upperCaseFirstChar`, `lowerCaseFirstChar`, `titleCase` and `JsonTypeUtils` word capitalization split off the first grapheme cluster.
+- Cuts at `indexOf` / `lastIndexOf` offsets use code-unit `substring` (getEverything*, between helpers, removal helpers, parsing, diff, patch, search-query and Levenshtein helpers).
+- Behavior change: size arguments and insert positions count graphemes (`insert`, `replaceLastNCharacters`, `trimWithEllipsis`, `collapseMultilineString`, `breakLongWords`, `chunkText`, `characterNgrams`, `excerptAround`, `safeHtmlExcerpt`).
+- `endsWithAny` compares whole suffixes and skips empty entries (behavior change).
+- Same session: `isPalindrome`, `commonPrefix` and `commonSuffix` compare graphemes.
+- Tests: the `test/string/*_test.dart` file of each changed source, plus `test/list/list_string_extensions_test.dart`, `test/parsing/*`, `test/json/json_type_utils_test.dart`, `test/niche/niche_more_utils_test.dart`.
+
+---
+
+## Commits
+
+- `6975d5b` (fix, tests, CHANGELOG)
