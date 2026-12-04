@@ -42,7 +42,7 @@ dependencies:
 
   # Material widgets and types (replaces package:flutter/material.dart deprecated after Flutter 3.47).
   # https://pub.dev/packages/material_ui/changelog
-  material_ui: ^1.11.0
+  material_ui: ^1.12.0
   
   # Annotations (@visibleForTesting, @immutable, ...) imported across lib/.
   # Must be a DIRECT dependency, not transitive: pub.dev rejects publishing a
