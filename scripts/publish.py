@@ -66,6 +66,13 @@ This script automates the complete release workflow for a Dart/Flutter package.
     tests                 delta-only, parallel, live progress (see --full-tests)
     analysis              flutter analyze (errors and warnings fail)
     changelog-notes       CHANGELOG has release notes for the version
+    example-constraints   raises constraints in example/pubspec.yaml that are
+                          behind the root pubspec (shared dependencies; never
+                          lowers); the release commit includes the change
+    dependency-notes      fails when a runtime dependency changed since the
+                          previous v* tag and the release's CHANGELOG section has
+                          no line with its name and new version (backticked name
+                          for a removal or an sdk/git/path change)
     docs                  dart doc (skipped when inputs unchanged; see --full-docs)
     pre-publish-validation  flutter pub publish --dry-run
     extension-lockstep    syncs lagging version files; fails if one is ahead
@@ -89,8 +96,9 @@ This script automates the complete release workflow for a Dart/Flutter package.
 SKIP POLICY (what is skipped when something fails):
   - version (pubspec/CHANGELOG unresolvable) skips every version-dependent step.
   - GATE steps: version, changelog-intro, tag-not-on-remote, prerequisites,
-    remote-sync, format, tests, analysis, changelog-notes, docs,
-    pre-publish-validation (+ audit with --strict-audit). If ANY gate failed,
+    remote-sync, format, tests, analysis, changelog-notes, example-constraints,
+    dependency-notes, docs, pre-publish-validation (+ audit with
+    --strict-audit). If ANY gate failed,
     git-commit-push is skipped, which in turn skips git-tag, pubdev-trigger,
     github-release, pubdev-verify and extension-publish.
   - extension-lockstep failure skips extension-package; extension-package

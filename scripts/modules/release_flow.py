@@ -18,6 +18,7 @@ from typing import Any
 
 from . import audit
 from . import constants
+from . import dependency_sync
 from . import extension
 from . import parallel_extension
 from . import platform as platform_mod
@@ -54,13 +55,15 @@ GH_REL = "github-release"
 VERIFY = "pubdev-verify"
 CONTEXT = "release-context"
 LINKS = "changelog-links"
+EXAMPLE = "example-constraints"
+DEP_NOTES = "dependency-notes"
 
 # Steps whose failure blocks every irreversible release step (commit/push, tag,
 # pub.dev, GitHub release, Marketplace publish). Extension packaging and the
 # audit are NOT here: packaging is independent, and audit is advisory unless
 # --strict-audit adds it.
 GATES = [VERSION, CONTEXT, INTRO, LINKS, TAG_FREE, PREREQ, SYNC, FORMAT, TESTS,
-         ANALYSIS, NOTES, DOCS, DRYRUN]
+         ANALYSIS, NOTES, EXAMPLE, DEP_NOTES, DOCS, DRYRUN]
 
 # Steps whose IGNORED status still satisfies dependents: advisory or cosmetic
 # only (index regen, working-tree report, audit, local docs). Everything else
@@ -175,6 +178,27 @@ def check_tag_free(project_dir: Path, version: str) -> None:
     if res.returncode == 0 and res.stdout.strip():
         raise StepError(f"tag v{version} already exists on remote (already released); "
                         "add an [Unreleased] section to enable the automatic bump")
+
+
+def sync_example(project_dir: Path) -> bool:
+    """Raise the example app's shared constraints before the release commit."""
+    if not dependency_sync.sync_example_constraints(project_dir):
+        ui.print_success("Example constraints are not behind the root pubspec.")
+    return True
+
+
+def check_dependency_notes(project_dir: Path, version: str) -> None:
+    """StepError when a runtime dependency changed and the CHANGELOG omits it.
+
+    The wording is prose the script does not invent, so the release is blocked
+    until someone writes it.
+    """
+    missing = dependency_sync.unmentioned_changes(project_dir, version)
+    if missing:
+        raise StepError(f"CHANGELOG.md [{version}] does not mention these runtime "
+                        "dependency changes (put the name and new version on one "
+                        "line; backtick the name of a removed one): " + "; ".join(missing))
+    ui.print_success("Runtime dependency changes are covered by the CHANGELOG.")
 
 
 def regenerate_capabilities(project_dir: Path) -> bool:
@@ -337,6 +361,16 @@ def _notes_step(project_dir: Path, version: str, rep: Report, ctx: dict) -> None
         return ok
 
     rep.run(NOTES, notes, ExitCode.CHANGELOG_FAILED, rep.script_cmd())
+
+    def dependency_notes() -> bool:
+        check_dependency_notes(project_dir, version)
+        return True
+
+    # Both run before dry-run and commit, so the release carries their result.
+    rep.run(EXAMPLE, lambda: sync_example(project_dir), ExitCode.VALIDATION_FAILED,
+            rep.script_cmd())
+    rep.run(DEP_NOTES, dependency_notes, ExitCode.CHANGELOG_FAILED,
+            f"edit CHANGELOG.md, then {rep.script_cmd()}")
     rep.run(DOCS, lambda: workflow.generate_docs(project_dir, full=bool(ctx['full_docs'])),
             ExitCode.VALIDATION_FAILED, f'cd "{project_dir}"; dart doc')
     rep.run(DRYRUN, lambda: workflow.pre_publish_validation(project_dir),
@@ -438,7 +472,8 @@ def run_release(project_dir: Path, args: Any, rep: Report) -> None:
         if ctx["extension"]:
             build_extension(project_dir, version, rep)
     else:
-        for name in (NOTES, DOCS, DRYRUN):
+        # These all need a release version to name the section or baseline.
+        for name in (NOTES, EXAMPLE, DEP_NOTES, DOCS, DRYRUN):
             rep.skip(name, "no valid version (see 'version' failure)", rep.script_cmd())
     job = _release_steps(project_dir, version or "", rep, ctx) if version else None
     if version:

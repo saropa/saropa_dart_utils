@@ -38,6 +38,19 @@ cspell:disable
 
 ---
 
+## [Unreleased]
+
+Release tooling only; the library and extension are unchanged. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+<details>
+<summary>Maintenance</summary>
+
+- **Publish: dependency constraints are checked** — `scripts/publish.py` raises constraints in `example/pubspec.yaml` that are behind the root pubspec, and blocks the release when a runtime dependency changed since the previous tag and the release's changelog section does not name it with its new version. The example now requires `material_ui: ^1.12.0`. Test: `scripts/tests/test_dependency_sync.py`.
+
+</details>
+
+---
+
 ## [2.2.0]
 
 Scanner commands work on Windows again: scans, repeated-code search and fixes no longer fail with a `SIGTERM` error, and "Refresh Catalog" no longer reports a missing library folder. The last-weekday-of-month helpers, `nextDay`/`prevDay`, `isDateAfterToday`, `isTomorrow`/`isYesterday`/`isOlderThanYesterday` and nth-weekday range checks now stay on the correct date across daylight-saving changes, and a new `addCalendarDays` moves a date by whole days without that drift, while `startOfDayInKind` gives a date's midnight without turning UTC into local. Relative date buckets no longer count a day short after clocks spring forward, and day lists that keep the time of day recover after a clock-change gap. Negative durations format with a minus sign, `splitByMonth` keeps UTC input in UTC, two cron step forms parse correctly, and closing a resource pool disposes every idle resource even when one disposer fails. Flattening a hierarchy with circular or conflicting parent links now reports an error instead of losing items, and new helpers list the problem ids without raising an error or repair the data. Quiet hours no longer end in the past when clocks fall back, `isDateAfterToday` given a UTC `now` uses the UTC day, and stepping back through business days gets past a date a time zone skipped. After an install or update the extension now checks that the scanner can run on your machine and tells you only if it cannot. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-2-0)
@@ -55,6 +68,7 @@ Scanner commands work on Windows again: scans, repeated-code search and fixes no
 
 ### Changed
 
+- **`material_ui` constraint raised to `^1.12.0`** (was `^1.11.0`).
 - **Version impact** — `flattenHierarchy` now throwing `ArgumentError` for input it used to accept is a behavior change, and `validateHierarchy`, `HierarchyValidation`, `repairHierarchy` and `HierarchyCycleBreak` are new public API.
 - **Extension: "scanner cannot be set up" and "setup was declined" warnings** now offer "Show Log", "Set Up" and "Copy Diagnostics"; when an untrusted workspace is what blocks setup, "Manage Workspace Trust" takes the place of "Set Up". The failed-build warning offers "Show Log" and "Copy Diagnostics". The download consent prompt and its confirmation are translatable.
 - **Extension: a download that fails after "Set Up Scanner" or "Download scanner" shows a warning** with the reason (a missing release manifest included), "Show Log" and "Copy Diagnostics"; a download tried unasked is only logged. Tests: `extension/src/test/cli-download-offer.test.ts`, `extension/src/test/cli-manager-download.test.ts`.
