@@ -1,8 +1,8 @@
 # Capabilities Index
 
-**Release 2.1.2** · Generated 2026-12-01
+**Release 2.2.0** · Generated 2026-12-03
 
-A complete, per-symbol catalog of every public utility in `saropa_dart_utils` — for teams evaluating or adopting the library. Covers **2624 public symbols** across **476 files**.
+A complete, per-symbol catalog of every public utility in `saropa_dart_utils` — for teams evaluating or adopting the library. Covers **2639 public symbols** across **479 files**.
 
 Each file is independently importable for minimal bundle size (`import 'package:saropa_dart_utils/<path>';`), or import the barrel `package:saropa_dart_utils/saropa_dart_utils.dart` for everything.
 
@@ -19,12 +19,12 @@ Each file is independently importable for minimal bundle size (`import 'package:
 - [Collections](#collections) — 378 symbols
 - [Color](#color) — 21 symbols
 - [Copy_with](#copy_with) — 6 symbols
-- [DateTime](#datetime) — 424 symbols
+- [DateTime](#datetime) — 427 symbols
 - [Double](#double) — 22 symbols
 - [Enum](#enum) — 4 symbols
 - [Flutter](#flutter) — 13 symbols
 - [Gesture](#gesture) — 36 symbols
-- [Graph](#graph) — 49 symbols
+- [Graph](#graph) — 61 symbols
 - [HTML](#html) — 7 symbols
 - [Hex](#hex) — 4 symbols
 - [Integer](#integer) — 12 symbols
@@ -1908,6 +1908,18 @@ Dashboard date-format presets (short / medium / long).
 | `businessDaysBetween` | function | Business days between two dates (excludes weekends; no holiday support). |
 | `addBusinessDays` | function | Adds [n] business days to [date] (skips weekends). |
 
+### `datetime/date_time_calendar_day_extensions.dart`
+
+DST-safe calendar-day arithmetic and same-kind date truncation on [DateTime].
+
+`import 'package:saropa_dart_utils/datetime/date_time_calendar_day_extensions.dart';`
+
+| Symbol | Kind | Description |
+|--------|------|-------------|
+| `DateTimeCalendarDayExtensions` on `DateTime` | extension | Calendar-field (not elapsed-time) day arithmetic on [DateTime]. |
+| `startOfDayInKind` | getter | Midnight starting this value's calendar day, keeping its kind: a UTC value gives UTC midnight, a local value gives local midnight. |
+| `addCalendarDays` | method | Returns this date moved by [days] calendar days, keeping the wall-clock time of day and the UTC/local kind of this [DateTime]. |
+
 ### `datetime/date_time_calendar_extensions.dart`
 
 `import 'package:saropa_dart_utils/datetime/date_time_calendar_extensions.dart';`
@@ -2862,6 +2874,19 @@ Graph representation helpers: adjacency list / weighted edges ().
 | `Adjacency` | typedef | Unweighted: list of neighbors per node. |
 | `buildGraph` | function | Builds an unweighted [Adjacency] list from [edges], where [nodeCount] is the max node index + 1. |
 
+### `graph/hierarchy_repair_utils.dart`
+
+Repair for parent-id hierarchies that [validateHierarchy] rejects.
+
+`import 'package:saropa_dart_utils/graph/hierarchy_repair_utils.dart';`
+
+| Symbol | Kind | Description |
+|--------|------|-------------|
+| `HierarchyCycleBreak` | enum | How [repairHierarchy] breaks a parent cycle of two or more nodes. |
+| `everyMember` | enum value | Every member of the cycle loses its parent and becomes a root. |
+| `singleLink` | enum value | Only the member appearing first in the input loses its parent; the others keep theirs and so hang below it. |
+| `repairHierarchy` | function | Returns a cleaned copy of [nodes] that [validateHierarchy] reports as valid and [flattenHierarchy] accepts. |
+
 ### `graph/hierarchy_utils.dart`
 
 Hierarchy flattener and builder from flat list with parent ids, #557.
@@ -2876,7 +2901,24 @@ Hierarchy flattener and builder from flat list with parent ids, #557.
 | `parentId` | getter | Parent node id; null for roots. |
 | `toString` | method |  |
 | `flattenHierarchy` | function | Flattens tree: [nodes] has (id, parentId). |
-| `hierarchyFromParentIds` | function | Builds parent map from flat list: id -> parentId (roots have null). |
+| `hierarchyFromParentIds` | function | Builds a parent map from a flat list: id -> parentId. |
+
+### `graph/hierarchy_validation_utils.dart`
+
+Non-throwing check for parent-id hierarchies: cycles, self-parents and conflicting parents.
+
+`import 'package:saropa_dart_utils/graph/hierarchy_validation_utils.dart';`
+
+| Symbol | Kind | Description |
+|--------|------|-------------|
+| `HierarchyValidation` | class | Problem ids found by [validateHierarchy]. |
+| `conflictingIds` | field | Ids listed with different parents (null and `''` are the same value). |
+| `cycleIds` | field | Ids on a parent cycle of two or more nodes. |
+| `selfParentIds` | field | Ids that name themselves as parent. |
+| `cycleDescendantIds` | field | Ids that are on no cycle but descend from a cycle or a self-parent, and so cannot be reached from any root. |
+| `isValid` | getter | True when [flattenHierarchy] accepts the same input without throwing. |
+| `toString` | method |  |
+| `validateHierarchy` | function | Checks [nodes] for the problems that make [flattenHierarchy] throw, and returns them instead of throwing. |
 
 ### `graph/line_simplify_utils.dart`
 
