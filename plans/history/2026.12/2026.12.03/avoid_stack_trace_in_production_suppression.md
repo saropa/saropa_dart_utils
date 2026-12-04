@@ -159,3 +159,5 @@ The project configuration does not list `avoid_passing_self_as_argument` or `avo
 | `flutter test --no-pub --concurrency=1 test/datetime/date_time_calendar_day_extensions_test.dart` on the working tree | 14 passed, 0 failed |
 
 As of 8:00 PM local time on 2026-12-03, GitHub had created no `release_gate` run for `557854ec`; githubstatus.com reported degraded Actions performance. The workflow has no `workflow_dispatch` trigger, so the CI run of the report on this commit is unverified.
+
+The other 9 removals were committed afterward in `d37af9b2`. On a clean worktree of that commit: `check_stale_ignores.py` exit 0 (48 entries, 48 live, 0 stale); `dart analyze` on the three files, their tests and `test/datetime`: no issues; `flutter test --no-pub --concurrency=1` on 6 related test files: 578 passed, 0 failed.
