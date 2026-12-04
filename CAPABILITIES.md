@@ -3263,7 +3263,7 @@ Tree utilities (LCA, depth, subtree size).
 | `IterableAllEqual` on `Iterable<T>` | extension | Check if all elements are equal. |
 | `allEqual` | getter | True if empty or all elements are equal. |
 | `IterableCountBy` on `Iterable<T>` | extension | Count occurrences of each element. |
-| `countBy` | method | Map of element to occurrence count. |
+| `countBy` | method | Map of element to occurrence count, in first-seen order. |
 | `IterableScan` on `Iterable<T>` | extension | Prefix scan (running reduce). |
 | `scan` | method | List of [initial] and each step of [combine](acc, element). |
 
@@ -5478,7 +5478,7 @@ Spelling-tolerant key lookup (canonical → variants).
 | `secondIndex` | method | Returns the index of the second occurrence of [char], or `-1` if not found. |
 | `extractCurlyBraces` | method | Extracts all text within curly braces from this string. |
 | `obscureText` | method | Returns an obscured version of this string using [char] repeated, or `null` if empty. |
-| `endsWithAny` | method | Returns `true` if this string ends with any character in [find]. |
+| `endsWithAny` | method | Returns `true` if this string ends with any non-empty suffix in [find]. |
 | `endsWithPunctuation` | method | Returns `true` if this string ends with punctuation (`.`, `?`, or `!`). |
 | `isAny` | method | Returns `true` if this string equals any item in [list]. |
 
@@ -5529,8 +5529,8 @@ Spelling-tolerant key lookup (canonical → variants).
 | `isAnyCaseLetter` | getter | Checks if the string contains only letters, regardless of case (a-z, A-Z). |
 | `isAllLetterUpperCase` | getter | Checks if the string contains only uppercase letters (A-Z). |
 | `capitalizeWords` | method | Capitalizes the first letter of each word in the string, leaving other characters as they are. |
-| `lowerCaseFirstChar` | method | Converts the first character of the string to lowercase, leaving the rest of the string unchanged. |
-| `upperCaseFirstChar` | method | Converts the first character of the string to uppercase, leaving the rest of the string unchanged. |
+| `lowerCaseFirstChar` | method | Converts the first character (grapheme cluster) of the string to lowercase, leaving the rest of the string unchanged. |
+| `upperCaseFirstChar` | method | Converts the first character (grapheme cluster) of the string to uppercase, leaving the rest of the string unchanged. |
 | `titleCase` | method | Converts the string to title case, capitalizing the first letter and lowercasing the rest. |
 | `toUpperLatinOnly` | method | Converts only the Latin alphabetic characters (a-z) in the string to uppercase, leaving other characters unchanged. |
 | `capitalize` | method | Capitalizes the first letter of the string, leaving the rest of the string unchanged. |
@@ -5716,16 +5716,16 @@ Spelling-tolerant key lookup (canonical → variants).
 | `replaceNonNumbers` | method | Replaces all characters that are not digits (0-9) with the [replacement] string. |
 | `removeNonNumbers` | method | Returns a new string with all non-digit characters removed. |
 | `removeAll` | method | Returns a new string with all occurrences of [pattern] removed. |
-| `replaceLastNCharacters` | method | Returns a new string with the last [n] characters replaced by [replacementChar]. |
+| `replaceLastNCharacters` | method | Returns a new string with the last [n] characters (grapheme clusters) replaced by [replacementChar]. |
 | `makeNonBreaking` | method | Returns a new string with hyphens and spaces replaced by non-breaking equivalents. |
 | `replaceLineBreaks` | method | Returns a new string with all line breaks replaced by [replacement]. |
 | `removeLeadingAndTrailing` | method | Returns a new string with leading and trailing occurrences of [find] removed, or `null` if the result is empty. |
 | `lettersOnly` | method | Extracts only ASCII letter characters (A-Z, a-z) from this string. |
 | `lowerCaseLettersOnly` | method | Extracts only ASCII lowercase letter characters (a-z) from this string. |
 | `getEverythingBefore` | method | Returns the substring before the first occurrence of [find]. |
-| `getEverythingAfter` | method | Returns the substringSafe after the first occurrence of [find]. |
-| `getEverythingAfterLast` | method | Returns the substringSafe after the last occurrence of [find]. |
-| `getRandomChar` | method | Returns a random character from this string. |
+| `getEverythingAfter` | method | Returns the substring after the first occurrence of [find]. |
+| `getEverythingAfterLast` | method | Returns the substring after the last occurrence of [find]. |
+| `getRandomChar` | method | Returns a random character (whole grapheme cluster) from this string. |
 | `repeat` | method | Returns this string repeated [count] times. |
 | `appendNotEmpty` | method | Returns this string with [value] appended, or an empty string if this string is empty. |
 | `prefixNotEmpty` | method | Returns this string with [value] prepended, or this string unchanged if empty. |
@@ -5892,7 +5892,7 @@ Spelling-tolerant key lookup (canonical → variants).
 | `possess` | method | Returns the possessive form of this string (e.g., "John's", "boss'"). |
 | `pluralize` | method | Returns the plural form of this string based on [count]. |
 | `trimWithEllipsis` | method | Returns a truncated version of this string with ellipsis, keeping the first and last [minLength] characters. |
-| `collapseMultilineString` | method | Returns this multiline string collapsed into a single line, truncated to [cropLength] characters. |
+| `collapseMultilineString` | method | Returns this multiline string collapsed into a single line, truncated to [cropLength] characters (grapheme clusters). |
 
 ### `string/string_truncate_middle_extensions.dart`
 
@@ -6400,7 +6400,7 @@ URI path-template matcher with typed params.
 | Symbol | Kind | Description |
 |--------|------|-------------|
 | `buildUri` | function | Build URL from base + path + query. |
-| `stripFragment` | function | Returns [uri] with its fragment (`#...`) removed. |
+| `stripFragment` | function | Returns [uri] with its fragment (`#...`) removed, including the `#`. |
 
 ### `url/url_canonicalize_utils.dart`
 
@@ -6432,7 +6432,7 @@ URL encode/decode (component vs full).
 |--------|------|-------------|
 | `flutterImageExtensions` | field | Common image file extensions supported by Flutter. |
 | `UriExtensions` on `Uri` | extension | Extension methods for URI manipulation. |
-| `removeQuery` | method | Returns a new URI with query parameters removed. |
+| `removeQuery` | method | Returns a new URI with the query removed, including its `?` delimiter. |
 | `isImageUri` | getter | Returns true if this URI points to an image file. |
 | `fileName` | getter | Returns the file name from this URI path, or `null` if the path is empty. |
 | `fileExtension` | getter | Returns the file extension from this URI path, or `null` if none exists. |
