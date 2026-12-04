@@ -13,6 +13,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from . import version_sync
+
 # Root docs mirrored into extension/ before packaging.
 DOCS = ("README.md", "CHANGELOG.md")
 
@@ -96,23 +98,21 @@ def sync_docs(project_dir: Path) -> None:
         print(f"sync-docs: copied {name} from repo root")
 
 
-def extension_version(project_dir: Path) -> str:
-    """Read the version field of extension/package.json."""
-    pkg = json.loads((project_dir / "extension" / "package.json").read_text(encoding="utf-8"))
-    return str(pkg.get("version", ""))
-
-
 def check_version_lockstep(project_dir: Path, version: str) -> str | None:
-    """Return an error message when the extension version differs from `version`, else None.
+    """Return an error message when any version file differs from `version`, else None.
 
     Run BEFORE the irreversible pub.dev publish so a drift is caught while nothing
     has shipped yet, instead of leaving the package and extension out of step.
+    Lagging files have already been raised by the caller, so a mismatch means a
+    file is ahead of the release; it is reported, never lowered.
     """
-    ext = extension_version(project_dir)
-    if ext != version:
+    wanted = version_sync.precedence(version)
+    wrong = [f"{f.name} {f.label} '{f.value}'" for f in version_sync.read_fields(project_dir)
+             if version_sync.precedence(f.value) != wanted]
+    if wrong:
         return (
-            f"extension/package.json version '{ext}' != pubspec version '{version}'. "
-            "Keep them in lockstep (edit extension/package.json) before releasing."
+            f"{', '.join(wrong)} != release version '{version}'. "
+            "Add a CHANGELOG.md entry for the higher version and re-run."
         )
     return None
 

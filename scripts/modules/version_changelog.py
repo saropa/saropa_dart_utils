@@ -38,28 +38,6 @@ def parse_version(version: str) -> tuple[int, int, int]:
     return int(parts[0]), int(parts[1]), int(parts[2])
 
 
-def get_version_from_pubspec(pubspec_path: Path) -> str:
-    """Read version string from pubspec.yaml."""
-    content = pubspec_path.read_text(encoding="utf-8")
-    match = re.search(r"^version:\s*(\d+\.\d+\.\d+)", content, re.MULTILINE)
-    if not match:
-        raise ValueError("Could not find version in pubspec.yaml")
-    return match.group(1)
-
-
-def update_pubspec_version(pubspec_path: Path, new_version: str) -> None:
-    """Update the version in pubspec.yaml."""
-    content = pubspec_path.read_text(encoding="utf-8")
-    updated = re.sub(
-        r"^(version:\s*)\d+\.\d+\.\d+",
-        rf"\g<1>{new_version}",
-        content,
-        count=1,
-        flags=re.MULTILINE,
-    )
-    pubspec_path.write_text(updated, encoding="utf-8")
-
-
 def has_unreleased_section(changelog_path: Path) -> bool:
     """Check if CHANGELOG.md has an [Unreleased] section."""
     content = changelog_path.read_text(encoding="utf-8")

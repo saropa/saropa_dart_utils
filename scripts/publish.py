@@ -35,7 +35,13 @@ This script automates the complete release workflow for a Dart/Flutter package.
       them a failure that skips the release steps
 
   Pre-checks (before the verification steps):
-    - Validates pubspec.yaml and CHANGELOG.md versions are in sync
+    - Syncs the version files (pubspec.yaml, extension/package.json and the
+      root version fields of extension/package-lock.json) UP to the release
+      version: the highest of CHANGELOG.md's top release entry and those files
+      (semver order). Nothing is ever downgraded; each changed file is printed
+      and the release commit includes it. Fails when CHANGELOG.md has no top
+      entry for that version, or it is a pre-release. --audit-only writes none
+      of these.
     - If CHANGELOG.md has an [Unreleased] section, resolves it:
       - If current version already has notes: automatic bump (--bump, default
         patch; the decision is printed)
@@ -62,7 +68,7 @@ This script automates the complete release workflow for a Dart/Flutter package.
     changelog-notes       CHANGELOG has release notes for the version
     docs                  dart doc (skipped when inputs unchanged; see --full-docs)
     pre-publish-validation  flutter pub publish --dry-run
-    extension-lockstep    extension/package.json version == pubspec version
+    extension-lockstep    syncs lagging version files; fails if one is ahead
     extension-package     `npx vsce package --out <vsix>` (see below)
     git-commit-push, git-tag, pubdev-trigger, github-release
     extension-publish     `npx vsce publish --packagePath <vsix>`
@@ -103,7 +109,8 @@ Usage:
 Flags:
     --skip-extension   Publish the Dart package only; no extension steps.
     --extension-only   Skip all pub.dev steps; build the .vsix and publish just
-                       the extension (use to retry after exit 11).
+                       the extension (use to retry after exit 11). Syncs the
+                       version files first, but makes no commit.
     --audit-only       Run the audit, write the report, exit.
     --skip-audit       Skip the audit phase.
     --strict-audit     Audit findings fail the audit step (skips release steps).
@@ -148,7 +155,6 @@ from modules import constants
 from modules import release_flow
 from modules import release_report
 from modules import ui
-from modules import version_changelog as vc
 
 SCRIPT_VERSION = constants.SCRIPT_VERSION
 ExitCode = constants.ExitCode
@@ -193,14 +199,15 @@ def _extension_only(project_dir: Path, rep: release_report.Report) -> None:
     state: dict[str, str] = {}
 
     def read() -> bool:
-        state["v"] = vc.get_version_from_pubspec(project_dir / "pubspec.yaml")
+        # Same sync as the full release, so a lagging file never blocks a retry.
+        state["v"] = release_flow.sync_release_version(project_dir)
         return True
 
     rerun = rep.script_cmd("--extension-only")
     if rep.run(release_flow.VERSION, read, ExitCode.CHANGELOG_FAILED, rerun):
         release_flow.run_extension_only(project_dir, state["v"], rep)
     else:
-        rep.skip(release_flow.EXT_PACK, "pubspec version unreadable", rerun)
+        rep.skip(release_flow.EXT_PACK, "no valid version (see 'version' failure)", rerun)
 
 
 def main() -> int:

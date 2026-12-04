@@ -23,6 +23,7 @@ from . import parallel_extension
 from . import platform as platform_mod
 from . import ui
 from . import version_changelog as vc
+from . import version_sync
 from . import workflow
 from .release_report import Report, StepError, WARN
 
@@ -85,7 +86,6 @@ def _resolve_unreleased(project_dir: Path, version: str, bump: str) -> str:
     printed. Without a versioned section yet, [Unreleased] IS this release.
     """
     changelog = project_dir / "CHANGELOG.md"
-    pubspec = project_dir / "pubspec.yaml"
     if not vc.has_unreleased_section(changelog):
         return version
     if vc.validate_changelog_version(project_dir, version) is None:
@@ -96,35 +96,50 @@ def _resolve_unreleased(project_dir: Path, version: str, bump: str) -> str:
     ui.print_info(f"[Unreleased] changes beyond v{version}: auto {bump} bump -> {nxt} "
                   "(override with --bump minor|major).")
     vc.update_changelog_unreleased(changelog, nxt)
-    vc.update_pubspec_version(pubspec, nxt)
-    ui.print_success(f"CHANGELOG.md/pubspec.yaml: {version} -> {nxt}")
+    ui.print_success(f"CHANGELOG.md: [Unreleased] -> [{nxt}]")
+    # The bump creates a new highest version: carry every version file up to it.
+    version_sync.raise_versions(project_dir, nxt)
     return nxt
 
 
-def resolve_version(project_dir: Path, bump: str) -> str:
-    """Validate pubspec/CHANGELOG versions, apply automatic fixes, return version.
+def sync_release_version(project_dir: Path) -> str:
+    """Raise every version file to the release version and return it.
 
-    Raises StepError when no consistent version can be determined; every
-    version-dependent step is then skipped by the Report.
+    The release version is the highest of CHANGELOG.md's top release entry and
+    the current file versions, so lagging files move up and nothing moves down.
+    Raises StepError when that version cannot be released: it is a pre-release,
+    or CHANGELOG.md has no top entry for it (files are still brought into step,
+    leaving only the entry to write).
     """
-    pubspec = project_dir / "pubspec.yaml"
+    pubspec = project_dir / version_sync.PUBSPEC
     changelog = project_dir / "CHANGELOG.md"
     for path in (pubspec, changelog):
         if not path.exists():
             raise StepError(f"{path} not found")
-    version = vc.get_version_from_pubspec(pubspec)
-    if not re.match(r"^\d+\.\d+\.\d+$", version):
-        raise StepError(f"invalid version '{version}'; use MAJOR.MINOR.PATCH")
     top = vc.get_latest_changelog_version(changelog)
     if top is None:
         raise StepError("could not extract a version from CHANGELOG.md")
-    if top != version:
-        if vc.parse_version(top) < vc.parse_version(version):
-            raise StepError(f"pubspec.yaml has {version} but CHANGELOG.md latest is "
-                            f"{top}; add a CHANGELOG.md entry for {version}")
-        ui.print_info(f"CHANGELOG.md latest {top} > pubspec {version}: updating pubspec.")
-        vc.update_pubspec_version(pubspec, top)
-        version = top
+    target = version_sync.highest_version(project_dir, top)
+    # Checked before any write: a pre-release must not spread to the other files.
+    if not re.fullmatch(r"\d+\.\d+\.\d+(\+[0-9A-Za-z.-]+)?", target):
+        raise StepError(f"invalid release version '{target}'; use MAJOR.MINOR.PATCH")
+    # Build metadata is not part of the release number (tags and .vsix names).
+    target = target.split("+")[0]
+    version_sync.raise_versions(project_dir, target)
+    if version_sync.precedence(top) < version_sync.precedence(target):
+        raise StepError(f"version files are at {target} but CHANGELOG.md latest is "
+                        f"{top}; add a CHANGELOG.md entry for {target}")
+    return target
+
+
+def resolve_version(project_dir: Path, bump: str) -> str:
+    """Sync the version files, apply automatic CHANGELOG fixes, return version.
+
+    Raises StepError when no consistent version can be determined; every
+    version-dependent step is then skipped by the Report.
+    """
+    changelog = project_dir / "CHANGELOG.md"
+    version = sync_release_version(project_dir)
     version = _resolve_unreleased(project_dir, version, bump)
     if vc.strip_unreleased_suffix(changelog, version):
         ui.print_success(f"CHANGELOG.md: stripped '- Unreleased' from [{version}]")
@@ -227,7 +242,7 @@ def run_audit_step(project_dir: Path, rep: Report, strict: bool) -> None:
 
 
 def build_extension(project_dir: Path, version: str, rep: Report) -> None:
-    """Lockstep check then `vsce package` to the single stable .vsix path.
+    """Lockstep sync and check, then `vsce package` to the single stable .vsix path.
 
     Recorded as LOCKSTEP and EXT_PACK. Prints the absolute .vsix path and adds it
     to the summary notes so the operator always knows which file ships.
@@ -235,13 +250,16 @@ def build_extension(project_dir: Path, version: str, rep: Report) -> None:
     rerun = rep.script_cmd("--extension-only")
 
     def lockstep() -> bool:
+        # Repair lagging files here too (a file can be reverted between a failure
+        # and its Retry); the check then only trips on a file that is AHEAD.
+        version_sync.raise_versions(project_dir, version)
         problem = extension.check_version_lockstep(project_dir, version)
         if problem:
             raise StepError(problem)
         return True
 
     if not rep.run(LOCKSTEP, lockstep, ExitCode.EXTENSION_FAILED, rerun):
-        rep.skip(EXT_PACK, "extension/package.json version differs from pubspec", rerun)
+        rep.skip(EXT_PACK, "extension version files differ from the release version", rerun)
         return
     vsix = extension.vsix_path(project_dir, version)
     ui.print_info(f"Packaging extension -> {vsix}")
