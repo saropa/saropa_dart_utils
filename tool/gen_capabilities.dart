@@ -364,6 +364,25 @@ String? readPubspecVersion(String root) {
   return null;
 }
 
+/// The files under [lib] that belong in the catalog, sorted by path: every Dart
+/// file except the barrel and anything in `lib/src`, which is private to the
+/// package.
+///
+/// The `lib/src` rule is repeated in `tool/scanner/lib/src/package_private.dart`
+/// (a separate package) and `scripts/modules/audit.py`. Change them together.
+List<File> catalogFiles(Directory lib) {
+  // Compared with forward slashes so the filter also works on Windows paths.
+  String slashed(String path) => path.replaceAll('\\', '/');
+  final String private = '${slashed(lib.path)}/src/';
+  return lib
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.dart') && !f.path.endsWith(barrel))
+      .where((f) => !slashed(f.path).startsWith(private))
+      .toList()
+    ..sort((a, b) => a.path.compareTo(b.path));
+}
+
 void main() {
   final String root = Directory.current.path;
   final Directory lib = Directory('$root/lib');
@@ -373,13 +392,7 @@ void main() {
   var totalFiles = 0;
   var totalSyms = 0;
 
-  final List<File> dartFiles =
-      lib
-          .listSync(recursive: true)
-          .whereType<File>()
-          .where((f) => f.path.endsWith('.dart') && !f.path.endsWith(barrel))
-          .toList()
-        ..sort((a, b) => a.path.compareTo(b.path));
+  final List<File> dartFiles = catalogFiles(lib);
 
   for (final file in dartFiles) {
     final String rel = file.path.substring(lib.path.length + 1).replaceAll('\\', '/');

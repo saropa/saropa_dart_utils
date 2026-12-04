@@ -16,6 +16,7 @@ import '../catalog/catalog.dart' show builtinCatalogTexts, defaultCatalogDir;
 import 'literals.dart';
 import 'test_parser.dart';
 import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
+import '../package_private.dart';
 
 const String utilTestsIndexFile = 'util_tests_index.json';
 
@@ -172,6 +173,8 @@ Set<String> declaredMembers(Directory libDir) {
   if (!libDir.existsSync()) return d.names;
   for (final f in libDir.listSync(recursive: true, followLinks: false)) {
     if (f is! File || !f.path.endsWith('.dart')) continue;
+    // Only public names count: tests of lib/src helpers are not util usage.
+    if (isPackagePrivate(p.relative(f.path, from: libDir.path))) continue;
     try {
       final r = parseString(
         content: f.readAsStringSync(),

@@ -13,6 +13,7 @@ import 'package:path/path.dart' as p;
 
 import 'builtin_catalog.g.dart';
 import '../json_access.dart';
+import '../package_private.dart';
 
 /// One catalog entry (contract: plans/scanner/ARCHITECTURE.md).
 class CatalogEntry {
@@ -325,6 +326,8 @@ List<CatalogEntry> generateCatalog(Directory libDir) {
     ..sort((a, b) => a.path.compareTo(b.path));
   for (final f in files) {
     final rel = p.posix.joinAll(p.split(p.relative(f.path, from: libDir.path)));
+    // A catalog entry carries an import URI, which must never point into lib/src.
+    if (isPackagePrivate(rel)) continue;
     final parts = p.posix.split(rel);
     final area =
         parts.length > 1 ? parts.first : p.posix.basenameWithoutExtension(rel);

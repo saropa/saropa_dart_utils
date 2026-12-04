@@ -148,6 +148,34 @@ void main() {
       );
     });
 
+    test('lib/src members are not indexed but imports resolve through it', () {
+      final lib = Directory(p.join(tmp.path, 'srcutil', 'lib'));
+      void put(String rel, String text) {
+        File(p.join(lib.path, rel))
+          ..parent.createSync(recursive: true)
+          ..writeAsStringSync(text);
+      }
+
+      put('src/helper.dart', '''
+import 'package:flutter/widgets.dart';
+
+abstract final class Helper {
+  static String squash(String s) => s.trim().toLowerCase();
+}
+
+String helperTop(String s) => s.trim().toUpperCase();
+''');
+      put('string/uses.dart', '''
+import '../src/helper.dart';
+
+String shout(String s) => helperTop(s).replaceAll(' ', '');
+''');
+      final members = LibIndexBuilder().build(lib.path).members;
+      expect(members.map((x) => x.name), <String>['shout']);
+      // Flutter dependence is only reachable through the skipped src file.
+      expect(members.single.flutter, isTrue);
+    });
+
     test('flutter dependence is detected', () {
       expect(
         ix.members.firstWhere((x) => x.name == 'decorate').flutter,

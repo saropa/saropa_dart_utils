@@ -1,6 +1,13 @@
 /// Hierarchy flattener and builder from flat list with parent ids — roadmap #556, #557.
 library;
 
+import '../src/graph/hierarchy_parent.dart';
+import 'hierarchy_validation_utils.dart';
+
+// Re-exported so that importing this file still gives the whole hierarchy API.
+export 'hierarchy_repair_utils.dart';
+export 'hierarchy_validation_utils.dart';
+
 /// Node with id and optional parentId for tree building.
 class HierarchyUtils {
   /// Creates a node with the given [id] and optional [parentId] (null for a
@@ -24,20 +31,24 @@ class HierarchyUtils {
 
 /// Flattens tree: [nodes] has (id, parentId). Returns list of (id, level). Root level = 0.
 ///
-/// The order is depth-first pre-order. Roots follow their order in [nodes];
-/// siblings follow the order in which their ids first appear in [nodes]. A node
-/// is a root when its parentId is null, empty, or names an id absent from
-/// [nodes].
+/// The order is depth-first pre-order. Roots, and siblings, follow the order in
+/// which their ids first appear in [nodes].
 ///
-/// Exact duplicates (same id and same parent) are collapsed into one node,
-/// except that a root listed more than once is emitted, with its subtree, once
-/// per listing. The walk is iterative, so deep chains do not overflow the stack.
+/// Ids are matched by exact string comparison: case and whitespace are
+/// significant, so `'a'`, `'A'` and `'a '` are three different ids. A node is a
+/// root when its parentId is null, `''`, or names an id absent from [nodes] (a
+/// whitespace-only parentId is not `''`, so it is matched like any other id).
+///
+/// Exact duplicates (same id and same parent, root or child) are collapsed into
+/// one node. The walk is iterative, so deep chains do not overflow the stack.
 ///
 /// Throws [ArgumentError], naming the offending ids, when:
 /// - one id is listed with different parents (null and `''` are the same
 ///   "no parent" value);
 /// - any node cannot be reached from a root: a parent cycle, a self-parent, or a
 ///   descendant of either.
+///
+/// Use [validateHierarchy] to get the same problems as data instead.
 ///
 /// Example:
 /// ```dart
@@ -48,40 +59,41 @@ class HierarchyUtils {
 /// ```
 /// Audited: 2026-06-12 11:26 EDT
 List<(String, int)> flattenHierarchy(List<HierarchyUtils> nodes) {
-  final Map<String, String?> parents = _uniqueParents(nodes);
-  // Roots are taken from [nodes], not from the map, to keep the caller's root
-  // order. A parent that is not a known id makes the node a root, so an orphan
-  // (dangling parentId) and its subtree are not lost.
-  final List<String> roots = <String>[
-    for (final HierarchyUtils node in nodes)
-      if (!parents.containsKey(parents[node.id])) node.id,
-  ];
-  final List<(String, int)> out = _preOrder(roots, _childrenByParent(parents));
-  // A cycle has no root to enter it from, so it must be detected after the walk.
-  _throwIfUnreached(parents.keys, out);
-  return out;
+  _throwIfInvalid(nodes);
+  // Valid input has one parent per id, so a repeated row cannot change a value,
+  // and the keys keep first-seen order (a repeated root is walked only once).
+  final Map<String, String?> parents = HierarchyParent.firstListed(nodes);
+  // An unknown parent id also makes a root, so an orphan subtree is not lost.
+  final List<String> roots = parents.keys
+      .where((String id) => !parents.containsKey(parents[id]))
+      .toList();
+  return _preOrder(roots, _childrenByParent(parents));
 }
 
-/// Maps each id to its parent (`''` normalized to null), rejecting an id that is
-/// listed with two different parents because keeping either one would silently
-/// discard the other.
-Map<String, String?> _uniqueParents(List<HierarchyUtils> nodes) {
-  final Map<String, String?> parents = <String, String?>{};
-  // A set, so an id that conflicts several times is named once.
-  final Set<String> conflicts = <String>{};
-  for (final HierarchyUtils node in nodes) {
-    final String? raw = node.parentId;
-    // Null and empty both mean "no parent", so they must compare as equal.
-    final String? parent = raw == null || raw.isEmpty ? null : raw;
-    // containsKey separates "not seen yet" from "seen as a root" (null value).
-    if (parents.containsKey(node.id) && parents[node.id] != parent) conflicts.add(node.id);
-    parents[node.id] = parent;
-  }
-  // Collected first and thrown once, so the caller sees every bad id together.
-  if (conflicts.isNotEmpty) {
-    throw ArgumentError('ids listed with different parents: ${conflicts.join(', ')}', 'nodes');
-  }
-  return parents;
+/// Turns the problems found by [validateHierarchy] into an [ArgumentError].
+void _throwIfInvalid(List<HierarchyUtils> nodes) {
+  final HierarchyValidation result = validateHierarchy(nodes);
+  // Conflicts are reported first: reachability depends on which parent is right.
+  _throwIfAny(result.conflictingIds, 'ids listed with different parents');
+  final Set<String> unreached = <String>{
+    ...result.cycleIds,
+    ...result.selfParentIds,
+    ...result.cycleDescendantIds,
+  };
+  // Re-read from [nodes] so the three kinds are named together in input order.
+  final Set<String> ordered = <String>{
+    for (final HierarchyUtils node in nodes)
+      if (unreached.contains(node.id)) node.id,
+  };
+  // Without this, cycle members and their descendants vanish with no signal.
+  _throwIfAny(ordered.toList(), 'ids unreachable from any root (parent cycle)');
+}
+
+/// Throws an [ArgumentError] reading `problem: ids` unless [ids] is empty, so the
+/// caller sees every bad id of one kind together.
+void _throwIfAny(List<String> ids, String problem) {
+  // An empty list means this kind of problem is absent.
+  if (ids.isNotEmpty) throw ArgumentError('$problem: ${ids.join(', ')}', 'nodes');
 }
 
 /// Inverts [parents] into parent -> child ids in one pass, so the walk does not
@@ -112,20 +124,6 @@ List<(String, int)> _preOrder(List<String> roots, Map<String, List<String>> chil
     stack.addAll(kids.reversed.map((String kid) => (kid, level + 1)));
   }
   return out;
-}
-
-/// Throws if any of [ids] is missing from the walk result [out]. Without this,
-/// cycle members and their descendants vanish from the output with no signal.
-void _throwIfUnreached(Iterable<String> ids, List<(String, int)> out) {
-  final Set<String> reached = <String>{for (final (String id, int _) in out) id};
-  final List<String> unreached = ids.where((String id) => !reached.contains(id)).toList();
-  // Anything left over has a parent chain that never ends at a root.
-  if (unreached.isNotEmpty) {
-    throw ArgumentError(
-      'ids unreachable from any root (parent cycle): ${unreached.join(', ')}',
-      'nodes',
-    );
-  }
 }
 
 /// Builds a parent map from a flat list: id -> parentId.

@@ -89,20 +89,45 @@ def _importing_tests(project_dir: Path, lib_rel: str) -> list[str]:
     Needed because ~13% of lib files have no mirrored `_test.dart` (their tests
     live in a differently named file). Scans for `<dir>/<name>.dart` in imports.
     """
-    needle = lib_rel[len("lib/"):]
+    tests = sorted((project_dir / "test").rglob("*_test.dart"))
+    return _those_importing(project_dir, lib_rel, tests)
+
+
+def _those_importing(project_dir: Path, lib_rel: str, tests: list[Path]) -> list[str]:
+    """Return the members of `tests` that name `lib_rel` in a quoted path."""
+    # A slash or an opening quote must come right before the path, so that
+    # graph/tree.dart is not found inside subgraph/tree.dart.
+    needle = re.compile(r"""[/'"]""" + re.escape(lib_rel[len("lib/"):]))
     hits = []
-    for test in sorted((project_dir / "test").rglob("*_test.dart")):
+    for test in tests:
         text = test.read_text(encoding="utf-8", errors="replace")
-        if needle in text:
+        if needle.search(text):
             hits.append(test.relative_to(project_dir).as_posix())
     return hits
 
 
+def _split_tests(project_dir: Path, lib_rel: str) -> list[str]:
+    """Find the extra parts of a split test file: b_<part>_test.dart beside b_test.dart.
+
+    A source's tests are split to respect the file-length limit. A split part
+    must import the source directly (not only through a barrel or a helper), so
+    a neighbor that merely shares the prefix (the test of an unrelated b_c.dart)
+    is not pulled in. Only files matching the name pattern are read.
+    """
+    # The part of the path below lib/ mirrors the folder below test/.
+    source = Path(lib_rel[len("lib/"):])
+    folder = project_dir / "test" / source.parent
+    # The pattern requires something between the stem and _test, which leaves
+    # out the mirrored test that the caller has already selected.
+    parts = sorted(folder.glob(f"{source.stem}_*_test.dart"))
+    return _those_importing(project_dir, lib_rel, parts)
+
+
 def map_lib_to_tests(project_dir: Path, lib_rel: str) -> list[str]:
-    """Map lib/a/b.dart to test/a/b_test.dart, else to tests importing it."""
+    """Map lib/a/b.dart to test/a/b_test.dart and its parts, else to tests importing it."""
     mirrored = "test/" + lib_rel[len("lib/"):-len(".dart")] + "_test.dart"
     if (project_dir / mirrored).is_file():
-        return [mirrored]
+        return [mirrored, *_split_tests(project_dir, lib_rel)]
     return _importing_tests(project_dir, lib_rel)
 
 

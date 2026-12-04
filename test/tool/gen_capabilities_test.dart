@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 // The generator is a script, but its description helpers are public top-level
@@ -5,6 +7,27 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../tool/gen_capabilities.dart';
 
 void main() {
+  group('catalogFiles', () {
+    test('skips the barrel and lib/src but keeps look-alike paths', () {
+      final Directory lib = Directory.systemTemp.createTempSync('gen_capabilities');
+      addTearDown(() => lib.deleteSync(recursive: true));
+      for (final String rel in <String>[
+        barrel,
+        'src/graph/hidden.dart',
+        'graph/src_utils.dart',
+        'graph/a.dart',
+        'graph/notes.txt',
+      ]) {
+        File('${lib.path}/$rel').createSync(recursive: true);
+      }
+      final List<String> kept = <String>[
+        for (final File file in catalogFiles(lib))
+          file.path.substring(lib.path.length + 1).replaceAll(r'\', '/'),
+      ];
+      expect(kept, <String>['graph/a.dart', 'graph/src_utils.dart']);
+    });
+  });
+
   group('firstSentence', () {
     // BUG-002: an inline period inside an abbreviation, backticks, or balanced
     // parentheses must not end the sentence and truncate the example away.

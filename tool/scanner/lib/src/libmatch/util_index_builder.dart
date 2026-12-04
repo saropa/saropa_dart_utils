@@ -13,10 +13,12 @@ import 'package:path/path.dart' as p;
 
 import '../catalog/util_version.dart';
 import '../normalize/normalize.dart';
+import '../package_private.dart';
 import 'util_model.dart';
 
-/// Bump when the stored template format changes (invalidates every cache).
-const int libIndexVersion = 1;
+/// Bump when the stored template format or the set of indexed members changes
+/// (invalidates every cache). 2: members under lib/src are no longer indexed.
+const int libIndexVersion = 2;
 
 /// The serialisable index.
 class LibIndexData {
@@ -204,6 +206,10 @@ class LibIndexBuilder {
 
     final members = <UtilMember>[];
     for (final fi in infos.values) {
+      // lib/src is private to the package: suggesting its members would tell a
+      // consumer to import a package:.../src/ URI. The files stay in [infos], so
+      // imports through them still resolve above.
+      if (isPackagePrivate(fi.rel)) continue;
       final category = fi.rel.contains('/')
           ? fi.rel.substring(0, fi.rel.indexOf('/'))
           : 'core';

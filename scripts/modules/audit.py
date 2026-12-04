@@ -819,6 +819,12 @@ def audit_other_quality(project_dir: Path, lib_root: Path) -> list[str]:
             if f.name == "saropa_dart_utils.dart":
                 continue
             rel = str(f.relative_to(project_dir / "lib")).replace("\\", "/")
+            # lib/src is private to the package by Dart convention, so leaving it
+            # out of the barrel is intended and must not be reported.
+            # The same rule is in tool/gen_capabilities.dart (catalogFiles) and
+            # tool/scanner/lib/src/package_private.dart; change them together.
+            if rel.startswith("src/"):
+                continue
             all_lib.add(rel)
         not_exported = all_lib - exported
         if not_exported:

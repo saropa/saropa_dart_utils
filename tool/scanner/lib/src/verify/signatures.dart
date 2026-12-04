@@ -10,6 +10,8 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:path/path.dart' as p;
 
+import '../package_private.dart';
+
 /// One declared parameter.
 class SigParam {
   const SigParam(
@@ -85,10 +87,12 @@ class SigIndex {
           followLinks: false,
         )) {
           if (f is File && f.path.endsWith('.dart')) {
-            for (final SigMember m in membersOf(f.path)) {
-              d
-                  .putIfAbsent(m.name, () => <String>{})
-                  .add(m.file == f.path ? f.path : f.path);
+            // Parsed even when private, because parsing also collects typedefs.
+            final List<SigMember> members = membersOf(f.path);
+            // These files become import suggestions, so lib/src is left out.
+            if (isPackagePrivate(p.relative(f.path, from: lib.path))) continue;
+            for (final SigMember m in members) {
+              d.putIfAbsent(m.name, () => <String>{}).add(f.path);
             }
           }
         }

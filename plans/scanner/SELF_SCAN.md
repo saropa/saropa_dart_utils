@@ -97,7 +97,7 @@ No crashes. No slow files (largest run 6 s). Memory stayed under 125 MB at `-j 1
 
 - `bugs/BUG-004-doubleIterable-mostOccurrences-nan-typeerror.md`: `<double>[nan].mostOccurrences()` throws `TypeError` (found via C1 clones). Same in `leastOccurrences` and the generic `Iterable<T>` versions.
 - `bugs/BUG-005-isqrt-int64-overflow-isPrime-wrong.md`: `isqrt(maxInt)` is negative; `isPrime(maxInt)` is `true`, `primeFactors(maxInt)` is `[maxInt]` (found via the `_isqrt` libmatch hit).
-- `plans/history/2026.12/2026.12.03/bug-006-flattenhierarchy-cycle-silent-drop.md`: cycle / self-parent nodes silently vanish; dartdoc says "unbounded recursion" (found via the `hierarchyFromParentIds` hit).
+- `plans/history/2026.12/2026.12.03/bug-006-flattenhierarchy-cycle-silent-drop.md`: cycle / self-parent nodes silently vanish; dartdoc says "unbounded recursion" (found via the `hierarchyFromParentIds` hit). **Fixed in `1c19dfc`.**
 Numbers 002/003 were skipped on purpose: lib comments already cite BUG-002/003 for older, closed bugs (`string_lower_extensions.dart:10`, `string_extensions.dart:6`).
 
 ## 7. What the tool taught us
