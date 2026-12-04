@@ -9,11 +9,13 @@ Purpose, restated: find where code could use `saropa_dart_utils` (primary), and 
 
 ### Fixed
 
+- Rule text for `datetime.addDays` / `subtractDays` no longer claims calendar days (the utils move fixed 24-hour days), and stale `isDateAfterToday`, `isYesterday` and `groupByTransform` text is corrected.
 - `scan`, `dupes` and `fix` failed on Windows with `SignalException: Failed to listen for SIGTERM` (errno 50). SIGTERM is no longer watched on Windows, and signal registration errors are ignored on every host.
 - Stopping `watch` waited for the running rescan, and SIGTERM exited 130. A stop signal now cancels the rescan in flight, partial findings are not cached, and the exit code is 143 for SIGTERM and 130 for SIGINT.
 
 ### Added
 
+- Every finding states why: catalog entries gain a required `why` (written once per rule id, inherited by all of that id's entries across files and overlays at load time). Messages read ``<headline> Why: <why> Replace with `...`.`` in VS Code Problems, CLI text, markdown and SARIF; Finding JSON gains `why`; SARIF rules gain `fullDescription` and `help`; `explain` prints it. Library-copy findings carry a reason per match tier, and `libmatch --derive-catalog` candidates carry a `why`. `catalog --refresh` and verification keep existing reasons; libmatch corroboration ignores the reason text. `test/catalog/shipped_why_test.dart` fails on a matchable id without a reason or with two different ones.
 - Library match in `scan`, on by default (`--no-lib-match`, config `libMatch: false`): code that copies a util member is reported with the catalog findings, de-duplicated; agreeing findings corroborate each other. The prebuilt `assets/catalog/libindex.json` (1102 members, embedded in the executable) is used, else an index is built from the installed package. Reports lead with "N opportunities to use saropa_dart_utils in M files"; JSON summary gains `utilsOpportunities`, `utilsOpportunityFiles`, `byUtil`, `needsUpgrade`, `repeatedCodeClusters`.
 - `libmatch` command (`--preset strict|balanced|loose`, `--include-unproven`, `--[no-]diverges`, `--[no-]literals`, `--candidates kgram|ulf|both`, `--explain`, `--build-index`, `--derive-catalog`, `--flutter`).
 - `scan --repeated` (alias `--dupes`, config `scan.repeatedCode`) adds repeated-code clusters as a second report section; `dupes` stays a full command.

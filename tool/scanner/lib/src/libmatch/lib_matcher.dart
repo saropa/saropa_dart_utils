@@ -9,6 +9,9 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart' show sha1;
 
 // Sorted: parent-relative imports precede sibling imports.
+import '../models.dart'
+    show
+        composeWhyMessage; // "Why:" message format shared with catalog findings
 import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 import 'call_builder.dart';
 import 'options.dart';
@@ -84,6 +87,11 @@ class LibFinding {
 
   String get ruleId => diverges ? '${member.ruleId}.diverges' : member.ruleId;
 
+  /// Reason to act on this match. Library-copy rules have no catalog entry
+  /// to hold a `why`, so the reason comes from the match tier: every finding
+  /// must say why it matters, not only what to type instead.
+  String get why => libMatchWhy(tier);
+
   /// Contract Finding JSON (kind `replaceable`) plus a `libmatch` evidence map.
   Map<String, dynamic> toJson() => <String, dynamic>{
         'kind': 'replaceable',
@@ -96,7 +104,10 @@ class LibFinding {
           'endCol': endCol,
         },
         'severity': diverges ? 'warning' : 'info',
-        'message': message,
+        // Same "<headline> Why: <why>" shape as catalog findings; [message]
+        // itself stays the bare headline for callers that inspect it.
+        'message': composeWhyMessage(message, why),
+        'why': why,
         'snippet': snippet,
         'hash': hash,
         'fix': replacement == null
@@ -140,6 +151,24 @@ class LibFinding {
         },
       };
 }
+
+/// The `why` of a library-copy finding of [tier].
+///
+/// exact: the code IS the util, so the only question is maintenance.
+/// literal: the copy differs by a constant, which is either a bug or a reason
+/// the util does not fit. near: the differences are where copies usually lose
+/// the util's edge-case handling.
+String libMatchWhy(MatchTier tier) => switch (tier) {
+      MatchTier.exact =>
+        'A private copy drifts: fixes and edge-case handling added to the shared, '
+            'tested util never reach it.',
+      MatchTier.literal =>
+        'If the differing literal is accidental, this copy silently disagrees with '
+            'the tested util; if it is intended, the util call does not fit here.',
+      MatchTier.near =>
+        'The listed differences may be edge cases the tested util handles and this '
+            'version does not.',
+    };
 
 /// A candidate that was found but rejected (kept for `--include-unproven`
 /// diagnostics, tests and the explain output).

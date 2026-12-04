@@ -116,4 +116,6 @@ Finding _with(Finding f, {double? confidence, Fix? fix}) => Finding(
       fix: fix ?? f.fix,
       related: f.related,
       confidence: confidence ?? f.confidence,
+      // Type verification adjusts confidence/fix only; the reason stays.
+      why: f.why,
     );

@@ -159,6 +159,7 @@ class Finding {
     this.related = const <Related>[],
     this.confidence = 0.0,
     this.extra = const <String, dynamic>{},
+    this.why = '',
   });
 
   factory Finding.fromJson(Map<String, dynamic> json) => Finding(
@@ -180,6 +181,8 @@ class Finding {
             .map((e) => Related.fromJson(e as Map<String, dynamic>))
             .toList(),
         confidence: ((jsonOpt<num>(json, 'confidence')) ?? 0).toDouble(),
+        // Optional: findings from older scans or other kinds carry no reason.
+        why: (jsonOpt<String>(json, 'why')) ?? '',
       );
 
   /// `replaceable`, `duplicate`, `near-duplicate` or `wow:<name>`.
@@ -199,6 +202,12 @@ class Finding {
   final List<Related> related;
   final double confidence;
 
+  /// The rule's reason (catalog `why`), also embedded in [message] as
+  /// `Why: ...`. Kept as its own field so tools can show or match it without
+  /// parsing the message, and so text searches over [message] can exclude it.
+  /// Empty for kinds without a catalog reason (duplicates, older JSON).
+  final String why;
+
   /// Additive keys beyond the contract (`libmatch`, `needsUpgrade`,
   /// `corroboratedBy`, `cluster`, ...); kept verbatim through round trips.
   final Map<String, dynamic> extra;
@@ -215,6 +224,8 @@ class Finding {
     'fix',
     'related',
     'confidence',
+    // Listed so a round trip keeps `why` in its field, not in [extra].
+    'why',
   };
 
   Finding copyWith({
@@ -238,6 +249,9 @@ class Finding {
         related: related,
         confidence: confidence ?? this.confidence,
         extra: extra ?? this.extra,
+        // Carried through every copy: the reason is part of the rule, not of
+        // any one pipeline stage.
+        why: why,
       );
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -253,11 +267,36 @@ class Finding {
         'fix': fix?.toJson(),
         'related': related.map((e) => e.toJson()).toList(),
         'confidence': confidence,
+        // Omitted when empty so duplicate/wow findings keep their old shape.
+        if (why.isNotEmpty) 'why': why,
       };
 
   /// Stable identity used by baselines: independent of line numbers.
   String get fingerprint => '$ruleId|$file|${hash.isEmpty ? snippet : hash}';
 }
+
+/// `<headline> Why: <why>`: the finding message with the rule's reason.
+///
+/// Every surface that shows only the message (VS Code Problems, CLI text,
+/// SARIF, markdown) then states why the rule fired. A headline without final
+/// punctuation gets a period so the two sentences do not run together. An
+/// empty [why] returns [headline] unchanged.
+String composeWhyMessage(String headline, String why) {
+  if (why.isEmpty) return headline;
+  final h = headline.trimRight();
+  if (h.isEmpty) return 'Why: $why';
+  // A headline already ending a sentence needs only a space before the reason.
+  final sep = RegExp(r'[.!?]$').hasMatch(h) ? ' ' : '. ';
+  return '$h${sep}Why: $why';
+}
+
+/// [message] with its ` Why: <why>` part removed.
+///
+/// For text searches that must judge only the headline and rewrite, such as
+/// libmatch corroboration: a reason that mentions another util by name must
+/// not count as evidence that the finding is about that util.
+String messageWithoutWhy(String message, String why) =>
+    why.isEmpty ? message : message.replaceFirst('Why: $why', '');
 
 /// Baseline keys of [findings] that keep identical-shape occurrences apart.
 ///

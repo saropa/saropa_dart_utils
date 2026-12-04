@@ -68,6 +68,8 @@ class Explanation {
       b.writeln('  no rule matches here (try: why-not <rule> $file:$line)');
     for (final r in rules) {
       b.writeln('  rule ${r.entry.id}${r.survived ? '' : ' (DROPPED)'}');
+      // State the rule's reason before the mechanics of how it matched.
+      if (r.entry.why.isNotEmpty) b.writeln('    why: ${r.entry.why}');
       for (final s in r.steps) {
         b.writeln('    $s');
       }

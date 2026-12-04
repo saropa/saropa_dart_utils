@@ -17,11 +17,16 @@ Map<String, dynamic> toSarif(List<Finding> findings, {String? toolVersion}) {
   for (final Finding f in findings) {
     final String id =
         (f['ruleId'] as String?) ?? (f['kind'] as String? ?? 'unknown');
+    // Same rule metadata as report.renderSarif: the reason (catalog `why`)
+    // becomes the rule's fullDescription/help when the finding carries one.
+    final String why = (f['why'] as String?) ?? '';
     rules.putIfAbsent(
       id,
       () => <String, dynamic>{
         'id': id,
         'shortDescription': <String, String>{'text': id},
+        if (why.isNotEmpty) 'fullDescription': <String, String>{'text': why},
+        if (why.isNotEmpty) 'help': <String, String>{'text': why},
       },
     );
   }

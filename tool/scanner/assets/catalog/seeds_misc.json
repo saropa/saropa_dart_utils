@@ -12,6 +12,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.isBetween(from, to) (inclusive range check; false for NaN, same as the manual form).",
+      "why": "A single inclusive range call names the operand once, so it is not evaluated twice and the two comparisons cannot drift onto different variables or lose an equals sign.",
       "notes": "Receiver type is not checked: only valid when the operand is a num (isBetween is a num extension).",
       "import": "package:saropa_dart_utils/num/num_range_extensions.dart"
     },
@@ -51,6 +52,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.isInRangeExclusive(min, max) (strict bounds).",
+      "why": "The method name states that both bounds are excluded and takes the operand once, so a stray >= or <= cannot silently change the boundary behavior.",
       "notes": "Receiver type is not checked: only valid when the operand is a num (isBetween is a num extension).",
       "import": "package:saropa_dart_utils/num/num_range_inclusive_extensions.dart"
     },
@@ -77,6 +79,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.isNotBetween(from, to).",
+      "why": "One call states the intent of an outside-the-range test and takes the operand once instead of repeating it across two comparisons. It is defined as the negation of isBetween, so NaN yields true where the manual form yields false.",
       "notes": "Not identical for NaN (manual form is false, the util is true). Verify precedence when the match sits beside && operators.",
       "import": "package:saropa_dart_utils/num/num_range_extensions.dart"
     },
@@ -90,6 +93,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.forceInRange(min, max) (clamp without the ArgumentError that num.clamp throws for min > max).",
+      "why": "The nested ternary repeats the value and both bounds, where one swapped operand clamps to the wrong side; forceInRange names each of the three once.",
       "notes": "forceInRange returns num, so an int/double result may need a cast.",
       "import": "package:saropa_dart_utils/num/num_range_extensions.dart"
     },
@@ -103,6 +107,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.clampToInt(min, max) (round then clamp to int).",
+      "why": "One call returns an int rounded and then bounded to the range without the clamp-then-convert chain. Unlike num.clamp, it does not throw when min is greater than max.",
       "notes": "num.clamp throws for min > max; clampToInt does not.",
       "import": "package:saropa_dart_utils/num/num_clamp_extensions.dart"
     },
@@ -116,6 +121,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider int.forceBetween(from, to) when the receiver is an int.",
+      "why": "The int-typed method returns an int directly, with no trailing toInt() after clamp. It returns the value unchanged when from is greater than to, where clamp throws, so inverted bounds are no longer reported.",
       "notes": "Only valid for int receivers; num.clamp throws for min > max, forceBetween returns the value unchanged.",
       "import": "package:saropa_dart_utils/int/int_extensions.dart"
     },
@@ -129,6 +135,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider double.forceBetween(from, to) when the receiver is a double.",
+      "why": "The double-typed method returns a double directly, with no trailing toDouble() after clamp. It does not throw on inverted bounds as clamp does, and it leaves NaN as NaN.",
       "notes": "Only valid for double receivers; an int receiver would not compile.",
       "import": "package:saropa_dart_utils/double/double_extensions.dart"
     },
@@ -185,6 +192,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.roundToMultiple(multiple).",
+      "why": "The divide, round, and multiply steps need the same multiple twice; the util takes it once and throws ArgumentError for zero or negative multiples instead of failing obscurely or computing with them. The result is a double.",
       "notes": "The util returns double and throws for multiple <= 0; the manual int form returns int.",
       "import": "package:saropa_dart_utils/num/num_round_multiple_extensions.dart"
     },
@@ -198,6 +206,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.floorToMultiple(multiple).",
+      "why": "The divide, floor, and multiply steps need the same multiple twice; the util takes it once and throws ArgumentError for zero or negative multiples instead of failing obscurely or computing with them. The result is a double.",
       "notes": "The util returns double and throws for multiple <= 0; the manual int form returns int.",
       "import": "package:saropa_dart_utils/num/num_round_multiple_extensions.dart"
     },
@@ -211,6 +220,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.ceilToMultiple(multiple).",
+      "why": "The divide, ceil, and multiply steps need the same multiple twice; the util takes it once and throws ArgumentError for zero or negative multiples instead of failing obscurely or computing with them. The result is a double.",
       "notes": "The util returns double and throws for multiple <= 0; the manual int form returns int.",
       "import": "package:saropa_dart_utils/num/num_round_multiple_extensions.dart"
     },
@@ -224,6 +234,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider num.divideSafe(divisor) (returns 0.0 for a zero divisor).",
+      "why": "The zero guard travels with the division, so the checked divisor and the used divisor cannot differ and the divisor is evaluated only once. The fallback is 0 unless another default is passed.",
       "notes": "",
       "import": "package:saropa_dart_utils/num/num_safe_division_extensions.dart"
     },
@@ -263,6 +274,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider safeDivide(a, b) (null for a zero divisor).",
+      "why": "The zero guard travels with the division and the nullable return type forces callers to handle a zero divisor, which is evaluated only once.",
       "notes": "",
       "import": "package:saropa_dart_utils/num/num_safe_division_extensions.dart"
     },
@@ -289,6 +301,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider num.percentageChangeFrom(from) (fractional change, 0.0 when from is 0).",
+      "why": "The baseline appears three times in the manual form, and using the wrong operand as divisor is an easy slip; the method takes the baseline once and returns 0 when it is zero.",
       "notes": "",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
@@ -406,6 +419,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider double.hasDecimals (false for NaN and Infinity, unlike the manual form).",
+      "why": "The getter names the fractional-part test and returns false for NaN and infinity, which the modulo comparison reports as having decimals.",
       "notes": "NaN % 1 != 0 is true but hasDecimals is false.",
       "import": "package:saropa_dart_utils/double/double_extensions.dart"
     },
@@ -422,6 +436,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num?.isNullOrZero.",
+      "why": "The getter evaluates the operand once and states the null-or-zero intent, avoiding precedence mistakes when the || pair sits beside other conditions. The getter does not promote the operand to non-null the way the inline check does.",
       "notes": "Type promotion of the operand is lost after the replacement; check the branch still compiles. Check precedence when the match sits next to && operators.",
       "import": "package:saropa_dart_utils/num/num_extensions.dart"
     },
@@ -454,6 +469,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num?.isNotNullOrZero.",
+      "why": "The getter evaluates the operand once and names the present-and-nonzero test instead of repeating a long expression. The getter does not promote the operand to non-null the way the inline check does.",
       "notes": "Type promotion of the operand is lost after the replacement; check the branch still compiles.",
       "import": "package:saropa_dart_utils/num/num_extensions.dart"
     },
@@ -486,6 +502,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num?.isGreaterThanZero.",
+      "why": "The getter handles null and the positive test in one evaluation, which matters when the operand is a nullable field or getter that cannot be promoted. The getter does not promote the operand to non-null the way the inline check does.",
       "notes": "Type promotion of the operand is lost after the replacement; check the branch still compiles.",
       "import": "package:saropa_dart_utils/num/num_extensions.dart"
     },
@@ -518,6 +535,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num?.isGreaterThanOne.",
+      "why": "The getter handles null and the greater-than-one test in one evaluation, which matters when the operand is a nullable field or getter that cannot be promoted. The getter does not promote the operand to non-null the way the inline check does.",
       "notes": "Type promotion of the operand is lost after the replacement; check the branch still compiles.",
       "import": "package:saropa_dart_utils/num/num_extensions.dart"
     },
@@ -550,6 +568,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num?.isNullZeroOrNegative.",
+      "why": "The getter names the whole no-positive-value case and evaluates the operand once, including nullable fields that an inline check cannot promote. The getter does not promote the operand to non-null the way the inline check does.",
       "notes": "Type promotion of the operand is lost after the replacement; check the branch still compiles. Check precedence when the match sits next to && operators.",
       "import": "package:saropa_dart_utils/num/num_extensions.dart"
     },
@@ -579,6 +598,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider NumUtils.maxOf(a, b) (null-aware maximum).",
+      "why": "The nested ternary has four outcomes and repeats both operands; maxOf handles either or both being null and evaluates each argument once.",
       "notes": "Static type of the result is num?; the original may have been narrower.",
       "import": "package:saropa_dart_utils/num/num_utils.dart"
     },
@@ -670,6 +690,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider maxOfMany(values) (null for empty input instead of throwing).",
+      "why": "reduce throws StateError on an empty iterable; maxOfMany returns null instead, so the empty case shows up in the type. NaN handling differs from reduce(max) and depends on element order.",
       "notes": "Returns num?, and null (not an exception) for an empty iterable. Dogfood: maxOfMany/minOfMany return num? (null when empty) whereas reduce returns the element type, so typed assignments stop compiling.",
       "import": "package:saropa_dart_utils/num/num_min_max_utils.dart"
     },
@@ -696,6 +717,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider minOfMany(values) (null for empty input instead of throwing).",
+      "why": "reduce throws StateError on an empty iterable; minOfMany returns null instead, so the empty case shows up in the type. NaN handling differs from reduce(min) and depends on element order.",
       "notes": "Returns num?, and null (not an exception) for an empty iterable. Dogfood: maxOfMany/minOfMany return num? (null when empty) whereas reduce returns the element type, so typed assignments stop compiling.",
       "import": "package:saropa_dart_utils/num/num_min_max_utils.dart"
     },
@@ -722,6 +744,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider int.countDigits().",
+      "why": "The method counts digits arithmetically without allocating a string, and it gives 19 for the minimum 64-bit int, where abs() overflows and the string form counts the minus sign.",
       "notes": "Differs only for the minimum int64 (abs overflows).",
       "import": "package:saropa_dart_utils/int/int_extensions.dart"
     },
@@ -736,6 +759,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider padWithZeros(value, length).",
+      "why": "The function names the zero-padding intent and fixes the pad character, so it is not repeated as a literal at each call site. Negative values pad the same way as the manual form, with zeros ahead of the minus sign.",
       "notes": "Only valid when the receiver is an int.",
       "import": "package:saropa_dart_utils/niche/pad_format_utils.dart"
     },
@@ -751,6 +775,7 @@
       "resolvedConfidence": 0.8,
       "matcher": "tokens",
       "message": "Consider modulo(value, modulus) (non-negative remainder; Dart % already is non-negative for ints).",
+      "why": "Dart's % already returns a non-negative result for a positive modulus, so the add-and-repeat step is redundant; modulo drops it and throws ArgumentError for a zero or negative modulus.",
       "notes": "modulo throws ArgumentError for modulus <= 0. Dogfood: modulo(int, int) takes ints but the same shape is used for double angles (`(_rotation % 360 + 360) % 360`); needs both operands resolved to int.",
       "import": "package:saropa_dart_utils/num/num_modulo_utils.dart"
     },
@@ -764,6 +789,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider isPowerOfTwo(n).",
+      "why": "The name explains the bit trick, and the positive check stays attached to it so zero and negative values cannot slip through.",
       "notes": "",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
@@ -777,6 +803,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider degreesToRadians(deg).",
+      "why": "The function name states the conversion direction, so the factor cannot be inverted to 180 / pi by mistake.",
       "notes": "The util takes a double; an int operand needs toDouble().",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
@@ -790,6 +817,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider radiansToDegrees(rad).",
+      "why": "The function name states the conversion direction, so the factor cannot be inverted to pi / 180 by mistake.",
       "notes": "The util takes a double; an int operand needs toDouble().",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
@@ -831,6 +859,7 @@
       "resolvedConfidence": 0.35,
       "matcher": "tokens",
       "message": "Consider double.isCloseTo(other) (combined absolute/relative tolerance, NaN-safe).",
+      "why": "The method handles equal infinities, which the subtraction form turns into NaN and reports as unequal, and adds a relative tolerance for large magnitudes. Its results can therefore differ from a strict absolute threshold.",
       "notes": "isCloseTo also applies a relative tolerance (default 1e-9), so results can differ for large magnitudes; the strict < vs <= boundary is not preserved. Dogfood: generic thresholds are mostly proximity/hit-test radii, not float equality (thumbnail.dart hitRegion); the named-tolerance variants in seeds_dogfood.json cover the real equality idiom.",
       "import": "package:saropa_dart_utils/double/double_close_to_extensions.dart"
     },
@@ -859,6 +888,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider isqrt(n) (exact integer square root; the double sqrt loses precision above 2^53).",
+      "why": "The integer iteration avoids the double conversion in sqrt, which can round large ints to a wrong root, and returns 0 for negative input where floor() on NaN throws.",
       "notes": "isqrt returns 0 for n <= 0; floor() on sqrt of a negative number throws.",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
@@ -911,6 +941,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider lcm(a, b) (overflow-safer, returns 0 for a zero operand and a non-negative result).",
+      "why": "The util divides before multiplying to reduce overflow, returns a non-negative result, and returns 0 when either argument is 0, including the both-zero case where the manual form divides by zero.",
       "notes": "Sign differs for negative operands.",
       "import": "package:saropa_dart_utils/num/math_utils.dart"
     },
@@ -937,6 +968,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.toBool() (case-insensitive \"true\").",
+      "why": "The method names the case-insensitive parse and keeps the 'true' literal in one place, where a mistyped or uppercase literal would never match.",
       "notes": "",
       "import": "package:saropa_dart_utils/bool/bool_string_extensions.dart"
     },
@@ -963,6 +995,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.toBoolNullable() (null when neither \"true\" nor \"false\").",
+      "why": "The method distinguishes true, false, and unrecognized text while lowercasing and evaluating the receiver only once, instead of up to twice in the chained ternary.",
       "notes": "",
       "import": "package:saropa_dart_utils/bool/bool_string_extensions.dart"
     },
@@ -988,6 +1021,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider Iterable<bool>.countTrue.",
+      "why": "The getter states that true values are being counted, with no identity closure to read or accidentally negate.",
       "notes": "",
       "import": "package:saropa_dart_utils/bool/bool_iterable_extensions.dart"
     },
@@ -1000,6 +1034,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider Iterable<bool>.countFalse.",
+      "why": "The getter states that false values are being counted, so the intent does not hinge on spotting a single ! inside a closure.",
       "notes": "",
       "import": "package:saropa_dart_utils/bool/bool_iterable_extensions.dart"
     },
@@ -1012,6 +1047,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider Iterable<bool>.anyTrue (or contains(true)).",
+      "why": "The getter states the question being asked without an identity closure.",
       "notes": "",
       "import": "package:saropa_dart_utils/bool/bool_iterable_extensions.dart"
     },
@@ -1024,6 +1060,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider Iterable<bool>.anyFalse (or contains(false)).",
+      "why": "The getter states that a false value is being searched for, so the intent does not hinge on spotting a single ! inside a closure.",
       "notes": "",
       "import": "package:saropa_dart_utils/bool/bool_iterable_extensions.dart"
     },
@@ -1037,6 +1074,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider EnumType.values.byNameTry(name) (null when missing, also for null/empty input).",
+      "why": "One call replaces the hand-written name comparison, returns null for a null or empty name, and offers case-insensitive matching through isCaseSensitive.",
       "notes": "",
       "import": "package:saropa_dart_utils/enum/enum_iterable_extensions.dart"
     },
@@ -1128,6 +1166,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider int.intToHex() (lowercase hex).",
+      "why": "The method names the base-16 conversion and removes the radix number from the call site.",
       "notes": "",
       "import": "package:saropa_dart_utils/hex/hex_utils.dart"
     },
@@ -1141,6 +1180,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.hexToInt() (null for empty/invalid/oversized input).",
+      "why": "The method accepts only unsigned hex digits that fit in a signed 64-bit int and returns null otherwise, so signed text is not silently accepted as it is by int.tryParse.",
       "notes": "hexToInt rejects signs (\"-ff\") and values above Int64 max that int.tryParse may accept.",
       "import": "package:saropa_dart_utils/hex/hex_utils.dart"
     },
@@ -1154,6 +1194,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider hexToRgb(hexColor).",
+      "why": "The function keeps the shift and mask for each channel in one place, so a wrong shift cannot swap or corrupt channels. Alpha is ignored, as in the manual form.",
       "notes": "",
       "import": "package:saropa_dart_utils/niche/color_utils.dart"
     },
@@ -1180,6 +1221,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider rgbToHex(r, g, b) (clamps each channel to 0..255).",
+      "why": "The function clamps each channel to 0-255, so an out-of-range value cannot bleed into the neighboring channel as it does with raw shifts.",
       "notes": "rgbToHex clamps out-of-range channels; the manual form leaks them into neighbouring channels.",
       "import": "package:saropa_dart_utils/niche/color_utils.dart"
     },
@@ -1193,6 +1235,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider isValidHexString(s).",
+      "why": "The named check keeps the anchored pattern in one place, where a missing ^ or $ would accept partial matches, and it can also enforce an exact length.",
       "notes": "",
       "import": "package:saropa_dart_utils/parsing/parsing_more_utils.dart"
     },
@@ -1219,6 +1262,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider bytesToHex(bytes) (lowercase, zero-padded, no separators).",
+      "why": "The function keeps the two-digit padding with the conversion; omitting padLeft by hand drops leading zeros and corrupts the output.",
       "notes": "bytesToHex takes List<int>; an Iterable<int> receiver needs toList().",
       "import": "package:saropa_dart_utils/niche/niche_more_utils.dart"
     },
@@ -1271,6 +1315,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider List<int>.toUint8List().",
+      "why": "The method chains from the list expression and names the target type. Values outside 0-255 are truncated to the low 8 bits, the same as Uint8List.fromList.",
       "notes": "",
       "import": "package:saropa_dart_utils/typed_data/uint8list_extensions.dart"
     },
@@ -1284,6 +1329,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider JsonTypeUtils.toDoubleJson(json).",
+      "why": "The helper handles null explicitly instead of stringifying it and relying on the parse of 'null' to fail, and marks the value as a JSON conversion.",
       "notes": "",
       "import": "package:saropa_dart_utils/json/json_type_utils.dart"
     },
@@ -1310,6 +1356,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider JsonTypeUtils.toIntJson(json) (also accepts int and double JSON values).",
+      "why": "The helper converts by runtime type: ints pass through, doubles are truncated, and only strings are parsed. The string round trip returns null for a value such as 3.7, so results differ for doubles.",
       "notes": "toIntJson truncates a double 3.7 to 3 whereas int.tryParse(\"3.7\") is null. Dogfood: behaviour differs for doubles (toIntJson truncates 3.7 to 3, int.tryParse(\"3.7\") is null).",
       "import": "package:saropa_dart_utils/json/json_type_utils.dart"
     },
@@ -1336,6 +1383,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider castOrNull<T>(value) (non-throwing typed cast).",
+      "why": "The function evaluates the expression once and returns it already typed, which an is-check ternary cannot do for fields or getters that Dart does not promote.",
       "notes": "",
       "import": "package:saropa_dart_utils/object/cast_utils.dart"
     },
@@ -1427,6 +1475,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider asTypeOr<T>(value, fallback).",
+      "why": "The function evaluates the value once and returns it typed as the requested type, even for fields or getters that an is-check cannot promote. The fallback is always evaluated.",
       "notes": "The fallback is evaluated eagerly (side effects/exceptions), and must be a non-null value of the same type.",
       "import": "package:saropa_dart_utils/object/nullable_more_extensions.dart"
     },
@@ -1482,6 +1531,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider value.toListOrEmpty().",
+      "why": "The method evaluates the value once and returns a non-null element type, including for nullable fields or getters that the ternary cannot promote.",
       "notes": "",
       "import": "package:saropa_dart_utils/object/nullable_more_extensions.dart"
     },
@@ -1511,6 +1561,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider guardArgument(isConditionMet, message).",
+      "why": "The function states the precondition positively and keeps the throw consistent. It does not promote types the way the if-and-throw does, and its message argument is built even when the check passes.",
       "notes": "guardArgument takes a String message, which is evaluated eagerly even when the condition holds.",
       "import": "package:saropa_dart_utils/validation/guard_utils.dart"
     },
@@ -1537,6 +1588,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider parseIntBase(s, radix) (null instead of RangeError for an invalid radix).",
+      "why": "int.tryParse throws RangeError for a radix outside 2-36; parseIntBase returns null, so a computed or user-supplied radix cannot crash the parse.",
       "notes": "tryParse throws RangeError for a radix outside 2..36; parseIntBase returns null.",
       "import": "package:saropa_dart_utils/parsing/parsing_more_utils.dart"
     },
@@ -1550,6 +1602,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider uri.hasQueryParameter(key).",
+      "why": "The method asks the question on the Uri directly, without reaching into the queryParameters map at the call site.",
       "notes": "Only valid when the receiver is a Uri.",
       "import": "package:saropa_dart_utils/url/url_extensions.dart"
     },
@@ -1564,6 +1617,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider uri.getQueryParameter(key).",
+      "why": "The method names the lookup on the Uri directly, without reaching into the queryParameters map at the call site.",
       "notes": "Only valid when the receiver is a Uri.",
       "import": "package:saropa_dart_utils/url/url_extensions.dart"
     },
@@ -1577,6 +1631,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider uri.removeQuery().",
+      "why": "One call names the intent and clears query and fragment together, with a removeFragment flag to keep the fragment. Like the manual replace with empty strings, it leaves the bare ? and # delimiters in the URI text.",
       "notes": "",
       "import": "package:saropa_dart_utils/url/url_extensions.dart"
     },
@@ -1590,6 +1645,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider stripFragment(uri).",
+      "why": "The function names the intent of the empty-string replace. It produces the same URI as the manual form, including the trailing # delimiter.",
       "notes": "",
       "import": "package:saropa_dart_utils/url/url_build_utils.dart"
     },
@@ -1603,6 +1659,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider uri.isSecure.",
+      "why": "The getter keeps the scheme literal in one place, where a typo would silently report every URI as insecure.",
       "notes": "Only valid when the receiver is a Uri.",
       "import": "package:saropa_dart_utils/url/url_extensions.dart"
     },
@@ -1619,6 +1676,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider UrlExtensions.tryParse(url) (null for null or empty input).",
+      "why": "The helper folds the null and empty guard into the parse, so a nullable string is evaluated once and the guard cannot be forgotten.",
       "notes": "",
       "import": "package:saropa_dart_utils/url/url_extensions.dart"
     },
@@ -1632,6 +1690,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider generateUuidV4() (secure random v4 UUID) to drop the uuid package dependency.",
+      "why": "The function produces a version 4 UUID from Random.secure() within this library, so the call site does not need package:uuid or a Uuid instance.",
       "notes": "Behaviourally a random v4 UUID, but a different generator than package:uuid.",
       "import": "package:saropa_dart_utils/uuid/uuid_v4_utils.dart"
     },
@@ -1658,6 +1717,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider UuidUtils.isUUID(value) instead of a hand-written UUID regex.",
+      "why": "The shared validator handles null, accepts hyphenated or 32-character forms in either case, and checks the version and variant digits. It rejects values a loose 8-4-4-4-12 pattern accepts, such as the nil UUID or versions above 5.",
       "notes": "",
       "import": "package:saropa_dart_utils/uuid/uuid_utils.dart"
     },
@@ -1671,6 +1731,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider isValidEmail(email) instead of a hand-written email regex.",
+      "why": "The shared validator trims input, enforces the 254-character limit, and checks domain label length and hyphen placement, which short hand-written patterns miss. It also accepts single-label domains such as user@localhost.",
       "notes": "",
       "import": "package:saropa_dart_utils/parsing/email_validation_utils.dart"
     },
@@ -1684,6 +1745,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider isValidIpv4(s) instead of a hand-written dotted-quad regex (range-checked octets).",
+      "why": "The function requires exactly four parts and checks each is within 0-255, which a digit-count pattern such as \\d{1,3} does not. It parses parts with int.tryParse, so signs, surrounding spaces, and 0x prefixes are also accepted.",
       "notes": "",
       "import": "package:saropa_dart_utils/parsing/parsing_more_utils.dart"
     },
@@ -1697,6 +1759,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider parseHexColor(input) (handles #RGB, #RRGGBB and #AARRGGBB).",
+      "why": "The parser expands #RGB shorthand, adds opaque alpha to six digits, reads eight digits as AARRGGBB, and returns null for bad input. It requires the leading #.",
       "notes": "",
       "import": "package:saropa_dart_utils/parsing/hex_color_utils.dart"
     },
@@ -1710,6 +1773,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider int.ordinal() (handles 11th-13th, 111th and negatives).",
+      "why": "The method applies the 11, 12, and 13 exception for any number ending in those digits, such as 111th, and picks the suffix of negative numbers from their magnitude; hand-written suffix chains often miss both.",
       "notes": "",
       "import": "package:saropa_dart_utils/int/int_string_extensions.dart"
     },
@@ -1723,6 +1787,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider CommonRandom() (timestamp-seeded Random).",
+      "why": "The factory keeps the millisecond-clock seeding in one place and accepts an explicit seed for reproducible tests. The result is not cryptographically secure.",
       "notes": "",
       "import": "package:saropa_dart_utils/random/common_random.dart"
     },
@@ -1762,6 +1827,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider matchAll(re, input).",
+      "why": "The function wraps collecting every match into a typed List in one named call; it behaves the same as the manual form.",
       "notes": "Only valid when the receiver is a RegExp (not a Pattern).",
       "import": "package:saropa_dart_utils/regex/regex_match_utils.dart"
     }

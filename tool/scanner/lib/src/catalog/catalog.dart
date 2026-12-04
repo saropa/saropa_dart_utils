@@ -32,6 +32,7 @@ class CatalogEntry {
     this.guards = const <String, dynamic>{},
     this.needsResolve = false,
     this.resolvedConfidence,
+    this.why = '',
   });
 
   factory CatalogEntry.fromJson(Map<String, dynamic> j) => CatalogEntry(
@@ -51,6 +52,9 @@ class CatalogEntry {
             (j['guards'] as Map<String, dynamic>?) ?? const <String, dynamic>{},
         needsResolve: (j['needsResolve'] as bool?) ?? false,
         resolvedConfidence: (j['resolvedConfidence'] as num?)?.toDouble(),
+        // Trimmed so stray whitespace in hand-written seeds never leaks into
+        // the composed finding message ("... Why: <why> Replace with ...").
+        why: ((j['why'] as String?) ?? '').trim(),
       );
 
   final String id;
@@ -81,6 +85,32 @@ class CatalogEntry {
   /// Confidence once the receiver type is CONFIRMED by the resolved-type layer (null = confidence + 0.05).
   final double? resolvedConfidence;
 
+  /// Reason the replacement is worth making (a concrete benefit or the bug it
+  /// avoids), shown in every finding as `Why: <why>`. Written once per rule id
+  /// in the seed files and copied to the id's other entries by [inheritWhy];
+  /// empty only for rules that have not been given one yet.
+  final String why;
+
+  /// Copy of this entry with [why] set; used by [inheritWhy] so the shared
+  /// reason reaches entries that do not repeat it.
+  CatalogEntry withWhy(String why) => CatalogEntry(
+        id: id,
+        util: util,
+        import: import,
+        pattern: pattern,
+        replacement: replacement,
+        receiverType: receiverType,
+        confidence: confidence,
+        safety: safety,
+        notes: notes,
+        matcher: matcher,
+        message: message,
+        guards: guards,
+        needsResolve: needsResolve,
+        resolvedConfidence: resolvedConfidence,
+        why: why,
+      );
+
   /// True for rules the default type check applies to (`needsResolve`, or notes flagging the type ambiguity).
   bool get isTypeAmbiguous => needsResolve || notes.contains('Type-ambiguous');
 
@@ -103,8 +133,32 @@ class CatalogEntry {
         if (needsResolve) 'needsResolve': true,
         if (resolvedConfidence != null)
           'resolvedConfidence': resolvedConfidence,
+        // Emitted so worker isolates (which rebuild entries from toJson) and
+        // the scan cache hash both see the reason; a changed reason must
+        // invalidate cached finding messages.
+        if (why.isNotEmpty) 'why': why,
       };
 }
+
+/// Copies each rule id's `why` onto every entry of that id that lacks one.
+///
+/// The reason is written once per id (single source of truth) but an id often
+/// has several pattern entries, possibly across files; without this step only
+/// the one carrying the text would explain itself. When entries of one id
+/// disagree, the last one in [entries] wins, so a later file or a config
+/// overlay can restate the reason. Entries that already carry a `why` keep it.
+List<CatalogEntry> inheritWhy(List<CatalogEntry> entries) {
+  final byId = <String, String>{
+    for (final e in entries)
+      if (e.why.isNotEmpty) e.id: e.why,
+  };
+  return <CatalogEntry>[for (final e in entries) _fillWhy(e, byId[e.id])];
+}
+
+/// [e] with [shared] as its reason when it has none; an explicit reason on an
+/// entry is never overwritten.
+CatalogEntry _fillWhy(CatalogEntry e, String? shared) =>
+    e.why.isEmpty && shared != null ? e.withWhy(shared) : e;
 
 /// Directory named by `SAROPA_SCAN_CATALOG`, or null when unset/empty.
 Directory? explicitCatalogDir() {
@@ -201,7 +255,9 @@ List<CatalogEntry> loadCatalogTexts(
       byKey['${entry.id}|${entry.matcher}|${entry.pattern}'] = entry;
     }
   }
-  return byKey.values.toList();
+  // Inherit after every file is merged: the reason may sit in a different
+  // file from the pattern entries that need it.
+  return inheritWhy(byKey.values.toList());
 }
 
 /// The catalog compiled into the executable (see `tool/gen_embed.dart`):
@@ -302,7 +358,9 @@ Future<LoadedCatalog> resolveCatalog({
       byKey['${e.id}|${e.matcher}|${e.pattern}'] = e;
     }
   }
-  final all = byKey.values.toList();
+  // Re-run inheritance over base + overlays: an overlay pattern for an existing
+  // id gets the base reason, and the verification copies keep theirs.
+  final all = inheritWhy(byKey.values.toList());
   return LoadedCatalog(
     all,
     origin,
@@ -375,12 +433,18 @@ String _pkgName(String root) {
 }
 
 /// Writes [entries] to `<dir>/generated.json`.
+///
+/// `catalog --refresh` regenerates this file from source, which knows nothing
+/// of hand-written reasons: any `why` already in the old file is carried over
+/// by id so a refresh never silently deletes one.
 void writeGenerated(
   Directory dir,
   List<CatalogEntry> entries, {
   String? utilVersion,
 }) {
   dir.createSync(recursive: true);
+  final kept =
+      _keepExistingWhys(File(p.join(dir.path, 'generated.json')), entries);
   const enc = JsonEncoder.withIndent('  ');
   File(p.join(dir.path, 'generated.json')).writeAsStringSync(
     '${enc.convert(<String, dynamic>{
@@ -388,9 +452,26 @@ void writeGenerated(
           if (utilVersion != null) 'utilVersion': utilVersion,
           'source':
               'generated from lib/ public extension members and top-level functions',
-          'entries': entries.map((e) => e.toJson()).toList()
+          'entries': kept.map((e) => e.toJson()).toList()
         })}\n',
   );
+}
+
+/// [entries] with the `why` of same-id entries in the existing [file] filled
+/// in; unchanged when the file is missing or unreadable.
+List<CatalogEntry> _keepExistingWhys(File file, List<CatalogEntry> entries) {
+  if (!file.existsSync()) return entries;
+  try {
+    final old = loadCatalogTexts(<String>[file.readAsStringSync()]);
+    final byId = <String, String>{
+      for (final e in old)
+        if (e.why.isNotEmpty) e.id: e.why,
+    };
+    return <CatalogEntry>[for (final e in entries) _fillWhy(e, byId[e.id])];
+  } on Object {
+    // A corrupt old file must not block a refresh: it is being replaced anyway.
+    return entries;
+  }
 }
 
 class _Member {

@@ -51,6 +51,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider a.isSameDayMonth(b) (same month and day, any year, e.g. birthdays).",
+      "why": "Names the any-year anniversary check, so a missing or extra year comparison cannot slip into birthday-style logic, and each operand expression is written once.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -64,6 +65,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isToday() (calendar-field comparison against DateTime.now()).",
+      "why": "Replaces three separate DateTime.now() reads, which can straddle midnight and mix fields from two different days, with a single read compared by day, month and year.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -129,7 +131,8 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isYesterday().",
-      "notes": "isYesterday uses the same fixed-24h subtraction followed by a calendar-field comparison.",
+      "why": "Finds the previous day from calendar fields, whereas subtracting a fixed 24 hours from now can skip a 23-hour DST day just after midnight or stay on today late on a 25-hour day.",
+      "notes": "isYesterday steps calendar fields, while the manual form subtracts a fixed 24 hours, so they differ around DST changes.",
       "import": "package:saropa_dart_utils/datetime/date_time_relative_predicate_extensions.dart"
     },
     {
@@ -168,6 +171,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isTomorrow().",
+      "why": "Finds the next day from calendar fields, whereas adding a fixed 24 hours to now can stay on today at the start of a 25-hour DST day or skip a 23-hour day late in the evening.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_relative_predicate_extensions.dart"
     },
@@ -194,6 +198,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isOlderThanToday() (before local midnight today).",
+      "why": "Builds the midnight boundary from a single clock read, whereas three DateTime.now() calls can straddle midnight and assemble a wrong cutoff date.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_relative_predicate_extensions.dart"
     },
@@ -207,6 +212,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isAfterNow().",
+      "why": "States the future check by name and accepts an optional now argument, so a fixed clock can be passed in later without restructuring the comparison.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -233,6 +239,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isBeforeNow().",
+      "why": "States the past check by name and accepts an optional now argument, so a fixed clock can be passed in later without restructuring the comparison.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -259,6 +266,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isYearCurrent().",
+      "why": "Names the current-year check and accepts an optional now argument, so a fixed clock can be passed in around New Year edge cases.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -285,6 +293,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isBetween(start, end) (inclusive by default).",
+      "why": "Makes the inclusive range explicit in one call and writes the checked date once instead of four times, so an expression there is not re-evaluated and a boundary test cannot be dropped.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -324,6 +333,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider a.isSameDateOrAfter(b) (date-only comparison).",
+      "why": "Names the date-only on-or-after comparison, removing the hand truncation of both sides and the easily misread negated isBefore.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -337,6 +347,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider a.isSameDateOrBefore(b) (date-only comparison).",
+      "why": "Names the date-only on-or-before comparison, removing the hand truncation of both sides and the easily misread negated isAfter.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -349,7 +360,8 @@
       "confidence": 0.55,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider date.isDateAfterToday(now: ...) if the second value is the current date (util uses a fixed 24h end-of-day boundary, differs on DST days).",
+      "message": "Consider date.isDateAfterToday(now: ...) if the second value is the current date (the util compares the receiver as an instant with the end of that day in the kind of now, so mixed UTC and local values differ).",
+      "why": "Names the later-calendar-day check without hand truncation; the util takes the end of the day from calendar fields in the kind (UTC or local) of now, and compares the receiver as an instant instead of rebuilding it as a local date.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -363,6 +375,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider a.isBeforeNullable(b) (false when b is null).",
+      "why": "Folds the null guard into the comparison and returns false for a null argument; the call does not promote the nullable variable, so keep the manual form where later code relies on promotion.",
       "notes": "Needs the DateTimeComparisonExtensions import only; do not also import DateTimeNullableExtensions where it would make the call ambiguous. Dogfood: the util call does not promote the nullable operand, so code after `if (end != null && a.isBefore(end))` that uses `end` stops compiling.",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -376,6 +389,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider a.isAfterNullable(b) (false when b is null).",
+      "why": "Folds the null guard into the comparison and returns false for a null argument; the call does not promote the nullable variable, so keep the manual form where later code relies on promotion.",
       "notes": "Dogfood: the util call does not promote the nullable operand, so code after `if (end != null && a.isBefore(end))` that uses `end` stops compiling.",
       "import": "package:saropa_dart_utils/datetime/date_time_comparison_extensions.dart"
     },
@@ -389,6 +403,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isMidnight.",
+      "why": "Checks all five time fields down to microseconds under one name, so a sub-second component cannot be forgotten in a hand-written chain.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_extensions.dart"
     },
@@ -428,6 +443,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isMorning (05:00-11:59).",
+      "why": "Keeps the 05:00 to 11:59 boundaries in one named getter, so call sites cannot drift apart on where morning starts or ends.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
     },
@@ -441,6 +457,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isAfternoon (12:00-16:59).",
+      "why": "Keeps the 12:00 to 16:59 boundaries in one named getter, so call sites cannot drift apart on where afternoon starts or ends.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
     },
@@ -454,6 +471,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.isEvening (17:00-04:59); check the surrounding && / || precedence before applying.",
+      "why": "Names the 17:00 to 04:59 band that wraps past midnight, where writing && instead of || by hand would make the check always false.",
       "notes": "Top-level || pattern: if the match is preceded by && the replacement would change grouping.",
       "import": "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
     },
@@ -467,6 +485,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isWithinLastDays(n, now).",
+      "why": "Names the inclusive window that runs from local midnight n calendar days back up to now, hiding the day-underflow arithmetic and the two negated comparisons.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
     },
@@ -480,6 +499,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isWithinLastHours(n, now).",
+      "why": "Names the inclusive window of n elapsed hours ending at now, so neither negated boundary comparison can be dropped or inverted.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
     },
@@ -623,6 +643,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider !date.isWeekend (Monday to Friday).",
+      "why": "Replaces a numeric or constant weekday threshold with the negated weekend getter, so the Monday-to-Friday intent is stated and an off-by-one in the comparison cannot occur.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -675,6 +696,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.mostRecentWeekday(weekday).",
+      "why": "Hides the modulo step-back arithmetic that returns midnight of the latest matching weekday on or before the date, including across month and year starts.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_calendar_extensions.dart"
     },
@@ -688,6 +710,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.mostRecentSunday.",
+      "why": "Names the weekday-modulo-7 trick that returns midnight of the same day on a Sunday and of the previous Sunday otherwise.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_calendar_extensions.dart"
     },
@@ -792,6 +815,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.startOfWeek() (Monday).",
+      "why": "Hides the off-by-one-prone weekday offset arithmetic, still stepping by calendar fields, and allows a different first weekday through the firstWeekday argument.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -818,6 +842,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.startOfMonth.",
+      "why": "Names the intent of a partial DateTime constructor, where the first day and midnight are only implied by defaults.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -844,6 +869,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.endOfMonth (identical except around a DST change at midnight).",
+      "why": "Builds 23:59:59.999999 on the last day directly from calendar fields, avoiding the month-plus-one and subtract-one-microsecond step that depends on elapsed time around midnight.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -857,6 +883,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.startOfYear.",
+      "why": "Names the intent of a constructor that otherwise leaves January 1 at midnight implied or spelled out as literals.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -896,6 +923,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.endOfYear.",
+      "why": "Replaces seven literal date and time fields with a name, so a dropped microsecond or mistyped maximum cannot shorten the last day of the year.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -909,6 +937,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.yearEnd (midnight on 31 December; throws ArgumentError for years above 9999).",
+      "why": "Names midnight at the start of December 31 and so shows it is not the last instant of the year; unlike the constructor, the util throws ArgumentError for years above 9999.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_extensions.dart"
     },
@@ -922,6 +951,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.startOfQuarter.",
+      "why": "Hides the integer-division formula for the first month of the quarter, where a missing minus one or plus one selects the wrong month.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -935,6 +965,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.quarter (1-4).",
+      "why": "Names the month-to-quarter formula, where a missing minus one or plus one puts March, June, September or December in the wrong quarter.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -974,6 +1005,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.toAnnualDate (year-0 month/day marker).",
+      "why": "Names the year-0 convention for a yearless month and day, which otherwise looks like a bug; year 0 is a leap year, so February 29 is preserved.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -987,6 +1019,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider a.sameTimeOn(b) (a's date with b's time of day).",
+      "why": "Combines the date of one value with all five time fields of another, so none can be omitted or taken from the wrong operand in a long constructor call.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -1013,6 +1046,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.toDateInYear(year) (returns null for Feb 29 in a non-leap year instead of rolling to Mar 1).",
+      "why": "Returns null for February 29 moved into a non-leap year instead of silently rolling over to March 1; the nullable result must be handled by the caller.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_extensions.dart"
     },
@@ -1025,8 +1059,8 @@
       "confidence": 0.5,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider date.addDays(n) (calendar days; add(Duration) adds a fixed 24h and drifts across DST).",
-      "notes": "Identical outside DST transitions; across one, Duration(days) shifts the wall-clock time by an hour. Dogfood: calendar days (wall clock) vs 24h: not equivalent for expiry/timeout arithmetic across a DST change; skip those.",
+      "message": "Consider date.addDays(n) (still fixed 24-hour days, so local results can shift by an hour across DST; addCalendarDays steps by calendar date).",
+      "notes": "addDays moves fixed 24-hour days through Jiffy, the same elapsed time as the Duration form, DST included; neither steps by calendar date (a zero count returns the same instance).",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1038,8 +1072,8 @@
       "confidence": 0.5,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider date.addDays(n) (calendar days; add(Duration) adds a fixed 24h and drifts across DST).",
-      "notes": "Dogfood: calendar days (wall clock) vs 24h: not equivalent for expiry/timeout arithmetic across a DST change; skip those.",
+      "message": "Consider date.addDays(n) (still fixed 24-hour days, so local results can shift by an hour across DST; addCalendarDays steps by calendar date).",
+      "notes": "addDays moves fixed 24-hour days through Jiffy, the same elapsed time as the Duration form, DST included; neither steps by calendar date (a zero count returns the same instance).",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1051,8 +1085,9 @@
       "confidence": 0.5,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider date.subtractDays(n) (calendar days; subtract(Duration) removes a fixed 24h and drifts across DST).",
-      "notes": "Dogfood: calendar days (wall clock) vs 24h: not equivalent for expiry/timeout arithmetic across a DST change; skip those.",
+      "message": "Consider date.subtractDays(n) (still fixed 24-hour days, so local results can shift by an hour across DST; addCalendarDays steps by calendar date).",
+      "why": "Names the day offset directly. The util removes fixed 24-hour days, so it matches the Duration form and local results can shift by an hour across DST; replacing a DateTime(y, m, d - n) constructor also changes behavior, because the util keeps the time of day. addCalendarDays steps by calendar date.",
+      "notes": "subtractDays moves fixed 24-hour days through Jiffy, the same elapsed time as the Duration form, DST included; neither steps by calendar date (a zero count returns the same instance).",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1064,8 +1099,8 @@
       "confidence": 0.5,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider date.subtractDays(n) (calendar days; subtract(Duration) removes a fixed 24h and drifts across DST).",
-      "notes": "Dogfood: calendar days (wall clock) vs 24h: not equivalent for expiry/timeout arithmetic across a DST change; skip those.",
+      "message": "Consider date.subtractDays(n) (still fixed 24-hour days, so local results can shift by an hour across DST; addCalendarDays steps by calendar date).",
+      "notes": "subtractDays moves fixed 24-hour days through Jiffy, the same elapsed time as the Duration form, DST included; neither steps by calendar date (a zero count returns the same instance).",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1078,6 +1113,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.subtractHours(n).",
+      "why": "Names the operation without a Duration wrapper; elapsed-time behavior matches subtract(Duration), and a zero count returns the same instance.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -1091,6 +1127,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.subtractMinutes(n).",
+      "why": "Names the operation without a Duration wrapper; elapsed-time behavior matches subtract(Duration), and a zero count returns the same instance.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -1155,8 +1192,8 @@
       "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider date.addDays(n); note the manual constructor drops the time of day, addDays keeps it.",
-      "notes": "Dogfood: the DateTime(y, m, d + n) form also resets the time of day to midnight; addDays keeps it (equal only for date-only values).",
+      "message": "Consider date.addDays(n) only if behavior may change: the constructor steps calendar days and drops the time of day, addDays keeps the time and moves fixed 24-hour days.",
+      "notes": "Changes behavior (review only): DateTime(y, m, d) arithmetic resets to local midnight and steps calendar days; addDays keeps the time of day and the UTC/local kind and moves fixed 24-hour days through Jiffy, so results differ across DST.",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1168,8 +1205,8 @@
       "confidence": 0.45,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider date.subtractDays(n); note the manual constructor drops the time of day, subtractDays keeps it.",
-      "notes": "Dogfood: the DateTime(y, m, d + n) form also resets the time of day to midnight; addDays keeps it (equal only for date-only values).",
+      "message": "Consider date.subtractDays(n) only if behavior may change: the constructor steps calendar days and drops the time of day, subtractDays keeps the time and moves fixed 24-hour days.",
+      "notes": "Changes behavior (review only): DateTime(y, m, d) arithmetic resets to local midnight and steps calendar days; subtractDays keeps the time of day and the UTC/local kind and moves fixed 24-hour days through Jiffy, so results differ across DST.",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -1182,6 +1219,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.subtractMonths(n): clamps to the last day of the target month and keeps the time of day.",
+      "why": "Clamps to the last day of a shorter target month (March 31 minus one month gives the end of February) and keeps the time of day, where the constructor overflows into the following month and resets to midnight.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -1195,6 +1233,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.subtractYears(n): Feb 29 clamps to Feb 28 and the time of day is kept.",
+      "why": "Clamps February 29 to February 28 in a non-leap target year and keeps the time of day, where the constructor rolls over to March 1 and resets to midnight.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -1208,6 +1247,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider DateTimeUtils.firstDayNextMonth(month:, year:) (returns DateTime?, null only for an invalid month).",
+      "why": "Names the next-month boundary and returns null for an invalid month; the util steps fixed 24-hour days from the 28th, so a DST fall-back in that span can yield the wrong month, unlike the constructor.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_utils.dart"
     },
@@ -1221,6 +1261,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider DateTimeUtils.monthDayCount(year:, month:) (days in the month).",
+      "why": "Names the day-zero constructor trick, which reads like an invalid date, and answers from a month table with the leap-year rule.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_utils.dart"
     },
@@ -1338,6 +1379,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider birth.calculateAgeFromDate(date) (whole years, birthday adjusted).",
+      "why": "Applies the month-and-day birthday adjustment in one place, where a hand-written condition easily gets the birthday itself or a same-month earlier day wrong.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_calendar_extensions.dart"
     },
@@ -1351,6 +1393,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider birth.calculateAgeFromNow().",
+      "why": "Computes completed years from one clock read with the birthday adjustment, avoiding repeated DateTime.now() calls that can straddle midnight.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_calendar_extensions.dart"
     },
@@ -1403,6 +1446,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.dayOfYear (DST-exact; the local difference is one day low after a spring-forward change).",
+      "why": "Counts between UTC date-only values, so a spring-forward DST change cannot truncate the local difference and report one day too few.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_calendar_extensions.dart"
     },
@@ -1429,6 +1473,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider durationBetween(a, b) (absolute Duration regardless of order).",
+      "why": "Names the order-independent gap between two instants, so the absolute-value step is part of the call instead of a trailing suffix that is easy to forget.",
       "notes": "durationBetween(x, y) is y.difference(x).abs(), so the receiver and argument swap.",
       "import": "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
     },
@@ -1442,6 +1487,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider a.getTimeDifferenceMs(b) (absolute milliseconds; returns int?, hence the non-null assertion for a non-null b).",
+      "why": "Names the millisecond gap and makes the sign choice a parameter; the gain over the manual chain is small, and the int? result requires a null assertion.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -1468,6 +1514,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider DateTimeUtils.minDate(a, b) (earlier of two dates; ties return the first argument, as here).",
+      "why": "Writes each date once instead of twice, so the ternary branches cannot be swapped into picking the later value and operand expressions are not re-evaluated.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_utils.dart"
     },
@@ -1494,6 +1541,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider DateTimeUtils.maxDate(a, b) (later of two dates; ties return the first argument, as here).",
+      "why": "Writes each date once instead of twice, so the ternary branches cannot be swapped into picking the earlier value and operand expressions are not re-evaluated.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_utils.dart"
     },
@@ -1520,6 +1568,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.clampTo(min, max).",
+      "why": "Replaces a nested ternary that repeats the date and both bounds, where one swapped branch silently returns the wrong limit.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_clamp_extensions.dart"
     },
@@ -1559,6 +1608,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.minOrNull (null for an empty list; reduce throws StateError). Needs a List<DateTime> receiver.",
+      "why": "Returns null for an empty list instead of the StateError thrown by reduce; the result type becomes DateTime?, so callers must handle null.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_list_extensions.dart"
     },
@@ -1572,6 +1622,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.maxOrNull (null for an empty list; reduce throws StateError). Needs a List<DateTime> receiver.",
+      "why": "Returns null for an empty list instead of the StateError thrown by reduce; the result type becomes DateTime?, so callers must handle null.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_list_extensions.dart"
     },
@@ -1585,6 +1636,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isUnixEpochDateTime.",
+      "why": "Names the epoch sentinel comparison, which matches only the exact UTC instant representation of 1970-01-01 00:00.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_constant_extensions.dart"
     },
@@ -1611,6 +1663,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.isUnixEpochDate.",
+      "why": "Names the check for a 1970-01-01 calendar date at any time of day, a common sign of a zero or unset timestamp, without three magic-number comparisons.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_constant_extensions.dart"
     },
@@ -1624,6 +1677,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.fiscalYear(startMonth: m) (valid for startMonth 1-12; the util returns the calendar year for an invalid start month).",
+      "why": "Names the start-month rule that labels a fiscal year by the calendar year in which it begins, and falls back to the calendar year for a start month outside 1-12.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_fiscal_extensions.dart"
     },
@@ -1650,6 +1704,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider date.dayOfMonthOrdinal() (e.g. 1st, 22nd).",
+      "why": "Names the day-of-month ordinal as a date operation, so call sites do not reach into the day field to format it.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_extensions.dart"
     },
@@ -1663,6 +1718,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider duration.reverse() (negated Duration).",
+      "why": "Names the sign flip, so negating a duration does not read as a subtraction from zero or a unit-specific rebuild.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/duration_clock_format_extensions.dart"
     },

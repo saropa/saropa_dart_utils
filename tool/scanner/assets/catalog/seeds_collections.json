@@ -13,6 +13,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider list.getOrNull(i): bounds-checked, returns null when the index is out of range.",
+      "why": "Both bounds are checked inside the util, so a forgotten negative-index or length test cannot turn into a RangeError, and the list and index expressions are written and evaluated once.",
       "notes": "Identical bounds check (0 <= i < length); index is evaluated once instead of several times.",
       "import": "package:saropa_dart_utils/list/list_lower_extensions.dart"
     },
@@ -83,6 +84,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider list.itemAt(i): null-safe, bounds-checked element access (accepts a nullable index).",
+      "why": "itemAt accepts a nullable index and folds the null, lower-bound and upper-bound checks into one call, so none of the three guards can be dropped or mistyped.",
       "notes": "Identical: null index, negative index and index >= length all yield null.",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
@@ -97,6 +99,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider list.secondOrNull.",
+      "why": "The getter ties the length guard to index 1, removing the off-by-one risk between the two numbers that otherwise throws RangeError on a short list.",
       "notes": "Identical to the util body.",
       "import": "package:saropa_dart_utils/list/list_default_empty_extensions.dart"
     },
@@ -125,6 +128,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider list.thirdOrNull.",
+      "why": "The getter ties the length guard to index 2, removing the off-by-one risk between the two numbers that otherwise throws RangeError on a short list.",
       "notes": "Identical to the util body.",
       "import": "package:saropa_dart_utils/list/list_default_empty_extensions.dart"
     },
@@ -153,6 +157,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider list.singleOrNull: the only element, or null when the list is empty or has several.",
+      "why": "singleOrNull states the exactly-one-element intent and returns null for empty and multi-element lists, whereas calling single without the length guard throws StateError for both.",
       "notes": "Identical to the util body.",
       "import": "package:saropa_dart_utils/list/list_lower_extensions.dart"
     },
@@ -252,6 +257,7 @@
       "resolvedConfidence": 0.4,
       "matcher": "tokens",
       "message": "Consider list.isListNullOrEmpty (use isMapNullOrEmpty for a Map; Strings have their own helper).",
+      "why": "The name states the null-or-empty test for a List? in one place, but a getter does not promote the receiver to non-null, so keep the manual form where later code relies on promotion.",
       "notes": "Identical for List?, but the pattern also matches String?/Map?/Set? receivers where this util does not apply; check the type. Dogfood: also matches String/Map/Set (165 hits), and the util getter does not promote the receiver to non-null afterwards (`if (x != null && x.isNotEmpty) x.first` stops compiling); prefer leaving the manual form.",
       "import": "package:saropa_dart_utils/list/list_nullable_extensions.dart"
     },
@@ -267,6 +273,7 @@
       "resolvedConfidence": 0.4,
       "matcher": "tokens",
       "message": "Consider list.isNotListNullOrEmpty (use isNotMapNullOrEmpty for a Map).",
+      "why": "The name states the non-null, non-empty test for a List? in one place, but a getter does not promote the receiver to non-null, so keep the manual check where later code relies on promotion.",
       "notes": "Identical for List?, but the pattern also matches String?/Map?/Set? receivers where this util does not apply; check the type. Dogfood: also matches String/Map/Set (165 hits), and the util getter does not promote the receiver to non-null afterwards (`if (x != null && x.isNotEmpty) x.first` stops compiling); prefer leaving the manual form.",
       "import": "package:saropa_dart_utils/list/list_nullable_extensions.dart"
     },
@@ -315,6 +322,7 @@
       "resolvedConfidence": 0.6,
       "matcher": "tokens",
       "message": "Consider list.orDefault(fallback): the list itself, or the fallback when empty.",
+      "why": "orDefault names the empty-list fallback and writes the list expression once, so it is not re-evaluated for the test and the result; the fallback argument is always evaluated, even for a non-empty list.",
       "notes": "Identical for List, but the pattern also matches String/Map/Set receivers where orDefault does not exist; check the type. Type-ambiguous: the same tokens match String/Map/Set receivers (92 of 92 sampled list.orDefault hits were Strings); ships below the 0.5 tier until the receiver type is resolved.",
       "import": "package:saropa_dart_utils/list/list_lower_extensions.dart"
     },
@@ -348,6 +356,7 @@
       "resolvedConfidence": 0.7,
       "matcher": "tokens",
       "message": "Consider list.nullIfEmpty().",
+      "why": "nullIfEmpty() turns an empty list into null so a ?? fallback can chain on it, and writes the list expression once instead of re-evaluating it after the emptiness test.",
       "notes": "Identical for List; the pattern also matches Map/Set/String (Map has its own nullIfEmpty) so verify the receiver type. Type-ambiguous: the same tokens match String/Map/Set receivers (92 of 92 sampled list.orDefault hits were Strings); ships below the 0.5 tier until the receiver type is resolved.",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
@@ -366,6 +375,7 @@
       "resolvedConfidence": 0.6,
       "matcher": "tokens",
       "message": "Consider list.firstOrCompute(() => fallback): the fallback is only evaluated when empty.",
+      "why": "firstOrCompute guarantees that first is never read on an empty list (which throws StateError) and still runs the fallback only when the list is empty.",
       "notes": "Identical (lazy fallback). firstOrCompute exists only on List, but the pattern also matches Set/Iterable receivers; check the type. Dogfood: `matched.isNotEmpty ? matched.first : null` is common on Iterable (where().first), which has no firstOrCompute; a null fallback does not type-check for List<T>.",
       "import": "package:saropa_dart_utils/list/list_lower_extensions.dart"
     },
@@ -400,6 +410,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider x.toListIfNotNull(): null stays null, otherwise a one-element list.",
+      "why": "The util reads the value once into a local before testing it, so fields and getters that Dart cannot promote still produce a list of the non-nullable type.",
       "notes": "Identical.",
       "import": "package:saropa_dart_utils/list/make_list_extensions.dart"
     },
@@ -429,6 +440,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.chunks(size).toList().",
+      "why": "chunks handles the shorter final chunk without index or ceiling arithmetic and rejects a size below 1 with an ArgumentError instead of failing obscurely or looping forever.",
       "notes": "Same chunks for size >= 1; chunks throws ArgumentError for size < 1 whereas the manual form fails differently (or loops). Util requires T extends Object.",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
@@ -455,6 +467,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.slidingWindow(size).toList().",
+      "why": "slidingWindow removes the window-bound arithmetic, returns no windows when the input is shorter than the window, and rejects a size below 1 with an ArgumentError.",
       "notes": "Same windows for size >= 1 and length >= size; slidingWindow returns [] when shorter and throws for size < 1, where the manual form may throw a RangeError or misbehave.",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
@@ -481,6 +494,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.takeEveryNth(n).toList().",
+      "why": "takeEveryNth rejects a step below 1 with an ArgumentError, where the manual loop with a step of 0 never terminates on a non-empty list.",
       "notes": "Same for n >= 1; takeEveryNth throws ArgumentError for n < 1 where the manual loop would not terminate or misbehave. Util requires T extends Object.",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
@@ -494,6 +508,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.toUnique(ignoreNulls: false) (order-preserving distinct).",
+      "why": "toUnique keeps first-occurrence order and makes null handling an explicit choice; ignoreNulls: false is required to match the manual form because the util drops nulls by default.",
       "notes": "toSet() is an insertion-ordered LinkedHashSet, same as the util; ignoreNulls: false is required because the util drops nulls by default.",
       "import": "package:saropa_dart_utils/list/unique_list_extensions.dart"
     },
@@ -533,6 +548,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.groupBy(keyOf) (package:collection groupBy equivalent).",
+      "why": "The method form reads in pipeline order after where or map instead of wrapping the whole chain in a function call, while keeping keys in first-seen order; nullable element types are not supported.",
       "notes": "Same Map<K, List<T>> in first-seen key order. Util requires T extends Object.",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
@@ -611,6 +627,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.sum (empty sums to 0).",
+      "why": "The sum getter removes the hand-written seed and combine closure, where a wrong seed or operator goes unnoticed, and returns 0 for empty input.",
       "notes": "Identical: the util is fold<num>(0, a + b).",
       "import": "package:saropa_dart_utils/num/num_iterable_extensions.dart"
     },
@@ -715,6 +732,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.average (null when empty).",
+      "why": "average returns null for empty input, where dividing a fold by the length gives NaN and reduce throws StateError, so callers must handle the empty case.",
       "notes": "Empty input: the manual form is NaN or throws, the util returns null; result type becomes double?. Dogfood: result type becomes double? so assignments to double stop compiling.",
       "import": "package:saropa_dart_utils/num/num_iterable_extensions.dart"
     },
@@ -741,6 +759,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.averageBy((e) => ...) (null when empty).",
+      "why": "averageBy returns null for empty input instead of throwing StateError, and computes the total and count in one pass without a separate map step.",
       "notes": "package:collection average throws StateError when empty; averageBy returns null (type double?). Dogfood: empty input throws (collection) vs null (util), type becomes double?.",
       "import": "package:saropa_dart_utils/iterable/iterable_sum_by_extensions.dart"
     },
@@ -754,6 +773,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.maxBy((e) => key) (null when empty).",
+      "why": "maxBy names the intent behind the comparison ternary, computes each key once, and returns null for empty input where reduce throws StateError.",
       "notes": "Ties keep the first element in both forms. Empty input: reduce throws, maxBy returns null (type T?). Key must be Comparable.",
       "import": "package:saropa_dart_utils/iterable/iterable_min_max_extensions.dart"
     },
@@ -767,6 +787,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.minBy((e) => key) (null when empty).",
+      "why": "minBy names the intent behind the comparison ternary, computes each key once, and returns null for empty input where reduce throws StateError.",
       "notes": "Ties keep the first element in both forms. Empty input: reduce throws, minBy returns null (type T?). Key must be Comparable.",
       "import": "package:saropa_dart_utils/iterable/iterable_min_max_extensions.dart"
     },
@@ -780,6 +801,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.sortBy((e) => key): returns a sorted copy.",
+      "why": "sortBy names the key once, so the two sides of the comparator cannot be swapped or point at different fields, and it returns a sorted copy without mutating the source.",
       "notes": "Identical: copy then List.sort with keyOf(a).compareTo(keyOf(b)). Util requires T extends Object.",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
@@ -858,6 +880,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider list.limit(n).",
+      "why": "limit expresses the cap in one call and returns the list unchanged for a count of 0 or less, where take(0) empties it and a negative count throws RangeError.",
       "notes": "Differs for n <= 0 (limit returns the list unchanged; take(0) gives [] and a negative count throws) and returns the same instance when short, as the manual form does.",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
@@ -871,6 +894,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.difference(other) (set-backed lookup, same order and duplicates).",
+      "why": "difference builds a set from the other collection once, so a List argument is not rescanned by contains for every element.",
       "notes": "Identical for ordinary equality; difference copies other into a plain Set, so a Set with custom equality (identity, case-insensitive...) would behave differently.",
       "import": "package:saropa_dart_utils/iterable/iterable_list_ops_extensions.dart"
     },
@@ -884,6 +908,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.intersection(other) (set-backed lookup, same order and duplicates).",
+      "why": "intersection builds a set from the other collection once, so a List argument is not rescanned by contains for every element.",
       "notes": "Identical for ordinary equality; intersection copies other into a plain Set, so a Set with custom equality would behave differently.",
       "import": "package:saropa_dart_utils/iterable/iterable_list_ops_extensions.dart"
     },
@@ -897,6 +922,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.union(other) (distinct, first-seen order).",
+      "why": "union names the de-duplicated, first-occurrence-ordered merge in one call and builds a single set instead of chaining intermediate collections.",
       "notes": "Identical: <T>{...this, ...other}.toList().",
       "import": "package:saropa_dart_utils/iterable/iterable_list_ops_extensions.dart"
     },
@@ -923,6 +949,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.symmetricDifference(other).",
+      "why": "symmetricDifference converts each input to a set only once and names both halves of the operation, so one direction cannot be omitted or an operand swapped by mistake.",
       "notes": "Identical: this-only elements then other-only elements, de-duplicated.",
       "import": "package:saropa_dart_utils/iterable/iterable_symmetric_diff_extensions.dart"
     },
@@ -975,6 +1002,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.firstWhereOrElse(predicate, fallback).",
+      "why": "The fallback is passed as a plain value instead of an orElse closure; it is evaluated even when a match exists, so keep firstWhere for costly or side-effecting fallbacks.",
       "notes": "Same result, but the fallback is evaluated eagerly instead of lazily: review if it has side effects or is costly.",
       "import": "package:saropa_dart_utils/iterable/iterable_first_last_extensions.dart"
     },
@@ -988,6 +1016,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.lastWhereOrElse(predicate, fallback).",
+      "why": "The fallback is passed as a plain value instead of an orElse closure; it is evaluated even when a match exists and the util walks the whole iterable, so keep lastWhere for costly fallbacks or large lists.",
       "notes": "Same result, but the fallback is evaluated eagerly instead of lazily: review if it has side effects or is costly.",
       "import": "package:saropa_dart_utils/iterable/iterable_first_last_extensions.dart"
     },
@@ -1001,6 +1030,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.mapNotNull((e) => ...) (lazy, skips nulls).",
+      "why": "mapNotNull transforms and drops nulls in one lazy step with a non-nullable element type, so no separate filter can be forgotten or leave the type nullable.",
       "notes": "Identical lazy map-then-drop-nulls.",
       "import": "package:saropa_dart_utils/iterable/iterable_map_not_null_extensions.dart"
     },
@@ -1040,6 +1070,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.allEqual (true when empty or all elements are equal).",
+      "why": "allEqual stops at the first mismatch without allocating a set, and defines empty input as true, which a toSet().length == 1 test gets wrong.",
       "notes": "Identical (no set allocation, stops at first mismatch).",
       "import": "package:saropa_dart_utils/iterable/iterable_more_extensions.dart"
     },
@@ -1092,6 +1123,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider list.consecutivePairs().",
+      "why": "consecutivePairs removes the length - 1 and i + 1 index arithmetic and returns an empty list for fewer than two elements, where List.generate throws RangeError on an empty list.",
       "notes": "Identical for any length (empty and single-element lists give []).",
       "import": "package:saropa_dart_utils/iterable/iterable_more_extensions.dart"
     },
@@ -1131,6 +1163,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.rotate(n).",
+      "why": "rotate wraps negative and oversized offsets and handles an empty list, where the sublist spread throws RangeError for an offset outside 0 to length.",
       "notes": "Identical for 0 <= n <= length; rotate also accepts out-of-range and negative n (wraps) where sublist throws RangeError.",
       "import": "package:saropa_dart_utils/list/list_rotate_extensions.dart"
     },
@@ -1144,6 +1177,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.splitAt(index).",
+      "why": "splitAt materializes the source once, so a lazy iterable is not evaluated twice, and clamps a negative index instead of throwing RangeError; nullable element types are not supported.",
       "notes": "Identical for 0 <= index; a negative index throws in the manual form but splitAt returns ([], all). Util requires T extends Object.",
       "import": "package:saropa_dart_utils/iterable/iterable_split_extensions.dart"
     },
@@ -1157,6 +1191,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.zipWithIndex() (lazy (index, element) records).",
+      "why": "zipWithIndex yields lazy (index, element) records on any iterable without the asMap().entries detour that only a List supports; nullable element types are not supported.",
       "notes": "Identical lazy (int, T) pairs. Util requires T extends Object.",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
@@ -1170,6 +1205,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.mapIndexed((index, element) => ...).",
+      "why": "mapIndexed passes the index and element straight to the callback on any iterable, without the asMap().entries detour that only a List supports.",
       "notes": "Identical lazy indexed map.",
       "import": "package:saropa_dart_utils/iterable/iterable_indexed_extensions.dart"
     },
@@ -1196,6 +1232,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider map.mapValues((v) => ...).",
+      "why": "mapValues carries every key over unchanged, so no MapEntry has to be rebuilt and the key cannot be altered or swapped with the value by accident.",
       "notes": "Identical when the value expression does not read the key; if it does, the fix will not compile and mapValues cannot be used.",
       "import": "package:saropa_dart_utils/map/map_transform_extensions.dart"
     },
@@ -1209,6 +1246,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider map.mapKeys((k) => ...).",
+      "why": "mapKeys carries every value over unchanged, so no MapEntry has to be rebuilt; as with the manual form, a later entry wins when two keys collide.",
       "notes": "Identical when the key expression does not read the value; if it does, the fix will not compile and mapKeys cannot be used.",
       "import": "package:saropa_dart_utils/map/map_transform_extensions.dart"
     },
@@ -1222,6 +1260,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.filterKeys(predicate).",
+      "why": "filterKeys states that the filter is on keys and removes the entries and Map.fromEntries round trip, keeping the key and value types and the original order.",
       "notes": "Identical filtered copy, same order.",
       "import": "package:saropa_dart_utils/map/map_transform_extensions.dart"
     },
@@ -1235,6 +1274,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.filterValues(predicate).",
+      "why": "filterValues states that the filter is on values and removes the entries and Map.fromEntries round trip, keeping the key and value types and the original order.",
       "notes": "Identical filtered copy, same order.",
       "import": "package:saropa_dart_utils/map/map_transform_extensions.dart"
     },
@@ -1261,6 +1301,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.pick(keys).",
+      "why": "pick names the keep-these-keys intent and converts the keys to a set once, so a List of keys is not rescanned for every map entry.",
       "notes": "Identical: keep only the listed keys in original order.",
       "import": "package:saropa_dart_utils/map/map_pick_omit_extensions.dart"
     },
@@ -1274,6 +1315,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.omit(keys).",
+      "why": "omit names the drop-these-keys intent, so a missing negation cannot silently invert it, and converts the keys to a set once instead of rescanning a List for every entry.",
       "notes": "Identical: drop the listed keys, keep original order.",
       "import": "package:saropa_dart_utils/map/map_pick_omit_extensions.dart"
     },
@@ -1287,6 +1329,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider listOfMaps.mergeAll() (later maps win).",
+      "why": "mergeAll states that later maps overwrite earlier keys and returns a new map with the declared key and value types, without the expand or fold plumbing.",
       "notes": "Identical merge order; mergeAll is defined on List<Map>, so an Iterable receiver needs .toList() first.",
       "import": "package:saropa_dart_utils/map/map_merge_extensions.dart"
     },
@@ -1313,6 +1356,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.toMapWith(keyOf, valueOf) (later duplicates win).",
+      "why": "toMapWith types both callbacks against the element type, whereas Map.fromIterable passes dynamic to them and defers type mistakes to run time.",
       "notes": "Identical: both insert in iteration order, later duplicates overwrite.",
       "import": "package:saropa_dart_utils/map/map_more_extensions.dart"
     },
@@ -1339,6 +1383,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.keysList.",
+      "why": "keysList is a pure alias for keys.toList(), so the only gain is property syntax for the same fresh list; there is no behavior or safety difference.",
       "notes": "Identical (pure alias).",
       "import": "package:saropa_dart_utils/map/map_more_extensions.dart"
     },
@@ -1352,6 +1397,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.valuesList.",
+      "why": "valuesList is a pure alias for values.toList(), so the only gain is property syntax for the same fresh list; there is no behavior or safety difference.",
       "notes": "Identical (pure alias).",
       "import": "package:saropa_dart_utils/map/map_more_extensions.dart"
     },
@@ -1365,6 +1411,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.findKeyByValue(value) (null when absent).",
+      "why": "findKeyByValue names the reverse lookup and returns at the first matching entry or null, replacing a filter, first-or-null and key chain.",
       "notes": "Identical: first matching key in iteration order, else null.",
       "import": "package:saropa_dart_utils/map/map_more_extensions.dart"
     },
@@ -1378,6 +1425,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.toEntriesList().",
+      "why": "toEntriesList produces typed (key, value) records in one call, so the key and value cannot be transposed in a hand-written mapping.",
       "notes": "Identical list of (key, value) records.",
       "import": "package:saropa_dart_utils/map/map_from_entries_extensions.dart"
     },
@@ -1391,6 +1439,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider map.ensureKey(key, () => value): inserts only when the key is absent (lazy value).",
+      "why": "ensureKey names the insert-if-absent intent and takes the key once, so the containsKey test and the assignment cannot drift to different keys; the value is still built only when missing.",
       "notes": "Identical insert-if-absent. Beware a trailing else branch, which would no longer attach to the if.",
       "import": "package:saropa_dart_utils/map/map_more_extensions.dart"
     },

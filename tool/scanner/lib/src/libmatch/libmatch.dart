@@ -10,7 +10,9 @@ export 'lib_matcher.dart'
         LibMatchStats,
         LibMatcher,
         LibReject,
-        MatchTier;
+        MatchTier,
+        // Reason text of library-copy findings (tested; reused by tooling).
+        libMatchWhy;
 export 'merge.dart' show MergeResult, deriveCatalogEntries, mergeWithCatalog;
 export 'options.dart';
 export 'project_unit.dart' show WinKind;

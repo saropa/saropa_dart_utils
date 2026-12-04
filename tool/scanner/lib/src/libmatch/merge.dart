@@ -3,6 +3,8 @@
 library;
 
 // Sorted: parent-relative imports precede sibling imports.
+import '../models.dart'
+    show messageWithoutWhy; // corroboration ignores the reason text
 import '../round_to.dart'; // roundTo: tryParse-based rounding (replaces double.parse)
 import 'call_builder.dart';
 import 'roundtrip.dart';
@@ -82,7 +84,13 @@ MergeResult mergeWithCatalog(
             ?.map((e) => (e as Map)['newText'])
             .join(' ') ??
         '';
-    final text = '${hit['ruleId']} ${hit['message']} $edits';
+    // The reason is excluded: a `why` that mentions another util by name
+    // (e.g. "unlike X, ...") is not evidence that this finding recommends it.
+    final msg = messageWithoutWhy(
+      (hit['message'] as String?) ?? '',
+      (hit['why'] as String?) ?? '',
+    );
+    final text = '${hit['ruleId']} $msg $edits';
     if (name.isNotEmpty &&
         RegExp('\\b${RegExp.escape(name)}\\b').hasMatch(text) &&
         raised.add(hit)) {
@@ -149,6 +157,10 @@ List<Map<String, dynamic>> deriveCatalogEntries(
       'matcher': 'tokens',
       'message':
           'Consider ${plan.call} instead of this copy of ${m.qualified}.',
+      // A candidate rule must meet the catalog contract (every rule says why);
+      // the reviewer may sharpen this generic reason before adding it.
+      'why': 'Fixes and edge-case handling added to the tested ${m.qualified} '
+          'reach every call site; a copy keeps its old behavior.',
       'notes':
           'derived by saropa_scan libmatch from ${e.value} proven clone(s) of lib/${m.file}; review before adding',
     });

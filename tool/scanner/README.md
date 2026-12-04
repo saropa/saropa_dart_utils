@@ -32,12 +32,12 @@ saropa_scan libmatch path/to/project       # only the library-match stage
 
 Add `.saropa_scan/` to your `.gitignore`: every run writes its log, cache and undo journal there (see [State directory](#state-directory)). Try it on the bundled sample first: [`demo/`](demo/README.md) (always work on a copy when you use `fix`).
 
-A finding looks like this (output of the compiled executable on the bundled demo, 2026-12-01):
+A finding looks like this (output on the bundled demo). Every finding states its reason after `Why:`, taken from the rule's catalog `why` (library-copy findings get a reason from their match tier):
 
 ```
-lib/formatting/text_format.dart:7:10: info: Consider string.capitalize() (safe on empty strings; the manual form throws on ""). Replace with `s.capitalize()`. (string.capitalize) [fix:review]
+lib/formatting/text_format.dart:7:10: info: Consider string.capitalize() (safe on empty strings; the manual form throws on ""). Why: capitalize() returns an empty string unchanged, where indexing [0] throws a RangeError. A string starting with an emoji or a combining-mark cluster needs review, because the util takes one UTF-16 code unit as the first letter but skips the whole first grapheme. Replace with `s.capitalize()`. (string.capitalize) [fix:review]
 ...
-lib/utils/copied_utils.dart:11:3: info: This code reimplements saropa_dart_utils `GeneralIterableExtensions.distinctBy`; replace it with `return items.distinctBy(keyOf);` (replaces the statements). Verified: inlining the util at this call site reproduces the code exactly. (lib.iterable.distinctBy) [fix:safe]
+lib/utils/copied_utils.dart:11:3: info: This code reimplements saropa_dart_utils `GeneralIterableExtensions.distinctBy`; replace it with `return items.distinctBy(keyOf);` (replaces the statements). Verified: inlining the util at this call site reproduces the code exactly. Why: A private copy drifts: fixes and edge-case handling added to the shared, tested util never reach it. (lib.iterable.distinctBy) [fix:safe]
 39 opportunities to use saropa_dart_utils in 13 files (16 scanned), 4 hidden low-confidence (--all to show), 39 fixable, 0.5s, catalog 543 rules #24e26015.
 library match: 1 finding(s), 7 agreed with catalog rules, 1102 util members (util index built into the executable).
 saropa_dart_utils: not a dependency of this project (suggestions assume you adopt it).

@@ -586,6 +586,8 @@ class CatalogMatcher {
         fix: f.fix,
         related: f.related,
         confidence: f.confidence,
+        // Keep the rule's reason when only the severity changes.
+        why: f.why,
       );
 
   Finding _make(
@@ -604,7 +606,13 @@ class CatalogMatcher {
     final snippet = text.replaceAll(RegExp(r'\s+'), ' ').trim();
     final hash = tokStart >= 0 ? exactHash(unit.tokens, tokStart, tokEnd) : '';
     Fix? fix;
-    var message = e.message.isEmpty ? 'Consider ${e.util}.' : e.message;
+    // Headline first, then the reason, then the concrete rewrite: users asked
+    // why a rule fires, so the reason must be in every surface that shows only
+    // the message (VS Code Problems, CLI text, SARIF, markdown).
+    var message = composeWhyMessage(
+      e.message.isEmpty ? 'Consider ${e.util}.' : e.message,
+      e.why,
+    );
     if (e.replacement != null && e.replacement!.isNotEmpty) {
       final newText = applyTemplate(e.replacement!, caps);
       if (_syntaxOk(newText)) {
@@ -645,6 +653,7 @@ class CatalogMatcher {
       hash: hash.isEmpty ? exactHashOfText(snippet) : hash,
       fix: fix,
       confidence: e.confidence,
+      why: e.why,
     );
   }
 

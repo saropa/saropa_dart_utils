@@ -324,6 +324,12 @@ String renderSarif(List<Finding> findings) {
                 <String, dynamic>{
                   'id': r.ruleId,
                   'shortDescription': <String, dynamic>{'text': r.ruleId},
+                  // The rule's reason: code-scanning UIs show fullDescription
+                  // and help on the rule page, next to every result.
+                  if (r.why.isNotEmpty) ...<String, dynamic>{
+                    'fullDescription': <String, dynamic>{'text': r.why},
+                    'help': <String, dynamic>{'text': r.why},
+                  },
                   'defaultConfiguration': <String, dynamic>{
                     'level': level(r.severity),
                   },

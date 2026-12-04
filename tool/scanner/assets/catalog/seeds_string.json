@@ -38,6 +38,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider s.removePrefix(prefix) instead of a manual startsWith + substring.",
+      "why": "Names the prefix only once, so the startsWith test and the substring offset cannot drift apart when one of them is edited.",
       "notes": "Identical semantics (code-unit based, returns this when the prefix is absent).",
       "import": "package:saropa_dart_utils/string/string_lower_extensions.dart"
     },
@@ -64,6 +65,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider s.removeSuffix(suffix) instead of a manual endsWith + substring.",
+      "why": "Handles the end-index arithmetic internally and names the suffix only once, so the endsWith test and the cut length cannot drift apart.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_lower_extensions.dart"
     },
@@ -124,6 +126,7 @@
       "resolvedConfidence": 0.6,
       "matcher": "tokens",
       "message": "Consider string.nullIfEmpty(trimFirst: false) instead of a manual empty check.",
+      "why": "Evaluates the receiver once instead of twice and makes the empty-to-null conversion explicit; trimFirst: false leaves whitespace-only strings unchanged.",
       "notes": "Token match cannot tell String from List/Set/Map; use --resolve to drop non-String receivers. trimFirst: false keeps whitespace-only strings non-null, exactly like the manual form. Dogfood: same shape is common on List/Map receivers (list.nullIfEmpty), so it needs a resolved String receiver before it is shown by default. Dogfood: Map/List receivers (jsonMap.isNotEmpty ? jsonMap : null) match this shape; shown by default only after the receiver resolves to String.",
       "import": "package:saropa_dart_utils/string/string_extensions.dart"
     },
@@ -178,6 +181,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.isWhitespaceOnly (non-empty and blank).",
+      "why": "A single getter states that the empty string is excluded, a condition that is lost if the isNotEmpty half of the manual check is dropped.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_lower_extensions.dart"
     },
@@ -282,6 +286,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.titleCase() (upper-case first char, lower-case the rest).",
+      "why": "Returns an empty string for empty input, where indexing the first character throws a RangeError. A first character made of several UTF-16 code units, such as an emoji, is not preserved correctly because the util mixes code-unit and grapheme indexing.",
       "notes": "titleCase() is grapheme-aware and returns \"\" for \"\"; verify the lower-casing of the remainder is intended.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
@@ -334,6 +339,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.lowerCaseFirstChar().",
+      "why": "Returns an empty string for empty input, where indexing the first character throws a RangeError. A first character made of several UTF-16 code units, such as an emoji, is not preserved correctly because the util mixes code-unit and grapheme indexing.",
       "notes": "lowerCaseFirstChar() is grapheme-aware and returns \"\" for \"\" instead of throwing.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
@@ -386,6 +392,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.capitalizeWords() (same split-on-space, capitalize-each, join-with-space).",
+      "why": "Replaces the split, map and join chain with one call that states the intent and keeps empty segments from repeated spaces intact. Words are still separated only by the space character.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
@@ -451,6 +458,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.swapCase().",
+      "why": "Names the intent of a split, per-character case test and join chain that otherwise has to be decoded to see that it inverts letter case.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_more_extensions.dart"
     },
@@ -464,6 +472,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.isAllLetterUpperCase.",
+      "why": "Reuses one shared RegExp and names the check, which matches only non-empty strings of ASCII A-Z; accented and non-Latin capitals return false.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
@@ -477,6 +486,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.isLatin().",
+      "why": "Reuses one shared RegExp and names the check, which matches only non-empty strings of ASCII letters; accented letters, digits and spaces return false.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_analysis_extensions.dart"
     },
@@ -542,6 +552,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.isEquals(other) for case-insensitive equality.",
+      "why": "States that the comparison ignores case, and returns false for a null argument instead of requiring a separate null check. The comparison is done on lowercased text.",
       "notes": "normalizeApostrophe: false keeps the comparison identical; drop it if apostrophe variants should compare equal.",
       "import": "package:saropa_dart_utils/string/string_analysis_extensions.dart"
     },
@@ -568,6 +579,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.isContainsAnyInList(list).",
+      "why": "Names the any-substring search and returns false for a null or empty list without a separate guard. An empty receiver always returns false, even if the list contains an empty string.",
       "notes": "Differs only when s is empty (util returns false) and requires a List<String>.",
       "import": "package:saropa_dart_utils/string/string_search_extensions.dart"
     },
@@ -594,6 +606,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.isStartsWithAny(list).",
+      "why": "Names the any-prefix test and returns false for a null or empty list without a separate guard. An empty receiver always returns false, even if the list contains an empty string.",
       "notes": "Differs only when s is empty (util returns false) and requires a List<String>.",
       "import": "package:saropa_dart_utils/string/string_search_extensions.dart"
     },
@@ -620,6 +633,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.isEqualsAny(list).",
+      "why": "Names the membership test and returns false for a null or empty list without a separate guard. An empty receiver always returns false, even if the list contains an empty string.",
       "notes": "Differs only when s is empty (util returns false) and requires a List<String>.",
       "import": "package:saropa_dart_utils/string/string_search_extensions.dart"
     },
@@ -646,6 +660,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.substringSafe(0, n) for a bounds-safe truncation.",
+      "why": "Counts user-perceived characters, so truncation never splits an emoji or combining sequence, and out-of-range bounds do not throw. Results differ from code-unit substring on such text, and a negative end returns an empty string.",
       "notes": "substringSafe is grapheme-indexed (the manual form is UTF-16 code-unit based) and never throws.",
       "import": "package:saropa_dart_utils/string/string_extensions.dart"
     },
@@ -750,6 +765,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.removeLastChar() (returns \"\" for \"\" instead of throwing).",
+      "why": "Removes a whole user-perceived character instead of one UTF-16 code unit, so an emoji is never cut in half, and returns an empty string for empty input instead of throwing a RangeError.",
       "notes": "Grapheme-aware: removes a whole user-perceived character; the manual form throws on \"\".",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -763,6 +779,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.lastChars(n) (no RangeError when n exceeds the length).",
+      "why": "Counts user-perceived characters and returns the whole string when the count exceeds the length, where substring throws a RangeError. A count of zero or less returns an empty string.",
       "notes": "Grapheme-aware; returns the whole string when n >= length instead of throwing.",
       "import": "package:saropa_dart_utils/string/string_extensions.dart"
     },
@@ -854,6 +871,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.graphemeLength.",
+      "why": "A named getter states that the count is of user-perceived characters rather than the UTF-16 code units reported by length.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_character_extensions.dart"
     },
@@ -867,6 +885,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.secondIndex(char).",
+      "why": "Writes the search string once and avoids the nested indexOf arithmetic. Returns -1 when the receiver or the search string is empty.",
       "notes": "Differs only for an empty search string or empty receiver (util returns -1).",
       "import": "package:saropa_dart_utils/string/string_analysis_extensions.dart"
     },
@@ -901,6 +920,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider string.getEverythingAfterLast(find) instead of split(...).last.",
+      "why": "Avoids building a list of every segment just to read the last one. Results differ when characters made of several UTF-16 code units, such as emoji, precede the separator, because the util applies a code-unit index to grapheme-based slicing.",
       "notes": "Differs only when the separator is empty; getEverythingAfterLast is grapheme-indexed. Dogfood: receiver may be a path context (`p.split(path).last` is List.last of path segments, not String.split); the separator must be a String (RegExp separators are excluded by guard).",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -914,6 +934,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.reversed.",
+      "why": "Names the intent of the code-point reversal, which keeps surrogate pairs intact but still reorders the parts of combining sequences and joined emoji.",
       "notes": "Identical implementation (code-point reversal).",
       "import": "package:saropa_dart_utils/string/string_extensions.dart"
     },
@@ -992,6 +1013,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.repeatTimes(n).",
+      "why": "States the repetition directly and returns an empty string for a negative count, where List.filled throws a RangeError.",
       "notes": "repeatTimes returns \"\" for n <= 0 where List.filled throws on a negative count.",
       "import": "package:saropa_dart_utils/string/string_lower_extensions.dart"
     },
@@ -1044,6 +1066,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider !string.isNumber.",
+      "why": "Names the parse-and-compare-to-null test. It checks for an int only, so decimal strings such as 1.5 are reported as not a number.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_number_extensions.dart"
     },
@@ -1070,6 +1093,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.toIntNullable().",
+      "why": "Folds the empty check and int.tryParse into one nullable result, so the receiver is written once and the guard cannot be inverted by mistake.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_number_extensions.dart"
     },
@@ -1096,6 +1120,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.toDoubleNullable().",
+      "why": "Folds the empty check and double.tryParse into one nullable result, so the receiver is written once and the guard cannot be inverted by mistake.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_number_extensions.dart"
     },
@@ -1122,6 +1147,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.hasAnyDigits().",
+      "why": "Names the digit test and reuses one shared RegExp instead of spelling out the pattern at the call site; only ASCII digits 0-9 match.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_analysis_extensions.dart"
     },
@@ -1161,6 +1187,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.removeNonNumbers().",
+      "why": "Names the intent and reuses one shared RegExp instead of relying on the reader to decode the negated digit class; only ASCII digits are kept.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -1200,6 +1227,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.removeNonAlphaNumeric().",
+      "why": "Keeps the negated ASCII character class in one place, avoiding a mistyped range at each call site; accented and non-Latin characters are removed.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -1226,6 +1254,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.toAlphaOnly().",
+      "why": "Keeps the negated ASCII letter class in one place, avoiding a mistyped range at each call site; digits, spaces and accented letters are removed.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -1252,6 +1281,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.removePunctuation().",
+      "why": "Avoids retyping a Unicode property pattern that silently stops working if the unicode flag is omitted. Symbols, underscores and emoji are removed along with punctuation.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_punctuation.dart"
     },
@@ -1330,6 +1360,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.reverseWords().",
+      "why": "Splits on any run of whitespace, so tabs, newlines and repeated spaces separate words correctly. The result is rejoined with single spaces, so the original spacing is not preserved.",
       "notes": "reverseWords splits on any whitespace run, not a single space.",
       "import": "package:saropa_dart_utils/string/string_more_extensions.dart"
     },
@@ -1343,6 +1374,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.trimLines() (trim each line, drop blank lines).",
+      "why": "Replaces a four-step chain with one name that says each line is trimmed and blank lines are dropped.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_text_extensions.dart"
     },
@@ -1356,6 +1388,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.joinLines(separator).",
+      "why": "Names the operation of replacing line feeds with a separator; only the line feed is split on, so carriage returns remain in the text.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_more_extensions.dart"
     },
@@ -1382,6 +1415,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.splitIntoLines().",
+      "why": "Handles Windows, classic Mac and Unix line endings without a hand-written RegExp. An empty input yields an unmodifiable list holding one empty string.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_line_extensions.dart"
     },
@@ -1408,6 +1442,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.normalizeLineBreaks().",
+      "why": "Converts CRLF and lone CR in one call, avoiding the ordering mistake where replacing CR before CRLF doubles line breaks.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_line_extensions.dart"
     },
@@ -1447,6 +1482,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.stripBom().",
+      "why": "Names the byte order mark removal, so call sites do not depend on an invisible character literal and a hand-counted substring offset.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_line_extensions.dart"
     },
@@ -1460,6 +1496,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.firstCharacter().",
+      "why": "Returns an empty string for empty input without a manual guard, and with these flags returns a whole code point, so a surrogate pair such as an emoji is not cut in half as indexing does.",
       "notes": "The suggested flags reproduce code-point behaviour; drop them to get grapheme-aware, trimmed output (usually what is wanted).",
       "import": "package:saropa_dart_utils/string/string_character_extensions.dart"
     }

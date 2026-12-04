@@ -808,5 +808,7 @@ Finding _deprioritise(Finding f, double factor) {
         : Fix(safety: 'review', edits: fix.edits, addImports: fix.addImports),
     related: f.related,
     confidence: f.confidence * factor,
+    // Low priority changes ranking, not the reason the rule exists.
+    why: f.why,
   );
 }

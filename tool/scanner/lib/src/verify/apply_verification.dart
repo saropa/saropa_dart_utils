@@ -246,4 +246,7 @@ CatalogEntry _copy(CatalogEntry e, {String? safety, String? notes}) =>
       guards: e.guards,
       needsResolve: e.needsResolve,
       resolvedConfidence: e.resolvedConfidence,
+      // Verification only changes safety/notes; dropping the reason here would
+      // strip "Why:" from every finding of a verified or downgraded rule.
+      why: e.why,
     );

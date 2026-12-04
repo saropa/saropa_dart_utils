@@ -18,7 +18,8 @@ File shape: `{"version": 1, "entries": [ ... ]}` (a bare list also loads). Sever
 | `confidence` | 0-1 likelihood the match is a true duplicate (for `needsResolve` rules: while the type is unproven) |
 | `needsResolve`, `resolvedConfidence` | see "Type-ambiguous rules" below |
 | `safety` | `safe`, `review`, `unsafe` |
-| `message`, `notes` | user-facing text; caveats |
+| `message`, `notes` | user-facing headline; caveats |
+| `why` | **required** for every matchable id: why the replacement is worth making (see below) |
 | `guards` | optional extra conditions on the match, see below |
 
 ## Template syntax (`tokens`)
@@ -34,8 +35,31 @@ File shape: `{"version": 1, "entries": [ ... ]}` (a bare list also loads). Sever
  "replacement": "$1.capitalize()", "receiverType": "String",
  "confidence": 0.9, "safety": "review",
  "import": "package:saropa_dart_utils/string/string_case_extensions.dart",
- "message": "Consider string.capitalize() ..."}
+ "message": "Consider string.capitalize() ...",
+ "why": "The manual form throws a RangeError on an empty string; capitalize() returns it unchanged."}
 ```
+
+## The `why` field (required)
+
+Every finding states its reason. The message shown in VS Code Problems, CLI text, SARIF and markdown reads:
+
+```text
+<message> Why: <why> Replace with `<new code>`.
+```
+
+Write `why` once per rule id, on one entry in one seed file; every other entry of that id, in any file (including `catalog:` overlays), inherits it at load time. Two different `why` texts for one id fail `test/catalog/shipped_why_test.dart`, as does a matchable id without one. `catalog --refresh` keeps any `why` already in `generated.json`, and `catalog --verify` never changes it. It also appears in `explain`, the Finding JSON (`why`) and the SARIF rule `fullDescription`/`help`.
+
+A good reason:
+
+- is one or two full sentences ending with a period, in plain language;
+- names a concrete benefit or the bug the util avoids: a crash on empty input, a wrong result across a DST change, an off-by-one, a double evaluation, an allocation;
+- is true to what the util actually does (read its source and tests; do not promise null safety, Unicode handling or performance the util does not provide);
+- holds for every pattern of the id, since all of them share it;
+- keeps backticks balanced (report truncation shortens text between backticks).
+
+Not a reason on its own: "more readable", "cleaner", "simpler", "best practice", "use the util". A readability benefit counts only when it is specific, for example "states the intent in one call where the ternary must be read twice to spot the swapped branches".
+
+Library-copy findings (`lib.*` rules from `libmatch`) have no catalog entry; their reason comes from the match tier (exact, literal, near). Candidate rules written by `libmatch --derive-catalog` carry a generic `why` that the reviewer should sharpen before adding the rule.
 
 Matches are non-overlapping, must start and end at a sensible boundary (a match is not cut out of the middle of a larger operator chain) and must have balanced brackets. Patterns whose top operator binds loosely (`?:`, `??`, `||`) are never cut out of a `&&` chain.
 

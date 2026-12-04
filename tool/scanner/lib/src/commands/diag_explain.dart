@@ -29,6 +29,8 @@ Map<String, dynamic> explanationToJson(
             'replacement': r.entry.replacement,
             'confidence': r.entry.confidence,
             'safety': r.entry.safety,
+            // Why the rule exists, alongside how it matched.
+            'why': r.entry.why,
             'tokenStart': r.tokenStart,
             'tokenEnd': r.tokenEnd,
             'tokens': r.tokens,
@@ -168,6 +170,8 @@ class ExplainCommand implements SubcommandRunner {
         ..writeln('  util:        ${e.util}')
         ..writeln('  import:      ${e.import.isEmpty ? '(none)' : e.import}');
       if (e.message.isNotEmpty) c.out.writeln('  message:     ${e.message}');
+      // The reason is the first thing a user asking "explain <rule>" wants.
+      if (e.why.isNotEmpty) c.out.writeln('  why:         ${e.why}');
       if (e.pattern.isNotEmpty) c.out.writeln('  pattern:     ${e.pattern}');
       if (e.replacement != null)
         c.out.writeln('  replacement: ${e.replacement}');

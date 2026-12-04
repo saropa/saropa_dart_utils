@@ -12,6 +12,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.capitalize() (safe on empty strings; the manual form throws on \"\").",
+      "why": "capitalize() returns an empty string unchanged, where indexing [0] throws a RangeError. A string starting with an emoji or a combining-mark cluster needs review, because the util takes one UTF-16 code unit as the first letter but skips the whole first grapheme.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
@@ -38,6 +39,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.truncateWithEllipsis(n).",
+      "why": "The util counts the cutoff in graphemes and returns short strings unchanged, where substring throws past the end and the manual form always appends the dots. Output differs: it appends the single character U+2026 instead of three periods, and a cutoff of zero or less returns the original string.",
       "notes": "Verify the cutoff semantics (whether the ellipsis counts toward n) match.",
       "import": "package:saropa_dart_utils/string/string_extensions.dart"
     },
@@ -51,6 +53,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.containsIgnoreCase(other).",
+      "why": "One call states the case-insensitive intent and lowercases both sides itself, so neither side can be missed and silently fail to match.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_analysis_extensions.dart"
     },
@@ -64,6 +67,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.ensurePrefix(prefix).",
+      "why": "The receiver and prefix are each written and evaluated once, so the value tested by startsWith cannot drift from the value prepended.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_lower_extensions.dart"
     },
@@ -77,6 +81,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.ensureSuffix(suffix).",
+      "why": "The receiver and suffix are each written and evaluated once, so the value tested by endsWith cannot drift from the value appended.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_lower_extensions.dart"
     },
@@ -90,6 +95,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.getEverythingBefore(find).",
+      "why": "A missing search string makes indexOf return -1 and substring throw a RangeError, while the util returns the original string. Text with emoji or other multi-unit graphemes needs review, because the util passes a UTF-16 index to a grapheme-based substring.",
       "notes": "Manual form throws when the needle is missing; the util does not.",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -102,6 +108,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider string.getEverythingAfter(find).",
+      "why": "A missing search string makes the indexOf arithmetic cut at an arbitrary offset or throw, while the util returns the original string and skips the full length of the search string. Text with emoji or other multi-unit graphemes needs review, because the util passes a UTF-16 index to a grapheme-based substring.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -115,6 +122,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.compressSpaces().",
+      "why": "The call names the whitespace-collapsing intent without an inline regular expression. Behavior differs: it trims both ends by default and returns null for an empty string or, when trimming, a whitespace-only string.",
       "notes": "compressSpaces trims by default and returns String?; pass trim: false to keep ends.",
       "import": "package:saropa_dart_utils/string/string_text_extensions.dart"
     },
@@ -128,6 +136,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.firstWord().",
+      "why": "split(' ').first yields an empty string when the text starts with a space, while firstWord() skips empty segments. It returns null for empty or all-space input and, like the manual form, splits only on the space character.",
       "notes": "firstWord returns String?.",
       "import": "package:saropa_dart_utils/string/string_text_extensions.dart"
     },
@@ -140,6 +149,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider string.countOccurrences(substring).",
+      "why": "The util counts non-overlapping matches without allocating a list of split segments. An empty search string returns 0, which differs from the split arithmetic, and only a String (not a RegExp) is accepted.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_more_extensions.dart"
     },
@@ -153,6 +163,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.wordCount().",
+      "why": "split(' ') counts empty segments, so an empty string reports 1 and repeated spaces inflate the total. wordCount() returns 0 for blank text and splits on any run of whitespace, including tabs and newlines.",
       "notes": "split(\" \") counts empty segments; wordCount tokenizes words.",
       "import": "package:saropa_dart_utils/string/string_words_extensions.dart"
     },
@@ -166,6 +177,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.removeAll(pattern).",
+      "why": "The method name states that every match is deleted, so the reader does not have to notice that the replacement argument is an empty string.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -179,6 +191,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.isNumeric().",
+      "why": "The call names the question being asked instead of leaving it implied by a parse and null comparison. It uses double.tryParse, so inputs such as 'NaN' and 'Infinity' still count as numeric.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_number_extensions.dart"
     },
@@ -192,6 +205,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.isPalindrome().",
+      "why": "The util walks inward from both ends and stops at the first mismatch, with no split list, reversed view, or joined copy. It ignores case by default, so ignoreCase: false is required to match the manual comparison.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_more_extensions.dart"
     },
@@ -219,6 +233,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.orEmpty() (low confidence: receiver type unverified).",
+      "why": "A method call chains directly into further String members without wrapping a ?? expression in parentheses.",
       "notes": "Pure-text match. Often a false positive when the receiver contains `?.` (e.g. `a?.b ?? ''`) or is not a String?. Confirm the receiver is a String? and precedence is unaffected.",
       "import": "package:saropa_dart_utils/string/string_lower_extensions.dart"
     },
@@ -235,6 +250,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.orEmpty().",
+      "why": "A method call chains directly into further List members without wrapping a ?? expression in parentheses, and the empty fallback takes the list's element type.",
       "notes": "Confirm the receiver is a nullable List.",
       "import": "package:saropa_dart_utils/list/list_default_empty_extensions.dart"
     },
@@ -251,6 +267,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider map.orEmpty().",
+      "why": "A method call chains directly into further Map members without wrapping a ?? expression in parentheses, and the empty fallback takes the map's key and value types.",
       "notes": "`?? {}` is ambiguous: the receiver may be a Set. Confirm the receiver is a nullable Map.",
       "import": "package:saropa_dart_utils/list/list_default_empty_extensions.dart"
     },
@@ -264,6 +281,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.addNotNull(value).",
+      "why": "The value is written and evaluated once, so the expression that was null-checked is the one added, even for a getter or field that Dart cannot promote.",
       "notes": "`.add` also exists on Set and other collections; confirm the receiver is a List (a Set would not compile).",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
@@ -290,6 +308,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.takeLast(n) (clamps; manual sublist throws when n exceeds length).",
+      "why": "sublist throws a RangeError when the count exceeds the length or is negative. takeLast() returns all elements for an oversized count and an empty list for zero or less.",
       "notes": "",
       "import": "package:saropa_dart_utils/iterable/iterable_more_extensions.dart"
     },
@@ -303,6 +322,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.dropLast(n).",
+      "why": "sublist throws a RangeError when the count exceeds the length or is negative. dropLast() returns an empty list for an oversized count and a copy of all elements for zero or less.",
       "notes": "",
       "import": "package:saropa_dart_utils/iterable/iterable_more_extensions.dart"
     },
@@ -317,6 +337,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider list.lastOrNull.",
+      "why": "The getter folds the emptiness check into the access and evaluates the list expression once, so the list checked is the list read.",
       "notes": "",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
@@ -330,6 +351,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.whereNotNull().",
+      "why": "The result is typed with the non-nullable element type, whereas where() with a null test keeps the nullable type and forces a later cast or ! operator.",
       "notes": "",
       "import": "package:saropa_dart_utils/iterable/iterable_map_not_null_extensions.dart"
     },
@@ -356,6 +378,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.countWhere(predicate).",
+      "why": "countWhere() states that matches are being counted, while where(...).length looks like a cheap property read although it runs the predicate over every element. The util is declared only for non-nullable element types.",
       "notes": "",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
@@ -369,6 +392,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider list.containsAny(other).",
+      "why": "containsAny() builds a Set from one list for hashed lookups instead of rescanning that list for every element of the other, and returns false for an empty or null input.",
       "notes": "Also matches String.contains and Set.contains. Confirm the receiver is a List; argument type is List<T>?; convert Iterables with toList().",
       "import": "package:saropa_dart_utils/list/list_extensions.dart"
     },
@@ -382,6 +406,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.endsWithAny(suffixes).",
+      "why": "The call names the any-suffix test, but the util compares each entry only with the final grapheme of the string. Entries longer than one character never match, so the swap is equivalent only for single-character suffixes.",
       "notes": "Argument must be a List<String>.",
       "import": "package:saropa_dart_utils/string/string_analysis_extensions.dart"
     },
@@ -410,6 +435,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.flatten().",
+      "why": "flatten() names the one-level flattening, so the reader does not have to inspect an expand callback to confirm that it only returns its argument.",
       "notes": "",
       "import": "package:saropa_dart_utils/iterable/iterable_flatten_extensions.dart"
     },
@@ -423,6 +449,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider iterable.none(predicate).",
+      "why": "none() removes the leading ! that is easy to overlook in front of a long receiver, while still stopping at the first match and returning true for an empty iterable.",
       "notes": "",
       "import": "package:saropa_dart_utils/iterable/iterable_none_extensions.dart"
     },
@@ -436,6 +463,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.containsAll(other).",
+      "why": "containsAll() states the subset test and which collection must hold the other, without a nested closure where the two are easy to swap.",
       "notes": "",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
@@ -449,6 +477,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider iterable.sumBy(selector) (reduce throws on an empty collection; sumBy does not).",
+      "why": "reduce throws a StateError on an empty collection, while sumBy() returns 0. The result is typed num, so code that expects int or double needs a conversion.",
       "notes": "",
       "import": "package:saropa_dart_utils/iterable/iterable_sum_by_extensions.dart"
     },
@@ -462,6 +491,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider map.invert().",
+      "why": "invert() names the key and value swap, so the reader does not have to check the order of the MapEntry arguments. Duplicate values still collapse to one key, with the last one winning.",
       "notes": "",
       "import": "package:saropa_dart_utils/map/map_invert_extensions.dart"
     },
@@ -477,6 +507,7 @@
       "resolvedConfidence": 0.7,
       "matcher": "tokens",
       "message": "Consider num.clampNonNegative().",
+      "why": "The value is written once, so the one compared with zero is the one returned. Behavior differs for non-integers: the util rounds to int (3.6 becomes 4) and throws on NaN or positive infinity.",
       "notes": "The util returns int via round(); not equivalent for double receivers. Dogfood: clampNonNegative ROUNDS and returns int (3.6 becomes 4), so for double receivers (offsets, scales: nearly all real hits) it silently changes the value; only int receivers are a drop-in.",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
@@ -490,6 +521,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.percentageOf(total) (guards division by zero).",
+      "why": "The zero-total guard is built into the call, so the checked value and the divisor cannot drift apart. The result is a double fraction, not a value scaled to 100.",
       "notes": "",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
@@ -503,6 +535,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider lerp(a, b, t).",
+      "why": "The named call fixes the roles of start, end, and factor, avoiding a mistyped formula where the two uses of the start value no longer match. The function is declared for double arguments.",
       "notes": "",
       "import": "package:saropa_dart_utils/num/num_lerp_utils.dart"
     },
@@ -516,6 +549,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider num.isInteger.",
+      "why": "The getter names the whole-number test and writes the value once, so a rounding comparison cannot accidentally involve two different variables.",
       "notes": "",
       "import": "package:saropa_dart_utils/num/num_more_extensions.dart"
     },
@@ -529,6 +563,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider dateTime.isSameDay(other).",
+      "why": "One call compares year, month, and day, so no field can be left out or mismatched and the other date expression is evaluated once. Like the manual form, it does no time zone conversion.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_more_extensions.dart"
     },
@@ -542,6 +577,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider dateTime.startOfDay.",
+      "why": "The getter reads the date expression once, so a source such as DateTime.now() cannot supply year, month, and day from different days. Like the manual constructor, it returns local midnight even for a UTC value; startOfDayInKind keeps UTC.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -554,6 +590,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider dateTime.endOfDay.",
+      "why": "The getter fills every field through 23:59:59.999999, so values in the final second or fraction of the day are not left outside a hand-built bound. The result is local time even for a UTC value.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -566,8 +603,9 @@
       "confidence": 0.7,
       "safety": "review",
       "matcher": "tokens",
-      "message": "Consider dateTime.addDays(n).",
-      "notes": "Duration(days) adds 24h; verify DST behaviour of addDays.",
+      "message": "Consider date.addDays(n) (still fixed 24-hour days, so local results can shift by an hour across DST; addCalendarDays steps by calendar date).",
+      "why": "Names the day offset directly. The util adds fixed 24-hour days, so it matches the Duration form and local results can shift by an hour across DST; replacing a DateTime(y, m, d + n) constructor also changes behavior, because the util keeps the time of day. addCalendarDays steps by calendar date.",
+      "notes": "addDays moves fixed 24-hour days through Jiffy, the same elapsed time as the Duration form, DST included; neither steps by calendar date (a zero count returns the same instance).",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
     {
@@ -580,6 +618,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider dateTime.addHours(n).",
+      "why": "The call states the hour offset without a Duration wrapper and still adds elapsed time, so DST behavior matches the manual form.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -593,6 +632,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider dateTime.addMinutes(n).",
+      "why": "The call states the minute offset without a Duration wrapper and still adds elapsed time, so DST behavior matches the manual form.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -605,6 +645,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider dateTime.addMonths(n) (the manual DateTime(y, month + n, d) overflows day-of-month).",
+      "why": "DateTime(y, month + n, d) rolls a missing day into the following month, while addMonths() clamps to the last day of the target month. The util also keeps the time of day and UTC kind, so intentional day 0 or day 1 constructions need review.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -617,6 +658,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider dateTime.addYears(n).",
+      "why": "DateTime(year + n, month, day) turns February 29 into March 1 in a non-leap year, while addYears() clamps to February 28. The util also keeps the time of day and UTC kind, which a hand-built date can drop.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_arithmetic_extensions.dart"
     },
@@ -629,6 +671,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider dateTime.isLeapYear() (the manual %4/%100/%400 rule is a classic off-by-one source).",
+      "why": "The util applies the full 4, 100, and 400 rule in one tested place, so the century exceptions cannot be dropped or mis-parenthesized. For a bare int year, DateTimeUtils.isLeapYear(year: ...) applies the same rule.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_extensions.dart"
     },
@@ -642,6 +685,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider dateTime.isWeekend.",
+      "why": "The getter names the weekend test and reads the date expression once, so both weekday comparisons apply to the same value.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_bounds_extensions.dart"
     },
@@ -654,6 +698,7 @@
       "safety": "unsafe",
       "matcher": "regex",
       "message": "Deprecated getter: prefer the explicit check (e.g. x == null || x.isEmpty) which preserves Dart null promotion in the guarded scope.",
+      "why": "A getter call does not promote a nullable variable to non-nullable, which forces ! operators or extra checks in the guarded code. An explicit null comparison lets Dart flow analysis promote it.",
       "notes": "",
       "import": ""
     }
