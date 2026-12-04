@@ -154,3 +154,8 @@ The project configuration does not list `avoid_passing_self_as_argument` or `avo
 | `dart analyze` on the 43 edited files | No issues |
 | `dart format --set-exit-if-changed` on the same files | 0 changed |
 | `dart run saropa_lints scan` on the same files, before and after | Without `--resolve`: the same 2 findings (`prefer_list_first`, `prefer_list_last` in `ini_parser_utils.dart`). With `--resolve`: 0 and 0 |
+| Same checks on a clean worktree of `557854ec` | `check_stale_ignores.py` exit 0 (41 entries, 41 live, 0 stale); `dart analyze` on the 41 changed Dart files: no issues |
+| `flutter test --no-pub --concurrency=1` on the 51 test files named after or importing the changed files, same worktree | 1598 passed, 0 failed |
+| `flutter test --no-pub --concurrency=1 test/datetime/date_time_calendar_day_extensions_test.dart` on the working tree | 14 passed, 0 failed |
+
+As of 8:00 PM local time on 2026-12-03, GitHub had created no `release_gate` run for `557854ec`; githubstatus.com reported degraded Actions performance. The workflow has no `workflow_dispatch` trigger, so the CI run of the report on this commit is unverified.
