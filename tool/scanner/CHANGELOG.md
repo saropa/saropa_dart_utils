@@ -10,6 +10,7 @@ Purpose, restated: find where code could use `saropa_dart_utils` (primary), and 
 ### Fixed
 
 - `scan`, `dupes` and `fix` failed on Windows with `SignalException: Failed to listen for SIGTERM` (errno 50). SIGTERM is no longer watched on Windows, and signal registration errors are ignored on every host.
+- Stopping `watch` waited for the running rescan, and SIGTERM exited 130. A stop signal now cancels the rescan in flight, partial findings are not cached, and the exit code is 143 for SIGTERM and 130 for SIGINT.
 
 ### Added
 

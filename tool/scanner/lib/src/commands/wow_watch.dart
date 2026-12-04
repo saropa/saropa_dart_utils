@@ -9,6 +9,7 @@ import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
 import '../models.dart' as m;
+import '../progress.dart' show CancelToken, ProgressReporter;
 import '../report/report.dart' show toolVersion;
 import '../runner_api.dart';
 import '../scan.dart';
@@ -20,8 +21,45 @@ import '../state_dir.dart';
 String _clock(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}:${t.second.toString().padLeft(2, '0')}';
 
+/// Registers [onStop] for the process stop signals; the shape of
+/// [watchStopSignals].
+typedef StopSignalWatcher = List<StreamSubscription<ProcessSignal>> Function(
+  void Function(String reason) onStop,
+);
+
+/// Cancels [to] when [from] is cancelled, keeping the reason. An already
+/// cancelled [from] is applied at once, so the first poll never starts.
+void _forwardCancel(CancelToken? from, CancelToken to) {
+  // No embedder token: only process signals can stop the watch.
+  if (from == null) return;
+  void apply() => to.cancel(from.reason ?? 'cancelled');
+  if (from.isCancelled) {
+    apply();
+  } else {
+    unawaited(from.whenCancelled.then((_) => apply()));
+  }
+}
+
+/// Exit code of a finished watch: 0 when it ran out of cycles, 143 for SIGTERM,
+/// 130 for SIGINT and for any other embedder cancellation.
+int _exitCodeFor(CancelToken stop) {
+  if (!stop.isCancelled) return 0;
+  return stop.reason == 'SIGTERM' ? 143 : 130;
+}
+
 /// `saropa_scan watch [path] [--interval ms]`.
 class WatchCommand implements SubcommandRunner {
+  /// [watchSignals] exists so tests can raise a stop signal on any host;
+  /// [fileScanProgress] so they can raise it from inside a per-file rescan.
+  WatchCommand({this.watchSignals = watchStopSignals, this.fileScanProgress});
+
+  /// Source of stop signals.
+  final StopSignalWatcher watchSignals;
+
+  /// Observes per-file rescans. Null in the CLI: those rescans print no
+  /// progress, only the pooled scan reports through the command context.
+  final ProgressReporter? fileScanProgress;
+
   @override
   String get name => 'watch';
   @override
@@ -54,14 +92,18 @@ class WatchCommand implements SubcommandRunner {
     final String root = rootOf(args, c);
     // WHY: ArgResults typed accessor instead of a raw `args['k'] as T` cast (require_null_safe_json_access).
     final int interval = int.tryParse(args.option('interval') ?? '') ?? -1;
-    if (interval < 50)
+    // A shorter poll would spend the machine on directory walks.
+    if (interval < 50) {
       throw const FormatException(
         '--interval must be an integer >= 50 (milliseconds)',
       );
+    }
     final String? maxStr = args['max-cycles'] as String?;
     final int? maxCycles = maxStr == null ? null : int.tryParse(maxStr);
-    if (maxStr != null && (maxCycles == null || maxCycles < 1))
+    // A given but unparsable or zero cycle count is a usage error, not "forever".
+    if (maxStr != null && (maxCycles == null || maxCycles < 1)) {
       throw const FormatException('--max-cycles must be a positive integer');
+    }
     final String? target = targetPath(args);
     final String? sub = target != null && !p.equals(target, root)
         ? p.relative(target, from: root).replaceAll(r'\', '/')
@@ -69,18 +111,15 @@ class WatchCommand implements SubcommandRunner {
     final bool json = args['json'] == true;
     final cfg = configFor(root, c);
 
-    bool stop = false;
-    final Completer<void> stopped = Completer<void>();
-    void requestStop() {
-      stop = true;
-      if (!stopped.isCompleted) stopped.complete();
-    }
-
-    // Shared helper: ends the watch loop cleanly on SIGINT (and SIGTERM where the
-    // host supports it), and never fails the command if a signal is unwatchable.
+    // One token for both the poll loop and any rescan in flight, so a stop
+    // request interrupts the scan instead of waiting for it to finish. It also
+    // remembers which signal arrived, which decides the exit code.
+    final CancelToken stop = CancelToken();
+    // Shared helper: cancels on SIGINT (and SIGTERM where the host supports it),
+    // and never fails the command if a signal is unwatchable.
     final List<StreamSubscription<ProcessSignal>> subs =
-        watchStopSignals((_) => requestStop());
-    unawaited(c.cancel?.whenCancelled.then((_) => requestStop()));
+        watchSignals(stop.cancel);
+    _forwardCancel(c.cancel, stop);
 
     final IncrementalCache cache = IncrementalCache(
       stateUsable(root, 'watch_cache.json')
@@ -92,7 +131,12 @@ class WatchCommand implements SubcommandRunner {
       fingerprint: 'v$toolVersion:${c.catalog.length}',
     )..load();
 
-    Future<List<Map<String, dynamic>>> scanOne(String rel) async {
+    // [cancel] interrupts the scan; the result is then partial and the caller
+    // must not cache it.
+    Future<List<Map<String, dynamic>>> scanOne(
+      String rel,
+      CancelToken cancel,
+    ) async {
       final ScanResult r = await runScanAsync(
         ScanOptions(
           root: root,
@@ -101,6 +145,8 @@ class WatchCommand implements SubcommandRunner {
           jobs: 1,
           useCache: false,
           useGitignore: c.useGitignore,
+          progress: fileScanProgress,
+          cancel: cancel,
         ),
         c.catalog,
       );
@@ -133,7 +179,7 @@ class WatchCommand implements SubcommandRunner {
     int cycles = 0;
     int last = -1;
     try {
-      while (!stop) {
+      while (!stop.isCancelled) {
         cycles++;
         final Map<String, String> now = snapshot();
         final List<String> changed = cache.changed(now);
@@ -155,7 +201,9 @@ class WatchCommand implements SubcommandRunner {
               c,
               root: root,
               paths: <String>[if (sub != null) p.join(root, sub)],
+              cancel: stop,
             );
+            // Interrupted: the findings are incomplete, so cache none of them.
             if (all.cancelCode != null) break;
             final Map<String, List<Map<String, dynamic>>> by =
                 <String, List<Map<String, dynamic>>>{};
@@ -172,13 +220,16 @@ class WatchCommand implements SubcommandRunner {
             }
           } else {
             for (final String f in changed) {
-              if (stop) break;
-              final List<Map<String, dynamic>> fs = await scanOne(f);
+              if (stop.isCancelled) break;
+              final List<Map<String, dynamic>> fs = await scanOne(f, stop);
+              // A stop during the scan leaves partial findings; caching them
+              // would hide the file's real findings from the next run.
+              if (stop.isCancelled) break;
               cache.store(f, now[f]!, fs);
               after += fs.length;
             }
           }
-          if (stop) break;
+          if (stop.isCancelled) break;
           cache.prune(now.keys.toSet());
           cache.save();
           final int tot = total();
@@ -224,7 +275,8 @@ class WatchCommand implements SubcommandRunner {
         if (maxCycles != null && cycles >= maxCycles) break;
         await Future.any(<Future<void>>[
           Future<void>.delayed(Duration(milliseconds: interval)),
-          stopped.future,
+          // Wakes the poll sleep as soon as a stop is requested.
+          stop.whenCancelled,
         ]);
       }
     } finally {
@@ -237,6 +289,6 @@ class WatchCommand implements SubcommandRunner {
         // read-only checkout
       }
     }
-    return stop ? 130 : 0;
+    return _exitCodeFor(stop);
   }
 }

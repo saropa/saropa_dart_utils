@@ -5,7 +5,7 @@ import { Token } from './core/cancel-token';
 import { findingToDiagnostic, safetyAllowed } from './core/mapping';
 import { resolveInsideWorkspace } from './core/safe-path';
 import { LOG_DIR, reportPath } from './core/run-log';
-import { CATALOG_BUILT_IN } from './core/scanner-client';
+import { CATALOG_NOT_REGENERATED } from './core/scanner-client';
 import { FindingStore } from './core/store';
 import { Finding, ScanCancelledError, ScannerClient } from './core/types';
 import { formatDoctor, parseDoctor } from './core/doctor';
@@ -13,6 +13,7 @@ import { getSettings } from './core/vscode-settings';
 import { buildWorkspaceEdit, toVsRange } from './diagnostics/actions';
 import { PICKABLE_MODES, GroupMode } from './diagnostics/group-by';
 import { CliManager } from './cli/cli-manager';
+import { catalogNotRegenerated, catalogRefreshed, catalogRefreshFailed } from './cli/scanner-notices';
 import { registerVersionCommands } from './versions/version-commands';
 import { VersionSync } from './versions/version-sync';
 import { formatVersionLine } from './versions/version-info';
@@ -46,6 +47,25 @@ function pickFile(arg: unknown): string | undefined {
   const raw = arg && typeof arg === 'object' && 'uri' in arg && !('fsPath' in arg) ? (arg as { uri: unknown }).uri : arg;
   if (typeof raw === 'string') { return raw || undefined; }
   return raw instanceof vscode.Uri ? vscode.workspace.asRelativePath(raw, false) : undefined;
+}
+
+/**
+ * "Refresh Catalog". With no library source nothing is regenerated, and saying "refreshed" there would be false: the marker
+ * line is replaced by the localized notice, both on screen and above the catalog summary in the output channel.
+ */
+async function refreshCatalog(d: CommandDeps): Promise<void> {
+  try {
+    const out = await d.client.refreshCatalog(d.root(), new Token());
+    const kept = out.startsWith(CATALOG_NOT_REGENERATED);
+    const notice = kept ? catalogNotRegenerated() : catalogRefreshed();
+    d.output.appendLine(kept ? `${notice}${out.slice(CATALOG_NOT_REGENERATED.length)}` : out);
+    void vscode.window.showInformationMessage(notice);
+  } catch (e) {
+    // The trust prompt already explains an untrusted refusal; a second toast would be noise.
+    if (handleUntrusted(e)) { return; }
+    // Anything can be thrown, so a non-Error is stringified; the surrounding sentence comes from the localized notice.
+    void vscode.window.showErrorMessage(catalogRefreshFailed(e instanceof Error ? e.message : String(e)));
+  }
 }
 
 export function registerCommands(d: CommandDeps): void {
@@ -104,15 +124,7 @@ export function registerCommands(d: CommandDeps): void {
   reg('showRunLog', async () => {
     try { await vscode.window.showTextDocument(vscode.Uri.file(resolveInsideWorkspace(d.root(), `${LOG_DIR}/run.log`) ?? '')); } catch { d.output.show(); }
   });
-  reg('refreshCatalog', async () => {
-    try {
-      const out = await d.client.refreshCatalog(d.root(), new Token());
-      d.output.appendLine(out);
-      // A compiled scanner has nothing to regenerate; saying "refreshed" there would be false.
-      void vscode.window.showInformationMessage(out.startsWith(CATALOG_BUILT_IN) ? `Saropa Utils: ${CATALOG_BUILT_IN}` : 'Saropa catalog refreshed.');
-    }
-    catch (e) { if (handleUntrusted(e)) { return; } void vscode.window.showErrorMessage(`Catalog refresh failed: ${e instanceof Error ? e.message : String(e)}`); }
-  });
+  reg('refreshCatalog', () => refreshCatalog(d));
   reg('doctor', async () => {
     const root = d.root();
     if (!root) { void vscode.window.showWarningMessage('Saropa Utils: open a workspace folder first.'); return; }

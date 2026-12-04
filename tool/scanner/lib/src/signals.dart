@@ -15,6 +15,27 @@ List<ProcessSignal> stopSignals({required bool isWindows}) => <ProcessSignal>[
       if (!isWindows) ProcessSignal.sigterm,
     ];
 
+/// Subscribes to one stop signal, or returns null when the host refuses it.
+StreamSubscription<ProcessSignal>? _listenForStop(
+  ProcessSignal sig,
+  Stream<ProcessSignal> Function(ProcessSignal) open,
+  void Function(String reason) onStop,
+) {
+  final String reason = sig == ProcessSignal.sigint ? 'SIGINT' : 'SIGTERM';
+  try {
+    return open(sig).listen(
+      (_) => onStop(reason),
+      // Registration failures arrive as stream errors, which a try/catch
+      // around listen() never sees; unhandled they abort the whole run.
+      // Losing graceful shutdown is preferable to losing the command.
+      onError: (Object _) {},
+    );
+  } on Object {
+    // Some hosts reject the signal synchronously from watch() instead.
+    return null;
+  }
+}
+
 /// Calls [onStop] with the signal name (`SIGINT` / `SIGTERM`) when the process
 /// is asked to stop. The caller cancels the returned subscriptions.
 ///
@@ -30,20 +51,10 @@ List<StreamSubscription<ProcessSignal>> watchStopSignals(
       <StreamSubscription<ProcessSignal>>[];
   for (final ProcessSignal sig
       in stopSignals(isWindows: isWindows ?? Platform.isWindows)) {
-    final String reason = sig == ProcessSignal.sigint ? 'SIGINT' : 'SIGTERM';
-    try {
-      subs.add(
-        open(sig).listen(
-          (_) => onStop(reason),
-          // Registration failures arrive as stream errors, which a try/catch
-          // around listen() never sees; unhandled they abort the whole run.
-          // Losing graceful shutdown is preferable to losing the command.
-          onError: (Object _) {},
-        ),
-      );
-    } on Object {
-      // Some hosts reject the signal synchronously from watch() instead.
-    }
+    final StreamSubscription<ProcessSignal>? sub =
+        _listenForStop(sig, open, onStop);
+    // Null: this host refused the signal, so there is nothing to cancel later.
+    if (sub != null) subs.add(sub);
   }
   return subs;
 }

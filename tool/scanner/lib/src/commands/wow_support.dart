@@ -15,6 +15,7 @@ import '../discovery.dart';
 import '../fix/journal.dart'
     show UnsafePathException, atomicWrite, safeProjectPath, userOutputPath;
 import '../models.dart' as m;
+import '../progress.dart' show CancelToken;
 import '../report/report.dart' show toJsonDocument;
 import '../runner_api.dart';
 import '../scan.dart';
@@ -44,8 +45,11 @@ String _findRoot(String start) {
   if (FileSystemEntity.isFileSync(dir)) dir = p.dirname(dir);
   final String origin = dir;
   while (true) {
+    // Either marker file identifies the project root.
     if (File(p.join(dir, configFileName)).existsSync() ||
-        File(p.join(dir, 'pubspec.yaml')).existsSync()) return dir;
+        File(p.join(dir, 'pubspec.yaml')).existsSync()) {
+      return dir;
+    }
     final String parent = p.dirname(dir);
     if (parent == dir) return origin;
     dir = parent;
@@ -100,12 +104,14 @@ class WowScan {
   final int? cancelCode;
 }
 
-/// Runs the normal scanner and returns contract findings as maps.
+/// Runs the normal scanner and returns contract findings as maps. [cancel]
+/// replaces the context's token for callers that own their stop condition.
 Future<WowScan> scanProject(
   RunContext c, {
   required String root,
   List<String> paths = const <String>[],
   bool useCache = true,
+  CancelToken? cancel,
 }) async {
   c.progress.start(<String>['discover', 'scan']);
   final ScanResult r = await runScanAsync(
@@ -117,7 +123,8 @@ Future<WowScan> scanProject(
       useCache: c.useCache && useCache,
       useGitignore: c.useGitignore,
       progress: c.progress,
-      cancel: c.cancel,
+      // The caller's token wins; otherwise the command-wide one.
+      cancel: cancel ?? c.cancel,
     ),
     c.catalog,
   );
@@ -181,8 +188,11 @@ List<String> projectDartFiles(
   final List<String> starts = <String>[];
   if (cfg.include.isNotEmpty) {
     for (final String inc in cfg.include) {
+      // Includes that do not exist are skipped rather than reported.
       if (Directory(p.join(root, inc)).existsSync() ||
-          File(p.join(root, inc)).existsSync()) starts.add(inc);
+          File(p.join(root, inc)).existsSync()) {
+        starts.add(inc);
+      }
     }
   } else {
     starts.add(root);

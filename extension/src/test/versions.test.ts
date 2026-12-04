@@ -92,6 +92,12 @@ describe('versions', () => {
     expect(parseDoctorVersions('nope')).toEqual({});
     expect(parseDoctorVersions('{"checks":[]}').catalogTarget).toBeUndefined();
   });
+  it('reads doctor versions past dart run build notices', () => {
+    // First run of `dart run` prints build progress on stdout, ahead of the pretty-printed report.
+    const report = JSON.stringify({ checks: [{ id: 'versions', data: { scanner: '0.2.0', locked: '1.9.0', catalogTarget: '2.0.0' } }] }, null, 2);
+    const out = `Building package executable...\nBuilt saropa_scan:saropa_scan.\n${report}\n`;
+    expect(parseDoctorVersions(out)).toEqual({ catalogTarget: '2.0.0', locked: '1.9.0', scanner: '0.2.0' });
+  });
 });
 
 const proj = (o: Partial<ProjectUtilsInfo>): ProjectUtilsInfo => ({ pubspec: 'pubspec.yaml', hasFlutter: false, aggregator: false, installed: true, overridden: false, source: 'hosted', resolved: '1.0.0', ...o });

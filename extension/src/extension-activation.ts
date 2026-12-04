@@ -4,7 +4,7 @@ import { CpuSampler, effectiveLoad } from './cli/cpu-sampler';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { GROUP_KEY, registerCommands } from './commands';
-import { VIEW_ID } from './core/ids';
+import { DEFAULT_SCAN_COMMAND, VIEW_ID } from './core/ids';
 import { CliScannerClient } from './core/scanner-client';
 import { FindingStore } from './core/store';
 import { ScannerClient } from './core/types';
@@ -21,6 +21,8 @@ import { ExcludeService } from './exclude/exclude-service';
 import { ProgressReporter } from './progress/progress-reporter';
 import { createScannerApi } from './api/scanner-api';
 import { CliManager } from './cli/cli-manager';
+import { registerCopyDiagnostics } from './cli/copy-diagnostics';
+import { startSelfCheck } from './cli/self-check-startup';
 import { machineBusy } from './cli/policy';
 import { SaveScanGate } from './scan/save-gate';
 import { maybeShowNudge } from './versions/nudge';
@@ -36,7 +38,8 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
   // output.show: the scanner build-failure notification offers "Show Log" so the full Dart output is one click away.
   const cli = new CliManager(ctx, log, () => output.show());
   const client: ScannerClient = clientOverride ?? new CliScannerClient(() => ({
-    command: getSetting<string>('command', 'dart run saropa_scan:saropa_scan'), scannerPath: getSetting<string>('scannerPath', ''),
+    // The shared default keeps scans, discovery and the setup check on one command.
+    command: getSetting<string>('command', DEFAULT_SCAN_COMMAND), scannerPath: getSetting<string>('scannerPath', ''),
     isTrusted: () => vscode.workspace.isTrusted, resolve: () => cli.resolve(),
     polite: () => getSettings().politeMode, jobs: () => getSettings().jobs,
   }));
@@ -123,6 +126,10 @@ export function runActivation(ctx: vscode.ExtensionContext, output: vscode.Outpu
     { dispose: () => { saveScan.cancel(); service.cancel(); } },
   );
   void versions.refresh().then(() => maybeShowNudge(ctx, versions, opportunities(), wsKey())).catch(() => undefined);
+  // The button on every scanner warning runs this command; warnings only appear after activation has returned.
+  ctx.subscriptions.push(registerCopyDiagnostics({ ctx, cli, client, root: workspaceRoot }));
+  // After cli.describe() above: the check waits on that discovery rather than starting (and prompting from) its own.
+  ctx.subscriptions.push(startSelfCheck({ ctx, cli, client, root: workspaceRoot, log }));
   return createScannerApi({ store, service, version: String(ctx.extension.packageJSON?.version ?? ''), onDidChange: apiChanged.event,
     versionInfo: () => versions.refresh(), root: workspaceRoot });
 }

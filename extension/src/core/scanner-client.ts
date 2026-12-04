@@ -1,19 +1,20 @@
 /** Real ScannerClient: async-spawns the Dart CLI (never blocks the extension host) and parses stderr progress. */
-import { ChildProcess, spawn } from 'child_process';
-import { readFileSync } from 'fs';
+import { ChildProcess } from 'child_process';
 import * as path from 'path';
 import {
   buildDoctorArgs, buildDupesArgs, buildExcludeArgs, buildExplainArgs, buildFixArgs, buildScanArgs, classifyExit,
   parseExcludeList, parseScanReport,
 } from './cli';
+import { parseDoctor } from './doctor';
+import { readPubspec } from './fallback-command';
+import { RunOut, spawnScanner } from './scanner-spawn';
 import { actionableDartRunError, planSpawn, resolveRunCwd, validateScannerPath, wrapBatchLauncher } from './spawn-safety';
 import { assertTrusted } from './trust';
-import { ProgressLineBuffer } from '../progress/progress-events';
 import { CliResolution } from '../cli/cli-discovery';
 import { killTree, probeHelp } from '../cli/cli-node';
 import { CliCapabilities, EXIT_BUSY, MAX_BUSY_ATTEMPTS, NO_CAPABILITIES, parseCapabilities, politeArgs, retryWhileBusy } from '../cli/policy';
 import {
-  CancelToken, FixOptions, FixResult, ProgressSink, ScanCancelledError, ScanOptions, ScanResult, ScannerClient,
+  CancelToken, FixOptions, FixResult, ProgressSink, ScanCancelledError, ScanOptions, ScanResult, ScannerBusyError, ScannerClient,
 } from './types';
 
 export interface CliConfig {
@@ -26,16 +27,21 @@ export interface CliConfig {
 }
 const LONG_RUNNING = new Set(['scan', 'dupes', 'fix']);
 const sleep = (ms: number, token: CancelToken): Promise<void> => new Promise((r) => { const t = setTimeout(r, ms); token.onCancel(() => { clearTimeout(t); r(); }); });
-interface RunOut { stdout: string; stderr: string; code: number; done?: Record<string, unknown> }
 
-/** Returned by refreshCatalog when there is nothing to regenerate; the command shows it instead of claiming a refresh. */
-export const CATALOG_BUILT_IN = 'The rule catalog is built into the scanner; new rules arrive with extension updates.';
+/**
+ * First line of refreshCatalog's result when nothing could be regenerated. A marker, not user text: the command replaces it with
+ * the localized notice (cli/scanner-notices.ts), which keeps this layer free of vscode.
+ */
+export const CATALOG_NOT_REGENERATED = 'saropa-utils:catalog-not-regenerated';
 
-/** CLI message when `catalog --refresh` finds no saropa_dart_utils source tree to derive the catalog from. */
+/**
+ * CLI message when `catalog --refresh` finds no saropa_dart_utils source tree to derive the catalog from. Must stay a substring
+ * of the CLI's text: tool/scanner/test/cli_core/catalog_refresh_refusal_test.dart reads this line and checks it.
+ */
 const NO_LIBRARY_SOURCE = 'Cannot find the library lib/ directory';
 
-/** Cap on retained stdout/stderr text so a huge report cannot exhaust extension-host memory. */
-const MAX_CAPTURE = 256 * 1024 * 1024;
+/** The most informative text a failed run left behind. */
+const failure = (r: RunOut): Error => new Error(r.stderr.trim() || r.stdout.trim() || `exit code ${r.code}`);
 
 export class CliScannerClient implements ScannerClient {
   constructor(private readonly getConfig: () => CliConfig) {}
@@ -78,34 +84,16 @@ export class CliScannerClient implements ScannerClient {
     if (typeof plan === 'string') { throw new Error(plan); }
     // dart-run fallback only (resolved binaries have cwd undefined): with no scannerPath, use <root>/tool/scanner when present,
     // because `dart run saropa_scan:saropa_scan` needs the package's own pubspec in cwd (bug: "Could not find package saropa_scan").
-    // Reader returns undefined on any fs error so a missing/unreadable pubspec just means "no fallback".
-    const readPubspec = (p: string): string | undefined => { try { return readFileSync(p, 'utf8'); } catch { return undefined; } };
     const cwd = resolveRunCwd(root, plan.cwd, readPubspec);
     const r = await retryWhileBusy<RunOut>({
-      attempt: async () => { const o = await this.spawnOnce({ exe: plan.exe, args: plan.args, cwd, verbatim: plan.verbatim }, token, onProgress); return { code: o.code, value: o }; },
+      attempt: async () => { const o = await spawnScanner(this.live, { exe: plan.exe, args: plan.args, cwd, verbatim: plan.verbatim }, { token, onProgress }); return { code: o.code, value: o }; },
       sleep: (ms) => sleep(ms, token), cancelled: () => token.cancelled,
       onWait: () => onProgress?.({ event: 'lock', message: 'Another scan is already running (waiting...)' }),
     });
     if (token.cancelled) { throw new ScanCancelledError(); }
-    if (r.gaveUp) { throw new Error(`Another scan was still running after ${MAX_BUSY_ATTEMPTS} checks; try again when it has finished.`); }
+    // Typed so callers can tell "try later" from a broken scanner.
+    if (r.gaveUp) { throw new ScannerBusyError(`Another scan was still running after ${MAX_BUSY_ATTEMPTS} checks; try again when it has finished.`); }
     return r.value;
-  }
-
-  private spawnOnce(cmd: { exe: string; args: string[]; cwd: string; verbatim?: boolean }, token: CancelToken, onProgress?: ProgressSink): Promise<RunOut> {
-    const { exe, args, cwd, verbatim } = cmd;
-    return new Promise((resolve, reject) => {
-      // Never a shell: args stay an array so file names such as `a&calc.dart` are inert on every platform.
-      // POSIX: own process group so the whole tree can be killed; the child never outlives its request (see dispose()).
-      const child = spawn(exe, args, { cwd, shell: false, windowsHide: true, windowsVerbatimArguments: verbatim === true, detached: process.platform !== 'win32' });
-      this.live.add(child);
-      let stdout = ''; let stderr = ''; let done: Record<string, unknown> | undefined;
-      const lines = new ProgressLineBuffer((e) => { if (e.event === 'done') { done = e.summary; } onProgress?.(e); }, (l) => { stderr += `${l}\n`; });
-      child.stdout.on('data', (d: Buffer) => { if (stdout.length < MAX_CAPTURE) { stdout += d.toString(); } });
-      child.stderr.on('data', (d: Buffer) => lines.push(d.toString()));
-      token.onCancel(() => killTree(child));
-      child.on('error', (e) => { this.live.delete(child); reject(e); });
-      child.on('close', (code) => { this.live.delete(child); lines.end(); resolve({ stdout, stderr, code: code ?? 2, done }); });
-    });
   }
 
   /** Exit 0/1 succeed (1 = findings), 130/143 are a cancel, anything else (2 = tool error) throws. */
@@ -139,25 +127,32 @@ export class CliScannerClient implements ScannerClient {
     return { exitCode: r.code, stdout: r.stdout, stderr: r.stderr, summary: r.done };
   }
 
-  /** Run a text-producing command; any non-zero exit (other than the `okCodes`) rejects. */
-  private async text(args: string[], root: string, token: CancelToken, okCodes: number[] = [0]): Promise<string> {
+  /** Runs a command to its end; a run the CLI reports as stopped by a signal rejects as cancelled. */
+  private async completed(args: string[], root: string, token: CancelToken): Promise<RunOut> {
     const r = await this.run(args, root, token);
     if (classifyExit(r.code) === 'cancelled') { throw new ScanCancelledError(); }
-    if (!okCodes.includes(r.code)) { throw new Error(r.stderr.trim() || r.stdout.trim() || `exit code ${r.code}`); }
+    return r;
+  }
+
+  /** Run a text-producing command; any non-zero exit (other than the `okCodes`) rejects. */
+  private async text(args: string[], root: string, token: CancelToken, okCodes: number[] = [0]): Promise<string> {
+    const r = await this.completed(args, root, token);
+    if (!okCodes.includes(r.code)) { throw failure(r); }
     return r.stdout;
   }
 
   /**
-   * `catalog --refresh` regenerates the catalog from a saropa_dart_utils source checkout. A compiled scanner (bundled, built
-   * or downloaded) carries its catalog inside the executable and has no such checkout, so that one refusal is a normal state:
-   * report the loaded catalog instead of failing. Every other error still rejects.
+   * `catalog --refresh` regenerates the catalog from saropa_dart_utils library source. Many scanners have none within reach (a
+   * compiled executable, for one), so that one refusal is a normal state: report the loaded catalog instead of failing. Every
+   * other error still rejects.
    */
   async refreshCatalog(root: string, token: CancelToken): Promise<string> {
     try {
       return await this.text(['catalog', '--refresh'], root, token);
     } catch (e) {
       if (!(e instanceof Error) || !e.message.includes(NO_LIBRARY_SOURCE)) { throw e; }
-      return `${CATALOG_BUILT_IN}
+      // The marker leads so the command can tell this apart from a real regeneration; the summary follows for the output channel.
+      return `${CATALOG_NOT_REGENERATED}
 ${await this.text(['catalog'], root, token)}`;
     }
   }
@@ -175,9 +170,19 @@ ${await this.text(['catalog'], root, token)}`;
     await this.text(buildExcludeArgs(root, 'remove', glob), root, token, [0, 1]);
   }
 
-  /** `doctor` exits 1 when it finds blockers; the report is still valid JSON. */
-  doctor(root: string, token: CancelToken): Promise<string> {
-    return this.text(buildDoctorArgs(root), root, token, [0, 1]);
+  /**
+   * `doctor` exits non-zero (2) when it finds blockers; a printed report is the answer whatever the exit code says. A non-zero
+   * exit without one is a failed run, thrown so that stderr is not lost behind an empty or partial stdout.
+   */
+  async doctor(root: string, token: CancelToken): Promise<string> {
+    const r = await this.completed(buildDoctorArgs(root), root, token);
+    if (r.code !== 0 && !parseDoctor(r.stdout)) { throw failure(r); }
+    return r.stdout;
+  }
+
+  /** `--version`: launches the scanner without reading anything from the project. */
+  version(root: string, token: CancelToken): Promise<string> {
+    return this.text(['--version'], root, token);
   }
 
   /** `explain <file>:<line>` exits 1 when the location is flagged (like scan), 2 for an unknown rule/location. */

@@ -6,10 +6,21 @@ export interface DoctorReport { root: string; scanner: string; ok: boolean; bloc
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 
+/**
+ * The JSON object in `doctor --json` output, or undefined when none parses. `dart run` may print build notices ahead of the
+ * report, so parsing starts at the first line that opens an object. Every reader of doctor output goes through here, so one
+ * cannot tolerate the notices while another silently drops the whole report.
+ */
+function extractDoctorJson(text: string): unknown {
+  // No line opens an object (-1): parse the whole text, which still accepts indented JSON.
+  const start = text.search(/^\{/m);
+  try { return JSON.parse(text.slice(Math.max(start, 0)).trim()) as unknown; } catch { return undefined; }
+}
+
 /** Undefined when the text is not a doctor report. */
 export function parseDoctor(text: string): DoctorReport | undefined {
-  let o: Record<string, unknown>;
-  try { o = JSON.parse(text.trim()) as Record<string, unknown>; } catch { return undefined; }
+  const o = extractDoctorJson(text) as Record<string, unknown> | undefined;
+  // Valid JSON of another shape (a scalar, or no `checks` list) is not a report either.
   if (!o || typeof o !== 'object' || !Array.isArray(o.checks)) { return undefined; }
   const checks: DoctorCheck[] = [];
   for (const c of o.checks as unknown[]) {
@@ -38,8 +49,8 @@ export interface DoctorVersions { catalogTarget?: string; locked?: string; scann
 
 /** Tolerant: undefined fields when the check is absent (older CLI) or the text is not a doctor report. */
 export function parseDoctorVersions(text: string): DoctorVersions {
-  let o: unknown;
-  try { o = JSON.parse(text.trim()); } catch { return {}; }
+  // Same extraction as parseDoctor: build notices ahead of the report must not erase the version facts.
+  const o = extractDoctorJson(text);
   const checks = o && typeof o === 'object' ? (o as { checks?: unknown }).checks : undefined;
   if (!Array.isArray(checks)) { return {}; }
   const hit = checks.find((c): c is Record<string, unknown> => !!c && typeof c === 'object' && (c as { id?: unknown }).id === 'versions');

@@ -1,32 +1,31 @@
 /** vscode side of CLI discovery: resolves once per window, offers the verified download, tracks the CLI version and compatibility. */
 import * as vscode from 'vscode';
-import { getSetting } from '../core/vscode-settings';
-import { BuildPlan, BuildResult, planBuild, runBuild } from './cli-build';
-import { CliResolution, DiscoveryDeps, assetKey, discoverCli, joinLike } from './cli-discovery';
-import { describeAsset, downloadCli, manifestUrl } from './cli-manifest';
-import { execStreaming, nodeBuildFs, nodeBuildIo, nodeDiscoveryFs, nodeDownloadIo } from './cli-node';
-import {
-  blockersText, currentScanner, progressStep, progressTitle, setupButton, setupDeclined, setupDone, setupFailed, setupImpossible,
-  setupPrompt, setupPromptDetail, showLogButton,
-} from './cli-setup-messages';
+import { BuildPlan } from './cli-build';
+import { BUILD_DECLINED_KEY, announceBuild, offerScannerBuild } from './cli-build-offer';
+import { CliResolution, DiscoveryDeps, discoverCli } from './cli-discovery';
+import { declinedFor, discoveryDeps, isRejected, probeBuild, recordLaunch } from './cli-discovery-deps';
+import { DECLINED_KEY, offerDownloadedCli } from './cli-download-offer';
+import { blockersText, currentScanner, setupDeclined, setupImpossible } from './cli-setup-messages';
+import { VerifyHost, confirmScanner } from './cli-verify';
 import { cliCompatible, describeCli, rangeFromScannerVersion } from './policy';
+import { warnUntrusted, warnWithScannerActions } from './scanner-warning';
 
-const DECLINED_KEY = 'saropaUtils.cli.downloadDeclined';
-/**
- * Remembered answers to the build prompt, stored as the SOURCE HASH answered (globalState, so it holds across workspaces).
- * Per hash, not one global flag: consent covers the exact code that was described, so a new bundled source asks again.
- * New key names (not the old boolean keys) so a stale `true` from the first version can never count as consent.
- */
-const BUILD_CONSENT_KEY = 'saropaUtils.cli.buildConsentHash';
-const BUILD_DECLINED_KEY = 'saropaUtils.cli.buildDeclinedHash';
-const DOWNLOAD = 'Download';
+/** A build plan with nothing blocking it. */
+type OkPlan = Extract<BuildPlan, { ok: true }>;
 
 export class CliManager {
   private resolved: Promise<CliResolution> | undefined;
   private version: string | undefined;
   private warned = false;
+  private problemShown = false;
   /** True while the explicit "Set Up Scanner" command runs: that command is consent, and its blockers are always shown. */
   private setupRequested = false;
+  /** True while the "Download scanner" command runs: a failed download then has to be shown. */
+  private downloadRequested = false;
+  /** True during "Set Up Scanner" until a binary rejected earlier has had its one new launch check. */
+  private retryRejected = false;
+  /** Resolutions that already ran in the launch check after a build, so setup does not launch them twice. */
+  private readonly checked = new WeakSet<CliResolution>();
 
   /** `showLog` reveals the output channel from the build-failure notification; optional so existing construction keeps compiling. */
   constructor(private readonly ctx: vscode.ExtensionContext, private readonly log: (l: string) => void, private readonly showLog?: () => void) {
@@ -39,6 +38,12 @@ export class CliManager {
 
   private scannerVersion(): string { return (this.ctx.extension.packageJSON as { scannerVersion?: string })?.scannerVersion ?? '0.1.0'; }
 
+  /** True once this window warned that the scanner could not be set up, so the startup self-check does not repeat it. */
+  get setupProblemShown(): boolean { return this.problemShown; }
+
+  /** The discovery already under way or done. Never starts one, so reading it cannot raise a consent prompt. */
+  pending(): Promise<CliResolution> | undefined { return this.resolved; }
+
   /** Forget the cached resolution (settings changed or a download finished). */
   reset(): void { this.resolved = undefined; }
 
@@ -47,27 +52,8 @@ export class CliManager {
     return this.resolved;
   }
 
-  /** `plan` feeds the build-related discovery fields; without it discovery behaves as before (no build step). */
-  private deps(plan?: BuildPlan): DiscoveryDeps {
-    return { platform: process.platform, arch: process.arch, extensionPath: this.ctx.extensionPath, storagePath: this.ctx.globalStorageUri.fsPath,
-      settingPath: getSetting<string>('cli.path', ''), downloadDeclined: this.ctx.globalState.get<boolean>(DECLINED_KEY, false),
-      legacyCommand: getSetting<string>('command', 'dart run saropa_scan:saropa_scan'), ...nodeDiscoveryFs(),
-      builtPath: plan?.ok ? plan.out : undefined, buildAvailable: plan?.ok === true,
-      buildDeclined: plan?.ok === true && this.declinedFor(plan.source.hash),
-      buildBlocker: plan && !plan.ok ? blockersText(plan.blockers) : undefined };
-  }
-
-  /** The user said no to building exactly this source; a different hash (extension update) is a new question. */
-  private declinedFor(hash: string): boolean { return this.ctx.globalState.get<string>(BUILD_DECLINED_KEY) === hash; }
-
-  /**
-   * Probe Dart + the bundled scanner source once per resolution (a few stats plus hashing the source files). No workspace
-   * folder is passed: the build never reads workspace source. Trust is read live so a just-granted trust takes effect.
-   */
-  private probeBuild(): Promise<BuildPlan> {
-    return planBuild({ platform: process.platform, extensionPath: this.ctx.extensionPath, storagePath: this.ctx.globalStorageUri.fsPath,
-      trusted: vscode.workspace.isTrusted, ...nodeDiscoveryFs(), ...nodeBuildFs() });
-  }
+  /** Discovery inputs for this window; during "Set Up Scanner" a rejected binary stays visible until it is rechecked. */
+  private deps(plan?: BuildPlan): DiscoveryDeps { return discoveryDeps(this.ctx, plan, this.retryRejected); }
 
   /**
    * Runs on the first resolve(), i.e. the first scan (or the activation status line), so setup needs no user command.
@@ -75,9 +61,9 @@ export class CliManager {
    * may 404; when the build cannot run, the fallback names exactly what is missing instead of failing with "Could not find package".
    */
   private async discover(): Promise<CliResolution> {
-    const plan = await this.probeBuild();
+    const plan = await probeBuild(this.ctx);
     let r = await discoverCli(this.deps(plan));
-    if (r.source === 'build' && plan.ok) { r = await this.offerBuild(plan); }
+    if (plan.ok) { r = await this.buildStep(r, plan); }
     if (r.source === 'download') { r = await this.offerDownload(plan); }
     if (r.source === 'dart-run') { this.explainFallback(plan); }
     if (r.warning) { this.log(`cli: ${r.warning}`); }
@@ -91,62 +77,61 @@ export class CliManager {
       const text = setupImpossible(blockersText(plan.blockers));
       // Untrusted on activation: scanning is already disabled with its own log line, so a popup on every untrusted window would be
       // noise. The explicit "Set Up Scanner" command still shows it, so a deliberate action never ends silently.
-      if (plan.blockers.includes('untrusted') && !this.setupRequested) { this.log(`cli: ${text}`); return; }
-      void vscode.window.showWarningMessage(text);
+      const untrusted = plan.blockers.includes('untrusted');
+      if (untrusted && !this.setupRequested) { this.log(`cli: ${text}`); return; }
+      this.warnSetupProblem(text, untrusted ? warnUntrusted : warnWithScannerActions);
       return;
     }
-    if (this.declinedFor(plan.source.hash)) { void vscode.window.showWarningMessage(setupDeclined()); }
+    if (declinedFor(this.ctx, plan.source.hash)) { this.warnSetupProblem(setupDeclined()); }
+    // Logged only: the failure was warned about when it happened, and "Set Up Scanner" checks the binary again.
+    if (isRejected(this.ctx, plan)) { this.log(`cli: not using ${plan.out}: it failed its launch check; "Set Up Scanner" checks it again`); }
   }
 
-  /** Ask once per source hash (remembered either way), then build with a cancellable progress notification. Failure falls through to download. */
-  private async offerBuild(plan: Extract<BuildPlan, { ok: true }>): Promise<CliResolution> {
-    const hash = plan.source.hash;
-    // Consent is valid only for the hash it was given for; the Set Up command is itself consent for whatever is bundled now.
-    if (!this.setupRequested && this.ctx.globalState.get<string>(BUILD_CONSENT_KEY) !== hash) {
-      const pick = await vscode.window.showInformationMessage(setupPrompt(), { modal: true, detail: setupPromptDetail(plan.source.version, hash) }, setupButton());
-      if (pick !== setupButton()) {
-        await this.ctx.globalState.update(BUILD_DECLINED_KEY, hash);
-        return discoverCli(this.deps(plan));
-      }
-    }
-    await this.ctx.globalState.update(BUILD_CONSENT_KEY, hash);
-    const res = await this.build(plan);
-    if (res.ok) { void vscode.window.showInformationMessage(setupDone(res.version)); return discoverCli(this.deps(plan)); }
-    this.log(`cli build: ${res.reason}: ${res.detail}`);
-    void vscode.window.showWarningMessage(setupFailed(res), showLogButton()).then((c) => { if (c) { this.showLog?.(); } });
-    // Not persisted: a failed build is retried next window (the cause, e.g. a network error in pub get, may be gone by then).
+  /** A setup warning with its ways out. Not awaited: discovery must not wait for the notification. */
+  private warnSetupProblem(text: string, warn: (t: string) => Promise<void> = warnWithScannerActions): void {
+    this.problemShown = true;
+    void warn(text);
+  }
+
+  /** The vscode side of verification and of the build offer: this window's log and output channel. */
+  private host(): VerifyHost { return { log: this.log, showLog: () => this.showLog?.() }; }
+
+  /** The build step: offers a build, or during "Set Up Scanner" rechecks a binary that was rejected earlier. */
+  private async buildStep(r: CliResolution, plan: OkPlan): Promise<CliResolution> {
+    if (r.source === 'build') { return this.offerBuild(plan); }
+    if (r.source !== 'built' || !this.retryRejected || !isRejected(this.ctx, plan)) { return r; }
+    return this.afterLaunch(r, plan, await confirmScanner(r, this.host()));
+  }
+
+  /** Offers the build (cli-build-offer.ts). A new binary is launched before success is announced; any failure falls through. */
+  private async offerBuild(plan: OkPlan): Promise<CliResolution> {
+    const out = await offerScannerBuild({ ...this.host(), ctx: this.ctx, requested: this.setupRequested }, plan);
+    // The decline was just stored for this hash, so deps() reads it and discovery moves past the build step.
+    if (out.kind === 'declined') { return discoverCli(this.deps(plan)); }
+    // buildDeclined: the build had its turn. A failed one is not persisted, so the next window retries it (a network error in
+    // pub get, say, may be gone by then); a successful one is found as `built` before this flag matters.
+    const r = await discoverCli({ ...this.deps(plan), buildDeclined: true });
+    if (out.kind === 'built') { return this.afterLaunch(r, plan, await announceBuild(r, { plan, version: out.version }, this.host())); }
+    this.problemShown = true;
+    return r;
+  }
+
+  /**
+   * Keeps a binary that ran. One that did not is remembered as unusable, for later windows too, and discovery runs again
+   * without it, which moves on to the download or the Dart fallback.
+   */
+  private async afterLaunch(r: CliResolution, plan: OkPlan, ran: boolean): Promise<CliResolution> {
+    this.retryRejected = false;
+    await recordLaunch(this.ctx, plan, ran);
+    if (ran) { this.checked.add(r); return r; }
+    this.problemShown = true;
     return discoverCli({ ...this.deps(plan), buildDeclined: true });
   }
 
-  /** The actual build inside withProgress; every Dart output line goes to the output channel. */
-  private build(plan: Extract<BuildPlan, { ok: true }>): Thenable<BuildResult> {
-    return vscode.window.withProgress({ location: vscode.ProgressLocation.Notification, title: progressTitle(plan.source.version), cancellable: true }, (progress, token) => {
-      // Log both the bundled source and the private copy actually built, so a failure report shows nothing touched the workspace.
-      this.log(`cli build: ${plan.dart} copy ${plan.source.dir} -> ${plan.srcCopy} -> ${plan.out}`);
-      return runBuild(plan, {
-        exec: (exe, args, cwd) => execStreaming(exe, args, cwd, (l) => this.log(`  ${l}`), () => token.isCancellationRequested),
-        cancelled: () => token.isCancellationRequested,
-        ...nodeBuildIo(),
-        step: (s) => progress.report({ message: progressStep(s) }),
-      });
-    });
-  }
-
-  /** Fetch the manifest, ask once (URL, size, SHA-256), verify, install. Declining remembers the choice and falls back to Dart. */
+  /** Offers the verified download (cli-download-offer.ts); when nothing was installed, discovery moves on to the Dart fallback. */
   private async offerDownload(plan?: BuildPlan): Promise<CliResolution> {
-    const storage = this.ctx.globalStorageUri.fsPath;
-    const io = // joinLike: install dir must match discovery's cache lookup (same joinLike) or a fresh download is never found.
-    nodeDownloadIo(joinLike(storage, 'tmp'), (v) => joinLike(storage, 'cli', v));
-    const res = await downloadCli({ ...io, confirm: async (asset) => {
-      const pick = await vscode.window.showInformationMessage('Saropa Utils needs the saropa_scan scanner. Download it? It is verified against this SHA-256 before it is ever run.',
-        { modal: true, detail: describeAsset(asset) }, DOWNLOAD);
-      return pick === DOWNLOAD;
-    } }, assetKey(process.platform, process.arch), manifestUrl(this.scannerVersion()));
-    if (res.ok) { void vscode.window.showInformationMessage(`Saropa Utils: scanner ${res.version} downloaded and verified.`); return discoverCli(this.deps(plan)); }
-    if (res.reason === 'declined') { await this.ctx.globalState.update(DECLINED_KEY, true); }
-    // A missing release (404) is expected while scanner-v<ver> is unpublished and the build already had its turn: log it, don't pop a second warning.
-    else { this.log(`cli download failed: ${res.message}`); }
-    this.log(`cli download: ${res.reason}: ${res.message}`);
+    const requested = this.setupRequested || this.downloadRequested;
+    if (await offerDownloadedCli({ ...this.host(), ctx: this.ctx, version: this.scannerVersion(), requested })) { return discoverCli(this.deps(plan)); }
     // buildDeclined: the build step already ran (or was declined) before the download, so the next stop is the dart-run fallback.
     return discoverCli({ ...this.deps(plan), downloadDeclined: true, buildDeclined: true });
   }
@@ -161,18 +146,22 @@ export class CliManager {
     // In-memory consent for this run only: the hash is not known until the probe, and offerBuild stores it once it is.
     // A rebuild happens only when the bundled source hash differs (built-<hash> missing); an unchanged source reuses the cache.
     this.setupRequested = true;
+    this.retryRejected = true;
     this.reset();
     let r: CliResolution;
-    try { r = await this.resolve(); } finally { this.setupRequested = false; }
-    // dart-run already showed its reason in explainFallback; repeating it would be noise.
-    if (r.source !== 'dart-run') { void vscode.window.showInformationMessage(currentScanner(await this.describe())); }
+    try { r = await this.resolve(); } finally { this.setupRequested = false; this.retryRejected = false; }
+    // Untrusted on the fallback: explainFallback has just said that trust is needed, and nothing may be launched.
+    if (r.source === 'dart-run' && !vscode.workspace.isTrusted) { return; }
+    // Discovery only proves that a file is there (or names a command): it is launched before being reported as the scanner in use.
+    if (this.checked.has(r) || await confirmScanner(r, this.host())) { void vscode.window.showInformationMessage(currentScanner(await this.describe())); }
   }
 
   /** Command `saropaUtils.downloadCli`: clears an earlier "no" and offers again. */
   async retryDownload(): Promise<void> {
     await this.ctx.globalState.update(DECLINED_KEY, false);
+    this.downloadRequested = true;
     this.reset();
-    await this.resolve();
+    try { await this.resolve(); } finally { this.downloadRequested = false; }
   }
 
   /** Called with the version `doctor` reports; warns once per session when it is outside the tested range. */
@@ -192,4 +181,3 @@ export class CliManager {
     return `scanner: ${describeCli(r.source, r.display, this.version)}${bad}`;
   }
 }
-

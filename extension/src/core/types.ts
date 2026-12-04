@@ -68,6 +68,10 @@ export interface FixResult { exitCode: number; stdout: string; stderr: string; s
 export class ScanCancelledError extends Error {
   constructor() { super('cancelled'); this.name = 'ScanCancelledError'; }
 }
+/** Thrown when another scan held the scanner's lock for the whole wait: nothing is wrong, the command can be retried. */
+export class ScannerBusyError extends Error {
+  constructor(message: string) { super(message); this.name = 'ScannerBusyError'; }
+}
 export interface CancelToken { readonly cancelled: boolean; onCancel(cb: () => void): void }
 /** Receives one raw stderr line per progress event (already parsed by the client). */
 export type ProgressSink = (event: import('../progress/progress-events').ProgressEvent) => void;
@@ -77,6 +81,8 @@ export interface ScannerClient {
   scan(opts: ScanOptions, token: CancelToken, onProgress?: ProgressSink): Promise<ScanResult>;
   dupes(opts: ScanOptions, token: CancelToken, onProgress?: ProgressSink): Promise<ScanResult>;
   fix(opts: FixOptions, token: CancelToken, onProgress?: ProgressSink): Promise<FixResult>;
+  /** `--version`; optional so existing client overrides stay valid. */
+  version?(root: string, token: CancelToken): Promise<string>;
   /** `catalog --refresh`; resolves with combined output. */
   refreshCatalog(workspaceRoot: string, token: CancelToken): Promise<string>;
   /** `exclude list|add|remove` edit saropa_scan.yaml; list resolves with the globs. */

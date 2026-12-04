@@ -7,26 +7,56 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchFailure } from '../cli/cli-verify-launch';
 import { Token } from '../core/cancel-token';
 import { parseDoctor } from '../core/doctor';
-import { CATALOG_BUILT_IN, CliScannerClient } from '../core/scanner-client';
+import { CATALOG_NOT_REGENERATED, CliScannerClient } from '../core/scanner-client';
+import { runSelfCheck } from '../core/self-check';
+import { SelfCheckStore, selfCheckStore } from '../core/self-check-memory';
 import { ProgressEvent } from '../progress/progress-events';
 
 const BIN = process.env.SAROPA_SCAN_BIN;
 const DEMO = path.join(__dirname, '../../../tool/scanner/demo');
+/** A self-check memory with nothing in it, so every run of the check really asks the scanner. */
+function freshStore(): SelfCheckStore {
+  const state = new Map<string, unknown>();
+  const memento = { get: <T>(k: string): T | undefined => state.get(k) as T | undefined, update: async (k: string, v: unknown) => { state.set(k, v); } };
+  return selfCheckStore(memento, '1', { now: () => Date.now(), lock: { acquire: () => true, release: () => undefined } });
+}
 const opts = (root: string) => ({ workspaceRoot: root, minConfidence: 0.5, exclude: [] as string[], lowPriority: 'low' as const });
 
-describe.skipIf(!BIN || !fs.existsSync(BIN ?? ''))('real saropa_scan binary', () => {
+// A real scan takes well over vitest's 5-second default on a loaded machine; the limit is for hangs, not for speed.
+describe.skipIf(!BIN || !fs.existsSync(BIN ?? ''))('real saropa_scan binary', { timeout: 120_000 }, () => {
   let root = '';
   const client = new CliScannerClient(() => ({ command: BIN ?? '', scannerPath: '' }));
   beforeAll(() => { root = fs.mkdtempSync(path.join(os.tmpdir(), 'saropa-demo-')); fs.cpSync(DEMO, root, { recursive: true }); });
   afterAll(() => { if (root) { fs.rmSync(root, { recursive: true, force: true }); } });
 
   // Regression: a compiled scanner has no library source tree, which used to surface as a failed "Refresh Catalog".
-  it('refreshCatalog: a compiled scanner reports its built-in catalog instead of failing', async () => {
+  it('refreshCatalog: a compiled scanner reports that nothing was regenerated instead of failing', async () => {
     const out = await client.refreshCatalog(root, new Token());
-    expect(out.startsWith(CATALOG_BUILT_IN)).toBe(true);
+    expect(out.startsWith(CATALOG_NOT_REGENERATED)).toBe(true);
     expect(out).toContain('matchable rules');
+  });
+
+  // The startup self-check must not report a broken machine when only the project config is broken.
+  it('self-check: a good scanner reads as ok, also in a project whose config makes doctor fail', async () => {
+    const broken = fs.mkdtempSync(path.join(os.tmpdir(), 'saropa-broken-'));
+    fs.writeFileSync(path.join(broken, 'saropa_scan.yaml'), 'catalogDirs: [nope\n');
+    try {
+      for (const dir of [root, broken]) {
+        const logs: string[] = [];
+        await runSelfCheck({ version: '1', store: freshStore(), blocker: () => undefined,
+          scannerReady: () => Promise.resolve(), doctor: () => client.doctor(dir, new Token()), versionProbe: () => client.version(dir, new Token()),
+          alreadyWarned: () => false, warn: () => { throw new Error('warned'); }, log: (l) => logs.push(l) });
+        expect(logs[0]).toContain('self-check 1: ok');
+      }
+      await expect(client.doctor(broken, new Token())).rejects.toThrow();
+    } finally { fs.rmSync(broken, { recursive: true, force: true }); }
+  });
+
+  it('set up: the launch check accepts the real binary', async () => {
+    await expect(launchFailure({ source: 'setting', exe: BIN, args: [], display: 'BIN' }, root)).resolves.toBeUndefined();
   });
 
   it('scan: exit 1 is success-with-findings, summary and progress parse', async () => {

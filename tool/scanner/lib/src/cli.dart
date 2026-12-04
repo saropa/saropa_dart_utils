@@ -169,10 +169,12 @@ class CommonOptions {
         ? res.option('max-file-bytes')
         : null;
     final maxBytes = mfb == null ? defaultMaxFileBytes : int.tryParse(mfb);
-    if (maxBytes == null || maxBytes < 1024)
+    // A limit under 1 KiB would skip nearly every source file.
+    if (maxBytes == null || maxBytes < 1024) {
       throw FormatException(
         '--max-file-bytes must be an integer >= 1024, got "$mfb"',
       );
+    }
     return CommonOptions(
       maxFileBytes: maxBytes,
       jobs: jobs,
@@ -321,8 +323,10 @@ Future<int> runCli(
     e.writeln('Error: ${ex.message}');
     return 2;
   } on FileSystemException catch (ex) {
-    if (isBrokenPipe(ex))
-      return 0; // stdout closed early (`| head`): exit quietly
+    // stdout closed early (`| head`): exit quietly.
+    if (isBrokenPipe(ex)) {
+      return 0;
+    }
     e.writeln('Error: $ex');
     return 2;
   } on Object catch (ex) {
@@ -491,8 +495,10 @@ Future<int> _dispatch(
   final parser = ArgParser();
   r.configure(parser);
   if (!parser.options.containsKey('progress')) addCommonFlags(parser);
-  if (!parser.options.containsKey('lenient-verification'))
+  // Runners that did not declare the flag themselves still accept it.
+  if (!parser.options.containsKey('lenient-verification')) {
     addLenientFlag(parser);
+  }
   final res = parser.parse(rest);
   if (res['help'] == true) {
     o.writeln(

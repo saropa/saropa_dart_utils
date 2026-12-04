@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { DEEP_LINKS, EXTENSION_ID, findingId } from '../core/ids';
+import { DEEP_LINKS, DEFAULT_SCAN_COMMAND, EXTENSION_ID, findingId } from '../core/ids';
 
 const root = path.join(__dirname, '../..');
 const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8'));
@@ -16,6 +16,9 @@ describe('manifest', () => {
     const match = /^version:\s*(\S+)\s*$/m.exec(pubspec);
     expect(match?.[1]).toBeDefined();
     expect(pkg.version).toBe(match?.[1]);
+  });
+  it('contributes the same default scan command the code falls back to', () => {
+    expect(pkg.contributes.configuration.properties['saropaUtils.command'].default).toBe(DEFAULT_SCAN_COMMAND);
   });
   it('follows the saropa.saropa-<tool> id pattern', () => {
     expect(`${pkg.publisher}.${pkg.name}`).toBe(EXTENSION_ID);
