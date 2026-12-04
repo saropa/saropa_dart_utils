@@ -128,7 +128,7 @@
       "replacement": "$1.isYesterday()",
       "receiverType": "DateTime",
       "confidence": 0.9,
-      "safety": "safe",
+      "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.isYesterday().",
       "why": "Finds the previous day from calendar fields, whereas subtracting a fixed 24 hours from now can skip a 23-hour DST day just after midnight or stay on today late on a 25-hour day.",
@@ -142,10 +142,10 @@
       "replacement": "$1.isYesterday()",
       "receiverType": "DateTime",
       "confidence": 0.9,
-      "safety": "safe",
+      "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.isYesterday().",
-      "notes": "",
+      "notes": "isYesterday steps calendar fields, while the manual form subtracts a fixed 24 hours, so they differ around DST changes.",
       "import": "package:saropa_dart_utils/datetime/date_time_relative_predicate_extensions.dart"
     },
     {
@@ -168,11 +168,11 @@
       "replacement": "$1.isTomorrow()",
       "receiverType": "DateTime",
       "confidence": 0.9,
-      "safety": "safe",
+      "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.isTomorrow().",
       "why": "Finds the next day from calendar fields, whereas adding a fixed 24 hours to now can stay on today at the start of a 25-hour DST day or skip a 23-hour day late in the evening.",
-      "notes": "",
+      "notes": "isTomorrow steps calendar fields, while the manual form adds a fixed 24 hours, so they differ around DST changes.",
       "import": "package:saropa_dart_utils/datetime/date_time_relative_predicate_extensions.dart"
     },
     {
@@ -182,10 +182,10 @@
       "replacement": "$1.isTomorrow()",
       "receiverType": "DateTime",
       "confidence": 0.9,
-      "safety": "safe",
+      "safety": "review",
       "matcher": "tokens",
       "message": "Consider date.isTomorrow().",
-      "notes": "",
+      "notes": "isTomorrow steps calendar fields, while the manual form adds a fixed 24 hours, so they differ around DST changes.",
       "import": "package:saropa_dart_utils/datetime/date_time_relative_predicate_extensions.dart"
     },
     {
@@ -1247,7 +1247,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider DateTimeUtils.firstDayNextMonth(month:, year:) (returns DateTime?, null only for an invalid month).",
-      "why": "Names the next-month boundary and returns null for an invalid month; the util steps fixed 24-hour days from the 28th, so a DST fall-back in that span can yield the wrong month, unlike the constructor.",
+      "why": "Names the next-month boundary. The util builds the date from calendar fields like the constructor (local midnight on the 1st, December rolling into January), so the value is the same, but it returns DateTime? and the caller needs a null check.",
       "notes": "",
       "import": "package:saropa_dart_utils/datetime/date_time_utils.dart"
     },

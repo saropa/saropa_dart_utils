@@ -172,6 +172,23 @@ void main() {
   });
 
   group('isqrt', () {
+    test('small values around the first Newton step', () {
+      // n = 2 and 3 are where a wrong initial estimate stops too early.
+      expect(isqrt(2), 1);
+      expect(isqrt(3), 1);
+      expect(isqrt(4), 2);
+    });
+
+    test('large web-safe value above 2^32', () {
+      expect(isqrt(4503599627370496), 67108864); // 2^52 -> 2^26
+    });
+
+    // BUG-005 regression. int.parse keeps the literal out of web compilation,
+    // where this value is not representable.
+    test('maximum 64-bit int', () {
+      expect(isqrt(int.parse('9223372036854775807')), 3037000499);
+    }, testOn: 'vm');
+
     test('floor of square root', () {
       expect(isqrt(17), 4);
       expect(isqrt(16), 4);

@@ -1,8 +1,6 @@
 /// Simplified search query parser (AND/OR, quotes, minus) — roadmap #418.
 library;
 
-import 'string_extensions.dart';
-
 /// Simple parser: "a b" = AND, "a OR b", quoted = phrase, -x = exclude.
 abstract final class SearchQueryParserUtils {
   SearchQueryParserUtils._();
@@ -26,7 +24,10 @@ abstract final class SearchQueryParserUtils {
       if (m.start > pos) {
         final int end = m.start.clamp(0, q.length);
         final int start = pos.clamp(0, end);
-        final String span = start < end ? q.substringSafe(start, end) : '';
+        // Match offsets are code units, so slice with code-unit substring; the
+        // grapheme-indexed substringSafe used before cut the wrong span (and
+        // duplicated or dropped words) when the query held emoji.
+        final String span = start < end ? q.substring(start, end) : '';
         for (final String word in span.split(ws).where((String x) => x.isNotEmpty)) {
           // "OR" is dropped, not emitted as a term: this parser treats every gap
           // between terms as AND, so the explicit OR keyword is a no-op separator.
@@ -48,7 +49,8 @@ abstract final class SearchQueryParserUtils {
       pos = m.end;
     }
     final int restStart = pos.clamp(0, q.length);
-    final String rest = restStart < q.length ? q.substringSafe(restStart) : '';
+    // Code-unit offset from Match.end, so code-unit substring (see above).
+    final String rest = restStart < q.length ? q.substring(restStart) : '';
     for (final String word in rest.split(ws).where((String x) => x.isNotEmpty)) {
       if (word.toUpperCase() != 'OR') {
         final bool negated = word.startsWith('-');

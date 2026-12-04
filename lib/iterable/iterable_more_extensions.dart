@@ -1,4 +1,5 @@
 import 'package:meta/meta.dart';
+import 'package:saropa_dart_utils/src/iterable/frequency_map_utils.dart';
 
 /// Collections More: take/drop last, replace first/all, cycle, pad, unzip, segment, consecutive pairs, etc. Roadmap #266-290.
 /// Take/drop from the end of an iterable.
@@ -175,15 +176,14 @@ extension IterableAllEqual<T> on Iterable<T> {
 
 /// Count occurrences of each element.
 extension IterableCountBy<T> on Iterable<T> {
-  /// Map of element to occurrence count.
+  /// Map of element to occurrence count, in first-seen order.
+  ///
+  /// All `double.nan` values are counted under a single NaN key.
   /// Audited: 2026-06-12 11:26 EDT
-  Map<T, int> countBy() {
-    final Map<T, int> out = <T, int>{};
-    for (final T e in this) {
-      out[e] = (out[e] ?? 0) + 1;
-    }
-    return out;
-  }
+  Map<T, int> countBy() =>
+      // The shared counter is used because a default map gives each NaN its own
+      // unreachable key, which makes the returned map's `entries` throw.
+      frequencyMapOf<T>(this);
 }
 
 /// Prefix scan (running reduce).

@@ -12,7 +12,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.capitalize() (safe on empty strings; the manual form throws on \"\").",
-      "why": "capitalize() returns an empty string unchanged, where indexing [0] throws a RangeError. A string starting with an emoji or a combining-mark cluster needs review, because the util takes one UTF-16 code unit as the first letter but skips the whole first grapheme.",
+      "why": "capitalize() returns an empty string unchanged, where indexing [0] throws a RangeError. Other input gives the same text, emoji and accents included, except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
@@ -95,7 +95,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.getEverythingBefore(find).",
-      "why": "A missing search string makes indexOf return -1 and substring throw a RangeError, while the util returns the original string. Text with emoji or other multi-unit graphemes needs review, because the util passes a UTF-16 index to a grapheme-based substring.",
+      "why": "A missing search string makes indexOf return -1 and substring throw a RangeError, while the util returns the original string. Both cut at the same UTF-16 offset, so text with emoji or combining marks gives the same result.",
       "notes": "Manual form throws when the needle is missing; the util does not.",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -108,7 +108,7 @@
       "safety": "review",
       "matcher": "regex",
       "message": "Consider string.getEverythingAfter(find).",
-      "why": "A missing search string makes the indexOf arithmetic cut at an arbitrary offset or throw, while the util returns the original string and skips the full length of the search string. Text with emoji or other multi-unit graphemes needs review, because the util passes a UTF-16 index to a grapheme-based substring.",
+      "why": "A missing search string makes the indexOf arithmetic cut at an arbitrary offset or throw, while the util returns the original string and skips the full length of the search string. Both cut at UTF-16 offsets, so text with emoji or combining marks is handled the same way.",
       "notes": "",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
@@ -239,7 +239,7 @@
     },
     {
       "id": "list.orEmpty",
-      "util": "ListDefaultEmptyExtensions.orEmpty",
+      "util": "ListDefaultEmptyExtension.orEmpty",
       "pattern": "$1 ?? []",
       "replacement": "$1.orEmpty()",
       "receiverType": "List<T>?",
@@ -256,7 +256,7 @@
     },
     {
       "id": "map.orEmpty",
-      "util": "MapDefaultEmptyExtensions.orEmpty",
+      "util": "MapDefaultEmptyExtension.orEmpty",
       "pattern": "$1 ?? {}",
       "replacement": "$1.orEmpty()",
       "receiverType": "Map<K,V>?",
@@ -300,7 +300,7 @@
     },
     {
       "id": "iterable.takeLast",
-      "util": "IterableMoreExtensions.takeLast",
+      "util": "IterableTakeDropLast.takeLast",
       "pattern": "$1.sublist($1.length - $2)",
       "replacement": "$1.takeLast($2)",
       "receiverType": "List<T>",
@@ -314,7 +314,7 @@
     },
     {
       "id": "iterable.dropLast",
-      "util": "IterableMoreExtensions.dropLast",
+      "util": "IterableTakeDropLast.dropLast",
       "pattern": "$1.sublist(0, $1.length - $2)",
       "replacement": "$1.dropLast($2)",
       "receiverType": "List<T>",
@@ -370,16 +370,16 @@
     },
     {
       "id": "iterable.countWhere",
-      "util": "IterableExtensions.countWhere",
+      "util": "GeneralIterableExtensions.countWhere",
       "pattern": "$1.where($A).length",
       "replacement": "$1.countWhere($A)",
       "receiverType": "Iterable<T>",
       "confidence": 0.9,
-      "safety": "safe",
+      "safety": "review",
       "matcher": "tokens",
-      "message": "Consider iterable.countWhere(predicate).",
-      "why": "countWhere() states that matches are being counted, while where(...).length looks like a cheap property read although it runs the predicate over every element. The util is declared only for non-nullable element types.",
-      "notes": "",
+      "message": "Consider iterable.countWhere(predicate) (non-nullable element types only).",
+      "why": "countWhere() states that matches are being counted, while where(...).length looks like a cheap property read although it runs the predicate over every element. The util is declared only for non-nullable element types, so on a receiver such as List<int?> the rewrite does not compile.",
+      "notes": "Review, not safe: the scanner cannot see the element type. Keep the manual form when elements are nullable (the util requires T extends Object).",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
     {
@@ -406,8 +406,8 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.endsWithAny(suffixes).",
-      "why": "The call names the any-suffix test, but the util compares each entry only with the final grapheme of the string. Entries longer than one character never match, so the swap is equivalent only for single-character suffixes.",
-      "notes": "Argument must be a List<String>.",
+      "why": "The call names the any-suffix test and compares each entry as a whole suffix, like the manual form. An empty entry differs: endsWith('') matches every string in the manual any(), while the util skips empty entries.",
+      "notes": "Argument must be a List<String>. Review when the list can contain an empty string.",
       "import": "package:saropa_dart_utils/string/string_analysis_extensions.dart"
     },
     {
@@ -455,7 +455,7 @@
     },
     {
       "id": "iterable.containsAll",
-      "util": "IterableExtensions.containsAll",
+      "util": "GeneralIterableExtensions.containsAll",
       "pattern": "$1.every(($2) => $3.contains($2))",
       "replacement": "$3.containsAll($1)",
       "receiverType": "Iterable<T>",
@@ -464,7 +464,7 @@
       "matcher": "tokens",
       "message": "Consider iterable.containsAll(other).",
       "why": "containsAll() states the subset test and which collection must hold the other, without a nested closure where the two are easy to swap.",
-      "notes": "",
+      "notes": "The util is declared only for non-nullable element types (T extends Object).",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
     {

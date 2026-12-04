@@ -1,7 +1,6 @@
-import 'dart:collection';
-
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/iterable/occurrence.dart';
+import 'package:saropa_dart_utils/src/iterable/frequency_map_utils.dart';
 
 /// NOTE: Dart's type system doesn't consider int to be a subtype of
 ///       Comparable&lt;int&gt;, even though int does implement
@@ -10,33 +9,21 @@ import 'package:saropa_dart_utils/iterable/occurrence.dart';
 extension IntIterableExtensions on Iterable<int> {
   /// Returns an [Occurrence] of the most common value and its frequency,
   /// or `null` if the iterable is empty.
+  ///
+  /// The iterable is read once, so a lazy source (`map`, `where`, a
+  /// generator) runs its callbacks once. Ties go to the value seen first.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Occurrence<int>? mostOccurrences() {
-    // check if the list is empty before calling reduce
-    if (isEmpty) {
-      return null;
-    }
-
-    // Create a new HashMap to store each integer and its frequency.
-    final HashMap<int, int> frequencyMap = HashMap<int, int>();
-
-    // Iterate over each integer in the list.
-    for (final int item in this) {
-      // Update the frequency of the current integer in the map, or
-      // set it to 1 if it's not in the map yet.
-      frequencyMap.update(item, (int value) => value + 1, ifAbsent: () => 1);
-    }
-
-    // Find the key-value pair with the highest value (frequency) in the map.
-    // The map is guaranteed non-empty since we checked isEmpty above.
-    MapEntry<int, int>? mostCommonEntry;
-    for (final MapEntry<int, int> entry in frequencyMap.entries) {
-      if (mostCommonEntry == null || entry.value > mostCommonEntry.value) {
-        mostCommonEntry = entry;
-      }
-    }
-
+    // The old code called isEmpty and then looped, running a lazy source
+    // twice. The shared counter reads it once, in first-seen order, so ties
+    // are deterministic instead of following HashMap order.
+    final MapEntry<int, int>? mostCommonEntry = pickFrequencyEntry(
+      frequencyMapOf<int>(this),
+      // Strict comparison: on a tie the first-seen value wins.
+      (int candidate, int best) => candidate > best,
+    );
+    // No entry means the iterable was empty.
     if (mostCommonEntry == null) {
       return null;
     }
@@ -46,32 +33,20 @@ extension IntIterableExtensions on Iterable<int> {
 
   /// Returns an [Occurrence] of the least common value and its frequency,
   /// or `null` if the iterable is empty.
+  ///
+  /// The iterable is read once, so a lazy source (`map`, `where`, a
+  /// generator) runs its callbacks once. Ties go to the value seen first.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Occurrence<int>? leastOccurrences() {
-    // check if the list is empty before calling reduce
-    if (isEmpty) {
-      return null;
-    }
-
-    // Create a new HashMap to store each integer and its frequency.
-    final HashMap<int, int> frequencyMap = HashMap<int, int>();
-    // Iterate over each integer in the list.
-    for (final int item in this) {
-      // Update the frequency of the current integer in the map, or
-      // set it to 1 if it's not in the map yet.
-      frequencyMap.update(item, (int value) => value + 1, ifAbsent: () => 1);
-    }
-
-    // Find the key-value pair with the lowest value (frequency) in the map.
-    // The map is guaranteed non-empty since we checked isEmpty above.
-    MapEntry<int, int>? leastCommonEntry;
-    for (final MapEntry<int, int> entry in frequencyMap.entries) {
-      if (leastCommonEntry == null || entry.value < leastCommonEntry.value) {
-        leastCommonEntry = entry;
-      }
-    }
-
+    // Single pass for the same reason as mostOccurrences (isEmpty plus a loop
+    // ran a lazy source twice); first-seen order makes ties deterministic.
+    final MapEntry<int, int>? leastCommonEntry = pickFrequencyEntry(
+      frequencyMapOf<int>(this),
+      // Strict comparison: on a tie the first-seen value wins.
+      (int candidate, int best) => candidate < best,
+    );
+    // No entry means the iterable was empty.
     if (leastCommonEntry == null) {
       return null;
     }

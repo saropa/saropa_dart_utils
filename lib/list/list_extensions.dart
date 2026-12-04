@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
+import 'package:saropa_dart_utils/src/iterable/frequency_map_utils.dart';
 
 /// Extension methods for [List].
 extension ListExtensions<T> on List<T> {
@@ -76,7 +77,8 @@ extension ListExtensions<T> on List<T> {
   ///
   /// Returns:
   /// The most frequently occurring element of type `T` in the list.
-  /// Returns `null` if the list is empty.
+  /// Returns `null` if the list is empty. All `double.nan` values count as one
+  /// element.
   ///
   /// Example:
   /// ```dart
@@ -91,28 +93,14 @@ extension ListExtensions<T> on List<T> {
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
-  T? topOccurrence() {
-    // Check if the list is empty. If it is, return null.
-    if (isEmpty) {
-      return null;
-    }
-
-    final Map<T, int> counts = <T, int>{};
-    for (final T element in this) {
-      counts[element] = (counts[element] ?? 0) + 1;
-    }
-
-    T? mostFrequentElement;
-    int maxCount = 0;
-    for (final MapEntry<T, int> entry in counts.entries) {
-      if (entry.value > maxCount) {
-        maxCount = entry.value;
-        mostFrequentElement = entry.key;
-      }
-    }
-
-    return mostFrequentElement;
-  }
+  T? topOccurrence() =>
+      // The shared counter folds every NaN into one key; a default map threw a
+      // TypeError here when the list held NaN. An empty list has no entry.
+      pickFrequencyEntry(
+        frequencyMapOf<T>(this),
+        // Strict comparison keeps the first encountered element on a tie.
+        (int candidate, int best) => candidate > best,
+      )?.key;
 
   /// Adds a value to the list only if it is not null.
   ///

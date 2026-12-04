@@ -83,4 +83,16 @@ void main() {
       );
     });
   });
+
+  // BUG-035: the gram count used code units but slices used graphemes,
+  // producing extra short grams for emoji input.
+  group('BUG-035 characterNgrams with graphemes', () {
+    test('should treat an emoji as one character', () {
+      expect(characterNgrams('a👋b', 2), <String>['a👋', '👋b']);
+    });
+
+    test('should keep a combining mark with its letter', () {
+      expect(characterNgrams('e\u0301x', 1), <String>['e\u0301', 'x']);
+    });
+  });
 }

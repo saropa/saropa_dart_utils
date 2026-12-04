@@ -128,6 +128,22 @@ void main() {
     test('should be false for a non-palindrome', () {
       expect('hello'.isPalindrome(), isFalse);
     });
+
+    // Regression: mirroring UTF-16 code units reversed each surrogate pair,
+    // so an emoji palindrome was reported false.
+    test('should be true for an emoji palindrome', () {
+      expect('👋a👋'.isPalindrome(), isTrue);
+      expect('😀😁😀'.isPalindrome(), isTrue);
+    });
+
+    test('should be false when mirrored emoji differ', () {
+      expect('😀a😁'.isPalindrome(), isFalse);
+    });
+
+    // A letter plus combining mark is one character and must mirror whole.
+    test('should keep combining marks with their letter', () {
+      expect('éaé'.isPalindrome(), isTrue);
+    });
   });
 
   group('reverseWords', () {
@@ -193,6 +209,17 @@ void main() {
 
     test('should leave text without comments unchanged', () {
       expect('plain'.stripHtmlComments(), 'plain');
+    });
+  });
+
+  // BUG-035: stripSubstring cut code-unit lengths with grapheme slices.
+  group('BUG-035 stripSubstring with emoji', () {
+    test('should strip an emoji needle', () {
+      expect('👋x👋'.stripSubstring('👋'), 'x');
+    });
+
+    test('should keep emoji content between ASCII needles', () {
+      expect('ab👋ab'.stripSubstring('ab'), '👋');
     });
   });
 }

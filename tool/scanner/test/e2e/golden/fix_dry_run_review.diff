@@ -283,7 +283,7 @@
  /// A user of the demo app.
  class User {
    User({
-@@ -19,27 +24,31 @@
+@@ -19,29 +24,31 @@
    /// Display name falls back to the real name.
    String get displayName {
      // DEMO: expect string.orEmpty
@@ -304,7 +304,9 @@
    /// True when the user was created on the same calendar day as [other].
    bool createdSameDayAs(DateTime other) {
      // DEMO: expect datetime.isSameDay
--    return createdAt.year == other.year && createdAt.month == other.month && createdAt.day == other.day;
+-    return createdAt.year == other.year &&
+-        createdAt.month == other.month &&
+-        createdAt.day == other.day;
 +    // saropa_scan: datetime.isSameDay (was: createdAt.year == other.year && createdAt.month == other.mo…) [950f81e]
 +    return createdAt.isSameDay(other);
    }

@@ -94,4 +94,19 @@ void main() {
       expect(MyersDiffUtils.diffLines('', ''), <DiffOp>[]);
     });
   });
+
+  // BUG-035: line splitting sliced code-unit indexes by grapheme, merging an
+  // emoji line with the next one.
+  group('BUG-035 diffLines with emoji', () {
+    test('should keep an emoji line separate from the changed line', () {
+      expect(
+        _tuples(MyersDiffUtils.diffLines('👋\nx', '👋\ny')),
+        <(DiffOpKind, String)>[
+          (DiffOpKind.equal, '👋\n'),
+          (DiffOpKind.delete, 'x'),
+          (DiffOpKind.insert, 'y'),
+        ],
+      );
+    });
+  });
 }

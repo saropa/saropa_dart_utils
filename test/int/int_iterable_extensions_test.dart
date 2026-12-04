@@ -50,5 +50,25 @@ void main() {
 
       expect(<int>[].leastOccurrences(), isNull);
     });
+
+    // Regression: isEmpty followed by a loop ran a lazy source twice.
+    test('should read a lazy source once', () {
+      int calls = 0;
+      final Iterable<int> lazy = <int>[1, 2, 2].map((int e) {
+        calls++;
+        return e;
+      });
+      expect(lazy.mostOccurrences(), equals(Occurrence<int>(2, 2)));
+      expect(calls, 3);
+      calls = 0;
+      expect(lazy.leastOccurrences(), equals(Occurrence<int>(1, 1)));
+      expect(calls, 3);
+    });
+
+    // Ties now go to the first-seen value instead of HashMap order.
+    test('should break ties by first-seen order', () {
+      expect(<int>[5, 3, 3, 5].mostOccurrences(), equals(Occurrence<int>(5, 2)));
+      expect(<int>[9, 1, 4].leastOccurrences(), equals(Occurrence<int>(9, 1)));
+    });
   });
 }

@@ -42,4 +42,16 @@ void main() {
       expect(chunks.length, lessThanOrEqualTo('abcdefghij'.length));
     });
   });
+
+  // BUG-035: sizes and the period search were code units but slices were
+  // graphemes, so emoji text was chunked at the wrong place.
+  group('BUG-035 chunkText with emoji', () {
+    test('should break after the period in emoji text', () {
+      expect(chunkText('👋👋. abc', maxChars: 4), <String>['👋👋.', 'abc']);
+    });
+
+    test('should count an emoji as one character', () {
+      expect(chunkText('👋👋👋👋', maxChars: 2), <String>['👋👋', '👋👋']);
+    });
+  });
 }

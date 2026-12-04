@@ -729,4 +729,54 @@ void main() {
       ]); // Unicode words are considered uncapitalized
     });
   });
+
+  // BUG-035: the first character must be a whole grapheme cluster. The old
+  // code paired this[0] (one UTF-16 code unit) with substringSafe(1) (one
+  // grapheme), splitting emoji and dropping combining marks.
+  group('BUG-035 grapheme-safe first character', () {
+    test('capitalize should keep a leading emoji intact', () {
+      expect('👋ab'.capitalize(), '👋ab');
+    });
+
+    test('capitalize should keep a combining mark on the first letter', () {
+      expect('e\u0301a'.capitalize(), 'E\u0301a');
+    });
+
+    test('capitalize with lowercase remaining should keep a leading emoji', () {
+      expect('👋AB'.capitalize(makeLowerCaseRemaining: true), '👋ab');
+    });
+
+    test('titleCase should keep a combining mark on the first letter', () {
+      expect('e\u0301A'.titleCase(), 'E\u0301a');
+    });
+
+    test('titleCase should keep a leading emoji intact', () {
+      expect('👋aB'.titleCase(), '👋ab');
+    });
+
+    test('lowerCaseFirstChar should keep a leading emoji intact', () {
+      expect('👋Ab'.lowerCaseFirstChar(), '👋Ab');
+    });
+
+    test('lowerCaseFirstChar should keep a combining mark on the first letter', () {
+      expect('E\u0301B'.lowerCaseFirstChar(), 'e\u0301B');
+    });
+
+    test('upperCaseFirstChar should keep a combining mark on the first letter', () {
+      expect('e\u0301b'.upperCaseFirstChar(), 'E\u0301b');
+    });
+
+    test('upperCaseFirstChar should keep a leading emoji intact', () {
+      expect('👋ab'.upperCaseFirstChar(), '👋ab');
+    });
+
+    test('capitalizeWords should keep a word-leading emoji intact', () {
+      expect('👋a b'.capitalizeWords(), '👋a B');
+    });
+
+    test('should still handle a single ASCII character', () {
+      expect('x'.capitalize(), 'X');
+      expect('X'.lowerCaseFirstChar(), 'x');
+    });
+  });
 }

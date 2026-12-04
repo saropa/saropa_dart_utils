@@ -392,6 +392,17 @@ void main() {
       final Map<String, List<int>> m = <int>[1, 2, 3].groupBy((int x) => 'same');
       expect(m['same'], [1, 2, 3]);
     });
+    // Regression: a default map stored one unreachable key per NaN, so
+    // iterating the result's entries threw a TypeError.
+    test('should put every NaN key in one readable group', () {
+      final Map<double, List<double>> m = <double>[double.nan, 2, double.nan].groupBy(
+        (double d) => d,
+      );
+      expect(m.length, 2);
+      expect(m.entries.first.value.length, 2);
+      expect(m[double.nan]?.length, 2);
+      expect(m[2.0], <double>[2]);
+    });
   });
 
   group('slidingWindow', () {
@@ -444,6 +455,19 @@ void main() {
   group('dedupeConsecutive', () {
     test('removes consecutive dupes', () {
       expect(<int>[1, 1, 2, 2, 1].dedupeConsecutive().toList(), [1, 2, 1]);
+    });
+  });
+
+  // BUG-004: the generic variants shared the NaN TypeError.
+  group('generic mostOccurrences / leastOccurrences with NaN', () {
+    final Iterable<Object> values = <Object>[double.nan, 'a', double.nan];
+
+    test('should count NaN objects as one value', () {
+      expect(values.mostOccurrences()?.count, 2);
+    });
+
+    test('should return the least common non-NaN value', () {
+      expect(values.leastOccurrences(), equals(const Occurrence<Object>('a', 1)));
     });
   });
 }

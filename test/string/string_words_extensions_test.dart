@@ -13,4 +13,16 @@ void main() {
     });
     test('charCount 0 throws', () => expect(() => 'a'.breakLongWords(0, '-'), throwsArgumentError));
   });
+
+  // BUG-035: breakLongWords stepped over code units but sliced graphemes,
+  // leaving a trailing separator on emoji words.
+  group('BUG-035 breakLongWords with emoji', () {
+    test('should break emoji words by grapheme', () {
+      expect('👋👋👋'.breakLongWords(2, '-'), '👋👋-👋');
+    });
+
+    test('should leave a short emoji word unchanged', () {
+      expect('👋👋'.breakLongWords(2, '-'), '👋👋');
+    });
+  });
 }

@@ -77,4 +77,14 @@ void main() {
       expect((result as ApplyPatchConflict).message, contains('no more lines'));
     });
   });
+
+  // BUG-035: line splitting sliced code-unit indexes by grapheme.
+  group('BUG-035 applyPatch with emoji lines', () {
+    test('should round-trip a diff over emoji lines', () {
+      const String base = '👋\nb\nc';
+      const String revised = '👋\nx\nc';
+      final ApplyPatchUtils result = applyPatch(base, MyersDiffUtils.diffLines(base, revised));
+      expect((result as ApplyPatchSuccess).text, revised);
+    });
+  });
 }

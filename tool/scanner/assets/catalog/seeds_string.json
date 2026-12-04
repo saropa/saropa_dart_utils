@@ -208,7 +208,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.capitalize() instead of a guarded manual capitalisation.",
-      "notes": "Not identical: capitalize() is grapheme-aware (substringSafe) and returns \"\" for \"\" instead of throwing.",
+      "notes": "Same result for every input, the empty string included, except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -221,7 +221,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.capitalize() instead of a guarded manual capitalisation.",
-      "notes": "Not identical: capitalize() is grapheme-aware (substringSafe) and returns \"\" for \"\" instead of throwing.",
+      "notes": "Same result for every input, the empty string included, except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -234,7 +234,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.capitalize() instead of a guarded manual capitalisation.",
-      "notes": "Not identical: capitalize() is grapheme-aware (substringSafe) and returns \"\" for \"\" instead of throwing.",
+      "notes": "Same result for every input, the empty string included, except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -247,7 +247,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.capitalize() instead of a guarded manual capitalisation.",
-      "notes": "Not identical: capitalize() is grapheme-aware (substringSafe) and returns \"\" for \"\" instead of throwing.",
+      "notes": "Same result for every input, the empty string included, except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -260,7 +260,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.capitalize() instead of a guarded manual capitalisation.",
-      "notes": "Not identical: capitalize() is grapheme-aware (substringSafe) and returns \"\" for \"\" instead of throwing.",
+      "notes": "Same result for every input, the empty string included, except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -273,7 +273,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.capitalize() instead of a guarded manual capitalisation.",
-      "notes": "Not identical: capitalize() is grapheme-aware (substringSafe) and returns \"\" for \"\" instead of throwing.",
+      "notes": "Same result for every input, the empty string included, except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -286,8 +286,8 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.titleCase() (upper-case first char, lower-case the rest).",
-      "why": "Returns an empty string for empty input, where indexing the first character throws a RangeError. A first character made of several UTF-16 code units, such as an emoji, is not preserved correctly because the util mixes code-unit and grapheme indexing.",
-      "notes": "titleCase() is grapheme-aware and returns \"\" for \"\"; verify the lower-casing of the remainder is intended.",
+      "why": "Returns an empty string for empty input, where indexing the first character throws a RangeError. The util takes the whole first character (grapheme cluster), so a leading emoji or accented letter stays intact.",
+      "notes": "titleCase() returns \"\" for \"\" instead of throwing; otherwise identical except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases. Verify the lower-casing of the remainder is intended.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -300,7 +300,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.titleCase() (upper-case first char, lower-case the rest).",
-      "notes": "titleCase() is grapheme-aware and returns \"\" for \"\"; verify the lower-casing of the remainder is intended.",
+      "notes": "titleCase() returns \"\" for \"\" instead of throwing; otherwise identical except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases. Verify the lower-casing of the remainder is intended.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -313,7 +313,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.titleCase() (upper-case first char, lower-case the rest).",
-      "notes": "titleCase() is grapheme-aware and returns \"\" for \"\"; verify the lower-casing of the remainder is intended.",
+      "notes": "Identical except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases. Verify the lower-casing of the remainder is intended.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -326,7 +326,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.titleCase() (upper-case first char, lower-case the rest).",
-      "notes": "titleCase() is grapheme-aware and returns \"\" for \"\"; verify the lower-casing of the remainder is intended.",
+      "notes": "Identical except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases. Verify the lower-casing of the remainder is intended.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -339,8 +339,8 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.lowerCaseFirstChar().",
-      "why": "Returns an empty string for empty input, where indexing the first character throws a RangeError. A first character made of several UTF-16 code units, such as an emoji, is not preserved correctly because the util mixes code-unit and grapheme indexing.",
-      "notes": "lowerCaseFirstChar() is grapheme-aware and returns \"\" for \"\" instead of throwing.",
+      "why": "Returns an empty string for empty input, where indexing the first character throws a RangeError. The util takes the whole first character (grapheme cluster), so a leading emoji or accented letter stays intact.",
+      "notes": "lowerCaseFirstChar() returns \"\" for \"\" instead of throwing; otherwise identical except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util lower-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -353,7 +353,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.lowerCaseFirstChar().",
-      "notes": "lowerCaseFirstChar() is grapheme-aware and returns \"\" for \"\" instead of throwing.",
+      "notes": "lowerCaseFirstChar() returns \"\" for \"\" instead of throwing; otherwise identical except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util lower-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -366,7 +366,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.lowerCaseFirstChar().",
-      "notes": "lowerCaseFirstChar() is grapheme-aware and returns \"\" for \"\" instead of throwing.",
+      "notes": "Identical except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util lower-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -379,7 +379,7 @@
       "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.lowerCaseFirstChar().",
-      "notes": "lowerCaseFirstChar() is grapheme-aware and returns \"\" for \"\" instead of throwing.",
+      "notes": "Identical except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util lower-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -545,6 +545,7 @@
     {
       "id": "string.isEquals",
       "util": "StringAnalysisExtensions.isEquals",
+      "guards": {"noNullAwareInReceiver": ["$1", "$2"]},
       "pattern": "$1.toLowerCase() == $2.toLowerCase()",
       "replacement": "$1.isEquals($2, normalizeApostrophe: false)",
       "receiverType": "String",
@@ -553,12 +554,13 @@
       "matcher": "tokens",
       "message": "Consider string.isEquals(other) for case-insensitive equality.",
       "why": "States that the comparison ignores case, and returns false for a null argument instead of requiring a separate null check. The comparison is done on lowercased text.",
-      "notes": "normalizeApostrophe: false keeps the comparison identical; drop it if apostrophe variants should compare equal.",
+      "notes": "normalizeApostrophe: false keeps the comparison identical; drop it if apostrophe variants should compare equal. Not offered when either side uses ?. (the rewrite would return bool? or treat two nulls as unequal).",
       "import": "package:saropa_dart_utils/string/string_analysis_extensions.dart"
     },
     {
       "id": "string.isEquals",
       "util": "StringAnalysisExtensions.isEquals",
+      "guards": {"noNullAwareInReceiver": ["$1", "$2"]},
       "pattern": "$1.toUpperCase() == $2.toUpperCase()",
       "replacement": "$1.isEquals($2, normalizeApostrophe: false)",
       "receiverType": "String",
@@ -903,7 +905,7 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider string.getEverythingBefore(find) instead of split(...).first.",
-      "notes": "Differs only when the separator is empty; getEverythingBefore is grapheme-indexed. Dogfood: receiver may be a path context (`p.split(path).last` is List.last of path segments, not String.split); the separator must be a String (RegExp separators are excluded by guard).",
+      "notes": "Differs only when the separator is empty: split('').first is the first UTF-16 code unit, the util returns ''. Dogfood: receiver may be a path context (`p.split(path).last` is List.last of path segments, not String.split); the separator must be a String (RegExp separators are excluded by guard).",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
     {
@@ -920,8 +922,8 @@
       "needsResolve": true,
       "matcher": "tokens",
       "message": "Consider string.getEverythingAfterLast(find) instead of split(...).last.",
-      "why": "Avoids building a list of every segment just to read the last one. Results differ when characters made of several UTF-16 code units, such as emoji, precede the separator, because the util applies a code-unit index to grapheme-based slicing.",
-      "notes": "Differs only when the separator is empty; getEverythingAfterLast is grapheme-indexed. Dogfood: receiver may be a path context (`p.split(path).last` is List.last of path segments, not String.split); the separator must be a String (RegExp separators are excluded by guard).",
+      "why": "Avoids building a list of every segment just to read the last one. For a non-empty separator the result is the same, including text with emoji or combining marks.",
+      "notes": "Differs only when the separator is empty: split('').last is the last UTF-16 code unit, the util returns the whole string. Dogfood: receiver may be a path context (`p.split(path).last` is List.last of path segments, not String.split); the separator must be a String (RegExp separators are excluded by guard).",
       "import": "package:saropa_dart_utils/string/string_manipulation_extensions.dart"
     },
     {
@@ -1412,11 +1414,11 @@
       "replacement": "$1.splitIntoLines()",
       "receiverType": "String",
       "confidence": 0.9,
-      "safety": "safe",
+      "safety": "review",
       "matcher": "tokens",
       "message": "Consider string.splitIntoLines().",
       "why": "Handles Windows, classic Mac and Unix line endings without a hand-written RegExp. An empty input yields an unmodifiable list holding one empty string.",
-      "notes": "",
+      "notes": "For an empty string the util returns an unmodifiable const [''], where split returns a growable list, so a later add or removeLast throws UnsupportedError.",
       "import": "package:saropa_dart_utils/string/string_line_extensions.dart"
     },
     {

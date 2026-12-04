@@ -3,8 +3,6 @@
 /// Tree-shakeable: import only this file if you need edit distance.
 library;
 
-import 'string_extensions.dart';
-
 /// Utilities for Levenshtein edit distance and derived metrics.
 abstract final class LevenshteinUtils {
   LevenshteinUtils._();
@@ -126,9 +124,11 @@ abstract final class LevenshteinUtils {
       return false;
     }
     final int windowSize = target.length;
+    // distance() and the window bounds work in code units, so slice with
+    // code-unit substring; the grapheme-indexed substringSafe used before
+    // produced shifted or short windows when source held emoji.
     for (int i = 0; i <= source.length - windowSize; i++) {
-      final int end = (i + windowSize).clamp(0, source.length);
-      final String slice = source.substringSafe(i, end);
+      final String slice = source.substring(i, i + windowSize);
       if (distance(slice, target) <= maxDistance) return true;
     }
     return false;

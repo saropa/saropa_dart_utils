@@ -2,7 +2,6 @@
 library;
 
 import 'myers_diff_utils.dart';
-import 'string_extensions.dart';
 
 /// Result of applying a patch.
 sealed class ApplyPatchUtils {
@@ -113,13 +112,15 @@ List<String> _splitLines(String s) {
   int start = 0;
   for (int i = 0; i < s.length; i++) {
     // Cut just past each newline so the delimiter stays attached to its line.
+    // i and start are code-unit indexes, so slice with code-unit substring; the
+    // grapheme-indexed substringSafe used before mis-split lines after emoji.
     if (s[i] == '\n') {
-      out.add(s.substringSafe(start, i + 1));
+      out.add(s.substring(start, i + 1));
       start = i + 1;
     }
   }
   // Trailing text with no final newline becomes the last (newline-less) line.
-  if (start < s.length) out.add(s.substringSafe(start));
+  if (start < s.length) out.add(s.substring(start));
   return out;
 }
 
@@ -131,12 +132,13 @@ List<String> _opToLines(String text) {
   int start = 0;
   for (int i = 0; i < text.length; i++) {
     // Cut just past each newline so the delimiter stays attached to its line.
+    // Code-unit indexes, so code-unit substring (not grapheme substringSafe).
     if (text[i] == '\n') {
-      out.add(text.substringSafe(start, i + 1));
+      out.add(text.substring(start, i + 1));
       start = i + 1;
     }
   }
   // Trailing text without a final newline becomes the last line.
-  if (start < text.length) out.add(text.substringSafe(start));
+  if (start < text.length) out.add(text.substring(start));
   return out;
 }

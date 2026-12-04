@@ -50,7 +50,9 @@ List<int> parseHexToBytes(String hex) {
   final List<int> out = <int>[];
   // Stride 2: one hex byte is two chars.
   for (int i = 0; i < h.length; i += 2) {
-    final int? b = int.tryParse(h.substringSafe(i, i + 2), radix: 16);
+    // i strides over code units (h.length), so slice with code-unit
+    // substring rather than the grapheme-indexed substringSafe.
+    final int? b = int.tryParse(h.substring(i, i + 2), radix: 16);
     if (b == null) return <int>[];
     out.add(b);
   }

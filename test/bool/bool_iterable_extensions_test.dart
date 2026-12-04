@@ -133,4 +133,25 @@ void main() {
       ]);
     });
   });
+
+  // BUG-037 sibling: true and total counts came from separate iterations.
+  group('occurrences over a lazy source', () {
+    test('should iterate the source once per call', () {
+      int calls = 0;
+      final Iterable<bool> source = <bool>[true, false, true].map((bool v) {
+        calls++;
+        return v;
+      });
+      expect(source.mostOccurrences(), equals(const Occurrence<bool>(true, 2)));
+      expect(calls, 3);
+      expect(source.leastOccurrences(), equals(const Occurrence<bool>(false, 1)));
+      expect(calls, 6);
+    });
+
+    test('should return null for an empty lazy source', () {
+      final Iterable<bool> source = <bool>[].map((bool v) => v);
+      expect(source.mostOccurrences(), isNull);
+      expect(source.leastOccurrences(), isNull);
+    });
+  });
 }

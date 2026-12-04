@@ -5,6 +5,18 @@ import 'package:saropa_dart_utils/url/url_absolute_utils.dart';
 import 'package:saropa_dart_utils/url/url_query_utils.dart';
 
 void main() {
+  // BUG-038 sibling regression: an emptied query must not leave a bare '?'.
+  group('uriWithQueryParams delimiters', () {
+    test('removing every parameter drops the ?', () {
+      final Uri result = uriWithQueryParams(
+        Uri.parse('https://x.com/a?q=1#top'),
+        <String, String>{},
+        remove: <String>{'q'},
+      );
+      expect(result.toString(), 'https://x.com/a#top');
+    });
+  });
+
   group('pathChangeExtension', () {
     test('replaces an existing extension', () {
       expect(pathChangeExtension('photo.png', 'jpg'), 'photo.jpg');

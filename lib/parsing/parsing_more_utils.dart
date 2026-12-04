@@ -1,5 +1,3 @@
-import 'package:saropa_dart_utils/string/string_extensions.dart';
-
 /// Parsing More: parse int with base, validate URL/IP, parse port, validate hex, etc. Roadmap #326-335.
 /// Audited: 2026-06-12 11:26 EDT
 int? parseIntBase(String s, int radix) {
@@ -20,23 +18,35 @@ int? parseIntBase(String s, int radix) {
 /// Audited: 2026-06-12 11:26 EDT
 bool isValidUrlLoose(String s) => s.startsWith(RegExp(r'https?://', caseSensitive: false));
 
+/// One to three ASCII digits. Checked before `int.tryParse`, which
+/// also accepts `0x` prefixes, surrounding whitespace and a leading sign.
+final RegExp _ipv4PartPattern = RegExp(r'^[0-9]{1,3}$');
+
+/// ASCII digits only, for the same `int.tryParse` leniency in port numbers.
+final RegExp _digitsPattern = RegExp(r'^[0-9]+$');
+
 /// Returns `true` if [s] is a dotted-quad IPv4 address.
 ///
-/// Requires exactly four parts separated by dots, each a decimal integer in the
-/// range 0–255. Returns `false` for any other shape or out-of-range octet.
+/// Requires exactly four parts separated by dots, each one to three ASCII digits
+/// with a value in the range 0–255. Signs, whitespace and hex forms are
+/// rejected. Leading zeros (`01`) are accepted and read as decimal; use
+/// `parseIpv4` when only the canonical form is allowed.
 ///
 /// Example:
 /// ```dart
 /// isValidIpv4('192.168.0.1'); // true
 /// isValidIpv4('256.0.0.1'); // false
+/// isValidIpv4('0x1F.0.0.1'); // false
 /// ```
 /// Audited: 2026-06-12 11:26 EDT
 bool isValidIpv4(String s) {
   final List<String> parts = s.split('.');
   if (parts.length != 4) return false;
   for (final String p in parts) {
-    final int? n = int.tryParse(p);
-    if (n == null || n < 0 || n > 255) return false;
+    // Shape check first: only plain digits may reach the numeric parse.
+    if (!_ipv4PartPattern.hasMatch(p)) return false;
+    // Digits cannot be negative, so only the upper bound needs checking.
+    if (int.parse(p) > 255) return false;
   }
   return true;
 }
@@ -44,8 +54,8 @@ bool isValidIpv4(String s) {
 /// Extracts the port number from a `host:port` string in [hostPort].
 ///
 /// Splits on the last colon so IPv6-style hosts do not break the host portion.
-/// Returns `null` if there is no colon or the trailing segment is not an
-/// integer.
+/// Returns `null` if there is no colon or the trailing segment is not made of
+/// ASCII digits only (signs, whitespace and `0x` forms are rejected).
 ///
 /// Example:
 /// ```dart
@@ -56,7 +66,14 @@ bool isValidIpv4(String s) {
 int? parsePortFromHostPort(String hostPort) {
   final int colon = hostPort.lastIndexOf(':');
   if (colon == -1) return null;
-  return int.tryParse(hostPort.substringSafe(colon + 1));
+  // lastIndexOf gives a code-unit offset, so slice with code-unit substring;
+  // the grapheme-indexed substringSafe used before misread the port when the
+  // host held emoji or combining marks.
+  final String port = hostPort.substring(colon + 1);
+  // int.tryParse alone would accept ' 80', '+80', '-1' and '0x50' as ports.
+  if (!_digitsPattern.hasMatch(port)) return null;
+  // Still tryParse: a very long digit run can exceed the int range.
+  return int.tryParse(port);
 }
 
 /// Parses `key=value` lines from [input] into a map.
@@ -78,7 +95,9 @@ Map<String, String> parseKeyValueLines(String input, {String separator = '='}) {
     if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
     final int i = trimmed.indexOf(separator);
     if (i == -1) continue;
-    out[trimmed.substringSafe(0, i).trim()] = trimmed.substringSafe(i + separator.length).trim();
+    // indexOf gives a code-unit offset, so slice with code-unit substring (the
+    // grapheme-indexed substringSafe mis-split keys containing emoji).
+    out[trimmed.substring(0, i).trim()] = trimmed.substring(i + separator.length).trim();
   }
   return out;
 }

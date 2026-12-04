@@ -3,7 +3,7 @@
 **File:** `README.md` (lines ~154, 185, 207, 227, 247, 300) and `assets/cards/*.png`
 **Severity:** 🟢 Low
 **Category:** Documentation
-**Status:** Open
+**Status:** Fix Ready
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -98,6 +98,17 @@ group('README card examples', () {
 
 ---
 
+## Changes Made
+
+- All 12 cards regenerated with `python scripts/make_cards.py` (1920 px wide, heights as in the table, 0 wrapped lines) and viewed in both themes. Every printed output, including `redactPhone()` (`'+* (***) ***-4567'`), matches the captured library value. Card text is unchanged, so README `alt` text is unchanged. Pixel difference from the previous images is anti-aliasing only (maximum channel difference 10 of 255).
+- Card source is `scripts/modules/cards_data.py`.
+- Installed Edge returned no output from headless `--dump-dom`; new `scripts/modules/cards_browser.py` probes each browser and uses the first that works (Chrome).
+- Added `test/readme_examples_test.dart`; it passes (run 2026-12-03 with the other focused tests, `flutter test --no-pub`).
+
+Remaining: after push, view the cards on GitHub and pub.dev (they load from `main`). This cannot be done from the agent session.
+
+---
+
 ## Environment
 
 Not environment-specific. Needs a machine that can render the cards.
@@ -110,3 +121,5 @@ Not environment-specific. Needs a machine that can render the cards.
 |---|---|---|
 | 2026-12-01 | Open | Filed locally at the owner's request. Reason for retake not recorded; outputs not yet re-verified. |
 | 2026-12-01 | Open | Generator now exists (`scripts/make_cards.py`, commit f90b034, merged here). Its report (`readme-screenshot-cards.md`) says a run produced 12 PNGs byte-identical to the committed ones, so the cards were regenerated but not changed or retaken; rendering on GitHub/pub.dev and non-Windows regeneration are unverified. Stays open until the owner's retake is done. The 'no generator' text in Root Cause is outdated. |
+| 2026-12-03 | Fix Ready | Cards retaken and verified; browser probe and README examples test added. Test not run; GitHub/pub.dev rendering not viewed. |
+| 2026-12-03 | Fix Ready | `test/readme_examples_test.dart` passes. Changes committed and pushed; stays open until the cards are viewed on GitHub and pub.dev. |

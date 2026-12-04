@@ -312,4 +312,30 @@ void main() {
     );
     test('12. Single occurrence', () => expect('(only)'.betweenLast('(', ')'), 'only'));
   });
+
+  // BUG-035: indexOf offsets are code units and must be sliced with
+  // code-unit substring, not the grapheme-indexed substringSafe.
+  group('BUG-035 delimiter slicing after emoji', () {
+    test('between should find content after an emoji', () {
+      expect('👋(a)b'.between('(', ')'), 'a');
+    });
+
+    test('between with no end should return the tail after an emoji', () {
+      expect('👋(abc'.between('(', ')'), 'abc');
+    });
+
+    test('betweenLast should keep a combining mark before the delimiter', () {
+      expect('e\u0301(a)(b)'.betweenLast('(', ')'), 'b');
+    });
+
+    test('betweenResult should split content and remaining after an emoji', () {
+      final BetweenResult? result = '👋 [x] y'.betweenResult('[', ']');
+      expect(result?.content, 'x');
+      expect(result?.remaining, '👋 y');
+    });
+
+    test('betweenBrackets should find content after an emoji', () {
+      expect('👋 (inner)'.betweenBrackets(), 'inner');
+    });
+  });
 }

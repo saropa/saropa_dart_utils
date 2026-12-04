@@ -921,6 +921,39 @@ void main() {
     }
   });
 
+  // BUG-039: `a?.name.isEquals(x)` is a bool? where the manual form was a
+  // bool, so a null-aware operand on either side must veto the rule.
+  test('string.isEquals is not offered for a null-aware operand', () {
+    for (final pattern in <String>[
+      r'$1.toLowerCase() == $2.toLowerCase()',
+      r'$1.toUpperCase() == $2.toUpperCase()',
+    ]) {
+      final m = only('string.isEquals', pattern);
+      final op = pattern.contains('Lower') ? 'toLowerCase' : 'toUpperCase';
+      expect(
+        m.scanSource(_wrap('n?.trim().$op() == s.$op()'), 'lib/t.dart'),
+        isEmpty,
+        reason: pattern,
+      );
+      expect(
+        m.scanSource(_wrap('s.$op() == n?.trim().$op()'), 'lib/t.dart'),
+        isEmpty,
+        reason: pattern,
+      );
+    }
+  });
+
+  // BUG-039: an empty input gives an unmodifiable list from the util, so the
+  // rewrite must not be applied without review.
+  test('string.splitIntoLines is a review fix', () {
+    final m = only('string.splitIntoLines', r"$1.split(RegExp(r'\r\n|\r|\n'))");
+    final found = m.scanSource(
+      _wrap(r"s.split(RegExp(r'\r\n|\r|\n'))"),
+      'lib/t.dart',
+    );
+    expect(found.single.fix?.safety, 'review');
+  });
+
   for (final c in _cases) {
     group('${c.id}  ${c.pattern}', () {
       test('positive: matches and fix parses', () {

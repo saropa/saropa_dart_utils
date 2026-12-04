@@ -521,4 +521,76 @@ void main() {
       expect('b'.prefixNotEmpty(''), 'b');
     });
   });
+
+  // BUG-035: code-unit offsets (indexOf, String.length) must be cut with
+  // code-unit substring, and grapheme counts with grapheme slices.
+  group('BUG-035 code-unit and grapheme index consistency', () {
+    test('getEverythingBefore should cut after an emoji', () {
+      expect('👋a-b'.getEverythingBefore('-'), '👋a');
+    });
+
+    test('getEverythingAfter should cut after an emoji', () {
+      expect('👋a-b'.getEverythingAfter('-'), 'b');
+    });
+
+    test('getEverythingAfterLast should cut after an emoji', () {
+      expect('👋a-b-c'.getEverythingAfterLast('-'), 'c');
+    });
+
+    test('getEverythingBefore and After should keep a combining mark', () {
+      expect('e\u0301-x'.getEverythingBefore('-'), 'e\u0301');
+      expect('e\u0301-x'.getEverythingAfter('-'), 'x');
+    });
+
+    test('removeLastOccurrence should cut after an emoji', () {
+      expect('👋a-b-c'.removeLastOccurrence('-'), '👋a-bc');
+    });
+
+    test('removeWrappingChar should remove an emoji wrapper', () {
+      expect('👋abc👋'.removeWrappingChar('👋'), 'abc');
+    });
+
+    test('removeWrappingChar should keep emoji content', () {
+      expect('"👋"'.removeWrappingChar('"'), '👋');
+    });
+
+    test('removeStart should remove an emoji prefix exactly', () {
+      expect('👋 hi'.removeStart('👋 '), 'hi');
+      expect('👋x'.removeStart('👋'), 'x');
+    });
+
+    test('removeStart case-insensitive should keep trailing emoji', () {
+      expect('ABCdef👋'.removeStart('abc', isCaseSensitive: false), 'def👋');
+    });
+
+    test('removeLeadingAndTrailing should remove emoji find', () {
+      expect('👋a👋'.removeLeadingAndTrailing('👋'), 'a');
+    });
+
+    test('removeLeadingAndTrailing should keep emoji content', () {
+      expect('x👋x'.removeLeadingAndTrailing('x'), '👋');
+    });
+
+    test('replaceLastNCharacters should count a trailing emoji as one', () {
+      expect('ab👋'.replaceLastNCharacters(1, '*'), 'ab*');
+      expect('👋👋ab'.replaceLastNCharacters(2, '*'), '👋👋**');
+    });
+
+    test('insert should use grapheme positions', () {
+      expect('👋c'.insert('b', 1), '👋bc');
+      expect('👋'.insert('x', 1), '👋x');
+    });
+
+    test('insert should reject a position past the last grapheme', () {
+      expect('👋'.insert('x', 2), '👋');
+    });
+
+    test('getRandomChar should return a whole emoji', () {
+      expect(<String>['👋', '👍'], contains('👋👍'.getRandomChar()));
+    });
+
+    test('getRandomChar should keep a combining mark with its letter', () {
+      expect('e\u0301'.getRandomChar(), 'e\u0301');
+    });
+  });
 }

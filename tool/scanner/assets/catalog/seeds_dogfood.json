@@ -133,7 +133,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.capitalize(): upper-cases the first character.",
-      "notes": "Identical including the empty string (the util returns the empty receiver unchanged).",
+      "notes": "Identical including the empty string (the util returns the empty receiver unchanged), except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {
@@ -151,7 +151,7 @@
       "safety": "safe",
       "matcher": "tokens",
       "message": "Consider string.capitalize(): upper-cases the first character.",
-      "notes": "Identical including the empty string.",
+      "notes": "Identical including the empty string, except a cased letter outside the Basic Multilingual Plane (such as Deseret), which only the util upper-cases.",
       "import": "package:saropa_dart_utils/string/string_case_extensions.dart"
     },
     {

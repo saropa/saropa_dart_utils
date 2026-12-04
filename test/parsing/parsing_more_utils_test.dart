@@ -32,6 +32,13 @@ void main() {
     test('too many parts invalid', () => expect(isValidIpv4('1.2.3.4.5'), isFalse));
     test('non-numeric octet invalid', () => expect(isValidIpv4('1.2.x.4'), isFalse));
     test('empty invalid', () => expect(isValidIpv4(''), isFalse));
+    // BUG-038 regression: forms int.tryParse accepts but a dotted quad does not.
+    test('hex octet invalid', () => expect(isValidIpv4('0x1F.0.0.1'), isFalse));
+    test('leading space invalid', () => expect(isValidIpv4(' 1.0.0.1'), isFalse));
+    test('trailing newline invalid', () => expect(isValidIpv4('1.0.0.1\n'), isFalse));
+    test('signed octets invalid', () => expect(isValidIpv4('+1.0.0.-0'), isFalse));
+    test('four-digit octet invalid', () => expect(isValidIpv4('0001.0.0.1'), isFalse));
+    test('non-ASCII digit invalid', () => expect(isValidIpv4('\u0661.0.0.1'), isFalse));
     test('negative octet invalid', () => expect(isValidIpv4('1.-2.3.4'), isFalse));
   });
 
@@ -41,6 +48,13 @@ void main() {
     test('non-numeric port returns null', () => expect(parsePortFromHostPort('host:abc'), isNull));
     test('splits on last colon', () => expect(parsePortFromHostPort('a:b:1234'), 1234));
     test('empty port returns null', () => expect(parsePortFromHostPort('host:'), isNull));
+    // Sibling of BUG-038: int.tryParse leniency must not leak into ports.
+    test('hex, signed and padded ports return null', () {
+      expect(parsePortFromHostPort('host:0x50'), isNull);
+      expect(parsePortFromHostPort('host:+80'), isNull);
+      expect(parsePortFromHostPort('host:-1'), isNull);
+      expect(parsePortFromHostPort('host: 80'), isNull);
+    });
   });
 
   group('parseKeyValueLines', () {
@@ -88,5 +102,17 @@ void main() {
     test('single number', () => expect(parseDottedDecimal('42'), <int>[42]));
     test('empty string yields empty list', () => expect(parseDottedDecimal(''), <int>[]));
     test('all non-numeric yields empty list', () => expect(parseDottedDecimal('a.b.c'), <int>[]));
+  });
+
+  // BUG-035: code-unit offsets from indexOf/lastIndexOf were sliced with the
+  // grapheme-indexed substringSafe.
+  group('BUG-035 parsing after emoji', () {
+    test('parsePortFromHostPort should read the full port after an emoji host', () {
+      expect(parsePortFromHostPort('👋.example:8080'), 8080);
+    });
+
+    test('parseKeyValueLines should split an emoji key', () {
+      expect(parseKeyValueLines('👋 = 1\nb=2'), <String, String>{'👋': '1', 'b': '2'});
+    });
   });
 }

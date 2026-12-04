@@ -8665,7 +8665,7 @@
       "safety": "review",
       "notes": "bool endsWithAny(List<String> find)",
       "matcher": "reference",
-      "message": "Returns `true` if this string ends with any character in [find]."
+      "message": "Returns `true` if this string ends with any non-empty suffix in [find]."
     },
     {
       "id": "string.endsWithPunctuation",
@@ -8953,7 +8953,7 @@
       "safety": "review",
       "notes": "String getEverythingAfter(String find)",
       "matcher": "reference",
-      "message": "Returns the substringSafe after the first occurrence of [find]."
+      "message": "Returns the substring after the first occurrence of [find]."
     },
     {
       "id": "string.getEverythingAfterLast",
@@ -8965,7 +8965,7 @@
       "safety": "review",
       "notes": "String getEverythingAfterLast(String find)",
       "matcher": "reference",
-      "message": "Returns the substringSafe after the last occurrence of [find]."
+      "message": "Returns the substring after the last occurrence of [find]."
     },
     {
       "id": "string.getEverythingBefore",
@@ -11641,7 +11641,7 @@
       "safety": "review",
       "notes": "Uri removeQuery({bool removeFragment = true})",
       "matcher": "reference",
-      "message": "Returns a new URI with query parameters removed."
+      "message": "Returns a new URI with the query removed, including its `?` delimiter."
     },
     {
       "id": "url.replaceHost",
@@ -11677,7 +11677,7 @@
       "safety": "review",
       "notes": "Uri stripFragment(Uri uri)",
       "matcher": "reference",
-      "message": "Returns [uri] with its fragment (`#...`) removed."
+      "message": "Returns [uri] with its fragment (`#...`) removed, including the `#`."
     },
     {
       "id": "url.uriWithQueryParams",

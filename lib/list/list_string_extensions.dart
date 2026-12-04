@@ -1,3 +1,4 @@
+import 'package:characters/characters.dart';
 import 'package:collection/collection.dart';
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/list/list_extensions.dart';
@@ -66,55 +67,67 @@ extension ListStringExtensions on List<String> {
 
   /// Returns the longest common prefix of all strings in this list.
   ///
-  /// Returns empty string if list is empty or any element is empty.
+  /// Returns empty string if list is empty or any element is empty. Compares
+  /// whole characters (grapheme clusters), so the result never ends in half
+  /// an emoji or a letter without its combining mark.
   ///
   /// Example:
   /// ```dart
   /// ['flower', 'flow', 'flight'].commonPrefix();  // 'fl'
   /// ['a', 'b'].commonPrefix();  // ''
+  /// ['👋a', '👍b'].commonPrefix();  // ''
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String commonPrefix() {
     if (isEmpty) return '';
-    String prefix = this[0];
-    for (int i = 1; i < length; i++) {
-      final String s = this[i];
-      final int maxLen = prefix.length < s.length ? prefix.length : s.length;
-      int j = 0;
-      while (j < maxLen && prefix[j] == s[j]) {
-        j++;
-      }
-      prefix = prefix.replaceRange(j, prefix.length, '');
+    // Graphemes, not code units: '👋' and '👍' share their high surrogate, so
+    // the code-unit scan returned a lone surrogate as the "common prefix".
+    List<String> prefix = this[0].characters.toList();
+    for (final String s in skip(1)) {
+      prefix = prefix.sublist(0, _leadingMatchCount(prefix, s.characters.toList()));
       if (prefix.isEmpty) return '';
     }
-    return prefix;
+    return prefix.join();
   }
 
   /// Returns the longest common suffix of all strings in this list.
   ///
-  /// Returns empty string if list is empty or any element is empty.
+  /// Returns empty string if list is empty or any element is empty. Compares
+  /// whole characters (grapheme clusters), so the result never starts with
+  /// half an emoji or a stray combining mark.
   ///
   /// Example:
   /// ```dart
-  /// ['ending', 'ding'].commonSuffix();  // 'ing'
+  /// ['ending', 'ding'].commonSuffix();  // 'ding'
+  /// ['a😀', 'b😁'].commonSuffix();  // ''
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String commonSuffix() {
     if (isEmpty) return '';
-    String suffix = this[0];
-    for (int i = 1; i < length; i++) {
-      final String s = this[i];
-      final int maxLen = suffix.length < s.length ? suffix.length : s.length;
-      int j = 0;
-      while (j < maxLen && suffix[suffix.length - 1 - j] == s[s.length - 1 - j]) {
-        j++;
-      }
-      suffix = suffix.replaceRange(0, suffix.length - j, '');
+    // Graphemes, reversed so the shared prefix count gives the suffix length.
+    // The code-unit scan split surrogate pairs that share a low surrogate.
+    List<String> suffix = this[0].characters.toList().reversed.toList();
+    for (final String s in skip(1)) {
+      final List<String> other = s.characters.toList().reversed.toList();
+      suffix = suffix.sublist(0, _leadingMatchCount(suffix, other));
       if (suffix.isEmpty) return '';
     }
-    return suffix;
+    return suffix.reversed.join();
+  }
+
+  /// Number of leading positions where [a] and [b] hold equal entries.
+  ///
+  /// Shared by [commonPrefix] and [commonSuffix] (which passes reversed lists).
+  static int _leadingMatchCount(List<String> a, List<String> b) {
+    final int maxLen = a.length < b.length ? a.length : b.length;
+    int i = 0;
+    // Stop at the first mismatch or the end of the shorter list.
+    while (i < maxLen && a[i] == b[i]) {
+      i++;
+    }
+    return i;
   }
 
   /// Returns the first element that is not equal to [value].

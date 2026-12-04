@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/json/json_epoch_scale.dart';
-import 'package:saropa_dart_utils/string/string_extensions.dart';
+import 'package:saropa_dart_utils/string/string_case_extensions.dart';
 
 /// Milliseconds per second, used for epoch timestamp conversion.
 const int _millisecondsPerSecond = 1000;
@@ -172,17 +172,16 @@ abstract final class JsonTypeUtils {
     return result.isEmpty ? null : result;
   }
 
-  /// Capitalizes the first letter of each word in [input].
+  /// Capitalizes the first letter of each word in [input] and lowercases the
+  /// rest of the word. The first letter is a whole grapheme cluster, so a
+  /// word starting with an emoji or an accented letter is kept intact.
   /// Audited: 2026-06-12 11:26 EDT
   static String _capitalizeWords(String input) => input
       .split(' ')
-      .map(
-        (String w) {
-          if (w.isEmpty) return w;
-
-          return '${w[0].toUpperCase()}${w.substringSafe(1).toLowerCase()}';
-        },
-      )
+      // Delegate to the grapheme-safe capitalize(): the old inline
+      // w[0] + w.substringSafe(1) mixed a code unit with a grapheme index, so it
+      // split a leading emoji and dropped a decomposed accent's combining mark.
+      .map((String w) => w.capitalize(makeLowerCaseRemaining: true))
       .join(' ');
 
   /// Returns a [DateTime] parsed from [json], or `null` if conversion is not

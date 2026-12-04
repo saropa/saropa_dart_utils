@@ -97,4 +97,17 @@ void main() {
       );
     });
   });
+
+  // BUG-035: Match offsets are code units; slicing them by grapheme leaked a
+  // stray quote term when the query held emoji.
+  group('BUG-035 parseSearchQuery with emoji', () {
+    test('should not leak a quote character after an emoji word', () {
+      expect(
+        SearchQueryParserUtils.parseSearchQuery(
+          '👋 "a b" c',
+        ).map((QueryTerm t) => t.text).toList(),
+        <String>['👋', 'a b', 'c'],
+      );
+    });
+  });
 }

@@ -1,6 +1,20 @@
+import 'package:characters/characters.dart';
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/list/list_extensions.dart';
 import 'package:saropa_dart_utils/string/string_extensions.dart';
+
+/// Splits [s] into its first grapheme cluster and everything after it.
+///
+/// Both halves are cut at the same code-unit boundary, so an emoji (surrogate
+/// pair) or a base letter plus combining mark stays whole. Previously callers
+/// paired `this[0]` (one UTF-16 code unit) with `substringSafe(1)` (skips one
+/// whole grapheme), which split surrogate pairs and dropped combining marks.
+/// Callers must guard against an empty [s].
+(String, String) _splitFirstGrapheme(String s) {
+  final String first = s.characters.first;
+
+  return (first, s.substring(first.length));
+}
 
 final RegExp _allLetterLowerCaseRegex = RegExp(r'^[\p{Ll}]+$', unicode: true);
 
@@ -122,9 +136,12 @@ extension StringCaseExtensions on String {
     return capitalizedWords.join(' ');
   }
 
-  /// Converts the first character of the string to lowercase, leaving the rest of the string unchanged.
+  /// Converts the first character (grapheme cluster) of the string to
+  /// lowercase, leaving the rest of the string unchanged.
   ///
-  /// If the string is empty, it returns an empty string.
+  /// If the string is empty, it returns an empty string. The first character
+  /// is a whole grapheme cluster, so a leading emoji or a letter followed by a
+  /// combining mark (e.g. `'E'` + U+0301) is kept intact.
   ///
   /// Returns:
   /// A new string with the first character in lowercase, or an empty string if the original string is empty.
@@ -133,15 +150,25 @@ extension StringCaseExtensions on String {
   /// ```dart
   /// 'MixedCase'.lowerCaseFirstChar(); // Returns 'mixedCase'
   /// 'lowercase'.lowerCaseFirstChar(); // Returns 'lowercase'
+  /// '👋Ab'.lowerCaseFirstChar();      // Returns '👋Ab'
   /// ''.lowerCaseFirstChar();        // Returns ''
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
-  String lowerCaseFirstChar() => isEmpty ? '' : this[0].toLowerCase() + substringSafe(1);
+  String lowerCaseFirstChar() {
+    if (isEmpty) return '';
+    // Grapheme-safe split (see _splitFirstGrapheme) instead of this[0].
+    final (String first, String rest) = _splitFirstGrapheme(this);
 
-  /// Converts the first character of the string to uppercase, leaving the rest of the string unchanged.
+    return first.toLowerCase() + rest;
+  }
+
+  /// Converts the first character (grapheme cluster) of the string to
+  /// uppercase, leaving the rest of the string unchanged.
   ///
-  /// If the string is empty, it returns an empty string.
+  /// If the string is empty, it returns an empty string. The first character
+  /// is a whole grapheme cluster, so a leading emoji or a letter followed by a
+  /// combining mark (e.g. `'e'` + U+0301 becomes `'E'` + U+0301) is kept intact.
   ///
   /// Returns:
   /// A new string with the first character in uppercase, or an empty string if the original string is empty.
@@ -150,15 +177,24 @@ extension StringCaseExtensions on String {
   /// ```dart
   /// 'mixedCase'.upperCaseFirstChar(); // Returns 'MixedCase'
   /// 'UPPERCASE'.upperCaseFirstChar(); // Returns 'UPPERCASE'
+  /// '👋ab'.upperCaseFirstChar();      // Returns '👋ab'
   /// ''.upperCaseFirstChar();        // Returns ''
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
-  String upperCaseFirstChar() => isEmpty ? '' : this[0].toUpperCase() + substringSafe(1);
+  String upperCaseFirstChar() {
+    if (isEmpty) return '';
+    // Grapheme-safe split (see _splitFirstGrapheme) instead of this[0].
+    final (String first, String rest) = _splitFirstGrapheme(this);
+
+    return first.toUpperCase() + rest;
+  }
 
   /// Converts the string to title case, capitalizing the first letter and lowercasing the rest.
   ///
-  /// If the string is empty, it returns an empty string.
+  /// If the string is empty, it returns an empty string. The first character
+  /// is a whole grapheme cluster, so a leading emoji or combining-mark cluster
+  /// is kept intact.
   ///
   /// Returns:
   /// A new string in title case, or an empty string if the original string is empty.
@@ -167,11 +203,18 @@ extension StringCaseExtensions on String {
   /// ```dart
   /// 'mIxEd cAsE'.titleCase(); // Returns 'Mixed case'
   /// 'TITLE CASE'.titleCase(); // Returns 'Title case'
+  /// '👋AB'.titleCase();       // Returns '👋ab'
   /// ''.titleCase();           // Returns ''
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
-  String titleCase() => isEmpty ? '' : this[0].toUpperCase() + substringSafe(1).toLowerCase();
+  String titleCase() {
+    if (isEmpty) return '';
+    // Grapheme-safe split (see _splitFirstGrapheme) instead of this[0].
+    final (String first, String rest) = _splitFirstGrapheme(this);
+
+    return first.toUpperCase() + rest.toLowerCase();
+  }
 
   /// Converts only the Latin alphabetic characters (a-z) in the string to uppercase, leaving
   /// other characters unchanged.
@@ -242,6 +285,10 @@ extension StringCaseExtensions on String {
   ///   - `lowerCaseRemaining`: A boolean value. If `true`, converts the remaining characters to
   ///  lowercase. Defaults to `false`.
   ///
+  /// The first letter is the first grapheme cluster, so a leading emoji
+  /// (`'👋ab'` stays `'👋ab'`) or a decomposed accent (`'e'` + U+0301 becomes
+  /// `'E'` + U+0301) is kept whole.
+  ///
   /// Returns:
   /// A new string with the first letter capitalized. Returns the original string if it is empty.
   ///
@@ -249,6 +296,7 @@ extension StringCaseExtensions on String {
   /// ```dart
   /// 'lowercase'.capitalize(); // Returns 'Lowercase'
   /// 'mIxEd'.capitalize(lowerCaseRemaining: true); // Returns 'Mixed'
+  /// '👋ab'.capitalize();      // Returns '👋ab'
   /// ''.capitalize();        // Returns ''
   /// ```
   /// Audited: 2026-06-12 11:26 EDT
@@ -259,12 +307,16 @@ extension StringCaseExtensions on String {
       return this;
     }
 
+    // Grapheme-safe split: this[0] + substringSafe(1) split surrogate pairs
+    // and dropped combining marks (see _splitFirstGrapheme).
+    final (String first, String rest) = _splitFirstGrapheme(this);
+
     // https://stackoverflow.com/questions/29628989/how-to-capitalize-the-first-letter-of-a-string-in-dart
     if (makeLowerCaseRemaining) {
-      return '${this[0].toUpperCase()}${substringSafe(1).toLowerCase()}';
+      return '${first.toUpperCase()}${rest.toLowerCase()}';
     }
 
-    return '${this[0].toUpperCase()}${substringSafe(1)}';
+    return '${first.toUpperCase()}$rest';
   }
 
   /// Extracts and concatenates only the uppercase letters from the string.

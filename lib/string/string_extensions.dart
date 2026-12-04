@@ -248,7 +248,10 @@ extension StringExtensions on String {
       return '${characters.take(cutoff).toString()}$ellipsis';
     }
 
-    final String trimmed = searchWindow.substringSafe(0, lastSpaceIndex).trimRight();
+    // lastIndexOf returns a code-unit offset, so cut with code-unit substring;
+    // the grapheme-indexed substringSafe used before kept text past the space
+    // whenever an emoji or combining mark came earlier in the window.
+    final String trimmed = searchWindow.substring(0, lastSpaceIndex).trimRight();
 
     return '$trimmed$ellipsis';
   }

@@ -70,4 +70,15 @@ void main() {
       );
     });
   });
+
+  // BUG-035: windows are sliced by code unit to match distance().
+  group('BUG-035 fuzzyContains with emoji', () {
+    test('should find an emoji-containing target', () {
+      expect(LevenshteinUtils.fuzzyContains('say 👋 now', '👋 n', 0), isTrue);
+    });
+
+    test('should not match unrelated text in emoji source', () {
+      expect(LevenshteinUtils.fuzzyContains('👋👋👋', 'ab', 0), isFalse);
+    });
+  });
 }

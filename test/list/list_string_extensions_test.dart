@@ -6,10 +6,30 @@ void main() {
     test('basic', () => expect(<String>['flower', 'flow', 'flight'].commonPrefix(), 'fl'));
     test('no common', () => expect(<String>['a', 'b'].commonPrefix(), ''));
     test('empty list', () => expect(<String>[].commonPrefix(), ''));
+    // Regression: '👋' and '👍' share a high surrogate, so the code-unit scan
+    // returned a lone surrogate instead of ''.
+    test('should not split an emoji when emoji share a surrogate', () {
+      expect(<String>['👋a', '👍b'].commonPrefix(), '');
+      expect(<String>['👋a', '👋b'].commonPrefix(), '👋');
+    });
+    // Regression: 'e' + U+0301 vs 'e' + U+0300 kept 'e' and dropped the mark.
+    test('should not split a letter from its combining mark', () {
+      expect(<String>['éx', 'èx'].commonPrefix(), '');
+    });
   });
   group('commonSuffix', () {
     test('basic', () => expect(<String>['ending', 'ding'].commonSuffix(), 'ding'));
     test('full suffix', () => expect(<String>['abc', 'bc'].commonSuffix(), 'bc'));
+    // Regression: '😀' and '😁' share a high surrogate but differ in the low
+    // one; graphemes must be compared whole.
+    test('should not split an emoji at the end', () {
+      expect(<String>['a😀', 'b😁'].commonSuffix(), '');
+      expect(<String>['a😀', 'b😀'].commonSuffix(), '😀');
+    });
+    // Regression: the code-unit scan returned a bare combining mark.
+    test('should not return a stray combining mark', () {
+      expect(<String>['xé', 'xá'].commonSuffix(), '');
+    });
   });
 
   group('joinDisplayList', () {

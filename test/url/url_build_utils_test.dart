@@ -2,22 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:saropa_dart_utils/url/url_build_utils.dart';
 
 void main() {
-  // NOTE on the trailing '#': both buildUri and stripFragment call
-  // Uri.replace(fragment: ''). Dart's Uri treats an empty-but-present fragment
-  // as "has a fragment", so toString() renders a trailing '#'. The fragment
-  // CONTENT is correctly removed (uri.fragment == ''); only the rendered
-  // separator remains. Assertions below pin the real toString() output.
+  // Fragments must be removed entirely: no trailing '#' in toString().
   group('buildUri', () {
-    test('returns base (with empty-fragment marker) when no path or query', () {
+    test('returns base unchanged when no path or query', () {
       final Uri uri = buildUri('https://example.com/a');
-      expect(uri.toString(), 'https://example.com/a#');
+      expect(uri.toString(), 'https://example.com/a');
       expect(uri.fragment, '');
     });
 
     test('resolves a path against the base', () {
       expect(
         buildUri('https://example.com/base/', path: 'sub/page').toString(),
-        'https://example.com/base/sub/page#',
+        'https://example.com/base/sub/page',
       );
     });
 
@@ -35,15 +31,15 @@ void main() {
     test('strips fragment content from the base', () {
       final Uri uri = buildUri('https://example.com/a#top');
       expect(uri.fragment, '');
-      expect(uri.toString(), 'https://example.com/a#');
+      expect(uri.toString(), 'https://example.com/a');
     });
 
     test('accepts an http scheme', () {
-      expect(buildUri('http://example.com').toString(), 'http://example.com#');
+      expect(buildUri('http://example.com').toString(), 'http://example.com');
     });
 
     test('accepts scheme case-insensitively', () {
-      expect(buildUri('HTTPS://example.com/a').toString(), 'https://example.com/a#');
+      expect(buildUri('HTTPS://example.com/a').toString(), 'https://example.com/a');
     });
 
     test('empty query map produces no query string', () {
@@ -64,16 +60,30 @@ void main() {
   });
 
   group('stripFragment', () {
-    test('removes the fragment content (leaving the empty-fragment marker)', () {
+    test('removes the fragment and its delimiter', () {
       final Uri uri = stripFragment(Uri.parse('https://x.com/a#top'));
       expect(uri.fragment, '');
-      expect(uri.toString(), 'https://x.com/a#');
+      expect(uri.toString(), 'https://x.com/a');
     });
 
-    test('a fragment-free uri gains the empty-fragment marker', () {
+    test('a fragment-free uri is unchanged', () {
       final Uri uri = stripFragment(Uri.parse('https://x.com/a'));
       expect(uri.fragment, '');
-      expect(uri.toString(), 'https://x.com/a#');
+      expect(uri.toString(), 'https://x.com/a');
+    });
+  });
+
+  // BUG-038 regression: the query must survive while the fragment disappears.
+  group('stripFragment delimiters', () {
+    test('keeps the query and drops the #', () {
+      expect(stripFragment(Uri.parse('https://x.com/a?q=1#top')).toString(), 'https://x.com/a?q=1');
+    });
+
+    test('buildUri with a query has no trailing #', () {
+      expect(
+        buildUri('https://x.com/a#top', query: <String, String>{'q': '1'}).toString(),
+        'https://x.com/a?q=1',
+      );
     });
   });
 }

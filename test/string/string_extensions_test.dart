@@ -1670,4 +1670,12 @@ void main() {
       () => expect('你好\n世界'.collapseMultilineString(cropLength: 10), '你好 世界'),
     );
   });
+
+  // BUG-035: lastIndexOf gives a code-unit offset; slicing it with the
+  // grapheme-indexed substringSafe kept text past the space after emoji.
+  group('BUG-035 truncateWithEllipsisPreserveWords with emoji', () {
+    test('should cut at the last space after leading emoji', () {
+      expect('👋👋 hello world'.truncateWithEllipsisPreserveWords(8), '👋👋 hello\u2026');
+    });
+  });
 }

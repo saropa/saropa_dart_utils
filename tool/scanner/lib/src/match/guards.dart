@@ -13,12 +13,20 @@
 ///
 /// Also `"holeIsNotNullLiteral": ["$2"]`: the hole must not be the literal
 /// `null` (e.g. `x.isEmpty ? null : x` is not `x.orDefault(null)`).
+///
+/// And `"holeHasNoAwait": ["$A"]`: the hole must not contain `await`. Use it
+/// when the replacement moves the hole into a synchronous closure (e.g.
+/// `map.ensureKey(k, () => $A)`), where an `await` does not compile. Unlike
+/// `holeIsSideEffectFree`, calls stay allowed.
 library;
 
 final RegExp _plainIdent = RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$');
 final RegExp _nullAware = RegExp(r'\?\s*(\.|\[|\.\.)');
 final RegExp _callLike = RegExp(r'[A-Za-z0-9_\)\]>]\s*[\(]');
 final RegExp _mutation = RegExp(r'\+\+|--|(?<![=!<>])=(?![=>])|\bawait\b|\.\.');
+
+// `await` as a whole word (not `awaitAll` or `_await`), for holeHasNoAwait.
+final RegExp _await = RegExp(r'\bawait\b');
 
 String _key(Object? h) => h.toString().replaceFirst(r'$', '');
 
@@ -47,6 +55,11 @@ bool guardsPass(Map<String, dynamic> guards, Map<String, String> caps) {
     final t = caps[h];
     if (t == null) continue;
     if (_callLike.hasMatch(t) || _mutation.hasMatch(t)) return false;
+  }
+  for (final h in _holes(guards['holeHasNoAwait'], dflt: const <String>[])) {
+    // A rewrite that wraps the hole in a sync closure cannot keep an await:
+    // veto the whole finding so no message suggests an uncompilable rewrite.
+    if (_await.hasMatch(caps[h] ?? '')) return false;
   }
   for (final h in _holes(
     guards['holeIsNotNullLiteral'],

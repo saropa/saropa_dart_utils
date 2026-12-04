@@ -47,4 +47,16 @@ void main() {
       expect(parseListFromString('solo'), <String>['solo']);
     });
   });
+
+  // BUG-035: the bracket strip used a code-unit length with a grapheme slice,
+  // keeping the closing bracket when the input held emoji.
+  group('BUG-035 parseListFromString with emoji', () {
+    test('should parse an unquoted emoji element', () {
+      expect(parseListFromString('[👋, b]'), <String>['👋', 'b']);
+    });
+
+    test('should parse a quoted emoji element', () {
+      expect(parseListFromString('["👋", "x"]'), <String>['👋', 'x']);
+    });
+  });
 }

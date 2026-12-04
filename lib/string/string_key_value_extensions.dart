@@ -1,5 +1,4 @@
 import 'package:meta/meta.dart';
-import 'package:saropa_dart_utils/string/string_extensions.dart';
 
 /// Parse simple key=value pairs from a string.
 extension StringKeyValueExtensions on String {
@@ -23,8 +22,11 @@ extension StringKeyValueExtensions on String {
       if (!part.isEmpty) {
         final int eq = part.indexOf('=');
         if (eq >= 0) {
-          final String key = part.substringSafe(0, eq).trim();
-          final String value = part.substringSafe(eq + 1).trim();
+          // indexOf gives a code-unit offset, so slice with code-unit
+          // substring; the grapheme-indexed substringSafe used before mis-split
+          // keys that contain emoji or combining marks.
+          final String key = part.substring(0, eq).trim();
+          final String value = part.substring(eq + 1).trim();
           if (key.isNotEmpty) out[key] = value;
         }
       }

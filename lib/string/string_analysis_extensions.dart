@@ -1,5 +1,4 @@
 import 'package:meta/meta.dart';
-import 'package:saropa_dart_utils/string/string_extensions.dart';
 
 final RegExp _apostropheRegex = RegExp('[\u2018\u2019]');
 
@@ -239,7 +238,19 @@ extension StringAnalysisExtensions on String {
     return char * (finalLength > 0 ? finalLength : 1);
   }
 
-  /// Returns `true` if this string ends with any character in [find].
+  /// Returns `true` if this string ends with any non-empty suffix in [find].
+  ///
+  /// Entries may be any length (`'.dart'`, `'👋'`, a single character).
+  /// Matching uses [String.endsWith] (UTF-16 code units). Empty entries never
+  /// match, so `['']` does not make every string "end with" something.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// 'file.dart'.endsWithAny(<String>['.dart', '.txt']); // true
+  /// 'Hi!'.endsWithAny(<String>['.', '!']);              // true
+  /// 'hi 👋'.endsWithAny(<String>['👋']);                // true
+  /// 'abc'.endsWithAny(<String>['']);                    // false
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   bool endsWithAny(List<String> find) {
@@ -247,9 +258,10 @@ extension StringAnalysisExtensions on String {
       return false;
     }
 
-    final String lastChar = last(1);
-
-    return find.any((String e) => e == lastChar);
+    // Compare whole suffixes: the old code compared each entry with only the
+    // last grapheme, so any entry longer than one character never matched.
+    // Empty entries are skipped because endsWith('') is always true.
+    return find.any((String e) => e.isNotEmpty && endsWith(e));
   }
 
   /// Returns `true` if this string ends with punctuation (`.`, `?`, or `!`).

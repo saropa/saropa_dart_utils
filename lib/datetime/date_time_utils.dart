@@ -1,6 +1,6 @@
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/datetime/date_constants.dart';
-import 'package:saropa_dart_utils/datetime/date_time_extensions.dart';
+import 'package:saropa_dart_utils/datetime/date_time_calendar_day_extensions.dart';
 
 final RegExp _yearRegex = RegExp(r'\b\d{4}\b');
 
@@ -123,13 +123,16 @@ abstract final class DateTimeUtils {
   ///
   /// Pass [now] to override the current date (useful for testing). The
   /// returned date has its time set to [hour], [minute], and [second]
-  /// (all defaulting to 0).
+  /// (all defaulting to 0). "Tomorrow" is the next calendar day, including
+  /// across daylight-saving changes, and keeps the UTC/local kind of [now].
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   static DateTime tomorrow({DateTime? now, int? hour, int minute = 0, int second = 0}) {
     // Calculate the date for tomorrow at the specified time
     final DateTime resolvedNow = now ?? DateTime.now();
-    final DateTime tomorrowAtSpecifiedTime = resolvedNow.addDays(1);
+    // Calendar-day step: addDays adds 24 elapsed hours, which from just after
+    // midnight on a 25-hour day stays on the same date, returning today.
+    final DateTime tomorrowAtSpecifiedTime = resolvedNow.addCalendarDays(1);
 
     return tomorrowAtSpecifiedTime.copyWith(
       hour: hour ?? 0,
@@ -286,6 +289,15 @@ abstract final class DateTimeUtils {
 
   /// Returns the first day of the month following the given [month] and [year],
   /// or `null` if [month] is invalid.
+  ///
+  /// The result is local midnight on the 1st; December rolls into January of
+  /// the following year. It is built from calendar fields, so daylight-saving
+  /// changes cannot shift it into the wrong month.
+  ///
+  /// Example:
+  /// ```dart
+  /// DateTimeUtils.firstDayNextMonth(month: 12, year: 2023); // 2024-01-01
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   static DateTime? firstDayNextMonth({required int month, required int year}) {
@@ -296,16 +308,10 @@ abstract final class DateTimeUtils {
       return null;
     }
 
-    // there are ALWAYS 28 days in any month
-    final DateTime someDayNextMonth = DateTime(
-      year,
-      month,
-      DateConstants.minDaysInAnyMonth,
-    ).addDays(DateConstants.daysToAddToGetNextMonth);
-
-    // Omitted day and time default to the 1st at local midnight; December has
-    // already advanced to January of the next year via addDays above.
-    return DateTime(someDayNextMonth.year, someDayNextMonth.month);
+    // Field arithmetic (month 13 rolls into January). Adding fixed 24-hour days
+    // to the 28th landed on the 31st at 23:00 across a late-month DST fall-back
+    // and returned the 1st of the SAME month.
+    return DateTime(year, month + 1);
   }
 
   /// Returns the later of two dates.

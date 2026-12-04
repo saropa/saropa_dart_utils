@@ -20,13 +20,31 @@ const Set<String> flutterImageExtensions = <String>{
 
 /// Extension methods for URI manipulation.
 extension UriExtensions on Uri {
-  /// Returns a new URI with query parameters removed.
+  /// Returns a new URI with the query removed, including its `?` delimiter.
   ///
-  /// When [removeFragment] is `true` (default), the fragment is also removed.
+  /// When [removeFragment] is `true` (default), the fragment and its `#` are
+  /// also removed.
+  ///
+  /// Example:
+  /// ```dart
+  /// Uri.parse('https://x.com/a?q=1#top').removeQuery(); // https://x.com/a
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
-  Uri removeQuery({bool removeFragment = true}) =>
-      removeFragment ? replace(query: '', fragment: '') : replace(query: '');
+  Uri removeQuery({bool removeFragment = true}) {
+    // replace(query: '') keeps an empty component, which still prints its
+    // delimiter, so both components have to be dropped rather than emptied.
+    Uri result = this.removeFragment();
+    if (result.hasQuery) {
+      // Uri has no removeQuery of its own. With the fragment gone, everything
+      // from the first '?' is the query (earlier parts percent-encode '?').
+      final String text = result.toString();
+      result = Uri.parse(text.substring(0, text.indexOf('?')));
+    }
+    // Put the original fragment back only when the caller asked to keep it.
+    if (removeFragment || !hasFragment) return result;
+    return result.replace(fragment: fragment);
+  }
 
   /// Returns true if this URI points to an image file.
   ///
@@ -96,7 +114,8 @@ extension UriExtensions on Uri {
 
   /// Returns a new URI with the [key] query parameter set to [value].
   ///
-  /// If [value] is `null` or empty, the parameter is removed instead.
+  /// If [value] is `null` or empty, the parameter is removed instead. Removing
+  /// the last parameter also removes the `?` delimiter.
   ///
   /// **Example:**
   /// ```dart
@@ -118,6 +137,9 @@ extension UriExtensions on Uri {
     } else {
       params[key] = value;
     }
+
+    // An empty map would leave a bare '?', so drop the query component instead.
+    if (params.isEmpty) return removeQuery(removeFragment: false);
 
     return replace(queryParameters: params);
   }

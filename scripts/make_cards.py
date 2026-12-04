@@ -19,7 +19,6 @@ glyph metrics and produces different images (and can trigger the wrapped-line ch
 """
 
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -30,6 +29,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from modules.cards_browser import find_browser
 from modules.cards_data import CARDS
 from modules.cards_render import PACKAGE, THEMES, WIDTH, render_html
 
@@ -83,21 +83,6 @@ def find_flutter():
     if flutter is None:
         sys.exit("flutter not found on PATH")
     return flutter
-
-
-def find_browser():
-    """Return a Chromium browser: PATH first, then the standard install folders."""
-    for name in ("msedge", "chrome", "google-chrome", "chromium"):
-        if found := shutil.which(name):
-            return found
-    # Windows installers do not add browsers to PATH; ask the OS where programs live.
-    roots = [os.environ.get(v) for v in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA")]
-    tails = (r"Microsoft\Edge\Application\msedge.exe", r"Google\Chrome\Application\chrome.exe")
-    for root in filter(None, roots):
-        for tail in tails:
-            if (path := Path(root) / tail).exists():
-                return str(path)
-    sys.exit("no Edge/Chrome found")
 
 
 def write_harness():
@@ -178,9 +163,10 @@ def screenshot(browser, page, png, profile):
 def main():
     """Run the cards through Dart, render them, then publish into assets/cards/."""
     start = time.time()
-    # Fail on a missing tool before spending time on the Dart run.
-    flutter, browser = find_flutter(), find_browser()
+    # The browser probe writes its throwaway profile here, so the folder must exist first.
     IMAGES.mkdir(parents=True, exist_ok=True)
+    # Fail on a missing tool before spending time on the Dart run.
+    flutter, browser = find_flutter(), find_browser(WORK)
     HTML_DIR.mkdir(parents=True, exist_ok=True)
     total = 2 + len(CARDS) * len(THEMES)
     write_harness()

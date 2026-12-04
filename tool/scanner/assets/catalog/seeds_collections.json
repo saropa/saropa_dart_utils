@@ -986,10 +986,10 @@
       "replacement": "$1.countWhere($A)",
       "receiverType": "Iterable",
       "confidence": 0.9,
-      "safety": "safe",
+      "safety": "review",
       "matcher": "tokens",
-      "message": "Consider iterable.countWhere(predicate) (no intermediate list).",
-      "notes": "Identical count; util requires T extends Object.",
+      "message": "Consider iterable.countWhere(predicate) (no intermediate list; non-nullable element types only).",
+      "notes": "Identical count where it compiles. The util requires T extends Object, so a nullable element type (List<int?>) does not compile, and the scanner cannot see the element type.",
       "import": "package:saropa_dart_utils/iterable/iterable_extensions.dart"
     },
     {
@@ -1432,28 +1432,30 @@
     {
       "id": "map.ensureKey",
       "util": "MapEnsureKey.ensureKey",
+      "guards": {"holeHasNoAwait": ["$A"]},
       "pattern": "if (!$1.containsKey($2)) $1[$2] = $A;",
       "replacement": "$1.ensureKey($2, () => $A);",
       "receiverType": "Map",
       "confidence": 0.8,
       "safety": "safe",
       "matcher": "tokens",
-      "message": "Consider map.ensureKey(key, () => value): inserts only when the key is absent (lazy value).",
+      "message": "Consider map.ensureKey(key, () => value): inserts only when the key is absent (lazy, synchronous value).",
       "why": "ensureKey names the insert-if-absent intent and takes the key once, so the containsKey test and the assignment cannot drift to different keys; the value is still built only when missing.",
-      "notes": "Identical insert-if-absent. Beware a trailing else branch, which would no longer attach to the if.",
+      "notes": "Identical insert-if-absent. Not offered when the value contains await: ifAbsent is a synchronous V Function(), so the rewrite would not compile. Beware a trailing else branch, which would no longer attach to the if.",
       "import": "package:saropa_dart_utils/map/map_more_extensions.dart"
     },
     {
       "id": "map.ensureKey",
       "util": "MapEnsureKey.ensureKey",
+      "guards": {"holeHasNoAwait": ["$A"]},
       "pattern": "if (!$1.containsKey($2)) { $1[$2] = $A; }",
       "replacement": "$1.ensureKey($2, () => $A);",
       "receiverType": "Map",
       "confidence": 0.8,
       "safety": "safe",
       "matcher": "tokens",
-      "message": "Consider map.ensureKey(key, () => value): inserts only when the key is absent (lazy value).",
-      "notes": "Identical insert-if-absent.",
+      "message": "Consider map.ensureKey(key, () => value): inserts only when the key is absent (lazy, synchronous value).",
+      "notes": "Identical insert-if-absent. Not offered when the value contains await: ifAbsent is a synchronous V Function(), so the rewrite would not compile.",
       "import": "package:saropa_dart_utils/map/map_more_extensions.dart"
     }
   ]

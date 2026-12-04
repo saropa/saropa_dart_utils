@@ -12,12 +12,11 @@ extension BoolIterableExtensions on Iterable<bool> {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Occurrence<bool>? mostOccurrences() {
-    if (isEmpty) {
+    final (int trueCount, int falseCount) = _tally();
+    // Both zero means the iterable was empty.
+    if (trueCount + falseCount == 0) {
       return null;
     }
-
-    final int trueCount = countTrue;
-    final int falseCount = length - trueCount;
 
     // When counts are equal, true is returned (consistent behavior)
     if (trueCount >= falseCount) {
@@ -35,12 +34,11 @@ extension BoolIterableExtensions on Iterable<bool> {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Occurrence<bool>? leastOccurrences() {
-    if (isEmpty) {
+    final (int trueCount, int falseCount) = _tally();
+    // Both zero means the iterable was empty.
+    if (trueCount + falseCount == 0) {
       return null;
     }
-
-    final int trueCount = countTrue;
-    final int falseCount = length - trueCount;
 
     // When counts are equal, false is returned (consistent behavior)
     if (falseCount <= trueCount) {
@@ -48,6 +46,22 @@ extension BoolIterableExtensions on Iterable<bool> {
     }
 
     return Occurrence<bool>(true, trueCount);
+  }
+
+  // Counts both values in ONE pass. Using countTrue and then length iterated a
+  // lazy source repeatedly, so the two counts could come from different data.
+  (int, int) _tally() {
+    int trueCount = 0;
+    int falseCount = 0;
+    for (final bool value in this) {
+      // Every element lands in exactly one of the two counters.
+      if (value) {
+        trueCount++;
+      } else {
+        falseCount++;
+      }
+    }
+    return (trueCount, falseCount);
   }
 
   /// Checks if any element in the iterable is `true`.

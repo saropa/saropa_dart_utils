@@ -1,6 +1,5 @@
 import 'package:characters/characters.dart';
 import 'package:meta/meta.dart';
-import 'package:saropa_dart_utils/string/string_extensions.dart';
 
 /// String More: strip leading/trailing substring, join lines, wrap at N, capitalize sentence, swap case, etc. Roadmap #251-265.
 extension StringMoreExtensions on String {
@@ -14,11 +13,14 @@ extension StringMoreExtensions on String {
     String current = this;
     // Peel repeated leading copies, then repeated trailing copies, so e.g.
     // stripping "ab" from "abababXabab" removes every bounding copy, not just one.
+    // substring.length is a code-unit count (matching startsWith/endsWith), so
+    // cut with code-unit String.substring. The grapheme-indexed substringSafe
+    // used before over-cut an emoji needle and kept stray text after emoji.
     while (current.startsWith(substring)) {
-      current = current.substringSafe(substring.length);
+      current = current.substring(substring.length);
     }
     while (current.endsWith(substring)) {
-      current = current.substringSafe(0, current.length - substring.length);
+      current = current.substring(0, current.length - substring.length);
     }
     return current;
   }
@@ -144,6 +146,9 @@ extension StringMoreExtensions on String {
   }
 
   /// Returns true if this string reads the same forwards and backwards (optionally ignoring case/punctuation).
+  ///
+  /// Compares whole characters (grapheme clusters), so `'👋a👋'` is a
+  /// palindrome and an emoji or accented letter is never split.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   bool isPalindrome({bool ignoreCase = true, bool ignorePunctuation = false}) {
@@ -153,8 +158,11 @@ extension StringMoreExtensions on String {
     String normalized = this;
     if (ignoreCase) normalized = normalized.toLowerCase();
     if (ignorePunctuation) normalized = normalized.replaceAll(RegExp(r'[^\w]'), '');
-    for (int i = 0, j = normalized.length - 1; i < j; i++, j--) {
-      if (normalized[i] != normalized[j]) return false;
+    // Graphemes, not UTF-16 code units: mirroring code units reversed each
+    // surrogate pair, so '👋a👋' was reported as not a palindrome.
+    final List<String> chars = normalized.characters.toList();
+    for (int i = 0, j = chars.length - 1; i < j; i++, j--) {
+      if (chars[i] != chars[j]) return false;
     }
     return true;
   }

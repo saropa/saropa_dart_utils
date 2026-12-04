@@ -1,16 +1,25 @@
 /// Safe HTML excerpt (truncate without breaking tags) — roadmap #440.
 library;
 
+import 'package:characters/characters.dart';
+
 import 'string_extensions.dart';
 
 const String _kTagBr = 'br';
 const String _kTagImg = 'img';
 
 /// Truncates [html] to about [maxLength] chars, closing open tags.
+///
+/// [maxLength] counts grapheme clusters (user-perceived characters), so the
+/// cut never splits an emoji or strands a combining mark.
 /// Audited: 2026-06-12 11:26 EDT
 String safeHtmlExcerpt(String html, int maxLength) {
-  if (html.length <= maxLength) return html;
-  final int len = maxLength.clamp(0, html.length);
+  // Measure in graphemes to match the grapheme-indexed slice below. The old
+  // code-unit `length` check let emoji-heavy HTML through untruncated or kept
+  // more text than maxLength allowed.
+  final int graphemeCount = html.characters.length;
+  if (graphemeCount <= maxLength) return html;
+  final int len = maxLength.clamp(0, graphemeCount);
   final String trimmed = html.substringSafe(0, len);
   final List<String> open = <String>[];
   final RegExp openTag = RegExp(r'<(\w+)[^>]*>');

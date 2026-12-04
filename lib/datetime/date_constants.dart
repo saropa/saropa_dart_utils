@@ -38,6 +38,9 @@ abstract final class DateConstants {
   static const int minDaysInAnyMonth = 28;
 
   /// Days to add to safely reach next month (28 + 4 = 32 days > any month).
+  ///
+  /// Only valid for calendar-day stepping; adding it as elapsed 24-hour days
+  /// can fall short across a daylight-saving change.
   static const int daysToAddToGetNextMonth = 4;
 
   /// Number of days in February during a leap year.

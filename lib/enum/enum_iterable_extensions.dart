@@ -14,10 +14,8 @@ extension EnumIterableExtensions<T extends Enum> on Iterable<T> {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   MapEntry<Enum, int>? mostOccurrences() {
-    if (isEmpty) {
-      return null;
-    }
-
+    // No isEmpty pre-check: it would start a second iteration of a lazy source.
+    // An empty source leaves the map empty and the result null.
     final Map<Enum, int> frequencyMap = <Enum, int>{};
 
     for (final Enum item in this) {
@@ -25,7 +23,7 @@ extension EnumIterableExtensions<T extends Enum> on Iterable<T> {
       frequencyMap.update(item, (int value) => value + 1, ifAbsent: () => 1);
     }
 
-    // The map is guaranteed non-empty since we checked isEmpty above.
+    // Pick the highest count; the first-seen value wins a tie.
     MapEntry<Enum, int>? mostCommonEntry;
     for (final MapEntry<Enum, int> entry in frequencyMap.entries) {
       if (mostCommonEntry == null || entry.value > mostCommonEntry.value) {

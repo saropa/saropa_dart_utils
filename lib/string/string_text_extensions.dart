@@ -1,3 +1,4 @@
+import 'package:characters/characters.dart';
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/list/list_extensions.dart';
 import 'package:saropa_dart_utils/string/string_extensions.dart';
@@ -334,7 +335,10 @@ extension StringTextExtensions on String {
           return '${this}s';
         }
 
-        return '${substringSafe(0, length - 1)}ies';
+        // Drop the single-code-unit 'y' with code-unit substring; the
+        // grapheme-indexed substringSafe(0, length - 1) used before kept the
+        // 'y' whenever an emoji or combining mark came earlier ('a👋y').
+        return '${substring(0, length - 1)}ies';
     }
 
     final String lastTwo = lastChars(2);
@@ -347,27 +351,34 @@ extension StringTextExtensions on String {
 
   /// Returns a truncated version of this string with ellipsis, keeping the
   /// first and last [minLength] characters.
+  ///
+  /// All counts are grapheme clusters (user-perceived characters), so emoji
+  /// and letters with combining marks count as one and are never split.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String trimWithEllipsis({int minLength = 5}) {
-    if (length < minLength) {
+    // Grapheme count, not code-unit `length`: the slices below are
+    // grapheme-indexed (substringSafe), so a code-unit length picked the wrong
+    // branch and the wrong tail start whenever the string held emoji.
+    final int graphemeCount = characters.length;
+    if (graphemeCount < minLength) {
       return StringExtensions.ellipsis;
     }
 
-    if (length < (minLength * 2) + 2) {
+    if (graphemeCount < (minLength * 2) + 2) {
       return substringSafe(0, minLength) + StringExtensions.ellipsis;
     }
 
     return substringSafe(0, minLength) +
         StringExtensions.ellipsis +
-        substringSafe(length - minLength);
+        substringSafe(graphemeCount - minLength);
   }
 
   /// Returns this multiline string collapsed into a single line, truncated to
-  /// [cropLength] characters.
+  /// [cropLength] characters (grapheme clusters).
   ///
   /// When [appendEllipsis] is `true` (default), an ellipsis is appended if
-  /// truncated.
+  /// truncated. Emoji and combining marks count as one character each.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String collapseMultilineString({
@@ -379,20 +390,22 @@ extension StringTextExtensions on String {
     }
 
     final String collapsed = replaceAll(StringExtensions.newLine, ' ').replaceAll('  ', ' ');
-    if (collapsed.length <= cropLength) {
+    // Count and cut by grapheme throughout. The old loop shortened with
+    // substringSafe(0, length - 1), mixing a code-unit length with a grapheme
+    // index: with an emoji present nothing was removed, so it never ended.
+    if (collapsed.characters.length <= cropLength) {
       return collapsed.trim();
     }
 
-    String cropped = collapsed.substringSafe(0, cropLength + 1);
+    Characters cropped = collapsed.characters.take(cropLength + 1);
     // ignore: unused_result -- false positive: result is consumed by the while test
-    while (cropped.isNotEmpty && !cropped.endsWithAny(StringExtensions.commonWordEndings)) {
-      cropped = cropped.substringSafe(0, cropped.length - 1);
+    while (cropped.isNotEmpty && !cropped.string.endsWithAny(StringExtensions.commonWordEndings)) {
+      cropped = cropped.skipLast(1);
     }
 
-    if (cropped.isNotEmpty) {
-      cropped = cropped.substringSafe(0, cropped.length - 1).trim();
-    }
+    // Drop the word-ending character itself, then tidy whitespace.
+    final String result = cropped.isEmpty ? '' : cropped.skipLast(1).string.trim();
 
-    return appendEllipsis ? cropped + StringExtensions.ellipsis : cropped;
+    return appendEllipsis ? result + StringExtensions.ellipsis : result;
   }
 }

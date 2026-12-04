@@ -615,4 +615,15 @@ void main() {
       });
     });
   });
+
+  // BUG-004 sibling: topOccurrence threw a TypeError on any NaN.
+  group('topOccurrence with NaN', () {
+    test('should count every NaN as one element', () {
+      expect(<double>[1.0, double.nan, double.nan].topOccurrence()?.isNaN, isTrue);
+    });
+
+    test('should return another value when it is more frequent than NaN', () {
+      expect(<double>[double.nan, 1.0, 1.0].topOccurrence(), 1.0);
+    });
+  });
 }

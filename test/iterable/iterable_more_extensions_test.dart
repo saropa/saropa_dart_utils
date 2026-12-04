@@ -223,4 +223,13 @@ void main() {
       expect(<int>[2, 3, 4].scan<int>(1, (int acc, int e) => acc * e), <int>[1, 2, 6, 24]);
     });
   });
+
+  // BUG-004 sibling: each NaN became its own key and `entries` threw.
+  group('countBy with NaN', () {
+    test('should return a readable map with one NaN key', () {
+      final Map<double, int> counts = <double>[double.nan, 1.0, double.nan].countBy();
+      expect(counts.entries.length, 2);
+      expect(counts[double.nan], 2);
+    });
+  });
 }

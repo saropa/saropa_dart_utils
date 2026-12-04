@@ -144,4 +144,11 @@ void main() {
       expect(truncateToByteLength('a😀', 5), 'a😀');
     });
   });
+
+  // BUG-035: hex pairs are sliced by code unit; non-hex emoji input is rejected.
+  group('BUG-035 parseHexToBytes with emoji', () {
+    test('should reject emoji input', () {
+      expect(parseHexToBytes('👋ab'), <int>[]);
+    });
+  });
 }

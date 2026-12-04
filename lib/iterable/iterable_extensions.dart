@@ -1,8 +1,7 @@
-import 'dart:collection';
-
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/iterable/occurrence.dart';
 import 'package:saropa_dart_utils/random/common_random.dart';
+import 'package:saropa_dart_utils/src/iterable/frequency_map_utils.dart';
 
 const String _kErrSizePositive = 'size must be positive';
 const String _kParamSize = 'size';
@@ -21,32 +20,20 @@ extension GeneralIterableExtensions<T extends Object> on Iterable<T> {
   /// Returns an [Occurrence] containing the most common value and its
   ///  frequency.
   /// If the list is empty, returns null.
+  ///
+  /// All `double.nan` values count as one value; ties go to the value seen
+  /// first.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Occurrence<T>? mostOccurrences() {
-    if (isEmpty) {
-      return null;
-    }
-
-    // Create a new HashMap to store each integer and its frequency.
-    final HashMap<T, int> frequencyMap = HashMap<T, int>();
-
-    // Iterate over each integer in the list.
-    for (final T item in this) {
-      // Update the frequency of the current integer in the map, or set it to
-      //   1 if it's not in the map yet.
-      frequencyMap.update(item, (int value) => value + 1, ifAbsent: () => 1);
-    }
-
-    // NOTE: reduce throws an error if it’s used on an empty list, while fold
-    // does not. This makes fold a safer choice if the list might be empty.
-
-    // Find and return the key with the highest value (frequency) in the map.
-    final MapEntry<T, int>? mostCommonEntry = frequencyMap.entries.fold(
-      null,
-      (MapEntry<T, int>? previous, MapEntry<T, int> element) =>
-          previous == null || element.value > previous.value ? element : previous,
+    // The shared counter folds every NaN into one key (a default map throws
+    // on NaN) and reads this iterable once, so lazy sources run only once.
+    final MapEntry<T, int>? mostCommonEntry = pickFrequencyEntry(
+      frequencyMapOf<T>(this),
+      // Strict comparison: on a tie the first-seen value wins.
+      (int candidate, int best) => candidate > best,
     );
+    // No entry means the iterable was empty.
     if (mostCommonEntry == null) {
       return null;
     }
@@ -56,30 +43,20 @@ extension GeneralIterableExtensions<T extends Object> on Iterable<T> {
 
   /// Returns an [Occurrence] of the least common value and its frequency,
   /// or `null` if the iterable is empty.
+  ///
+  /// All `double.nan` values count as one value; ties go to the value seen
+  /// first.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Occurrence<T>? leastOccurrences() {
-    if (isEmpty) {
-      return null;
-    }
-
-    // Create a new HashMap to store each integer and its frequency.
-    final HashMap<T, int> frequencyMap = HashMap<T, int>();
-
-    // Iterate over each integer in the list.
-    for (final T item in this) {
-      // Update the frequency of the current integer in the map,
-      // or set it to 1 if it's not in the map yet.
-      frequencyMap.update(item, (int value) => value + 1, ifAbsent: () => 1);
-    }
-
-    // Find and return the key with the lowest value (frequency) in the map.
-    final MapEntry<T, int>? leastCommonEntry = frequencyMap.entries.fold(
-      null,
-      (MapEntry<T, int>? previous, MapEntry<T, int> element) =>
-          previous == null || element.value < previous.value ? element : previous,
+    // The shared counter folds every NaN into one key (a default map throws
+    // on NaN) and reads this iterable once, so lazy sources run only once.
+    final MapEntry<T, int>? leastCommonEntry = pickFrequencyEntry(
+      frequencyMapOf<T>(this),
+      // Strict comparison: on a tie the first-seen value wins.
+      (int candidate, int best) => candidate < best,
     );
-
+    // No entry means the iterable was empty.
     if (leastCommonEntry == null) {
       return null;
     }
@@ -186,6 +163,7 @@ extension GeneralIterableExtensions<T extends Object> on Iterable<T> {
   /// Groups elements by the key produced by [keyOf].
   ///
   /// Returns a map from key to list of elements in encounter order. [keyOf] must not return null.
+  /// Every `double.nan` key lands in one group.
   ///
   /// Example:
   /// ```dart
@@ -194,7 +172,9 @@ extension GeneralIterableExtensions<T extends Object> on Iterable<T> {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Map<K, List<T>> groupBy<K>(K Function(T) keyOf) {
-    final Map<K, List<T>> result = <K, List<T>>{};
+    // A default map made one unreachable key per NaN (NaN != NaN), so reading
+    // the result's entries threw a TypeError. nanSafeMap folds NaN keys.
+    final Map<K, List<T>> result = nanSafeMap<K, List<T>>();
     for (final T element in this) {
       final K key = keyOf(element);
       result.putIfAbsent(key, () => <T>[]).add(element);

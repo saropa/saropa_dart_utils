@@ -3,8 +3,6 @@
 /// Tree-shakeable: import only this file if you need diff ops.
 library;
 
-import 'string_extensions.dart';
-
 /// Kind of diff operation in an edit script.
 enum DiffOpKind {
   /// Line (or segment) is unchanged in both inputs.
@@ -56,14 +54,16 @@ abstract final class MyersDiffUtils {
     int start = 0;
     for (int i = 0; i < s.length; i++) {
       // End each line one past its newline so the delimiter stays attached.
+      // i and start are code-unit indexes, so slice with code-unit substring;
+      // the grapheme-indexed substringSafe used before mis-split lines (and
+      // duplicated or lost text) whenever a line held emoji.
       if (s[i] == '\n') {
-        final int end = (i + 1).clamp(0, s.length);
-        out.add(s.substringSafe(start, end));
+        out.add(s.substring(start, i + 1));
         start = i + 1;
       }
     }
     // Trailing text after the last newline (no terminator) is the final line.
-    if (start < s.length) out.add(s.substringSafe(start.clamp(0, s.length)));
+    if (start < s.length) out.add(s.substring(start));
     return out;
   }
 

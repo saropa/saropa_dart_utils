@@ -1,7 +1,5 @@
 import 'dart:developer' as dev;
 
-import 'package:saropa_dart_utils/string/string_extensions.dart';
-
 const String _kLogParseListJsonFailed = 'parseListFromString: JSON decode failed';
 
 /// Parse list from string (e.g. "a,b,c" or JSON array string). Roadmap #154.
@@ -33,7 +31,10 @@ Object? _jsonDecode(String s) {
   if (s.length < 2) return null;
   final List<dynamic> out = <dynamic>[];
   // Strip the surrounding [ ] and scan the contents element by element.
-  final String inner = s.substringSafe(1, s.length - 1);
+  // Code-unit substring: s.length and the scanner indexes below are code
+  // units. The grapheme-indexed substringSafe used before kept the closing ']'
+  // (and shifted every element) when the input held emoji.
+  final String inner = s.substring(1, s.length - 1);
   int i = 0;
   while (i < inner.length) {
     final int start = i;
@@ -79,7 +80,9 @@ Object? _jsonDecode(String s) {
   while (end < inner.length && inner[end] != ',') {
     end++;
   }
-  return (inner.substringSafe(start, end).trim(), end);
+  // start/end are code-unit indexes from the scan above, so slice with
+  // code-unit substring (grapheme-indexed substringSafe mis-cut after emoji).
+  return (inner.substring(start, end).trim(), end);
 }
 
 int _skipCommaAndSpace(String inner, int i) {

@@ -22,11 +22,23 @@ final RegExp _lineBreakRegex = RegExp('\n');
 extension StringManipulationExtensions on String {
   /// Returns a new string with [newChar] inserted at the specified [position].
   ///
-  /// Returns the original string if [position] is out of bounds.
+  /// [position] is a grapheme-cluster index (user-perceived characters), so
+  /// an insert never lands inside an emoji or between a letter and its
+  /// combining mark. Returns the original string if [position] is out of
+  /// bounds (negative or greater than the grapheme count).
+  ///
+  /// **Example:**
+  /// ```dart
+  /// 'ac'.insert('b', 1);   // 'abc'
+  /// '👋c'.insert('b', 1);  // '👋bc'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String insert(String newChar, int position) {
-    if (position < 0 || position > length) {
+    // Bound by grapheme count, not code-unit `length`: the slices below are
+    // grapheme-indexed (substringSafe), so a code-unit bound let positions past
+    // the last grapheme through and silently appended instead of rejecting.
+    if (position < 0 || position > characters.length) {
       return this;
     }
 
@@ -34,6 +46,15 @@ extension StringManipulationExtensions on String {
   }
 
   /// Returns a new string with the last occurrence of [target] removed.
+  ///
+  /// Works on any Unicode content: the match offset is a UTF-16 code-unit
+  /// index, so it is cut with code-unit [String.substring].
+  ///
+  /// **Example:**
+  /// ```dart
+  /// 'a-b-c'.removeLastOccurrence('-');  // 'a-bc'
+  /// '👋a-b'.removeLastOccurrence('-');  // '👋ab'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String removeLastOccurrence(String target) {
@@ -42,7 +63,10 @@ extension StringManipulationExtensions on String {
       return this;
     }
 
-    return substringSafe(0, lastIndex) + substringSafe(lastIndex + target.length);
+    // lastIndexOf returns a code-unit offset; the grapheme-indexed substringSafe
+    // used before misplaced the cut whenever an emoji or combining mark came
+    // before the match.
+    return substring(0, lastIndex) + substring(lastIndex + target.length);
   }
 
   /// Returns a new string with the outer matching bracket pair removed.
@@ -75,17 +99,27 @@ extension StringManipulationExtensions on String {
   /// Returns a new string with [char] removed from the beginning and/or end.
   ///
   /// When [trimFirst] is `true` (default), the string is trimmed before
-  /// checking.
+  /// checking. Matching and cutting are both UTF-16 code-unit based, so a
+  /// [char] that is an emoji or spans several code units is removed exactly.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// '"abc"'.removeWrappingChar('"');  // 'abc'
+  /// '👋abc👋'.removeWrappingChar('👋'); // 'abc'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String removeWrappingChar(String char, {bool trimFirst = true}) {
     String str = trimFirst ? trim() : this;
+    // char.length is a code-unit count (matching startsWith/endsWith), so cut
+    // with code-unit substring; the grapheme-indexed substringSafe used before
+    // skipped two graphemes for an emoji char and kept text after astral input.
     if (str.startsWith(char)) {
-      str = str.substringSafe(char.length);
+      str = str.substring(char.length);
     }
 
     if (str.endsWith(char)) {
-      str = str.substringSafe(0, str.length - char.length);
+      str = str.substring(0, str.length - char.length);
     }
 
     return str;
@@ -96,6 +130,16 @@ extension StringManipulationExtensions on String {
   ///
   /// When [isCaseSensitive] is `false`, uses case-insensitive matching. When
   /// [trimFirst] is `true`, the string is trimmed before checking.
+  ///
+  /// The prefix is matched and removed by UTF-16 code units, so an emoji or
+  /// multi-code-unit [start] is removed exactly.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// 'prefix-body'.removeStart('prefix-');                     // 'body'
+  /// '👋 hi'.removeStart('👋 ');                               // 'hi'
+  /// 'ABCdef'.removeStart('abc', isCaseSensitive: false);      // 'def'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String? removeStart(
@@ -111,13 +155,18 @@ extension StringManipulationExtensions on String {
       return this;
     }
 
+    // start.length is a code-unit count, so cut with code-unit substring; the
+    // grapheme-indexed substringSafe used before over-cut after an emoji prefix.
     if (isCaseSensitive) {
-      return startsWith(start) ? substringSafe(start.length).nullIfEmpty() : this;
+      return startsWith(start) ? substring(start.length).nullIfEmpty() : this;
     }
 
-    return toLowerCase().startsWith(start.toLowerCase())
-        ? substringSafe(start.length).nullIfEmpty()
-        : this;
+    // Compare the same code-unit span of this string, so the cut point matches
+    // what was compared even when lowercasing changes a string's length.
+    final bool hasPrefix =
+        length >= start.length && substring(0, start.length).toLowerCase() == start.toLowerCase();
+
+    return hasPrefix ? substring(start.length).nullIfEmpty() : this;
   }
 
   /// Returns a new string with [end] removed from the end, if it exists.
@@ -293,16 +342,29 @@ extension StringManipulationExtensions on String {
     return replaceAll(pattern, '');
   }
 
-  /// Returns a new string with the last [n] characters replaced by
-  /// [replacementChar].
+  /// Returns a new string with the last [n] characters (grapheme clusters)
+  /// replaced by [replacementChar].
+  ///
+  /// Counts user-perceived characters, so a trailing emoji or base letter plus
+  /// combining mark counts as one. Returns this string unchanged when [n] is
+  /// zero, negative, or greater than the grapheme count.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// '12345'.replaceLastNCharacters(2, '*'); // '123**'
+  /// 'ab👋'.replaceLastNCharacters(1, '*');  // 'ab*'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String replaceLastNCharacters(int n, String replacementChar) {
-    if (n <= 0 || n > length) {
+    // Grapheme count, not code-unit `length`: substringSafe is grapheme-indexed,
+    // so `length - n` kept too many characters when the string held emoji.
+    final int graphemeCount = characters.length;
+    if (n <= 0 || n > graphemeCount) {
       return this;
     }
 
-    return substringSafe(0, length - n) + replacementChar * n;
+    return substringSafe(0, graphemeCount - n) + replacementChar * n;
   }
 
   /// Returns a new string with hyphens and spaces replaced by non-breaking
@@ -336,6 +398,14 @@ extension StringManipulationExtensions on String {
   /// removed, or `null` if the result is empty.
   ///
   /// When [trim] is `true`, whitespace is also trimmed between removals.
+  /// Matching and cutting are UTF-16 code-unit based, so an emoji [find] or
+  /// emoji content next to [find] is handled exactly.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// '--a--'.removeLeadingAndTrailing('-');   // 'a'
+  /// '👋a👋'.removeLeadingAndTrailing('👋');  // 'a'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String? removeLeadingAndTrailing(String? find, {bool trim = false}) {
@@ -343,13 +413,16 @@ extension StringManipulationExtensions on String {
       return this;
     }
 
+    // find.length is a code-unit count (matching startsWith/endsWith), so cut
+    // with code-unit substring; the grapheme-indexed substringSafe used before
+    // over-cut an emoji find and could loop past the intended span.
     String value = trim ? this.trim() : this;
     while (value.startsWith(find)) {
-      value = value.substringSafe(find.length);
+      value = value.substring(find.length);
       if (trim) value = value.trim();
     }
     while (value.endsWith(find)) {
-      value = value.substringSafe(0, value.length - find.length);
+      value = value.substring(0, value.length - find.length);
       if (trim) value = value.trim();
     }
 
@@ -396,29 +469,58 @@ extension StringManipulationExtensions on String {
     return replaceAll(_lowerCaseOnlyRegex, '');
   }
 
+  // The three getEverything* helpers below cut at the code-unit offset that
+  // indexOf/lastIndexOf return, using code-unit String.substring. They used
+  // the grapheme-indexed substringSafe before, so any emoji or combining mark
+  // before the match shifted the cut ('👋a-b'.getEverythingBefore('-') was
+  // '👋a-', and getEverythingAfter returned '').
+
   /// Returns the substring before the first occurrence of [find].
   ///
-  /// Returns the original string if [find] is not found.
+  /// Returns the original string if [find] is not found. Safe for emoji and
+  /// combining marks anywhere in the string.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// 'a-b-c'.getEverythingBefore('-');  // 'a'
+  /// '👋a-b'.getEverythingBefore('-');  // '👋a'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String getEverythingBefore(String find) {
     final int atIndex = indexOf(find);
 
-    return atIndex == -1 ? this : substringSafe(0, atIndex);
+    return atIndex == -1 ? this : substring(0, atIndex);
   }
 
-  /// Returns the substringSafe after the first occurrence of [find].
-  /// Returns the original string if [find] is not found.
+  /// Returns the substring after the first occurrence of [find].
+  ///
+  /// Returns the original string if [find] is not found. Safe for emoji and
+  /// combining marks anywhere in the string.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// 'a-b-c'.getEverythingAfter('-');  // 'b-c'
+  /// '👋a-b'.getEverythingAfter('-');  // 'b'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String getEverythingAfter(String find) {
     final int atIndex = indexOf(find);
 
-    return atIndex == -1 ? this : substringSafe(atIndex + find.length);
+    return atIndex == -1 ? this : substring(atIndex + find.length);
   }
 
-  /// Returns the substringSafe after the last occurrence of [find].
-  /// Returns the original string if [find] is not found.
+  /// Returns the substring after the last occurrence of [find].
+  ///
+  /// Returns the original string if [find] is not found or is empty. Safe for
+  /// emoji and combining marks anywhere in the string.
+  ///
+  /// **Example:**
+  /// ```dart
+  /// 'a-b-c'.getEverythingAfterLast('-');  // 'c'
+  /// '👋a-b'.getEverythingAfterLast('-');  // 'b'
+  /// ```
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String getEverythingAfterLast(String find) {
@@ -428,10 +530,13 @@ extension StringManipulationExtensions on String {
 
     final int atIndex = lastIndexOf(find);
 
-    return atIndex == -1 ? this : substringSafe(atIndex + find.length);
+    return atIndex == -1 ? this : substring(atIndex + find.length);
   }
 
-  /// Returns a random character from this string.
+  /// Returns a random character (whole grapheme cluster) from this string.
+  ///
+  /// Picks among user-perceived characters, so an emoji or a letter plus its
+  /// combining mark is returned whole, never as a lone surrogate or mark.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   String getRandomChar() {
@@ -439,9 +544,12 @@ extension StringManipulationExtensions on String {
       return '';
     }
 
-    final int index = DateTime.now().microsecondsSinceEpoch % length;
+    // Index into graphemes, not code units: this[index] could return half a
+    // surrogate pair (an invalid string) or a bare combining mark.
+    final Characters chars = characters;
+    final int index = DateTime.now().microsecondsSinceEpoch % chars.length;
 
-    return this[index];
+    return chars.elementAt(index);
   }
 
   // cspell: ignore abcabcabc

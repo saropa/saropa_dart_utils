@@ -1,7 +1,6 @@
-import 'dart:collection';
-
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/iterable/occurrence.dart';
+import 'package:saropa_dart_utils/src/iterable/frequency_map_utils.dart';
 
 /// Extension on Iterable&lt;double&gt; to provide additional properties and
 ///  methods specifically for lists of doubles.
@@ -41,29 +40,20 @@ extension DoubleIterableExtensions on Iterable<double> {
   /// Returns an [Occurrence] containing the most common value and its
   /// frequency.
   /// If the list is empty, returns null.
+  ///
+  /// All `double.nan` values count as one value; ties go to the value seen
+  /// first.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Occurrence<double>? mostOccurrences() {
-    if (isEmpty) {
-      return null;
-    }
-
-    // Create a new HashMap to store each double and its frequency.
-    final HashMap<double, int> frequencyMap = HashMap<double, int>();
-
-    // Iterate over each double in the list.
-    for (final double item in this) {
-      // Update the frequency of the current double in the map, or set it to
-      // 1 if it's not in the map yet.
-      frequencyMap.update(item, (int value) => value + 1, ifAbsent: () => 1);
-    }
-
-    // Find and return the key with the highest value (frequency) in the map.
-    final MapEntry<double, int>? mostCommonEntry = frequencyMap.entries.fold(
-      null,
-      (MapEntry<double, int>? previous, MapEntry<double, int> element) =>
-          previous == null || element.value > previous.value ? element : previous,
+    // The shared counter folds every NaN into one key (a default map throws
+    // on NaN) and reads this iterable once, so lazy sources run only once.
+    final MapEntry<double, int>? mostCommonEntry = pickFrequencyEntry(
+      frequencyMapOf<double>(this),
+      // Strict comparison: on a tie the first-seen value wins.
+      (int candidate, int best) => candidate > best,
     );
+    // No entry means the iterable was empty.
     if (mostCommonEntry == null) {
       return null;
     }
@@ -76,30 +66,20 @@ extension DoubleIterableExtensions on Iterable<double> {
   /// Returns an [Occurrence] containing the least common value and its
   /// frequency.
   /// If the list is empty, returns null.
+  ///
+  /// All `double.nan` values count as one value; ties go to the value seen
+  /// first.
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   Occurrence<double>? leastOccurrences() {
-    if (isEmpty) {
-      return null;
-    }
-
-    // Create a new HashMap to store each double and its frequency.
-    final HashMap<double, int> frequencyMap = HashMap<double, int>();
-
-    // Iterate over each double in the list.
-    for (final double item in this) {
-      // Update the frequency of the current double in the map,
-      // or set it to 1 if it's not in the map yet.
-      frequencyMap.update(item, (int value) => value + 1, ifAbsent: () => 1);
-    }
-
-    // Find and return the key with the LOWEST value (frequency) in the map.
-    final MapEntry<double, int>? leastCommonEntry = frequencyMap.entries.fold(
-      null,
-      (MapEntry<double, int>? previous, MapEntry<double, int> element) =>
-          previous == null || element.value < previous.value ? element : previous,
+    // The shared counter folds every NaN into one key (a default map throws
+    // on NaN) and reads this iterable once, so lazy sources run only once.
+    final MapEntry<double, int>? leastCommonEntry = pickFrequencyEntry(
+      frequencyMapOf<double>(this),
+      // Strict comparison: on a tie the first-seen value wins.
+      (int candidate, int best) => candidate < best,
     );
-
+    // No entry means the iterable was empty.
     if (leastCommonEntry == null) {
       return null;
     }

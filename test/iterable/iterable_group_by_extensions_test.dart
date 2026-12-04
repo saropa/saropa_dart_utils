@@ -53,5 +53,18 @@ void main() {
         'k': <int>[1, 2, 3],
       });
     });
+
+    // Regression: each NaN key became an unreachable entry, so reading the
+    // map's entries threw a TypeError.
+    test('should put every NaN key in one readable group', () {
+      final Map<double, List<int>> result = <double>[
+        double.nan,
+        1,
+        double.nan,
+      ].groupByTransform((double d) => d, (double d) => d.isNaN ? 0 : 1);
+      expect(result.length, 2);
+      expect(result.entries.first.value, <int>[0, 0]);
+      expect(result[1.0], <int>[1]);
+    });
   });
 }

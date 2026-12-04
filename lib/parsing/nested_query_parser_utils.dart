@@ -2,7 +2,6 @@
 library;
 
 import 'package:collection/collection.dart';
-import 'package:saropa_dart_utils/string/string_extensions.dart';
 
 /// Parses [queryString] into a nested map. Nested keys use bracket notation; all values are strings.
 /// Audited: 2026-06-12 11:26 EDT
@@ -12,8 +11,11 @@ Map<String, Object?> parseNestedQuery(String queryString) {
   for (final String pair in queryString.split('&')) {
     final int eq = pair.indexOf('=');
     if (eq < 0) continue;
-    final String keyStr = Uri.decodeComponent(pair.substringSafe(0, eq));
-    final String value = Uri.decodeComponent(pair.substringSafe(eq + 1));
+    // indexOf gives a code-unit offset, so slice with code-unit substring; the
+    // grapheme-indexed substringSafe used before mis-split raw (undecoded)
+    // keys containing emoji or combining marks.
+    final String keyStr = Uri.decodeComponent(pair.substring(0, eq));
+    final String value = Uri.decodeComponent(pair.substring(eq + 1));
     // Bracket notation a[b][c] becomes ['a','b','c']: dropping every ']' then
     // splitting on '[' yields one segment per nesting level without a regex.
     final List<String> keySegments = keyStr.replaceAll(']', '').split('[');

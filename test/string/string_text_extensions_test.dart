@@ -345,4 +345,28 @@ void main() {
       expect(''.collapseMultilineString(cropLength: 5), '');
     });
   });
+
+  // BUG-035: lengths and slices must use the same unit (code units or
+  // graphemes); mixing them mis-cut emoji text or looped forever.
+  group('BUG-035 code-unit and grapheme index consistency', () {
+    test('pluralize should replace y after earlier emoji', () {
+      expect('👋 city'.pluralize(2), '👋 cities');
+    });
+
+    test('trimWithEllipsis should count emoji as one character', () {
+      expect('👋👋👋'.trimWithEllipsis(), ellipsis);
+    });
+
+    test('trimWithEllipsis should keep head and tail of emoji text', () {
+      final String emoji = '👋' * 12;
+      expect(emoji.trimWithEllipsis(), '${'👋' * 5}$ellipsis${'👋' * 5}');
+    });
+
+    test('collapseMultilineString should terminate and crop emoji text', () {
+      expect(
+        'hello 👋 world foo'.collapseMultilineString(cropLength: 9, appendEllipsis: false),
+        'hello 👋',
+      );
+    });
+  });
 }

@@ -33,4 +33,15 @@ void main() {
       expect(safeHtmlExcerpt('plain text with no early tags here', 5), 'plain');
     });
   });
+
+  // BUG-035: maxLength is a grapheme count; emoji are never split.
+  group('BUG-035 safeHtmlExcerpt with emoji', () {
+    test('should cut by grapheme and close the open tag', () {
+      expect(safeHtmlExcerpt('<b>👋👋👋👋</b>', 5), '<b>👋👋</b>');
+    });
+
+    test('should return short emoji HTML unchanged', () {
+      expect(safeHtmlExcerpt('<b>👋</b>', 8), '<b>👋</b>');
+    });
+  });
 }

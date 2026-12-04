@@ -24,7 +24,7 @@
     "col": 10,
     "severity": "info",
     "confidence": 0.9,
-    "fixSafety": "safe"
+    "fixSafety": "review"
   },
   {
     "ruleId": "iterable.flatten",
@@ -96,7 +96,7 @@
     "col": 12,
     "severity": "info",
     "confidence": 0.9,
-    "fixSafety": "safe"
+    "fixSafety": "review"
   },
   {
     "ruleId": "iterable.none",
@@ -254,7 +254,7 @@
   {
     "ruleId": "list.lastOrNull",
     "file": "lib/models/user.dart",
-    "line": 42,
+    "line": 44,
     "col": 12,
     "severity": "info",
     "confidence": 0.9500000000000001,
@@ -357,7 +357,7 @@
     "col": 20,
     "severity": "info",
     "confidence": 0.9,
-    "fixSafety": "safe"
+    "fixSafety": "review"
   },
   {
     "ruleId": "string.containsIgnoreCase",

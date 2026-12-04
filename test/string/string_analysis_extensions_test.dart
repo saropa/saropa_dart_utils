@@ -260,4 +260,34 @@ void main() {
       expect('cat'.isAny(<String>[]), isFalse);
     });
   });
+
+  // BUG-035: endsWithAny compared each entry only with the last grapheme, so
+  // multi-character suffixes never matched.
+  group('BUG-035 endsWithAny whole-suffix matching', () {
+    test('should match a multi-character suffix', () {
+      expect('file.dart'.endsWithAny(<String>['.dart']), isTrue);
+      expect('file.dart'.endsWithAny(<String>['.txt', '.dart']), isTrue);
+    });
+
+    test('should not match an absent multi-character suffix', () {
+      expect('file.dart'.endsWithAny(<String>['.txt']), isFalse);
+    });
+
+    test('should match an emoji suffix', () {
+      expect('hi 👋'.endsWithAny(<String>['👋']), isTrue);
+    });
+
+    test('should match a letter plus combining mark suffix', () {
+      expect('cafe\u0301'.endsWithAny(<String>['e\u0301']), isTrue);
+    });
+
+    test('should ignore empty entries', () {
+      expect('abc'.endsWithAny(<String>['']), isFalse);
+    });
+
+    test('endsWithPunctuation should still work', () {
+      expect('wow!'.endsWithPunctuation(), isTrue);
+      expect('wow'.endsWithPunctuation(), isFalse);
+    });
+  });
 }

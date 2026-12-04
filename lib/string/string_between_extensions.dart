@@ -1,6 +1,5 @@
 import 'package:meta/meta.dart';
 import 'package:saropa_dart_utils/string/between_result.dart';
-import 'package:saropa_dart_utils/string/string_extensions.dart';
 
 /// Extension methods for extracting content between delimiters.
 extension StringBetweenExtensions on String {
@@ -170,11 +169,15 @@ extension StringBetweenExtensions on String {
       return null;
     }
 
+    // indexOf/lastIndexOf return UTF-16 code-unit offsets, so every slice in
+    // this method uses code-unit substring. The grapheme-indexed substringSafe
+    // used before shifted the cuts whenever an emoji or combining mark came
+    // before a delimiter, returning the wrong span or dropping text.
     final int endIndex = lastIndexOf(end);
     if (endIndex == -1) {
       // If end is not found and it's optional, return the tail after start.
       if (endOptional) {
-        final String content = substringSafe(startIndex + start.length);
+        final String content = substring(startIndex + start.length);
         final String finalContent = trim ? content.trim() : content;
 
         return finalContent.isEmpty ? null : BetweenResult(finalContent, null);
@@ -187,9 +190,9 @@ extension StringBetweenExtensions on String {
       return null;
     }
 
-    final String found = substringSafe(startIndex + start.length, endIndex);
+    final String found = substring(startIndex + start.length, endIndex);
 
-    final String remaining = substringSafe(0, startIndex) + substringSafe(endIndex + end.length);
+    final String remaining = substring(0, startIndex) + substring(endIndex + end.length);
 
     final String finalFound = trim ? found.trim() : found;
 
@@ -254,17 +257,19 @@ extension StringBetweenExtensions on String {
       return '';
     }
 
+    // Code-unit offsets from indexOf are sliced with code-unit substring (not
+    // the grapheme-indexed substringSafe, which misplaced cuts after emoji).
     final int endIndex = end.isEmpty ? -1 : indexOf(end, startIndex + start.length);
     if (endIndex == -1) {
       if (endOptional) {
-        final String content = substringSafe(startIndex + start.length);
+        final String content = substring(startIndex + start.length);
 
         return trim ? content.trim() : content;
       }
 
       return '';
     }
-    final String content = substringSafe(startIndex + start.length, endIndex);
+    final String content = substring(startIndex + start.length, endIndex);
 
     return trim ? content.trim() : content;
   }
@@ -294,16 +299,18 @@ extension StringBetweenExtensions on String {
     // run past end (overlap), or there's no valid inner span between them.
     final bool endBeforeStart = endIndex <= startIndex;
     final bool contentOverlaps = (startIndex + start.length) > endIndex;
+    // Code-unit offsets from lastIndexOf are sliced with code-unit substring
+    // (not the grapheme-indexed substringSafe, which misplaced cuts after emoji).
     if (noEnd || endBeforeStart || contentOverlaps) {
       if (endOptional) {
-        final String content = substringSafe(startIndex + start.length);
+        final String content = substring(startIndex + start.length);
 
         return trim ? content.trim() : content;
       }
 
       return '';
     }
-    final String content = substringSafe(startIndex + start.length, endIndex);
+    final String content = substring(startIndex + start.length, endIndex);
 
     return trim ? content.trim() : content;
   }

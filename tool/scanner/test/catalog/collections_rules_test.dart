@@ -146,6 +146,40 @@ void main() {
       });
     });
   }
+
+  // BUG-039: ensureKey's ifAbsent is a synchronous V Function(), so an
+  // awaited value cannot move into it; no finding (and no message) at all.
+  test('map.ensureKey is not reported when the value awaits', () {
+    const sources = <String>[
+      'Future<void> f(Map<String, int> m, Future<int> Function() h) async { if (!m.containsKey(\'k\')) m[\'k\'] = await h(); }',
+      'Future<void> f(Map<String, int> m, Future<int> Function() h) async { if (!m.containsKey(\'k\')) { m[\'k\'] = await h(); } }',
+    ];
+    for (final src in sources) {
+      expect(
+        scan(src).where((f) => f.ruleId == 'map.ensureKey'),
+        isEmpty,
+        reason: src,
+      );
+    }
+  });
+
+  // A call without await stays allowed: the lazy closure is the point.
+  test('map.ensureKey still fires for a synchronous call', () {
+    const src =
+        'void f(Map<String, int> m, int Function() h) { if (!m.containsKey(\'k\')) m[\'k\'] = h(); }';
+    final fs = scan(src).where((f) => f.ruleId == 'map.ensureKey').toList();
+    expect(fs, hasLength(1));
+    expect(fs.single.fix?.edits.single.newText, "m.ensureKey('k', () => h());");
+  });
+
+  // BUG-039: countWhere is declared on Iterable<T extends Object>, so a
+  // List<int?> receiver does not compile; the fix must need review.
+  test('iterable.countWhere is a review fix', () {
+    const src =
+        'int f(List<int?> a) => a.where((e) => e == null).toList().length;';
+    final fs = scan(src).where((f) => f.ruleId == 'iterable.countWhere');
+    expect(fs.single.fix?.safety, 'review');
+  });
 }
 
 const List<CollCase> _cases = <CollCase>[

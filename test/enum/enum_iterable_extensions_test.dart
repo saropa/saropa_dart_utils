@@ -138,4 +138,19 @@ void main() {
       expect(result, <EnumListTestEnum>[]);
     });
   });
+
+  // BUG-037 sibling: an isEmpty pre-check started an extra iteration.
+  group('mostOccurrences over a lazy source', () {
+    test('should iterate the source once', () {
+      int calls = 0;
+      final Iterable<EnumListTestEnum> source = <EnumListTestEnum>[EnumListTestEnum.value1].map((
+        EnumListTestEnum v,
+      ) {
+        calls++;
+        return v;
+      });
+      expect(source.mostOccurrences()?.value, 1);
+      expect(calls, 1);
+    });
+  });
 }

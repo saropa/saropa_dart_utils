@@ -1,3 +1,6 @@
+// Supplies removeQuery, which drops the query component and its delimiter.
+import 'package:saropa_dart_utils/url/url_extensions.dart';
+
 /// Parse query string to map (and back). Roadmap #168.
 /// Audited: 2026-06-12 11:26 EDT
 Map<String, String> parseQueryString(String query) {
@@ -59,6 +62,9 @@ String buildQueryString(Map<String, String> params) {
 }
 
 /// Add/remove query params (immutable). Roadmap #169.
+///
+/// Returns a copy of [uri] without the [remove] keys and with [add] applied.
+/// When no parameters remain, the `?` delimiter is removed too.
 /// Audited: 2026-06-12 11:26 EDT
 Uri uriWithQueryParams(Uri uri, Map<String, String> add, {Set<String>? remove}) {
   final Map<String, String> params = Map<String, String>.from(uri.queryParameters);
@@ -68,5 +74,7 @@ Uri uriWithQueryParams(Uri uri, Map<String, String> add, {Set<String>? remove}) 
     }
   }
   params.addAll(add);
+  // An empty query string would leave a bare '?', so drop the component.
+  if (params.isEmpty) return uri.removeQuery(removeFragment: false);
   return uri.replace(query: buildQueryString(params));
 }

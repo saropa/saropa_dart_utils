@@ -83,6 +83,19 @@ void main() {
         final DateTime now = DateTime(2023, 12, 31, 10, 30);
         expect(DateTimeUtils.tomorrow(now: now), DateTime(2024));
       });
+
+      // BUG-036 sibling: a 24h step from just after midnight on a 25-hour day
+      // stayed on that day. Only bites in zones that fall back on these dates.
+      test('should return the next calendar day on a 25-hour day', () {
+        expect(
+          DateTimeUtils.tomorrow(now: DateTime(2026, 11, 1, 0, 30)), // US
+          DateTime(2026, 11, 2),
+        );
+        expect(
+          DateTimeUtils.tomorrow(now: DateTime(2026, 10, 25, 0, 30)), // EU
+          DateTime(2026, 10, 26),
+        );
+      });
     });
 
     group('isDateMonthFirst', () {
@@ -180,6 +193,23 @@ void main() {
 
       test('works for January', () {
         expect(DateTimeUtils.firstDayNextMonth(month: 1, year: 2023), DateTime(2023, 2));
+      });
+
+      // BUG-036: holds in every zone, but only failed on the old code where the
+      // clocks fall back late in a 31-day month (Europe/London, Oct 28 2018).
+      test('should not return the same month across a late DST fall-back', () {
+        expect(DateTimeUtils.firstDayNextMonth(month: 10, year: 2018), DateTime(2018, 11));
+      });
+
+      test('should return the 1st of the next month for every month', () {
+        for (int year = 2017; year <= 2027; year++) {
+          for (int month = 1; month <= 12; month++) {
+            final DateTime? result = DateTimeUtils.firstDayNextMonth(month: month, year: year);
+            // DateTime normalizes month 13 to January of the next year.
+            expect(result, DateTime(year, month + 1));
+            expect(result?.day, 1);
+          }
+        }
       });
     });
 

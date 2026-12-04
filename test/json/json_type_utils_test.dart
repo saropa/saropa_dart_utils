@@ -198,4 +198,16 @@ void main() {
       () => expect(JsonTypeUtils.toListDynamic(<String>['a', 'b']), <String>['a', 'b']),
     );
   });
+
+  // BUG-035: shouldCapitalize split a word-leading emoji and dropped a
+  // decomposed accent's combining mark.
+  group('BUG-035 toStringJson capitalize with graphemes', () {
+    test('should keep a word-leading emoji intact', () {
+      expect(JsonTypeUtils.toStringJson('👋aB cd', shouldCapitalize: true), '👋ab Cd');
+    });
+
+    test('should keep a combining mark on the first letter', () {
+      expect(JsonTypeUtils.toStringJson('e\u0301A', shouldCapitalize: true), 'E\u0301a');
+    });
+  });
 }

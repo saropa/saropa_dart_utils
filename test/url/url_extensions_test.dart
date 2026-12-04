@@ -3,6 +3,29 @@ import 'package:saropa_dart_utils/url/url_extensions.dart';
 
 // cspell: disable
 void main() {
+  // BUG-038 regression: assert on toString() so bare delimiters are caught.
+  group('UriExtensions query removal delimiters', () {
+    final Uri full = Uri.parse('https://x.com/a?q=1#top');
+    test('removeQuery drops both delimiters', () {
+      expect(full.removeQuery().toString(), 'https://x.com/a');
+    });
+    test('removeQuery keeping the fragment drops only the ?', () {
+      expect(full.removeQuery(removeFragment: false).toString(), 'https://x.com/a#top');
+    });
+    test('removeQuery on a bare URI adds nothing', () {
+      expect(Uri.parse('https://x.com/a').removeQuery().toString(), 'https://x.com/a');
+    });
+    test('removeQuery preserves user info, port and encoded path', () {
+      expect(
+        Uri.parse('https://u@x.com:81/a%3Fb?q=1').removeQuery().toString(),
+        'https://u@x.com:81/a%3Fb',
+      );
+    });
+    test('removing the last parameter drops the ? and keeps the fragment', () {
+      expect(full.addQueryParameter('q', null).toString(), 'https://x.com/a#top');
+    });
+  });
+
   group('UriExtensions.removeQuery', () {
     test('1. Remove query and fragment', () {
       final Uri uri = Uri.parse('https://example.com/path?query=1#fragment');

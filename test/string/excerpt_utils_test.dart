@@ -66,4 +66,16 @@ void main() {
       );
     });
   });
+
+  // BUG-035: the match offset is a code unit but the window was sliced by
+  // grapheme, so emoji before the match shifted the excerpt.
+  group('BUG-035 excerptAround with emoji', () {
+    test('should center the window on the match after emoji', () {
+      expect(excerptAround('👋👋 hello world', 'hello', contextChars: 2), '... 👋 hello w ...');
+    });
+
+    test('should keep the tail in the no-match fallback for emoji text', () {
+      expect(excerptAround('👋' * 10, 'zz', contextChars: 2), '👋👋...👋👋');
+    });
+  });
 }
