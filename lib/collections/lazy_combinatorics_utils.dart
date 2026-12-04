@@ -50,9 +50,6 @@ Iterable<List<T>> _permute<T>(
     return;
   }
   // Extend by every still-unused index, recursing then undoing the choice.
-  // The loop walks source indices, not elements: `used` is parallel state that
-  // this body and the recursion write, and `items` is never read here.
-  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- items is never read by index here; i addresses the mutable `used` flags
   for (int i = 0; i < items.length; i++) {
     if (used[i]) {
       continue;

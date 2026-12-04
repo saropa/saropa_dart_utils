@@ -48,10 +48,9 @@ extension DateTimeRangeExtensions on DateTimeRange {
     // for ranges spanning year boundaries (e.g., Nov 2023 to Feb 2024).
     for (int year = start.year; year <= end.year; year++) {
       // Local midnight on the 1st of the target month in this candidate year.
-      // ignore: saropa_lints/avoid_datetime_constructor -- month is range-checked 1..12 by the guard above; the omitted day defaults to 1
       final DateTime monthStart = DateTime(year, month);
       // Last day of the month: one day before the 1st of the following month.
-      // ignore: saropa_lints/avoid_datetime_constructor -- month is range-checked above; month + 1 == 13 with the day omitted rolls to January 1 by design
+      // month + 1 == 13 with the day omitted rolls to January 1 by design.
       final DateTime monthEnd = DateTime(year, month + 1).subtract(_oneDay);
 
       // Skip this year if the entire month is outside the range

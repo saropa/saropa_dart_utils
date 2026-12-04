@@ -60,7 +60,6 @@ class ComputeStreamTransformer<TInput, TOutput> extends StreamTransformerBase<TI
   /// isolate. A closure capturing state cannot be sent across the isolate
   /// boundary and will fail at `compute()` time — this is why the type is
   /// [ComputeCallback], not an arbitrary lambda.
-  // ignore: saropa_lints/prefer_correct_callback_field_name -- pure per-event transform, not a UI event handler, so the `on` prefix would mislead
   final ComputeCallback<TInput, TOutput> computeFunction;
 
   /// Optional recovery for a failure thrown while computing a single event.

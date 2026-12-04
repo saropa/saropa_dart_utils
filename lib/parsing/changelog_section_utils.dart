@@ -7,7 +7,6 @@ List<(String version, String content)> parseChangelogSections(String changelog) 
   final List<(String, String)> out = <(String, String)>[];
   final RegExp header = RegExp(r'^##\s+\[([^\]]+)\].*$', multiLine: true);
   final List<RegExpMatch> matches = header.allMatches(changelog).toList();
-  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- the body reads matches[i + 1], so the index is required
   for (int i = 0; i < matches.length; i++) {
     final String ver = matches[i].group(1) ?? '';
     final int start = matches[i].end;

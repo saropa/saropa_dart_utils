@@ -31,8 +31,9 @@ String _decode(String s) {
     // %2B (no '+' to replace), so this is safe for buildQueryString round-trips
     // and adds compatibility with form/browser-produced query strings.
     return Uri.decodeComponent(s.replaceAll('+', ' '));
-    // ignore: saropa_lints/require_catch_logging -- deliberate graceful fallback: a malformed percent-escape in a query string degrades to its literal text (this is the no-throw counterpart to buildQueryString); logging every bad escape would be noise.
   } on FormatException {
+    // No logging: a malformed escape is expected input that degrades to its literal text, and a log
+    // entry for each one would be noise.
     return s;
   }
 }

@@ -30,7 +30,7 @@ class _IsoDuration {
   /// Audited: 2026-06-12 11:26 EDT
   DateTime applyTo(DateTime base, int sign) {
     final DateTime shifted = base.isUtc
-        // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- ISO 8601 duration applied to a valid base; calendar-field overflow is the documented normalization, isUtc and time fields preserved
+        // ignore: saropa_lints/avoid_datetime_constructor -- ISO 8601 duration applied to a valid base; calendar-field overflow is the documented normalization, isUtc and time fields preserved
         ? DateTime.utc(
             base.year + sign * years,
             base.month + sign * months,
@@ -41,7 +41,7 @@ class _IsoDuration {
             base.millisecond,
             base.microsecond,
           )
-        // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- ISO 8601 duration applied to a valid base; calendar-field overflow is the documented normalization, isUtc and time fields preserved
+        // ignore: saropa_lints/avoid_datetime_constructor -- ISO 8601 duration applied to a valid base; calendar-field overflow is the documented normalization, isUtc and time fields preserved
         : DateTime(
             base.year + sign * years,
             base.month + sign * months,

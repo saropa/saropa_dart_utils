@@ -10,8 +10,6 @@ library;
 
 import 'dart:async' show Completer, Future, scheduleMicrotask, unawaited;
 
-// ignore_for_file: saropa_lints/prefer_await_over_then -- runCancellable deliberately uses .then to race task completion against cancellation; awaiting the task would block until it finishes and defeat the early-out on cancel
-
 /// Thrown when work is abandoned because its [CancellationToken] was cancelled.
 class CancellationException implements Exception {
   /// Creates a cancellation exception carrying an optional [reason].
@@ -129,6 +127,8 @@ Future<T> runCancellable<T>(
   });
 
   // Task completion wins the race: forward its value or error if still pending.
+  // Uses .then rather than await, which would block until the task finishes and defeat the
+  // early-out on cancel.
   unawaited(
     task().then(
       (T value) {

@@ -117,7 +117,6 @@ List<String> parseCsvLine(String line, {String delimiter = ','}) {
   final StringBuffer current = StringBuffer();
   bool isInQuotes = false;
   final List<String> fields = <String>[];
-  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- line is a String (no asMap()) and the body advances i to skip doubled quotes
   for (int i = 0; i < line.length; i++) {
     final String c = line[i];
     if (c == '"') {

@@ -17,7 +17,6 @@ Future<T> timebox<T>(Future<T> Function() fn, Duration timeout, {T? onTimeout}) 
   // before then (timer expiry, or fn throwing) would also surface as an
   // unhandled zone error. ignore() marks it handled; the later await and
   // rethrow still deliver the error to the caller.
-  // ignore: saropa_lints/avoid_future_ignore -- c.future is awaited below and fn errors are rethrown
   c.future.ignore();
   Timer? t;
   t = Timer(timeout, () {

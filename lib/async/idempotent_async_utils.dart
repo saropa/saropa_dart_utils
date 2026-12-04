@@ -12,8 +12,7 @@ class IdempotentAsyncUtils {
   Future<T> run<T>(Object key, Future<T> Function() fn) {
     final v = _inFlight[key];
     // The map erases each entry to Future<Object?>; this null check plus downcast
-    // recovers the caller's T. It is not a sync-versus-async branch.
-    // ignore: saropa_lints/is_future -- v is statically Future<Object?>?, so the test only narrows the generic type argument
+    // recovers the caller's T.
     if (v is Future<T>) return v;
     final Future<T> f = fn();
     _inFlight[key] = f;

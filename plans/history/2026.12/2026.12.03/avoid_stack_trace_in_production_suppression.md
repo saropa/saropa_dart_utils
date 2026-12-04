@@ -123,3 +123,34 @@ The CI step has not run on GitHub. Editor diagnostics are unverified.
 | Full run on the repository | Exit 1; 132 entries: 46 live, 86 stale, 0 uncertain, 0 unknown, 0 not checked; `git status` unchanged for `scripts`, `lib`, `test`, `.github` and `CHANGELOG.md` |
 
 The totals differ from 129, 45 and 84 because the sources changed between the runs: the previous and the new comment detection both find the same 132 entries in the current files.
+
+## Stale ignore removal (2026-12-03)
+
+### Preliminary checks
+
+| Check | Result |
+|-------|--------|
+| `dart analyze scripts/saropa_rule_catalog.dart` | No issues; no change needed |
+| Editor diagnostics, `base64_utils.dart` and `async_more_utils.dart` | Empty lists; an empty list does not prove the file was analyzed |
+| Editor diagnostics, `json_utils.dart` | Four `avoid_stack_trace_in_production` entries whose line numbers match the file as it was before `bebce98c` (the commit that added the ignores), so they are an out-of-date snapshot. Removal in the editor is unverified. The saropa_lints plugin block in `analysis_options.yaml` is commented out |
+| `release_gate` run 47224151680 (push of `b4cea13`) | The stale report step ran and completed: 125 entries, 41 live, 84 stale, 0 uncertain, 0 unknown. Its exit code 1 is the stale-found result, absorbed by `continue-on-error`. The workflow triggers on push and pull request to `main` only |
+
+### Removal
+
+The local report listed 93 stale entries in 43 files. 84 of them, in 41 files, are in the committed sources and are removed by this change; the other 9 sit in uncommitted code, where they were removed without being committed. In multi-rule directives only the stale id was removed. Comments that only justified a removed directive were deleted; rationales describing code behavior that no neighboring comment or dartdoc states were kept as plain comments.
+
+The project configuration does not list `avoid_passing_self_as_argument` or `avoid_unnecessary_nullable_fields`. Evidence for removing their ignores, from the 17.14.1 rule sources and a temporary control scan:
+
+| Rule | Evidence |
+|------|----------|
+| `avoid_passing_self_as_argument` | Reports a mutable self argument in a `lib/` control file in both modes and nothing in an identical file under `test/`; all three removed ignores were in a test file. With types resolved it also exempts `DateTime` receivers |
+| `avoid_unnecessary_nullable_fields` | With `--resolve` reports a nullable field initialized from a non-null parameter and not one initialized by a nullable `this.x` formal, which is the shape of `BetweenResult.remaining` |
+
+### Verification
+
+| Check | Result |
+|-------|--------|
+| `python scripts/check_stale_ignores.py` on the working tree after removal | Exit 0; 48 entries, 48 live, 0 stale |
+| `dart analyze` on the 43 edited files | No issues |
+| `dart format --set-exit-if-changed` on the same files | 0 changed |
+| `dart run saropa_lints scan` on the same files, before and after | Without `--resolve`: the same 2 findings (`prefer_list_first`, `prefer_list_last` in `ini_parser_utils.dart`). With `--resolve`: 0 and 0 |

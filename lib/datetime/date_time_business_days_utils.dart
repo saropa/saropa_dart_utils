@@ -33,7 +33,7 @@ DateTime addBusinessDays(DateTime date, int n) {
   // days in the span are stepped over without consuming the business-day count;
   // remaining only decrements when the day landed on is a weekday.
   while (remaining > 0) {
-    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- steps one calendar day (+/-1) from a valid DateTime; month/year rollover is intended; the result lands in a local
+    // Month and year rollover from the one-day step is intended.
     current = DateTime(current.year, current.month, current.day + step);
     if (!current.isWeekend) remaining--;
   }

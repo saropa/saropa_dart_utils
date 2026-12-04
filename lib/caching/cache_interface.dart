@@ -2,11 +2,6 @@
 /// roadmap #523.
 library;
 
-// The interface methods name their parameters (key/value) deliberately: the
-// names document the contract and are referenced from the dartdoc. They are
-// "unused" only because an interface declaration has no body.
-// ignore_for_file: saropa_lints/prefer_wildcard_for_unused_param -- interface params name the contract
-
 /// The common contract shared by the in-memory caches ([LruCache], [TtlCache],
 /// [SizeLimitCache]): look up a key, store a value, clear everything.
 ///

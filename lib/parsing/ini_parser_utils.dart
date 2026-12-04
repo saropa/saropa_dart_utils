@@ -136,7 +136,6 @@ String _unquote(String value) {
 /// Audited: 2026-06-12 11:26 EDT
 String _unescapeDouble(String s) {
   final StringBuffer buf = StringBuffer();
-  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- s is a String (no asMap()) and the body advances i past escapes
   for (int i = 0; i < s.length; i++) {
     final String c = s[i];
     if (c != r'\' || i + 1 >= s.length) {

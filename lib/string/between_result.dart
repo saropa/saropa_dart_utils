@@ -24,7 +24,6 @@ class BetweenResult {
   ///
   /// May be `null` when no content remains after the match (e.g. when
   /// the end delimiter is optional and not found).
-  // ignore: saropa_lints/avoid_unnecessary_nullable_fields -- remaining is genuinely null when endOptional triggers without a match
   final String? remaining;
 
   @override

@@ -91,7 +91,6 @@ class BkTree {
       final _BkNode node = stack.removeLast();
       final int d = _distance(node.word, query);
       if (d <= maxDistance) matches.add(node.word);
-      // ignore: saropa_lints/prefer_spread_over_addall -- appends candidates into the persistent work stack, not a one-shot list build
       stack.addAll(_candidates(node, d, maxDistance));
     }
     return matches;

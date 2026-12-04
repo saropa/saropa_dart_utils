@@ -183,7 +183,6 @@ void _addBigramScores(
   // Accumulate count and the product of the pair's idf weights together, so we
   // never re-split the phrase string (which the linter can't prove non-empty).
   final Map<String, ({int count, double weight})> bf = <String, ({int count, double weight})>{};
-  // ignore: saropa_lints/prefer_asmap_over_indexed_iteration -- adjacent-pair scan reads tokens[i + 1] and stops one short of the end
   for (int i = 0; i + 1 < tokens.length; i++) {
     final String bigram = '${tokens[i]} ${tokens[i + 1]}';
     final double weight = (idf[tokens[i]] ?? 0) * (idf[tokens[i + 1]] ?? 0);

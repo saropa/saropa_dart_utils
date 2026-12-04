@@ -29,7 +29,6 @@ DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
 /// of this month, which handles 28/29/30/31 and the December roll-over
 /// (`month + 1 == 13` normalizes to the next January) without a leap-year table.
 /// Audited: 2026-06-12 11:26 EDT
-// ignore: saropa_lints/avoid_datetime_constructor -- days-in-month idiom: day 0 of month + 1 is deliberately normalized to the last day of month; only .day is read
 int _daysInMonth(int year, int month) => DateTime(year, month + 1, 0).day;
 
 /// The billing date for [anchorDay] within [month] of [year], with the anchor

@@ -207,7 +207,7 @@ Iterable<int> _resolvedDays(RecurrenceRule rule, int year, int month, {int? fall
   final List<int> raw = rule.byMonthDays.isEmpty
       ? <int>[if (fallback != null) fallback]
       : rule.byMonthDays;
-  // ignore: saropa_lints/avoid_datetime_constructor -- days-in-month idiom: day 0 of month + 1 is deliberately normalized to the last day of month; only .day is read
+  // Day 0 of month + 1 normalizes to the last day of month; only .day is read.
   final int lastDay = DateTime(year, month + 1, 0).day;
   return raw.map((int r) => _resolveDay(r, lastDay)).whereType<int>();
 }

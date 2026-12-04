@@ -4,8 +4,6 @@ library;
 
 import 'dart:async' show Completer, Future, unawaited;
 
-// ignore_for_file: saropa_lints/prefer_await_over_then -- raceFirst deliberately uses .then/.catchError to launch all producers concurrently; awaiting would serialize them and defeat the race
-
 const String _kErrAllFailed = 'All failed';
 
 /// Returns result of first future that completes successfully; others are not cancelled (fire-and-forget).

@@ -14,8 +14,6 @@ void main() {
       test('isYesterday returns false for today', () {
         final DateTime now = DateTime(2024, 6, 15);
 
-        // Ignoring because NOT self-comparison
-        // ignore: saropa_lints/avoid_passing_self_as_argument
         expect(now.isYesterday(now: now), isFalse);
       });
 
@@ -131,7 +129,6 @@ void main() {
     group('isTomorrow', () {
       test('false for today', () {
         final DateTime now = DateTime(2024, 6, 15);
-        // ignore: saropa_lints/avoid_passing_self_as_argument
         expect(now.isTomorrow(now: now), isFalse);
       });
 
@@ -274,7 +271,6 @@ void main() {
     group('relativeTime exact-equality short-circuit', () {
       test('returns "now" when this == now', () {
         final DateTime t = DateTime(2024, 6, 15, 12);
-        // ignore: saropa_lints/avoid_passing_self_as_argument
         expect(t.relativeTime(now: t), equals('now'));
       });
 

@@ -109,7 +109,7 @@ class SlidingWindowRateLimiter {
       if (oldest == null || oldest.isAfter(threshold)) {
         break;
       }
-      // ignore: saropa_lints/avoid_ignoring_return_values -- the removed element was already read via firstOrNull above; the discard is intentional
+      // The removed element was already read via firstOrNull; discarding it is intentional.
       _events.removeFirst();
     }
   }

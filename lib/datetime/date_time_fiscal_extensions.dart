@@ -17,10 +17,8 @@ extension DateTimeFiscalExtensions on DateTime {
   /// Audited: 2026-06-12 11:26 EDT
   @useResult
   DateTime startOfFiscalYear({int startMonth = 1}) {
-    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- year from this valid DateTime; month and day default to 1
     if (startMonth < 1 || startMonth > DateConstants.maxMonth) return DateTime(year);
     final int fy = fiscalYear(startMonth: startMonth);
-    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- startMonth is range-checked 1..12 by the guard above; the omitted day defaults to 1
     return DateTime(fy, startMonth);
   }
 
@@ -29,7 +27,6 @@ extension DateTimeFiscalExtensions on DateTime {
   @useResult
   DateTime endOfFiscalYear({int startMonth = 1}) {
     if (startMonth < 1 || startMonth > DateConstants.maxMonth) {
-      // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- year from this valid DateTime; December, decemberLastDay and the time literals are all in range
       return DateTime(year, DateTime.december, DateConstants.decemberLastDay, 23, 59, 59, 999, 999);
     }
     final int fy = fiscalYear(startMonth: startMonth);

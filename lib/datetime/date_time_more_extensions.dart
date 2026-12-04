@@ -28,7 +28,6 @@ extension DateTimeMoreExtensions on DateTime {
   bool isWithinLastDays(int n, DateTime now) {
     // Local midnight n calendar days back. Calendar arithmetic is used instead of
     // subtracting a Duration so that DST transitions do not shift the cutoff.
-    // ignore: saropa_lints/avoid_datetime_constructor -- steps back n calendar days from a valid DateTime; underflow into earlier months is intended (DST-safe, unlike Duration)
     final DateTime cutoff = DateTime(now.year, now.month, now.day - n);
     return !isBefore(cutoff) && !isAfter(now);
   }
@@ -64,14 +63,11 @@ List<DateTime> monthsBetween(DateTime start, DateTime end) {
   final List<DateTime> out = <DateTime>[];
   // Both bounds are truncated to the first of the month (local time) so that the
   // inputs' day and time components cannot affect the loop comparison.
-  // ignore: saropa_lints/avoid_datetime_constructor -- year/month from a valid DateTime; the omitted day defaults to 1, which exists in every month
   DateTime d = DateTime(start.year, start.month);
-  // ignore: saropa_lints/avoid_datetime_constructor -- year/month from a valid DateTime; the omitted day defaults to 1, which exists in every month
   final DateTime e = DateTime(end.year, end.month);
   while (!d.isAfter(e)) {
     out.add(d);
     // Step one calendar month; month 13 rolls over to January of the next year.
-    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- month + 1 with the day omitted is always the 1st of the next month; December rolling to January is intended
     d = DateTime(d.year, d.month + 1);
   }
   return out;
