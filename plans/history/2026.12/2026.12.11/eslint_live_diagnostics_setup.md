@@ -1,6 +1,6 @@
 # PROPOSAL: Show lint warnings and type errors live in the Problems panel
 
-**Status: Open**
+**Status: Done** (root lint task, ESLint settings and type-aware rules added; checked with `npm run lint`, not in the editor)
 
 Filed: 2026-12-11, at the owner's request, from saropa_translate.
 

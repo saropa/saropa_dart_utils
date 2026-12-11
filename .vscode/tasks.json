@@ -1,0 +1,49 @@
+// Workspace tasks. The extension lives in extension/, so its tasks run there.
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // The ESLint extension reports only on files that are open. This lints all of
+      // extension/src so every finding is listed in the Problems tab.
+      "label": "lint extension",
+      "type": "shell",
+      "command": "npm run lint",
+      // The lint script and eslint.config.mjs are in extension/.
+      "options": { "cwd": "${workspaceFolder}/extension" },
+      // Runs when the folder opens, so the list is there without anyone starting it.
+      "runOptions": { "runOn": "folderOpen" },
+      // Quiet: the result belongs in the Problems tab, so the terminal stays hidden
+      // and never takes focus.
+      "presentation": {
+        "reveal": "never",
+        "focus": false,
+        "panel": "dedicated",
+        "showReuseMessage": false,
+        "clear": true
+      },
+      // Written out here instead of "$eslint-stylish": that name was not found in the
+      // installed ESLint extension's manifest, and this must work with it disabled.
+      "problemMatcher": {
+        "owner": "eslint",
+        "source": "eslint",
+        // ESLint's default output prints each file as a full path.
+        "fileLocation": "absolute",
+        "pattern": [
+          // A line holding only a file path starts that file's block.
+          { "regexp": "^((?:[A-Za-z]:\\\\|/).+\\.[cm]?[jt]sx?)$", "file": 1 },
+          // Then one line per finding: "  line:column  severity  message  rule".
+          // The rule is optional because parse errors have none.
+          {
+            "regexp": "^\\s+(\\d+):(\\d+)\\s+(error|warning)\\s+(.*?)(?:\\s{2,}(\\S+))?\\s*$",
+            "line": 1,
+            "column": 2,
+            "severity": 3,
+            "message": 4,
+            "code": 5,
+            "loop": true
+          }
+        ]
+      }
+    }
+  ]
+}

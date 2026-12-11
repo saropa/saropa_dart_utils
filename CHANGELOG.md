@@ -38,6 +38,19 @@ cspell:disable
 
 ---
 
+## [Unreleased]
+
+Behind-the-scenes tooling only. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+<details>
+<summary>Maintenance</summary>
+
+- **Extension lint in the Problems panel** — a "lint extension" task runs when the folder opens and lists all findings, and the ESLint config adds `no-floating-promises` and `no-misused-promises`.
+
+</details>
+
+---
+
 ## [2.2.1]
 
 A small housekeeping release: the example app now requires `material_ui` 1.12.0 or newer, and the library, scanner and extension code are the same as in 2.2.0. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-2-1)
