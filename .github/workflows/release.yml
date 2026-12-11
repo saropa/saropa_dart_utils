@@ -74,7 +74,7 @@ jobs:
 
       # Cross-run download: needs run-id + github-token. Pattern vsix-* matches the per-platform
       # artifacts (vsix-linux-x64 ...) and vsix-universal uploaded by release-scanner.yml.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: vsix-*
           path: vsix
