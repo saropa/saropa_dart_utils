@@ -39,7 +39,12 @@ extension UriExtensions on Uri {
       // Uri has no removeQuery of its own. With the fragment gone, everything
       // from the first '?' is the query (earlier parts percent-encode '?').
       final String text = result.toString();
-      result = Uri.parse(text.substring(0, text.indexOf('?')));
+      // tryParse instead of parse: the prefix of an already-valid Uri is valid,
+      // but a throw here would break a non-throwing API, so fall back to the
+      // fragment-less URI. No scheme check: removeQuery works on an existing Uri
+      // (relative references are legal) and the output keeps the input's scheme.
+      // ignore: require_url_validation
+      result = Uri.tryParse(text.substring(0, text.indexOf('?'))) ?? result;
     }
     // Put the original fragment back only when the caller asked to keep it.
     if (removeFragment || !hasFragment) return result;

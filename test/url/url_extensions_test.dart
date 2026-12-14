@@ -26,6 +26,19 @@ void main() {
     });
   });
 
+  group('UriExtensions.removeQuery tryParse path', () {
+    // removeQuery re-parses text via Uri.tryParse; these shapes must survive it.
+    test('should keep a relative reference without throwing', () {
+      expect(Uri.parse('/a/b?q=1').removeQuery().toString(), '/a/b');
+    });
+    test('should keep a non-http scheme', () {
+      expect(Uri.parse('mailto:a@b.com?subject=x').removeQuery().toString(), 'mailto:a@b.com');
+    });
+    test('should drop an empty query delimiter', () {
+      expect(Uri.parse('https://x.com/a?').removeQuery().toString(), 'https://x.com/a');
+    });
+  });
+
   group('UriExtensions.removeQuery', () {
     test('1. Remove query and fragment', () {
       final Uri uri = Uri.parse('https://example.com/path?query=1#fragment');

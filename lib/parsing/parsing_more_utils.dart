@@ -46,7 +46,9 @@ bool isValidIpv4(String s) {
     // Shape check first: only plain digits may reach the numeric parse.
     if (!_ipv4PartPattern.hasMatch(p)) return false;
     // Digits cannot be negative, so only the upper bound needs checking.
-    if (int.parse(p) > 255) return false;
+    // tryParse (not parse) so no FormatException path exists; the shape check
+    // guarantees a value, and the 256 fallback would reject it if that changed.
+    if ((int.tryParse(p) ?? 256) > 255) return false;
   }
   return true;
 }

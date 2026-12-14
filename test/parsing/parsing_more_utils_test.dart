@@ -32,6 +32,13 @@ void main() {
     test('too many parts invalid', () => expect(isValidIpv4('1.2.3.4.5'), isFalse));
     test('non-numeric octet invalid', () => expect(isValidIpv4('1.2.x.4'), isFalse));
     test('empty invalid', () => expect(isValidIpv4(''), isFalse));
+    // Boundary and leading-zero octets still resolve through tryParse.
+    test('octet 255 valid, 256 invalid', () {
+      expect(isValidIpv4('1.2.3.255'), isTrue);
+      expect(isValidIpv4('1.2.3.256'), isFalse);
+    });
+    test('leading-zero octet read as decimal', () => expect(isValidIpv4('01.2.3.4'), isTrue));
+    test('four-digit octet invalid', () => expect(isValidIpv4('1.2.3.0001'), isFalse));
     // BUG-038 regression: forms int.tryParse accepts but a dotted quad does not.
     test('hex octet invalid', () => expect(isValidIpv4('0x1F.0.0.1'), isFalse));
     test('leading space invalid', () => expect(isValidIpv4(' 1.0.0.1'), isFalse));
