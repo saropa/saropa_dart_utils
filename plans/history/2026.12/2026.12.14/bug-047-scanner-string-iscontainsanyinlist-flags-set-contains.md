@@ -104,3 +104,19 @@ bool b(List<String> parts) => parts.any((String w) => words.contains(w));
 - saropa_dart_utils scanner: current `main`
 - Triggering input: contacts app, `people_map_list_offers.dart`
 - Workaround in the consumer: rewritten to `peopleMapDoctorTitleWords.intersection(words.toSet()).isNotEmpty`. The documented suppression is `// saropa_scan:ignore string.isContainsAnyInList` on the same or previous line.
+
+---
+
+## Finish Report (2026-12-14)
+
+Defect: the token matcher cannot see declared types, so `string.isContainsAnyInList` fired on `list.any(set.contains)` where the receiver is a `Set` or `List`. The suggested rewrite did not compile and would have turned exact membership into substring search.
+
+Changes:
+- `tool/scanner/lib/src/match/receiver_decl.dart`: `isDeclaredCollection(source, name)` reports whether a bare identifier is declared as Set/List/Iterable (typed declaration or literal initialiser with a declaration keyword) anywhere in the same file. Balanced-bracket scan handles record and nested generics. A same-name String, dynamic, var/final/const/late with non-literal initialiser, or untyped closure parameter cancels the veto, so real findings are kept.
+- `matcher.dart`: token-rule loop skips the match when the guard `receiverNotDeclaredCollection` is set and the receiver is a declared collection. `guards.dart` documents the key as enforced in the matcher.
+- `seeds_string.json`: guard added to both rule variants; embedded catalog regenerated.
+- Tests in `tool/scanner/test/catalog/string_rules_test.dart`: String receiver still reported; Set, List, literal-initialised, record-generic and nested-generic receivers not reported; same-name String in another scope and field-assignment literals do not suppress. Focused run of string_rules, precision_regression and catalog_embed tests: 272 passed, 0 failed.
+
+Known limits: collections declared in another file and `obj.words` style receivers are still reported (`--resolve` covers them). A collection inside a record type nested in another generic over-vetoes.
+
+Commits: 8bb7ec0, 53c62bf, 323341c.
