@@ -49,11 +49,13 @@ List<(DateTime, DateTime)> _splitSameKind(DateTime start, DateTime end) {
 /// A [month] of 13 rolls to January of the next year (DateTime normalization).
 DateTime _monthStart(bool isUtc, int year, int month) {
   // Branch on the kind so UTC input never silently becomes local.
+  // Both constructors below are validated by construction: rollover is the
+  // documented behavior, so the suppression is targeted, not a missed check.
   if (isUtc) {
-    // ignore: saropa_lints/avoid_datetime_constructor -- intentional rollover: month + 1 == 13 from the caller normalizes to January of the next year; the omitted day (1) exists in every month
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- intentional rollover: month + 1 == 13 from the caller normalizes to January of the next year; the omitted day (1) exists in every month
     return DateTime.utc(year, month);
   }
-  // ignore: saropa_lints/avoid_datetime_constructor -- intentional rollover: month + 1 == 13 from the caller normalizes to January of the next year; the omitted day (1) exists in every month
+  // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- intentional rollover: month + 1 == 13 from the caller normalizes to January of the next year; the omitted day (1) exists in every month
   return DateTime(year, month);
 }
 
@@ -62,9 +64,9 @@ DateTime _monthEnd(bool isUtc, int year, int month) {
   // Day 0 of the next month is this month's last day (DateTime normalization),
   // so no days-in-month table or leap-year check is needed.
   if (isUtc) {
-    // ignore: saropa_lints/avoid_datetime_constructor -- intentional rollover: day 0 of month + 1 normalizes to the last day of month (and month 13 to January of the next year)
+    // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- intentional rollover: day 0 of month + 1 normalizes to the last day of month (and month 13 to January of the next year)
     return DateTime.utc(year, month + 1, 0);
   }
-  // ignore: saropa_lints/avoid_datetime_constructor -- intentional rollover: day 0 of month + 1 normalizes to the last day of month (and month 13 to January of the next year)
+  // ignore: saropa_lints/avoid_datetime_constructor, saropa_lints/avoid_datetime_constructor_unvalidated -- intentional rollover: day 0 of month + 1 normalizes to the last day of month (and month 13 to January of the next year)
   return DateTime(year, month + 1, 0);
 }

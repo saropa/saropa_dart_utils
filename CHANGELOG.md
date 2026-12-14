@@ -45,7 +45,11 @@ Behind-the-scenes tooling only. [log](https://saropa.com/developers/saropa-dart-
 <details>
 <summary>Maintenance</summary>
 
+- **Lint cleanup** — tests use `equals()` matchers instead of raw literals, a comment no longer contains commented-out code, and `commonPrefix`/`commonSuffix` use `.first` after their empty guard.
 - **Extension lint in the Problems panel** — a "lint extension" task runs when the folder opens and lists all findings, and the ESLint config adds `no-floating-promises` and `no-misused-promises`.
+- **Extension lint: `max-params`** — `step` (cli-build.ts) and `execStreaming` (cli-node.ts) now take typed options objects instead of 5 positional parameters; all call sites updated.
+- **Safer parsing in two helpers** — `isValidIpv4` and `UriExtensions.removeQuery` now use `int.tryParse` / `Uri.tryParse` instead of the throwing `parse` calls (saropa_lints `prefer_try_parse_for_dynamic_data`); results are unchanged.
+- **Lint cleanup** — `gzip_codec_stub.dart` and `period_split_utils.dart` carry targeted `function_always_returns_null` / `avoid_datetime_constructor_unvalidated` suppressions with the reason (shared nullable interface; intentional month rollover). No behavior change.
 
 </details>
 
