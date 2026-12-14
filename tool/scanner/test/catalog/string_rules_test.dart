@@ -1070,6 +1070,36 @@ void main() {
         expect(count(e.key, src), 1);
       });
     }
+    // Declaration-shaped text inside comments or string literals must neither
+    // veto a real String finding nor be needed for a real declaration to work.
+    for (final e in patterns.entries) {
+      // A String receiver `w` used by the rule; `fake` is the decoy text.
+      String strSrc(String fake) => '$fake\n'
+          'bool a(Foo w, List<String> l) => '
+          'l.any((String e) => ${call('w', e.value)});';
+      const fakes = <String, String>{
+        'line comment': '// Set<String> w;',
+        'block comment': '/* final Set<String> w = {}; */',
+        'doc comment': '/// Set<String> w = <String>{};',
+        'string literal': "const s1 = 'Set<String> w';",
+        'raw string': "const s2 = r'final w = <String>{}';",
+        'triple-quoted multi-line string':
+            "const s3 = '''\nSet<String> w;\n''';",
+      };
+      for (final f in fakes.entries) {
+        test('decoy in ${f.key} does not suppress: ${e.value}', () {
+          expect(count(e.key, strSrc(f.value)), 1);
+        });
+      }
+      test('real declaration beside decoys still suppresses: ${e.value}', () {
+        final src = '// String w;\n'
+            "const d = 'String w';\n"
+            '/* dynamic w */\n'
+            'bool a(Set<String> w, List<String> l) => '
+            'l.any((String e) => ${call('w', e.value)});';
+        expect(count(e.key, src), 0);
+      });
+    }
   });
 
   for (final c in _cases) {

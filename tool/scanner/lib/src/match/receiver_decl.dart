@@ -14,6 +14,8 @@
 /// vetoed and stays reported.
 library;
 
+import 'lexer.dart' show blankCommentsAndStrings;
+
 /// Collection type names whose `contains` is membership, not substring.
 const String _collectionTypes =
     r'(?:Set|List|Iterable|Queue|LinkedHashSet|HashSet|UnmodifiableListView)';
@@ -24,6 +26,24 @@ const String _literalStart = r'(?:const\s+)?(?:<[^;=]*?>\s*)?[\[{]';
 /// Matches a collection type name followed by its opening `<`.
 final RegExp _collectionOpen = RegExp('(?<![\\w\$])$_collectionTypes\\s*<');
 
+/// Single-entry cache for [_codeOnly]: the matcher calls
+/// [isDeclaredCollection] once per candidate match against the same file
+/// text, and re-lexing the whole file for each match would be O(n) per match.
+String? _cachedRaw;
+String _cachedCode = '';
+
+/// [source] with comments and string literals blanked, lexed once per source.
+///
+/// Compared by identity: the matcher passes the same string instance for every
+/// match in a file, and `==` on a large string would itself cost O(n).
+String _codeOnly(String source) {
+  if (!identical(source, _cachedRaw)) {
+    _cachedCode = blankCommentsAndStrings(source);
+    _cachedRaw = source;
+  }
+  return _cachedCode;
+}
+
 /// True when [name] is a plain identifier that [source] declares as a
 /// collection (typed or literal) and never declares as a non-collection.
 ///
@@ -32,9 +52,13 @@ final RegExp _collectionOpen = RegExp('(?<![\\w\$])$_collectionTypes\\s*<');
 /// the veto: the identifier may be reused in another scope, and a missed
 /// suppression is a harmless review-level finding while a wrong suppression
 /// hides a real one.
-bool isDeclaredCollection(String source, String name) {
+bool isDeclaredCollection(String rawSource, String name) {
   final id = name.trim();
   if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(id)) return false;
+  // Declarations are found by regex, so comments and string literals must be
+  // blanked first or `// Set<String> x;` / `'Set<String> x'` fake a
+  // declaration and hide a real String-receiver finding.
+  final source = _codeOnly(rawSource);
   final q = RegExp.escape(id);
   if (_declaresNonCollection(source, q)) return false;
   return _declaresCollectionType(source, q) ||
