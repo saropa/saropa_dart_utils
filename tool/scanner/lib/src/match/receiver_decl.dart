@@ -74,7 +74,8 @@ bool isDeclaredCollection(String rawSource, String name) {
 /// initialised with a non-literal, or an untyped closure/function parameter.
 bool _declaresNonCollection(String source, String q) {
   // String / String? / dynamic typed declaration (param, field, local, getter).
-  final typed = RegExp('(?<![\\w\$])(?:String\\??|dynamic)\\s+(?:get\\s+)?$q\\b');
+  final typed =
+      RegExp('(?<![\\w\$])(?:String\\??|dynamic)\\s+(?:get\\s+)?$q\\b');
   // `final text = p.name;` : initialiser is not a collection literal. The
   // lookahead sits right after `=` and absorbs its own whitespace; placing it
   // after a `\s*` would let backtracking skip the literal check.

@@ -36,9 +36,9 @@ cspell:disable
 
 ---
 
-## [Unreleased]
+## [2.3.0]
 
-The scanner now understands the standard `// ignore:` comments and no longer flags `set.contains` inside `list.any(...)` as a String problem. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+The scanner now understands the standard `// ignore:` comments and no longer flags `set.contains` inside `list.any(...)` as a String problem.  [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-3-0)
 
 ### Added
 
