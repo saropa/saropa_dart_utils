@@ -119,4 +119,9 @@ Changes:
 
 Known limits: collections declared in another file and `obj.words` style receivers are still reported (`--resolve` covers them). A collection inside a record type nested in another generic over-vetoes.
 
-Commits: 8bb7ec0, 53c62bf, 323341c.
+Follow-up (comment/string blanking):
+- Commit 8d5db74: `blankCommentsAndStrings` in `tool/scanner/lib/src/match/lexer.dart` lexes the file once and blanks comments and string-literal text (interpolation code kept) before the declaration regexes run, so `// Set<String> w;` or `'Set<String> w'` no longer fakes a declaration. `receiver_decl.dart` caches the blanked source by identity; the matcher passes one string instance per file, so the single-entry cache needs no explicit clear.
+- Review follow-up commit (see git log, subject "Scanner: regex fallback when lexer fails"): on lexer failure the source used to be returned unchanged, silently re-enabling decoys. `blankCommentsAndStringsFallback` (regex: `//`, `/* */`, plain/raw/triple-quoted strings) now runs instead. The front-end scanner exposes no specific failure type and could not be made to fail on 9 probed inputs (including non-ASCII identifiers), so the catch stays broad and the fallback is tested directly. New tests: interpolation keeps code, decoy in an interpolated string, string-only decoy guard, and fallback decoy/real-receiver cases.
+- Focused run after the follow-up (string_rules, precision_regression, catalog_embed): 311 passed, 0 failed.
+
+Commits: 8bb7ec0, 53c62bf, 323341c, 8d5db74, plus the follow-up commit above.

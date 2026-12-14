@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:path/path.dart' as p;
 import 'package:saropa_scan/saropa_scan.dart';
+import 'package:saropa_scan/src/match/lexer.dart';
 import 'package:test/test.dart';
 
 /// One fixture per catalog rule in `seeds_string.json`: [pattern] selects the
@@ -1099,7 +1100,78 @@ void main() {
             'l.any((String e) => ${call('w', e.value)});';
         expect(count(e.key, src), 0);
       });
+      // Decoy text sitting after an interpolation in the same literal: the
+      // literal pieces are blanked, so it must not fake a declaration.
+      test('decoy in an interpolated string does not suppress: ${e.value}', () {
+        final src = "const s = 'a \${1} Set<String> w \$x';\n"
+            'bool a(Foo w, List<String> l) => '
+            'l.any((String e) => ${call('w', e.value)});';
+        expect(count(e.key, src), 1);
+      });
+      // A string-literal decoy is the ONLY thing that would veto here, so this
+      // fails if string blanking ever stops working.
+      test('string-only decoy guards string blanking: ${e.value}', () {
+        final src = "const s = 'final Set<String> w = {};';\n"
+            'bool a(Foo w, List<String> l) => '
+            'l.any((String e) => ${call('w', e.value)});';
+        expect(count(e.key, src), 1);
+      });
     }
+
+    group('blankCommentsAndStrings', () {
+      test('keeps interpolated code and blanks only literal text', () {
+        const src = "var a = 'hi \${w.x} there \$w end';";
+        final out = blankCommentsAndStrings(src);
+        expect(out.length, src.length);
+        expect(out, contains('\${w.x}'));
+        expect(out, contains('\$w'));
+        expect(out, isNot(contains('hi')));
+        expect(out, isNot(contains('there')));
+        expect(out, isNot(contains('end')));
+      });
+    });
+
+    // The lexer cannot be made to fail on demand (non-ASCII identifiers lex
+    // fine), so the fallback stripper is exercised directly. Its output is then
+    // fed to the real check: a decoy must not hide a real String receiver.
+    group('blankCommentsAndStringsFallback', () {
+      const decoys = <String>[
+        '// Set<String> w;',
+        '/// Set<String> w;',
+        '/* final Set<String> w = {}; */',
+        "const a = 'Set<String> w';",
+        'const a = "Set<String> w";',
+        "const a = r'Set<String> w';",
+        "const a = '''\nSet<String> w;\n''';",
+        "const a = r'''\nSet<String> w;\n''';",
+        "const a = 'it\\'s Set<String> w';",
+      ];
+      for (final d in decoys) {
+        test('blanks decoy and keeps layout: ${d.replaceAll('\n', ' ')}', () {
+          final out = blankCommentsAndStringsFallback(d);
+          expect(out.length, d.length);
+          expect(out, isNot(contains('Set<String>')));
+          expect('\n'.allMatches(out).length, '\n'.allMatches(d).length);
+        });
+        test('decoy plus real String receiver is still reported: $d', () {
+          final real = 'bool a(String w, List<String> l) => '
+              'l.any((String e) => w.contains(e));';
+          final src = blankCommentsAndStringsFallback('$d\n$real');
+          expect(
+            count(r'$2.any(($3) => $1.contains($3))', src),
+            1,
+          );
+        });
+      }
+      test('a // inside a string does not start a comment', () {
+        const src = "var u = 'http://x'; String w = 'k';";
+        expect(blankCommentsAndStringsFallback(src), contains('String w'));
+      });
+      test('an apostrophe inside a comment does not start a string', () {
+        const src = "// it's\nString w = 'k';";
+        expect(blankCommentsAndStringsFallback(src), contains('String w'));
+      });
+    });
   });
 
   for (final c in _cases) {

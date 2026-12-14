@@ -36,6 +36,10 @@ String _cachedCode = '';
 ///
 /// Compared by identity: the matcher passes the same string instance for every
 /// match in a file, and `==` on a large string would itself cost O(n).
+/// `CatalogMatcher` receives one source string per file and hands that same
+/// instance to every match, so a single entry is enough; the next file's
+/// different instance replaces it. The entry only keeps the last scanned file
+/// alive (bounded by one file), so no explicit clear is needed.
 String _codeOnly(String source) {
   if (!identical(source, _cachedRaw)) {
     _cachedCode = blankCommentsAndStrings(source);
