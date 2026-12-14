@@ -17,14 +17,12 @@
 
     **Overview** — Each release (and [Unreleased]) opens with one plain-language line for humans—user-facing only, casual wording—then end it with a saropa.com log link (never GitHub). Current major (the major of `version` in pubspec.yaml): [log](https://saropa.com/developers/saropa-dart-utils/changelog/#vX-Y-Z). Older majors N, wherever the entry is filed: [log](https://saropa.com/developers/saropa-dart-utils/changelog/N.x/#vX-Y-Z). The anchor is `v` plus the version with dots as hyphens (build suffix `+1` becomes `-build-1`). [Unreleased] uses [log](https://saropa.com/developers/saropa-dart-utils/changelog/) with no anchor. On a major bump, move the previous major's links to the `N.x/` form.
 
-    NOTE: **ALL** non-user facing changes need to be wrapped in <details> tags. e.g.
+    NOTE: **ALL** non-user facing changes go under a plain `### Internal` heading (never `<details>` wrappers). e.g.
     ```markdown
-      <details>
-      <summary>Maintenance</summary>
+      ### Internal
 
       - **Publish pipeline: store propagation polling** — After publishing, the pipeline now polls pub.dev, VS Code Marketplace, and/or Open VSX APIs until the new version is visible (30 s interval, 10 min max). Timeout is non-fatal
 
-      </details>
     ```
     
     **Tagged changelog** — Published versions use git tag **`vx.y.z`**; see the [full release history](https://saropa.com/developers/saropa-dart-utils/changelog/).
@@ -42,8 +40,7 @@ cspell:disable
 
 Behind-the-scenes tooling only. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
 
-<details>
-<summary>Maintenance</summary>
+### Internal
 
 - **Lint cleanup** — tests use `equals()` matchers instead of raw literals, a comment no longer contains commented-out code, and `commonPrefix`/`commonSuffix` use `.first` after their empty guard.
 - **Extension lint in the Problems panel** — a "lint extension" task runs when the folder opens and lists all findings, and the ESLint config adds `no-floating-promises` and `no-misused-promises`.
@@ -51,20 +48,15 @@ Behind-the-scenes tooling only. [log](https://saropa.com/developers/saropa-dart-
 - **Safer parsing in two helpers** — `isValidIpv4` and `UriExtensions.removeQuery` now use `int.tryParse` / `Uri.tryParse` instead of the throwing `parse` calls (saropa_lints `prefer_try_parse_for_dynamic_data`); results are unchanged.
 - **Lint cleanup** — `gzip_codec_stub.dart` and `period_split_utils.dart` carry targeted `function_always_returns_null` / `avoid_datetime_constructor_unvalidated` suppressions with the reason (shared nullable interface; intentional month rollover). No behavior change.
 
-</details>
-
 ---
 
 ## [2.2.1]
 
 A small housekeeping release: the example app now requires `material_ui` 1.12.0 or newer, and the library, scanner and extension code are the same as in 2.2.0. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-2-1)
 
-<details>
-<summary>Maintenance</summary>
+### Internal
 
 - **Publish: dependency constraints are checked** — `scripts/publish.py` raises constraints in `example/pubspec.yaml` that are behind the root pubspec, and blocks the release when a runtime dependency changed since the previous tag and the release's changelog section does not name it with its new version. The example now requires `material_ui: ^1.12.0`. Test: `scripts/tests/test_dependency_sync.py`.
-
-</details>
 
 ---
 
@@ -136,8 +128,7 @@ Scanner commands work on Windows again: scans, repeated-code search and fixes no
 - **`isValidIpv4` and `parsePortFromHostPort` accepted non-decimal input** — behavior change: each IPv4 part must be one to three ASCII digits (signs, spaces and `0x` rejected; leading zeros still accepted), and a port must be ASCII digits only (`' 80'`, `'+80'`, `'0x50'` now return `null`). Test: `test/parsing/parsing_more_utils_test.dart`.
 - **Scanner: rules that offered a fix as safe when it could fail to compile or change behavior** — `iterable.countWhere` (nullable elements), `string.splitIntoLines`, `datetime.isYesterday` / `isTomorrow` (DST), `url.removeQuery` and `url.stripFragment` are now `review`; `string.isEquals` skips null-aware operands and `map.ensureKey` skips awaited values; six rules named extensions that do not exist. Rule reasons were updated for the library fixes above. Details: [tool/scanner/CHANGELOG.md](tool/scanner/CHANGELOG.md).
 
-<details>
-<summary>Maintenance</summary>
+### Internal
 
 - **Release test selection includes split test files** — a changed source file now also selects the `<name>_<part>_test.dart` files beside its mirrored test that import it. Test: `scripts/tests/test_test_selection.py`.
 - **Scanner skips `lib/src`** — package-internal declarations are left out of the generated catalog, the util index, verification import lookup and the test index, so no match can suggest a `package:saropa_dart_utils/src/` import. The util index format is now 2, so cached format 1 indexes are rebuilt; the shipped `libindex.json`, which holds no `lib/src` member, was relabeled and re-embedded. Tests: `tool/scanner/test/catalog/package_private_test.dart`, `tool/scanner/test/libmatch/libmatch_test.dart`.
@@ -165,24 +156,19 @@ Scanner commands work on Windows again: scans, repeated-code search and fixes no
 - **README code cards retaken** — all 12 cards under `assets/cards/` regenerated with `scripts/make_cards.py` and checked against the library's real output; new `scripts/modules/cards_browser.py` picks the first headless browser that renders (installed Edge returned nothing). Test: `test/readme_examples_test.dart`. Not yet viewed on GitHub or pub.dev.
 - **Publish: version files sync to the changelog** — `scripts/publish.py` raises `pubspec.yaml`, `extension/package.json` and the root version fields of `extension/package-lock.json` to the highest of the top `CHANGELOG.md` release and those files, instead of failing `extension-lockstep` on a lagging file. Versions compare by semver order and are never lowered; a version with no top changelog entry still fails. Test: `scripts/tests/test_version_sync.py`.
 
-</details>
-
 ---
 
 ## [2.1.2]
 
 Release pipeline fixes only: the 2.1.1 publish was blocked by a CI formatting check, so this release carries the same features with a working publish. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-1-2)
 
-<details>
-<summary>Maintenance</summary>
+### Internal
 
 - **CI: format check resolves scanner packages first** — `publish.yml` runs `dart pub get` in `tool/scanner` before `dart format --set-exit-if-changed .`. Without it, `package:lints` could not be resolved, the nested `tool/scanner/analysis_options.yaml` was ignored, and 251 scanner files were reformatted at the root page width, failing the 2.1.1 publish.
 - **Publish: test runner stall watchdog** — `scripts/modules/test_runner.py` kills a test batch that prints nothing for 240 s and retries it once, instead of hanging the whole publish (three batches sat idle for 22 minutes while the same files passed alone in 11 s). A second stall is reported as a failure.
 - **Publish: Abort / Retry / Ignore on every failing step** — a failed step no longer ends the run; the script asks whether to abort, retry or ignore, and ignored steps are listed in the release summary.
 - **Publish: extension `.vsix` is built in the project root** — `<root>/saropa-utils-<version>.vsix` instead of `extension/`; `*.vsix` is gitignored at the root.
 - **Extension version kept in lockstep** — `extension/package.json` bumped with `pubspec.yaml` (2.1.2).
-
-</details>
 
 ---
 
@@ -266,8 +252,7 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 - Upgraded the `saropa_lints` dev dependency to 17.10.0 or later, reused an already-built month start in the nth-weekday range check, and added date-arithmetic comments
 - The publish audit's duplicate-class check now ignores private (`_`-prefixed) classes and the `tool/` and `test/` directories, which cannot collide in the published API, and counts a class once per file
 
-<details>
-<summary>Maintenance</summary>
+### Internal
 
 - New `tool/scanner` package (`saropa_scan` 0.1.0, `publish_to: none`) with its own changelog, user guide and a `demo` project that exists only to be scanned
 - New `extension/` VS Code extension "Saropa Utils" 2.1.0 (`saropa.saropa-utils`, settings prefix `saropaUtils.`) with no README or changelog of its own: `scripts/publish.py` (shared helper `scripts/modules/extension.py`) publishes the extension after pub.dev (`--skip-extension` / `--extension-only`, version must equal pubspec) and copies the root `README.md` and `CHANGELOG.md` into `extension/` (gitignored) from the `vscode:prepublish` hook, rewriting relative links to absolute GitHub URLs; run once in a real VS Code 1.105 Extension Host via `code-server` (`extension/test-host/`), not in the desktop app, not on Windows or macOS; the scanner download flow and release pipeline are untested
@@ -276,8 +261,6 @@ Changelog links and the package homepage now point to saropa.com, and there is a
 - Bug reports `BUG-001` (README code-card screenshots), `BUG-004`, `BUG-005` and `BUG-006` filed from running the scanner on this library
 - Added `esbuild`, `jsonl`, `sarif`, `vitest` and `vsix` to `cspell.json`
 - New `release.yml` workflow publishes the extension VSIXes built by `release-scanner.yml` to Open VSX using trusted publishing (OIDC, no `OVSX_PAT` secret); it runs after a successful `scanner-v*` tag run or by manual dispatch with a run id. The Open VSX publisher is registered against the file name `release.yml`, so do not rename it or add an environment
-
-</details>
 
 ---
 
