@@ -39,7 +39,8 @@ vi.mock('vscode', () => ({
 vi.mock('../../core/vscode-settings', () => ({ getSetting: <T>(_k: string, d: T): T => d }));
 vi.mock('../../cli/cli-node', () => ({
   nodeDiscoveryFs: () => ({ isFile: async (p: string) => h.built.has(p), listDir: async () => [], which: async () => undefined }),
-  nodeBuildFs: () => ({}), nodeBuildIo: () => ({}), execStreaming: (...a: unknown[]) => h.launch(...a), nodeDownloadIo: () => ({}),
+  nodeBuildFs: () => ({}), nodeBuildIo: () => ({}), // execStreaming takes one options object; tests assert on positional (exe, args, cwd, onLine, isCancelled), so adapt here.
+  execStreaming: (o: { exe: string; args: string[]; cwd: string; onLine: unknown; isCancelled: unknown }) => h.launch(o.exe, o.args, o.cwd, o.onLine, o.isCancelled), nodeDownloadIo: () => ({}),
 }));
 vi.mock('../../cli/cli-manifest', () => ({ describeAsset: () => '', manifestUrl: () => '', downloadCli: () => h.download() }));
 vi.mock('../../cli/cli-build', async (orig) => {
