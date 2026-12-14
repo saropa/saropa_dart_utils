@@ -83,7 +83,8 @@ extension ListStringExtensions on List<String> {
     if (isEmpty) return '';
     // Graphemes, not code units: '👋' and '👍' share their high surrogate, so
     // the code-unit scan returned a lone surrogate as the "common prefix".
-    List<String> prefix = this[0].characters.toList();
+    // first is safe: the isEmpty guard above returned already for empty lists.
+    List<String> prefix = first.characters.toList();
     for (final String s in skip(1)) {
       prefix = prefix.sublist(0, _leadingMatchCount(prefix, s.characters.toList()));
       if (prefix.isEmpty) return '';
@@ -108,7 +109,8 @@ extension ListStringExtensions on List<String> {
     if (isEmpty) return '';
     // Graphemes, reversed so the shared prefix count gives the suffix length.
     // The code-unit scan split surrogate pairs that share a low surrogate.
-    List<String> suffix = this[0].characters.toList().reversed.toList();
+    // first is safe: the isEmpty guard above returned already for empty lists.
+    List<String> suffix = first.characters.toList().reversed.toList();
     for (final String s in skip(1)) {
       final List<String> other = s.characters.toList().reversed.toList();
       suffix = suffix.sublist(0, _leadingMatchCount(suffix, other));

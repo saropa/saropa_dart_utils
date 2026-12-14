@@ -228,7 +228,8 @@ void main() {
   group('countBy with NaN', () {
     test('should return a readable map with one NaN key', () {
       final Map<double, int> counts = <double>[double.nan, 1.0, double.nan].countBy();
-      expect(counts.entries.length, 2);
+      // equals() matcher instead of a raw literal (avoid_misused_test_matchers).
+      expect(counts.entries.length, equals(2));
       expect(counts[double.nan], 2);
     });
   });

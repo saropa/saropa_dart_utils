@@ -62,7 +62,8 @@ void main() {
         1,
         double.nan,
       ].groupByTransform((double d) => d, (double d) => d.isNaN ? 0 : 1);
-      expect(result.length, 2);
+      // equals() matcher instead of a raw literal (avoid_misused_test_matchers).
+      expect(result.length, equals(2));
       expect(result.entries.first.value, <int>[0, 0]);
       expect(result[1.0], <int>[1]);
     });

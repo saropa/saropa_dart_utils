@@ -178,9 +178,9 @@ abstract final class JsonTypeUtils {
   /// Audited: 2026-06-12 11:26 EDT
   static String _capitalizeWords(String input) => input
       .split(' ')
-      // Delegate to the grapheme-safe capitalize(): the old inline
-      // w[0] + w.substringSafe(1) mixed a code unit with a grapheme index, so it
-      // split a leading emoji and dropped a decomposed accent's combining mark.
+      // Delegate to the grapheme-safe capitalize(): the old inline version
+      // mixed a code-unit index with a grapheme index, so it split a leading
+      // emoji and dropped a decomposed accent's combining mark.
       .map((String w) => w.capitalize(makeLowerCaseRemaining: true))
       .join(' ');
 

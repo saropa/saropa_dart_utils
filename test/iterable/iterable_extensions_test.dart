@@ -398,9 +398,10 @@ void main() {
       final Map<double, List<double>> m = <double>[double.nan, 2, double.nan].groupBy(
         (double d) => d,
       );
-      expect(m.length, 2);
-      expect(m.entries.first.value.length, 2);
-      expect(m[double.nan]?.length, 2);
+      // equals() matchers instead of raw literals (avoid_misused_test_matchers).
+      expect(m.length, equals(2));
+      expect(m.entries.first.value.length, equals(2));
+      expect(m[double.nan]?.length, equals(2));
       expect(m[2.0], <double>[2]);
     });
   });
