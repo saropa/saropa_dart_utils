@@ -144,6 +144,7 @@ Paths are relative to the file. Globs: `*` (no `/`), `**` (any), `?`. The full k
 ## Suppression
 
 - `// saropa_scan:ignore <ruleId>[, <ruleId>]` on the finding's line or the line before. With no ids it suppresses all rules.
+- `// ignore: <ruleId>[, <ruleId>] -- reason` and `// ignore_for_file: <ruleId>` (standard analyzer syntax) work for scanner rule ids; a bare `// ignore:` suppresses nothing.
 - `// saropa_scan:ignore-file <ruleId>` anywhere in a file suppresses that rule for the whole file.
 
 ## Low-priority mode

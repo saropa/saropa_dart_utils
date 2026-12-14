@@ -162,7 +162,7 @@ Verified on Linux: two simultaneous `scan --lock fail` runs on the same project,
 | `git.commitManifest` | `true` | Force-add the manifest to the commit. |
 | `git.coAuthors` | `[]` | `Name <email>` trailers. |
 
-Suppress a finding with `// saropa_scan:ignore <ruleId>[, <ruleId>]` on the same or the previous line (no id suppresses every rule), or a whole file with `// saropa_scan:ignore-file <ruleId>`.
+Suppress a finding with `// saropa_scan:ignore <ruleId>[, <ruleId>]` on the same or the previous line (no id suppresses every rule), or a whole file with `// saropa_scan:ignore-file <ruleId>`. The standard `// ignore: <ruleId>[, <ruleId>] -- reason` and `// ignore_for_file: <ruleId>` forms work for scanner rule ids too (a bare `// ignore:` suppresses nothing; ids of other tools are ignored).
 
 Environment: `SAROPA_SCAN_CATALOG=<dir>` points at a catalog directory. Catalog lookup order is `--catalog-dir`, then `SAROPA_SCAN_CATALOG`, then `assets/catalog` next to the package, then the embedded copy. An explicitly named directory is never silently replaced. `SAROPA_SCAN_LOCK`, `SAROPA_SCAN_MAX_CONCURRENT` and `SAROPA_SCAN_PRIORITY` give defaults for the governor flags, `SAROPA_SCAN_CACHE_DIR` moves the per-user directory (machine slots, cache secret), and `SAROPA_SCAN_NO_SDK=1` forces the no-SDK type fallback (a test hook).
 
@@ -246,7 +246,7 @@ All numbers are from this repository's own runs on 2026-12-01 and have the cavea
 
 **A finding I expected is not shown.** Try, in order: `scan --all` (it may be under the 0.5 confidence threshold, which is the normal case for tests and examples in `low` mode); check `lowPriorityMode` and `exclude`; `doctor --why-skipped <path>` (is the file excluded, gitignored or generated?); `why-not <ruleId> <file>:<line>` (shows the first token where the pattern diverges); `explain <file>:<line>` (closest rules).
 
-**A finding is wrong (a custom class gets flagged).** Run `scan --resolve` (best after `dart pub get`), suppress with `// saropa_scan:ignore <ruleId>`, or add the rule to `ignore:`. Please report it; a wrong `safe` fix is treated as a bug.
+**A finding is wrong (a custom class gets flagged).** Run `scan --resolve` (best after `dart pub get`), suppress with `// ignore: <ruleId>` or `// saropa_scan:ignore <ruleId>`, or add the rule to `ignore:`. Please report it; a wrong `safe` fix is treated as a bug.
 
 **Exit code 1 in CI but I only want new findings.** Use `ci check` with a baseline, or `scan --baseline f --fail-on warning`. Most catalog findings are `info`, so `--fail-on warning` makes `scan` exit 0 unless you raised severities.
 

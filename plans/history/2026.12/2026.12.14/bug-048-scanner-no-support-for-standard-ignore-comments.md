@@ -3,7 +3,7 @@
 **File:** `tool/scanner/` (suppression handling; README "Suppress a finding" section, line ~165)
 **Severity:** 🟡 Medium
 **Category:** Missing Feature / Logic Error
-**Status:** Open
+**Status:** Fixed
 
 ---
 

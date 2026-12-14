@@ -630,6 +630,20 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
         isEmpty,
       );
     });
+    test('standard ignore: / ignore_for_file: suppress scanner rule ids', () {
+      expect(scan(cap('// ignore: string.capitalize')), isEmpty);
+      expect(scan(cap('', ' // ignore: string.capitalize -- reason')), isEmpty);
+      expect(scan(cap('// ignore: a_rule, string.capitalize')), isEmpty);
+      expect(
+        scan(cap('// ignore_for_file: string.capitalize -- reason')),
+        isEmpty,
+      );
+    });
+    test('standard ignore: of another rule or with no ids does not suppress', () {
+      expect(scan(cap('// ignore: some_other_rule')), isNotEmpty);
+      expect(scan(cap('// ignore:')), isNotEmpty);
+      expect(scan(cap('// ignore: -- string.capitalize')), isNotEmpty);
+    });
     test('wrong rule id does not suppress', () {
       expect(scan(cap('// saropa_scan:ignore other.rule')), isNotEmpty);
     });

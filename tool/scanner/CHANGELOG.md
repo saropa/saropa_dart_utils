@@ -9,6 +9,7 @@ Purpose, restated: find where code could use `saropa_dart_utils` (primary), and 
 
 ### Fixed
 
+- Findings can now be suppressed with the standard `// ignore: <ruleId> -- reason` (same or previous line) and `// ignore_for_file: <ruleId>` comments, matching the editor quick-fix; `// saropa_scan:ignore` still works (BUG-048).
 - Rule text for `datetime.addDays` / `subtractDays` no longer claims calendar days (the utils move fixed 24-hour days), and stale `isDateAfterToday`, `isYesterday` and `groupByTransform` text is corrected.
 - `scan`, `dupes` and `fix` failed on Windows with `SignalException: Failed to listen for SIGTERM` (errno 50). SIGTERM is no longer watched on Windows, and signal registration errors are ignored on every host.
 - Stopping `watch` waited for the running rescan, and SIGTERM exited 130. A stop signal now cancels the rescan in flight, partial findings are not cached, and the exit code is 143 for SIGTERM and 130 for SIGINT.
