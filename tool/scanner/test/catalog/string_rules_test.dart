@@ -1003,6 +1003,72 @@ void main() {
             'bool g(List<String> w) => w.isEmpty;';
         expect(count(e.key, src), 1);
       });
+      // Same name is a Set in one scope but a String via `final text = ...`
+      // in another: the String declaration must cancel the veto.
+      test('inferred String in another scope stays reported: ${e.value}', () {
+        final src = "final text = <String>{'a'};\n"
+            'bool h(Person p, List<String> l) {\n'
+            '  final text = p.name;\n'
+            '  return l.any((String e) => ${call('text', e.value)});\n'
+            '}';
+        expect(count(e.key, src), 1);
+      });
+      // `obj.title = {...}` is a field assignment, not a declaration of `title`.
+      test('field assignment of a literal does not suppress: ${e.value}', () {
+        final src = 'bool i(Obj obj, String title, List<String> l) {\n'
+            '  obj.title = {};\n'
+            '  return l.any((String e) => ${call('title', e.value)});\n'
+            '}';
+        expect(count(e.key, src), 1);
+      });
+      test('untyped field assignment alone does not suppress: ${e.value}', () {
+        final src = 'bool j(Obj obj, dynamic title, List<String> l) {\n'
+            '  obj.title = [1];\n'
+            '  return l.any((e) => ${call('title', e.value)});\n'
+            '}';
+        expect(count(e.key, src), 1);
+      });
+      test('record type argument Set is not reported: ${e.value}', () {
+        final src = 'bool k(Set<(String, int)> pairs, List<String> p) => '
+            'p.any((String e) => ${call('pairs', e.value)});';
+        expect(count(e.key, src), 0);
+      });
+      test('nested generic Set is not reported: ${e.value}', () {
+        final src = 'bool m(Set<Foo<Bar, Baz>> items, List<String> p) => '
+            'p.any((String e) => ${call('items', e.value)});';
+        expect(count(e.key, src), 0);
+      });
+      test('function type argument Set is not reported: ${e.value}', () {
+        final src = 'bool n(Set<void Function()> cbs, List<String> p) => '
+            'p.any((String e) => ${call('cbs', e.value)});';
+        expect(count(e.key, src), 0);
+      });
+      test('second-parameter List (after a comma) is not reported: ${e.value}',
+          () {
+        final src = 'bool o(String x, List<String> w, List<String> p) => '
+            'p.any((String e) => ${call('w', e.value)});';
+        expect(count(e.key, src), 0);
+      });
+      // The matcher captures `this.words` as the bare name `words`, so the
+      // field declaration vetoes it.
+      test('this.words receiver is vetoed by the field: ${e.value}', () {
+        final src = 'class C {\n'
+            '  final Set<String> words = {};\n'
+            '  bool q(List<String> p) => '
+            'p.any((String e) => ${call('this.words', e.value)});\n'
+            '}';
+        expect(count(e.key, src), 0);
+      });
+      // Documented limit: only bare identifiers are checked; `obj.words`
+      // stays reported.
+      test('obj.words receiver stays reported: ${e.value}', () {
+        final src = 'class C {\n'
+            '  final Set<String> words = {};\n'
+            '  bool q(C obj, List<String> p) => '
+            'p.any((String e) => ${call('obj.words', e.value)});\n'
+            '}';
+        expect(count(e.key, src), 1);
+      });
     }
   });
 

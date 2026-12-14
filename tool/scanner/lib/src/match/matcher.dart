@@ -8,8 +8,8 @@ import '../hash/hash.dart';
 import '../models.dart';
 import '../normalize/normalize.dart';
 import 'guards.dart';
-import 'receiver_decl.dart';
 import 'lexer.dart';
+import 'receiver_decl.dart';
 import 'suppress.dart';
 import 'token_matcher.dart';
 

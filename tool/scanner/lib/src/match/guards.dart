@@ -12,7 +12,8 @@
 /// ```
 ///
 /// File-level guard `"receiverNotDeclaredCollection": ["$1"]` is evaluated in
-/// `matcher.dart` (it needs the whole source, see `receiver_decl.dart`).
+/// `matcher.dart` (it needs the whole source, see `receiver_decl.dart`);
+/// [guardsPass] deliberately ignores it.
 ///
 /// Also `"holeIsNotNullLiteral": ["$2"]`: the hole must not be the literal
 /// `null` (e.g. `x.isEmpty ? null : x` is not `x.orDefault(null)`).
@@ -43,6 +44,9 @@ String _squash(String s) => s.replaceAll(RegExp(r'\s+'), '');
 
 /// True when every guard in [guards] accepts [caps] (hole name -> source text).
 bool guardsPass(Map<String, dynamic> guards, Map<String, String> caps) {
+  // `receiverNotDeclaredCollection` is a known key but a no-op here: it needs
+  // the whole file source, so the matcher token loop enforces it instead
+  // (see `_receiverIsDeclaredCollection` in matcher.dart).
   for (final h in _holes(guards['noNullAwareInReceiver'])) {
     final t = caps[h];
     if (t != null && _nullAware.hasMatch(t)) return false;
