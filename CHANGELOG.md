@@ -38,7 +38,15 @@ cspell:disable
 
 ## [Unreleased]
 
-Behind-the-scenes tooling only. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+The scanner now understands the standard `// ignore:` comments and no longer flags `set.contains` inside `list.any(...)` as a String problem. [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+### Added
+
+- **Standard ignore comments in the scanner** — findings can be suppressed with `// ignore: <ruleId> -- reason` (same or previous line) and `// ignore_for_file: <ruleId>`, matching the editor quick-fix; `// saropa_scan:ignore` still works.
+
+### Fixed
+
+- **Scanner: `string.isContainsAnyInList` false positive** — no longer fires on `list.any((e) => set.contains(e))` when the receiver is declared in the same file as a `Set` or `List`; the suggested String rewrite did not compile there.
 
 ### Internal
 
