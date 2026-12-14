@@ -21,7 +21,7 @@ final RegExp _stdCommentRe = RegExp(
 
 /// Per-file suppression table.
 class Suppressions {
-  Suppressions._(this._fileRules, this._lineRules);
+  Suppressions._(this._fileRules, this._lineRules, [this._trailing = const {}]);
 
   /// Directives taken only from real `//` comment tokens ([comments] are
   /// `[start, end)` offsets, [lineOf] maps an offset to its 1-based line), so
@@ -33,15 +33,22 @@ class Suppressions {
   ) {
     final fileRules = <String>{};
     final lineRules = <int, Set<String>>{};
+    final trailing = <int, Set<String>>{};
     for (final (a, b) in comments) {
       if (b - a < 4) continue;
       final text = source.substring(a, b);
       final m = _commentRe.firstMatch(text);
       if (m != null) _add(m, lineOf(a), fileRules, lineRules);
       final std = _stdCommentRe.firstMatch(text);
-      if (std != null) _addStd(std, lineOf(a), fileRules, lineRules);
+      if (std != null) {
+        // Standalone = only whitespace between the line start and the comment.
+        // Offset 0 has no preceding text (lastIndexOf would throw on -1).
+        final ls = a == 0 ? 0 : source.lastIndexOf('\n', a - 1) + 1;
+        final alone = source.substring(ls, a).trim().isEmpty;
+        _addStd(std, lineOf(a), alone, fileRules, lineRules, trailing);
+      }
     }
-    return Suppressions._(fileRules, lineRules);
+    return Suppressions._(fileRules, lineRules, trailing);
   }
 
   static void _add(
@@ -64,45 +71,65 @@ class Suppressions {
   }
 
   /// Standard `ignore:` form. Unlike `saropa_scan:ignore`, an empty id list
-  /// suppresses nothing (a bare `// ignore:` is not a wildcard), the
-  /// `-- reason` suffix is cut off, and ids of other tools never match a
-  /// scanner rule because matching is exact.
+  /// suppresses nothing (a bare `// ignore:` or `// ignore: *` is not a
+  /// wildcard), and ids of other tools never match a scanner rule because
+  /// matching is exact. [standalone] is true when the comment is the only
+  /// thing on its line: only then does it also cover the next line; a
+  /// trailing comment covers just its own line (analyzer semantics).
   static void _addStd(
     RegExpMatch m,
     int line,
+    bool standalone,
     Set<String> fileRules,
     Map<int, Set<String>> lineRules,
+    Map<int, Set<String>> trailingRules,
   ) {
-    final ids = (m.group(2) ?? '')
-        .split('--')
-        .first
-        .split(RegExp(r'[,\s]+'))
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toSet();
+    final ids = _stdIds(m.group(2) ?? '');
     if (ids.isEmpty) return;
     if (m.group(1) != null) {
       fileRules.addAll(ids);
     } else {
-      lineRules.putIfAbsent(line, () => <String>{}).addAll(ids);
+      final target = standalone ? lineRules : trailingRules;
+      target.putIfAbsent(line, () => <String>{}).addAll(ids);
     }
+  }
+
+  /// Ids of a standard ignore: comma-separated, a `-- reason` suffix is cut,
+  /// and free text after the last id (a token containing whitespace) is
+  /// dropped so prose words are never read as rule ids. `*` is rejected.
+  static Set<String> _stdIds(String raw) {
+    final ids = <String>{};
+    for (final part in raw.split('--').first.split(',')) {
+      final words = part.trim().split(RegExp(r'\s+'));
+      if (words.first.isNotEmpty && words.first != '*') ids.add(words.first);
+      // Whitespace inside a token means prose follows: stop reading ids.
+      if (words.length > 1) break;
+    }
+    return ids;
   }
 
   factory Suppressions.parse(String source) {
     final fileRules = <String>{};
     final lineRules = <int, Set<String>>{};
+    final trailing = <int, Set<String>>{};
     final lines = source.split('\n');
     for (var i = 0; i < lines.length; i++) {
       final m = _re.firstMatch(lines[i]);
       if (m != null) _add(m, i + 1, fileRules, lineRules);
       final std = _stdRe.firstMatch(lines[i]);
-      if (std != null) _addStd(std, i + 1, fileRules, lineRules);
+      if (std != null) {
+        final alone = lines[i].substring(0, std.start).trim().isEmpty;
+        _addStd(std, i + 1, alone, fileRules, lineRules, trailing);
+      }
     }
-    return Suppressions._(fileRules, lineRules);
+    return Suppressions._(fileRules, lineRules, trailing);
   }
 
   final Set<String> _fileRules;
   final Map<int, Set<String>> _lineRules;
+
+  /// Trailing standard `// ignore:` comments: cover their own line only.
+  final Map<int, Set<String>> _trailing;
 
   bool _hit(Set<String>? s, String ruleId) =>
       s != null && (s.contains('*') || s.contains(ruleId));
@@ -112,5 +139,6 @@ class Suppressions {
   bool isSuppressed(String ruleId, int line) =>
       _hit(_fileRules, ruleId) ||
       _hit(_lineRules[line], ruleId) ||
-      _hit(_lineRules[line - 1], ruleId);
+      _hit(_lineRules[line - 1], ruleId) ||
+      _hit(_trailing[line], ruleId);
 }

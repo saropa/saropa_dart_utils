@@ -103,3 +103,17 @@ No test covers `// ignore:` handling. Add cases for the previous-line form, the 
 
 - saropa_dart_utils scanner: current `main`
 - Related: BUG-047 (the finding that exposed this)
+
+---
+
+## Finish Report (2026-12-14)
+
+Defect: scanner findings ignored the standard `// ignore:` and `// ignore_for_file:` comments, so editor quick-fixes had no effect.
+
+Change: `tool/scanner/lib/src/match/suppress.dart` parses both forms alongside `saropa_scan:ignore`.
+- Ids are comma-separated; a `-- reason` suffix is cut; prose after the last id is dropped.
+- `*` and an empty list suppress nothing.
+- A trailing `// ignore:` covers only its own line; a standalone one covers its line and the next.
+- `Suppressions.parse` (used only by the pipeline's library-silenced fallback) is line-based and does not tokenize comments, so a directive inside a string literal there is read as a directive. This matches the pre-existing `saropa_scan:ignore` behavior and is not addressed.
+
+Tests: `test/robustness/matcher_edge_test.dart` covers previous-line, trailing, reason suffix, `ignore_for_file`, other rule, bare, `*`, prose and no-leak cases. Run: matcher_edge, match, explain and commands_diag test paths; 121 passed, 1 skipped (pre-existing).

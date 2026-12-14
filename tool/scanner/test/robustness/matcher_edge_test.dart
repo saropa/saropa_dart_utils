@@ -639,10 +639,20 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
         isEmpty,
       );
     });
-    test('standard ignore: of another rule or with no ids does not suppress', () {
+    test('standard ignore: of another rule or with no ids does not suppress',
+        () {
       expect(scan(cap('// ignore: some_other_rule')), isNotEmpty);
       expect(scan(cap('// ignore:')), isNotEmpty);
       expect(scan(cap('// ignore: -- string.capitalize')), isNotEmpty);
+      expect(scan(cap('// ignore: *')), isNotEmpty);
+      expect(scan(cap('// ignore_for_file: *')), isNotEmpty);
+      // Prose after the id list is not read as ids.
+      expect(scan(cap('// ignore: other_rule string.capitalize')), isNotEmpty);
+    });
+    test('trailing standard ignore: does not leak to the next line', () {
+      const src = 'int z = 1; // ignore: string.capitalize\n'
+          'String c(String s) => $hit;\n';
+      expect(scan(src), isNotEmpty);
     });
     test('wrong rule id does not suppress', () {
       expect(scan(cap('// saropa_scan:ignore other.rule')), isNotEmpty);
