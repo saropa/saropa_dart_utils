@@ -8,6 +8,7 @@ import '../hash/hash.dart';
 import '../models.dart';
 import '../normalize/normalize.dart';
 import 'guards.dart';
+import 'receiver_decl.dart';
 import 'lexer.dart';
 import 'suppress.dart';
 import 'token_matcher.dart';
@@ -35,6 +36,24 @@ class MatchedFinding {
   final Range? receiverRange;
 
   String get receiverType => entry.receiverType;
+}
+
+/// True when [e] carries the `receiverNotDeclaredCollection` guard and the
+/// captured receiver (default hole `$1`) is a bare identifier that [source]
+/// declares as a Set/List. Such a receiver does exact membership checks, so a
+/// String-extension rewrite would not compile and would change behavior.
+bool _receiverIsDeclaredCollection(
+  CatalogEntry e,
+  Map<String, String> caps,
+  String source,
+) {
+  final g = e.guards['receiverNotDeclaredCollection'];
+  if (g == null || g == false) return false;
+  // `true` means hole $1; a list names the holes to check (e.g. ["$1"]).
+  final holes = g is List
+      ? g.map((h) => h.toString().replaceFirst(r'$', ''))
+      : const ['1'];
+  return holes.any((h) => isDeclaredCollection(source, caps[h] ?? ''));
 }
 
 /// Compiled, ready-to-run catalog.
@@ -409,6 +428,10 @@ class CatalogMatcher {
           break;
         }
         for (final m in findMatches(unit, pat, guards: e.guards)) {
+          // File-level guard (needs the whole source, which the capture-only
+          // guards in guards.dart cannot see): drop the match when the
+          // receiver is declared as a Set/List in this file (BUG-047).
+          if (_receiverIsDeclaredCollection(e, m.captures, source)) continue;
           final from = unit.tokens[m.start].offset;
           final to = unit.tokens[m.end - 1].end;
           final f = _make(

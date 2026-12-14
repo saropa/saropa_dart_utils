@@ -3,7 +3,7 @@
 **File:** `tool/scanner/assets/catalog/seeds_string.json` (rule `string.isContainsAnyInList`, line ~575)
 **Severity:** 🟡 Medium
 **Category:** Logic Error
-**Status:** Open
+**Status:** Fixed (2026-12-14). New catalog guard `receiverNotDeclaredCollection` (`tool/scanner/lib/src/match/receiver_decl.dart`, wired in `matcher.dart`, applied to both `string.isContainsAnyInList` seeds) drops the match when `$1` is a bare identifier declared in the same file as a Set/List type or collection literal, unless the same name is also declared as String. Tests in `tool/scanner/test/catalog/string_rules_test.dart`.
 
 ---
 

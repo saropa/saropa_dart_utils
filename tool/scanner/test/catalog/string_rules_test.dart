@@ -954,6 +954,58 @@ void main() {
     expect(found.single.fix?.safety, 'review');
   });
 
+  // BUG-047: `list.any((e) => set.contains(e))` is exact membership, not a
+  // substring search. The token matcher cannot see types, so the rule vetoes
+  // a receiver whose same-file declaration is a Set/List; a String receiver
+  // (even one reached through a List loop variable) must still be reported.
+  group('string.isContainsAnyInList receiver declaration (BUG-047)', () {
+    const patterns = <String, String>{
+      r'$2.any(($3) => $1.contains($3))': 'contains(',
+      r'$2.any(($3) => $1.toLowerCase().contains($3.toLowerCase()))':
+          'toLowerCase().contains(',
+    };
+    // Builds the source with the receiver call shaped for each variant.
+    String call(String recv, String variant) => variant == 'contains('
+        ? '$recv.contains(e)'
+        : '$recv.toLowerCase().contains(e.toLowerCase())';
+    int count(String pattern, String src) =>
+        only('string.isContainsAnyInList', pattern)
+            .scanSource(src, 'lib/t.dart')
+            .where((f) => f.ruleId == 'string.isContainsAnyInList')
+            .length;
+
+    for (final e in patterns.entries) {
+      test('String receiver is still reported: ${e.value}', () {
+        final src = 'bool a(String s, List<String> l) => '
+            'l.any((String e) => ${call('s', e.value)});';
+        expect(count(e.key, src), 1);
+      });
+      test('Set receiver declared in file is not reported: ${e.value}', () {
+        final src = "const Set<String> words = <String>{'a'};\n"
+            'bool b(List<String> parts) => '
+            'parts.any((String e) => ${call('words', e.value)});';
+        expect(count(e.key, src), 0);
+      });
+      test('List parameter receiver is not reported: ${e.value}', () {
+        final src = 'bool c(List<String> w, List<String> p) => '
+            'p.any((String e) => ${call('w', e.value)});';
+        expect(count(e.key, src), 0);
+      });
+      test('collection literal initialiser is not reported: ${e.value}', () {
+        final src = "final words = <String>{'a'};\n"
+            'bool d(List<String> p) => '
+            'p.any((String e) => ${call('words', e.value)});';
+        expect(count(e.key, src), 0);
+      });
+      test('a name also declared as String stays reported: ${e.value}', () {
+        final src = 'bool f(String w, List<String> p) => '
+            'p.any((String e) => ${call('w', e.value)});\n'
+            'bool g(List<String> w) => w.isEmpty;';
+        expect(count(e.key, src), 1);
+      });
+    }
+  });
+
   for (final c in _cases) {
     group('${c.id}  ${c.pattern}', () {
       test('positive: matches and fix parses', () {

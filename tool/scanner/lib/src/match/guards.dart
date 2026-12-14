@@ -11,6 +11,9 @@
 /// }
 /// ```
 ///
+/// File-level guard `"receiverNotDeclaredCollection": ["$1"]` is evaluated in
+/// `matcher.dart` (it needs the whole source, see `receiver_decl.dart`).
+///
 /// Also `"holeIsNotNullLiteral": ["$2"]`: the hole must not be the literal
 /// `null` (e.g. `x.isEmpty ? null : x` is not `x.orDefault(null)`).
 ///
