@@ -649,6 +649,25 @@ void f(String? q) { final s = q ?? ''; var l = [...?<int>[], if (s.isEmpty) 1, f
       // Prose after the id list is not read as ids.
       expect(scan(cap('// ignore: other_rule string.capitalize')), isNotEmpty);
     });
+    test('standard ignore: inside a string literal does not suppress', () {
+      const src = "var t = '// ignore: string.capitalize';\n"
+          'String c(String s) => $hit;\n';
+      expect(scan(src), isNotEmpty);
+    });
+    test(
+        'standard ignore: works on CRLF source and space-only ids stop at first',
+        () {
+      expect(scan(cap('// ignore: string.capitalize').replaceAll('\n', '\r\n')),
+          isEmpty);
+      expect(scan(cap('// ignore: other_rule string.capitalize')), isNotEmpty);
+    });
+    test('standard ignore: before the second line of a multi-line statement',
+        () {
+      const src = 'String c(String s) =>\n'
+          '    // ignore: string.capitalize\n'
+          '    $hit;\n';
+      expect(scan(src), isEmpty);
+    });
     test('trailing standard ignore: does not leak to the next line', () {
       const src = 'int z = 1; // ignore: string.capitalize\n'
           'String c(String s) => $hit;\n';

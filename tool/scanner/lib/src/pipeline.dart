@@ -17,6 +17,7 @@ import 'report/report.dart' show libmatchSummary;
 import 'fix/journal.dart' show UnsafePathException, safeProjectPath;
 import 'match/matcher.dart';
 import 'match/suppress.dart';
+import 'normalize/normalize.dart' show NormalizeOptions, normalizeSource;
 import 'json_access.dart';
 import 'models.dart';
 import 'progress.dart' show CancelToken;
@@ -315,7 +316,23 @@ Future<(List<Finding>, LibMatchSummary)> runLibMatchStage({
   Suppressions suppressionsOf(String rel) =>
       suppressionsByFile.putIfAbsent(rel, () {
         try {
-          return Suppressions.parse(File(p.join(root, rel)).readAsStringSync());
+          final src = File(p.join(root, rel)).readAsStringSync();
+          // Prefer real comment tokens so a `// ignore:` inside a string
+          // literal is not a directive (same as the matcher); fall back to
+          // the line-based parser only when the source cannot be tokenized.
+          try {
+            final unit = normalizeSource(
+              src,
+              options: const NormalizeOptions(renameLocals: false),
+            );
+            return Suppressions.fromComments(
+              src,
+              unit.commentRanges,
+              (o) => unit.lineInfo.getLocation(o).lineNumber,
+            );
+          } on Object {
+            return Suppressions.parse(src);
+          }
         } on Object {
           return Suppressions.parse('');
         }
