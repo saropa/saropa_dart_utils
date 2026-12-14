@@ -1,0 +1,106 @@
+# BUG-047: scanner: `string.isContainsAnyInList` flags `list.any(set.contains)` where the receiver is a Set
+
+**File:** `tool/scanner/assets/catalog/seeds_string.json` (rule `string.isContainsAnyInList`, line ~575)
+**Severity:** 🟡 Medium
+**Category:** Logic Error
+**Status:** Open
+
+---
+
+## Summary
+
+The rule matches `$2.any(($3) => $1.contains($3))` with `receiverType: String`. The token matcher cannot see declared types, so it also matches when `$1` is a `Set<String>` (or `List<String>`). `Set.contains` is exact membership. `String.isContainsAnyInList` is a substring search. The suggested rewrite is a compile error (the extension is on `String`, not `Set`) and, if forced to compile, would change exact-word matching into substring matching.
+
+---
+
+## Attribution Evidence
+
+The emitter is the scanner in this repo, not `saropa_lints`.
+
+```bash
+grep -rn "string.isContainsAnyInList" tool/scanner/assets/catalog/seeds_string.json
+# 575:      "id": "string.isContainsAnyInList",
+# 589:      "id": "string.isContainsAnyInList",   (case-insensitive variant)
+```
+
+The Problems-panel entry reads `owner: saropa_scan`, `code: string.isContainsAnyInList`.
+
+---
+
+## Reproducer
+
+```dart
+const Set<String> doctorWords = <String>{'doctor', 'surgeon'};
+
+bool hasDoctorWord(String title) {
+  return title
+      .split(RegExp(r'[^a-z]+'))
+      .any((String word) => doctorWords.contains(word)); // LINT (wrong): receiver is a Set, exact membership
+}
+
+bool ok(String s, List<String> l) => l.any((String e) => s.contains(e)); // OK: String receiver, real match
+```
+
+Reported message: `Consider string.isContainsAnyInList(list)`, with the replacement `doctorWords.isContainsAnyInList(title.split(...))`.
+
+Real call site: `lib/views/relationship/people_map_list_offers.dart` in the contacts app (function `peopleMapLooksLikeDoctorTitle`, before the call site was rewritten to `Set.intersection`).
+
+---
+
+## Expected vs Actual
+
+| | Behavior |
+|---|---|
+| **Expected** | No finding when `$1` is a `Set` or `List`. The rule applies only when `$1` is a `String`. |
+| **Actual** | Finding at confidence 0.8, safety `review`, with a replacement that does not compile. |
+
+---
+
+## Root Cause
+
+`matcher: tokens` is textual. `receiverType: String` is only enforced by `scan --resolve`. Without it the pattern `$2.any(($3) => $1.contains($3))` cannot tell `String.contains` (substring) from `Set.contains` / `List.contains` (membership). `precision_regression_test.dart:85` already documents this ambiguity for the List form and treats it as acceptable because `--resolve` downgrades it. The editor integration does not run `--resolve`, so the unresolved finding reaches the user.
+
+---
+
+## Impact
+
+- Editor users see a wrong suggestion on every `list.any(set.contains)` and `list.any(list.contains)` site.
+- Applying the rewrite is a compile error. A reviewer who forces it with a String receiver changes exact-word matching into substring matching (for example `doctoral` would match `doctor`).
+
+---
+
+## Suggested Fix
+
+- In the editor path, drop findings whose `receiverType` cannot be confirmed, or lower them to a hint, when the receiver is not provably a `String`.
+- Or skip the rule when `$1` is a bare identifier whose declaration is a `Set`/`List` literal or type in the same file.
+
+---
+
+## Expected Results (test both)
+
+Must still be reported:
+
+```dart
+bool a(String s, List<String> l) => l.any((String e) => s.contains(e));
+```
+
+Must not be reported:
+
+```dart
+const Set<String> words = <String>{'a'};
+bool b(List<String> parts) => parts.any((String w) => words.contains(w));
+```
+
+---
+
+## Missing Tests
+
+`test/catalog/string_rules_test.dart` has only the String-receiver positive case and a `e.contains(s)` negative case. Add the Set-receiver negative above.
+
+---
+
+## Environment
+
+- saropa_dart_utils scanner: current `main`
+- Triggering input: contacts app, `people_map_list_offers.dart`
+- Workaround in the consumer: rewritten to `peopleMapDoctorTitleWords.intersection(words.toSet()).isNotEmpty`. The documented suppression is `// saropa_scan:ignore string.isContainsAnyInList` on the same or previous line.
