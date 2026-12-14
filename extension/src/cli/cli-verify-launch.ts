@@ -17,7 +17,8 @@ export async function launchFailure(r: LaunchTarget, cwd: string, watch: LaunchW
   const end = Date.now() + watch.limitMs;
   const stop = (): boolean => Date.now() >= end || watch.cancelled?.() === true;
   try {
-    const out = await execStreaming(r.exe ?? '', [...r.args, '--version'], cwd, () => undefined, stop);
+    // Options object (see ExecStreamingOptions): output lines are discarded, `stop` enforces the verify deadline.
+    const out = await execStreaming({ exe: r.exe ?? '', args: [...r.args, '--version'], cwd, onLine: () => undefined, isCancelled: stop });
     if (out.code === 0 && VERSION_LINE.test(out.output)) { return undefined; }
     if (Date.now() >= end) { return `--version gave no answer within ${watch.limitMs} ms`; }
     return `--version exited with code ${out.code}: ${out.output.trim() || '(no output)'}`;

@@ -50,7 +50,8 @@ function build(o: BuildOffer, plan: OkPlan): Thenable<BuildResult> {
     // Log both the bundled source and the private copy actually built, so a failure report shows nothing touched the workspace.
     o.log(`cli build: ${plan.dart} copy ${plan.source.dir} -> ${plan.srcCopy} -> ${plan.out}`);
     return runBuild(plan, {
-      exec: (exe, args, cwd) => execStreaming(exe, args, cwd, (l) => o.log(`  ${l}`), () => token.isCancellationRequested),
+      // Adapts BuildIo.exec's positional signature to execStreaming's options object.
+      exec: (exe, args, cwd) => execStreaming({ exe, args, cwd, onLine: (l) => o.log(`  ${l}`), isCancelled: () => token.isCancellationRequested }),
       cancelled: () => token.isCancellationRequested,
       ...nodeBuildIo(),
       step: (s) => progress.report({ message: progressStep(s) }),

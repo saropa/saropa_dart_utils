@@ -80,12 +80,25 @@ export const nodeBuildIo = (): Pick<BuildIo, 'mkdir' | 'removeDir' | 'rename' | 
   exists: plainFileExists,
 });
 
+/** Inputs of execStreaming; an object so call sites label each value instead of relying on argument order. */
+export interface ExecStreamingOptions {
+  exe: string;
+  args: string[];
+  cwd: string;
+  /** Receives every non-empty output line. */
+  onLine: (l: string) => void;
+  /** Polled each second; true kills the process tree. */
+  isCancelled: () => boolean;
+}
+
 /**
  * Build-step runner: spawns without a shell (a Flutter `dart.bat` goes through the validated cmd.exe wrapper), streams every output
  * line to `onLine` (the output channel) and kills the whole tree when `isCancelled` flips, polled each second because the vscode
  * cancellation token is not a Node event source here.
  */
-export function execStreaming(exe: string, args: string[], cwd: string, onLine: (l: string) => void, isCancelled: () => boolean): Promise<{ code: number; output: string }> {
+export function execStreaming(o: ExecStreamingOptions): Promise<{ code: number; output: string }> {
+  // Destructured once so the body is unchanged; the options object replaces 5 positional parameters (ESLint max-params is 4).
+  const { exe, args, cwd, onLine, isCancelled } = o;
   return new Promise((resolve) => {
     const w = wrapBatchLauncher(exe, args);
     if (!w.ok) { resolve({ code: 2, output: w.error ?? 'invalid command' }); return; }

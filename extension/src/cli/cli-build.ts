@@ -146,8 +146,21 @@ export type BuildResult =
 /** Last lines of tool output: enough to explain a failure in a notification without flooding it. */
 const tail = (s: string, n = 6): string => s.trim().split(/\r?\n/).slice(-n).join('\n');
 
+/**
+ * Inputs of one build step. Bundled into an object because the positional form had 5 parameters (ESLint max-params is 4) and
+ * several adjacent strings that were easy to swap by mistake.
+ */
+interface StepOptions {
+  io: BuildIo;
+  args: string[];
+  cwd: string;
+  dart: string;
+  reason: 'pub-get-failed' | 'compile-failed';
+}
+
 /** One build step; undefined on success, otherwise the failure to report. */
-async function step(io: BuildIo, args: string[], cwd: string, dart: string, reason: 'pub-get-failed' | 'compile-failed'): Promise<BuildResult | undefined> {
+async function step(o: StepOptions): Promise<BuildResult | undefined> {
+  const { io, args, cwd, dart, reason } = o;
   const r = await io.exec(dart, args, cwd);
   if (io.cancelled()) { return { ok: false, reason: 'cancelled', detail: '' }; }
   return r.code === 0 ? undefined : { ok: false, reason, detail: tail(r.output) || `exit code ${r.code}` };
@@ -181,10 +194,11 @@ async function buildInCopy(p: OkPlan, io: BuildIo): Promise<BuildResult> {
   await io.removeDir(p.partialDir);
   await io.mkdir(p.partialDir);
   io.step('pub-get');
-  const got = await step(io, ['pub', 'get'], p.srcCopy, p.dart, 'pub-get-failed');
+  // Call sites pass a named-field object (see StepOptions) so each value is labelled at the point of use.
+  const got = await step({ io, args: ['pub', 'get'], cwd: p.srcCopy, dart: p.dart, reason: 'pub-get-failed' });
   if (got) { return got; }
   io.step('compile');
-  const built = await step(io, ['compile', 'exe', 'bin/saropa_scan.dart', '-o', p.relOut], p.srcCopy, p.dart, 'compile-failed');
+  const built = await step({ io, args: ['compile', 'exe', 'bin/saropa_scan.dart', '-o', p.relOut], cwd: p.srcCopy, dart: p.dart, reason: 'compile-failed' });
   return built ?? install(p, io);
 }
 
