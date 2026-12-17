@@ -38,6 +38,18 @@ cspell:disable
 
 ## [Unreleased]
 
+The scanner now says once when it moves your old working files.  [log](https://saropa.com/developers/saropa-dart-utils/changelog/)
+
+### Internal
+
+- Scanner prints one line to stderr (`Moved scanner state: .saropa_scan -> .saropa/scan`) the first time it migrates a legacy state directory; stdout and `--format json` stay clean, and nothing prints when nothing moved, on later runs, under `--no-log` or `--progress jsonl`. Stale `<dest>.migrating-*` temp directories left by a crashed migration copy are swept once per root after an hour; links are never followed. Copy/sweep helpers split into `state_move.dart` and `state_sweep.dart`; braces added to single-line `if` statements in the state files.
+
+---
+
+## [2.4.0]
+
+The scanner keeps its working files in a tidier spot (`.saropa/scan/`) and moves old ones over for you, and releases got safer about what they commit.  [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-4-0)
+
 ### Internal
 
 - Scanner state directory moved from `<root>/.saropa_scan/` to `<root>/.saropa/scan/` (the shared `.saropa/` folder holds other tools' data and is never touched beyond `scan`). The scanner and the VS Code extension migrate an existing `.saropa_scan` automatically on first access; `.gitignore` lists both paths and `.pubignore` excludes the new one.
