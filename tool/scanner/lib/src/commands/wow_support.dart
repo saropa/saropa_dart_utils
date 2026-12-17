@@ -170,6 +170,8 @@ Future<List<Map<String, dynamic>>> findDuplicates(
       if (cfg.lowPriorityMode != 'normal') ...cfg.lowPriority,
     ]),
     useGitignore: c.useGitignore,
+    // Honour the opt-in worktree exclusion from config.
+    excludeWorktrees: cfg.excludeWorktrees,
   );
   return CloneRunner(jobs: c.jobs).run(
     root: root,
@@ -202,6 +204,7 @@ List<String> projectDartFiles(
     starts: starts,
     excludes: GlobSet(cfg.exclude),
     useGitignore: useGitignore,
+    excludeWorktrees: cfg.excludeWorktrees,
   );
   return <String>[
     for (final String f in found)

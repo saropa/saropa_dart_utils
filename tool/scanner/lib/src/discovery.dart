@@ -155,6 +155,15 @@ String relPosix(String root, String abs, {p.Context? context}) {
   return p.posix.joinAll(c.split(rel));
 }
 
+/// A linked worktree pointer: the gitdir path ENDS in `/worktrees/<name>`.
+/// Anchoring to the end plus a `/modules/` negative lookahead rejects submodules nested inside a worktree
+/// (`.../worktrees/wt/modules/sub`) and submodules named `worktrees/foo`
+/// (`.../modules/worktrees/foo`).
+final RegExp _linkedGitdir = RegExp(
+  r'^gitdir:(?![^\n]*/modules/)[^\n]*/worktrees/[^/\n]+/?[ \t\r]*$',
+  multiLine: true,
+);
+
 /// True when [dirAbs] is the root of a linked git worktree.
 ///
 /// A linked worktree has a `.git` FILE (not a directory) whose content is
@@ -164,14 +173,15 @@ String relPosix(String root, String abs, {p.Context? context}) {
 /// a permission error never hides code from the scan.
 bool isLinkedWorktree(String dirAbs) {
   final f = File(p.join(dirAbs, '.git'));
-  // A `.git` directory is a full clone (or the main worktree): never a linked one.
-  if (FileSystemEntity.typeSync(f.path, followLinks: false) !=
-      FileSystemEntityType.file) {
+  // A `.git` directory is a full clone (or the main worktree): never a linked
+  // one. Links are followed so a symlinked `.git` file is still recognised.
+  if (FileSystemEntity.typeSync(f.path) != FileSystemEntityType.file) {
     return false;
   }
   try {
+    // Backslashes (Windows gitdir paths) are normalised before matching.
     final text = f.readAsStringSync().replaceAll('\\', '/');
-    return RegExp(r'^gitdir:.*/worktrees/', multiLine: true).hasMatch(text);
+    return _linkedGitdir.hasMatch(text);
   } on FileSystemException {
     return false;
   }

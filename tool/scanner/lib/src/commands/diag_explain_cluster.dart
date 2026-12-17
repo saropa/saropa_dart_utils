@@ -77,6 +77,8 @@ class ExplainClusterCommand implements SubcommandRunner {
         if (cfg.lowPriorityMode != 'normal') ...cfg.lowPriority,
       ]),
       useGitignore: c.useGitignore,
+      // Honour the opt-in worktree exclusion from config.
+      excludeWorktrees: cfg.excludeWorktrees,
       errors: errs,
     );
     final (clusters, units) = await CloneRunner(jobs: c.jobs).detectClusters(

@@ -147,6 +147,8 @@ class LibMatchRunner {
       starts: starts,
       excludes: excludes,
       useGitignore: useGitignore,
+      // Honour the opt-in worktree exclusion from config.
+      excludeWorktrees: config.excludeWorktrees,
       skipFile: (rel) => skipLow && low.matches(rel),
     );
   }

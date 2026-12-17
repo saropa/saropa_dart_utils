@@ -65,4 +65,54 @@ void main() {
     write('saropa_scan.yaml', 'excludeWorktrees: true\n');
     expect(ScanConfig.load(tmp.path).excludeWorktrees, isTrue);
   });
+
+  /// Writes a `.git` pointer file at [dir] and reports isLinkedWorktree.
+  bool linked(String dir, String content) {
+    write('$dir/.git', content);
+    return isLinkedWorktree(p.join(tmp.path, dir));
+  }
+
+  group('gitdir pointer shapes', () {
+    test('submodule inside a linked worktree is not a worktree', () {
+      expect(
+        linked('s1', 'gitdir: /repo/.git/worktrees/wt/modules/sub\n'),
+        isFalse,
+      );
+    });
+
+    test('submodule named worktrees/foo is not a worktree', () {
+      expect(linked('s2', 'gitdir: ../.git/modules/worktrees/foo\n'), isFalse);
+    });
+
+    test('Windows backslashes and trailing slash/whitespace still match', () {
+      expect(
+        linked('w1', 'gitdir: C:\\repo\\.git\\worktrees\\wt  \r\n'),
+        isTrue,
+      );
+      expect(linked('w2', 'gitdir: /repo/.git/worktrees/wt/\n'), isTrue);
+    });
+  });
+
+  test('symlinked .git file is recognised', () {
+    write('target_git', 'gitdir: /repo/.git/worktrees/ln\n');
+    Directory(p.join(tmp.path, 'ln')).createSync();
+    try {
+      Link(p.join(tmp.path, 'ln', '.git'))
+          .createSync(p.join(tmp.path, 'target_git'));
+    } on FileSystemException {
+      // Symlink creation needs privileges on Windows; nothing to assert then.
+      return;
+    }
+    expect(isLinkedWorktree(p.join(tmp.path, 'ln')), isTrue);
+  });
+
+  test('non-scan caller (dupes walk helper) honors config option', () {
+    // Same entry point dupes/libmatch/doctor use: walkDartFiles driven by
+    // ScanConfig.excludeWorktrees.
+    write('saropa_scan.yaml', 'excludeWorktrees: true\n');
+    final cfg = ScanConfig.load(tmp.path);
+    final files = walk(exclude: cfg.excludeWorktrees);
+    expect(files, isNot(contains('wt/lib/b.dart')));
+    expect(files, contains('lib/a.dart'));
+  });
 }

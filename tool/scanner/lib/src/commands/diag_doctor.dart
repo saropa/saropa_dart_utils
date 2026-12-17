@@ -689,6 +689,8 @@ DoctorCheck _excludes(String root, ScanConfig cfg, bool useGitignore) {
     starts: <String>[root],
     excludes: GlobSet(cfg.exclude),
     useGitignore: useGitignore,
+    // Doctor must count the same files a scan would see.
+    excludeWorktrees: cfg.excludeWorktrees,
     errors: errs,
   );
   final byGlobCount = byGlob.values.fold<int>(0, (a, b) => a + b.length);
@@ -759,6 +761,7 @@ DoctorCheck _whySkipped(
             starts: <String>[root],
             excludes: GlobSet(cfg.exclude),
             useGitignore: true,
+            excludeWorktrees: cfg.excludeWorktrees,
             errors: <String>[],
           ).contains(rel) &&
           g == null)

@@ -176,6 +176,8 @@ Future<RepeatedCodeRun> runRepeatedCode({
     starts: <String>[target],
     excludes: GlobSet(excludes),
     useGitignore: c.useGitignore,
+    // Honour the opt-in worktree exclusion from config.
+    excludeWorktrees: c.config.excludeWorktrees,
     errors: errs,
   );
   final runner = CloneRunner(jobs: c.jobs);
@@ -569,6 +571,8 @@ class CoreDupesCommand implements SubcommandRunner {
         if (!lowIn) ...c.config.lowPriority,
       ]),
       useGitignore: c.useGitignore,
+      // Honour the opt-in worktree exclusion from config.
+      excludeWorktrees: c.config.excludeWorktrees,
       errors: errs,
     );
     final rows = await CloneRunner(jobs: c.jobs).sweep(
