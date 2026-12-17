@@ -43,7 +43,7 @@ extension UriExtensions on Uri {
       // but a throw here would break a non-throwing API, so fall back to the
       // fragment-less URI. No scheme check: removeQuery works on an existing Uri
       // (relative references are legal) and the output keeps the input's scheme.
-      // ignore: saropa_lints/require_url_validation
+      // ignore: saropa_lints/require_url_validation -- input is an already-parsed Uri, so tryParse only re-parses a valid prefix
       result = Uri.tryParse(text.substring(0, text.indexOf('?'))) ?? result;
     }
     // Put the original fragment back only when the caller asked to keep it.

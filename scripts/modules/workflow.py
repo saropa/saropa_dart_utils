@@ -12,11 +12,13 @@ from pathlib import Path
 
 from . import platform as platform_mod
 from . import run as run_mod
+from . import dependency_sync
 from . import doc_runner
 from . import test_runner
 from . import test_selection
 from . import ui
 from . import version_changelog as vc
+from . import version_sync
 
 
 def check_prerequisites(project_dir: Path) -> bool:
@@ -446,13 +448,52 @@ def pre_publish_validation(project_dir: Path) -> bool:
     return False
 
 
+def _release_paths(project_dir: Path) -> list[str]:
+    """Return the modified paths the release steps wrote, relative to the repo.
+
+    Release writers: the version sync (pubspec, extension package files), the
+    CHANGELOG.md rewrite, the example pubspec constraint sync, and `dart format`
+    (modified tracked .dart files). Only paths git reports as changed are
+    returned so `git add` never receives an unchanged or missing path.
+    """
+    candidates = [
+        version_sync.PUBSPEC,
+        version_sync.PACKAGE_JSON,
+        version_sync.PACKAGE_LOCK,
+        "CHANGELOG.md",
+        dependency_sync.EXAMPLE_PUBSPEC,
+    ]
+    # Tracked .dart files modified in the working tree are the formatter output.
+    dart = run_mod.run_capture(
+        ["git", "diff", "--name-only", "--", "*.dart"], project_dir
+    )
+    candidates.extend(line.strip() for line in dart.stdout.splitlines() if line.strip())
+    status = run_mod.run_capture(
+        ["git", "status", "--porcelain", "--", *candidates], project_dir
+    )
+    # Porcelain lines are "XY path"; the path starts at column 3.
+    paths = (line[3:].strip().strip('"') for line in status.stdout.splitlines())
+    return [path for path in paths if path]
+
+
 def git_commit_and_push(project_dir: Path, version: str, branch: str) -> bool:
     """Commit changes and push to remote."""
     ui.print_header("STEP 10: COMMITTING AND PUSHING CHANGES")
 
     tag_name = f"v{version}"
 
-    result = run_mod.run_command(["git", "add", "-A"], project_dir, "Staging changes")
+    paths = _release_paths(project_dir)
+    if not paths:
+        # Nothing the release wrote is modified: skip staging and the commit
+        # entirely rather than falling back to a blanket `git add`.
+        ui.print_warning("No release files changed. Skipping commit step.")
+        return True
+
+    # Stage only the exact paths the release wrote. `git add -A` would also sweep
+    # unrelated work-in-progress and untracked files into the release commit.
+    result = run_mod.run_command(
+        ["git", "add", "--", *paths], project_dir, "Staging release files"
+    )
     if result.returncode != 0:
         return False
 

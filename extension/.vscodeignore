@@ -10,3 +10,6 @@ vitest.config.mts
 test-host/**
 test-platform/**
 .gitignore
+# Local pipeline caches (Python bytecode, pytest) must not ship in the VSIX.
+**/__pycache__/**
+**/.pytest_cache/**
