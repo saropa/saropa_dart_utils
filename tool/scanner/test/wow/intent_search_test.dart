@@ -66,4 +66,25 @@ void main() {
       contains('truncateWithEllipsis'),
     );
   });
+  // Regression: "trim and null if empty" must surface the String variant of
+  // nullIfEmpty near the top on the real catalog, where the same name also
+  // exists on List and Map. The "trim" token (string-only hint) plus the
+  // name-phrase boost are what keep the String variant ahead of them.
+  test('real catalog: "trim and null if empty" ranks String.nullIfEmpty', () {
+    final File f = File('../../CAPABILITIES.md');
+    if (!f.existsSync()) return; // run from tool/scanner
+    final IntentIndex idx = IntentIndex(
+      parseCapabilities(f.readAsStringSync()),
+    );
+    final List<SearchHit> h = idx.search('trim and null if empty', k: 4);
+    expect(
+      h.any(
+        (SearchHit x) =>
+            x.doc.symbol == 'nullIfEmpty' &&
+            x.doc.path == 'string/string_extensions.dart',
+      ),
+      isTrue,
+    );
+  });
+
 }
