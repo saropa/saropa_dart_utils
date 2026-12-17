@@ -21,6 +21,7 @@
     ```markdown
       ### Internal
 
+- Scanner option `excludeWorktrees` (config key and `scan --exclude-worktrees` flag, default off): the file walker skips nested linked git worktrees, detected as a directory whose `.git` is a file with a `gitdir: .../worktrees/...` pointer (submodules and the scan root are never skipped). Default behavior is unchanged. `tool/scanner/test/robustness/exclude_worktrees_test.dart` covers it.
       - **Publish pipeline: store propagation polling** — After publishing, the pipeline now polls pub.dev, VS Code Marketplace, and/or Open VSX APIs until the new version is visible (30 s interval, 10 min max). Timeout is non-fatal
 
     ```
