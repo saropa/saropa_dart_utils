@@ -1,8 +1,10 @@
 // Tests for the `.saropa_scan` -> `.saropa/scan` state directory migration
-// (migrateLegacyState in lib/src/state_dir.dart).
+// (migrateLegacyState in lib/src/state_migration.dart).
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
+import 'package:saropa_scan/src/fix/journal.dart';
+import 'package:saropa_scan/src/provenance/manifest.dart' show readRunBytes;
 import 'package:saropa_scan/src/state_dir.dart';
 import 'package:test/test.dart';
 
@@ -114,5 +116,94 @@ void main() {
     expect(readStateText(root.path, 'last_run.json'), '{"a":1}');
     expect(File(fresh('last_run.json')).existsSync(), isTrue);
     expect(Directory(legacy()).existsSync(), isFalse);
+  });
+
+  /// Writes a real undo journal through the current API, then moves the whole
+  /// state dir back to the legacy name to simulate a pre-upgrade project.
+  /// The memoised migration is reset so the next call behaves like a fresh
+  /// process (the first call after an upgrade).
+  String legacyJournal() {
+    File(p.join(root.path, 'a.txt')).writeAsStringSync('after');
+    final String id = writeJournal(
+      root.path,
+      <String, List<int>>{'a.txt': 'before'.codeUnits},
+      <String, List<int>>{'a.txt': 'after'.codeUnits},
+    );
+    Directory(fresh()).renameSync(legacy());
+    Directory(p.join(root.path, '.saropa')).deleteSync();
+    resetStateMigrationForTests();
+    return id;
+  }
+
+  group('undo after upgrade (first call bypasses statePath)', () {
+    test('undoRoot migrates a legacy journal and lists it', () {
+      final String id = legacyJournal();
+      final Directory ur = undoRoot(root.path);
+      expect(Directory(p.join(ur.path, id)).existsSync(), isTrue);
+      expect(Directory(legacy()).existsSync(), isFalse);
+    });
+
+    test('restoreJournal as first call restores from a legacy journal', () {
+      legacyJournal();
+      restoreJournal(root.path, force: true);
+      expect(File(p.join(root.path, 'a.txt')).readAsStringSync(), 'before');
+    });
+
+    test('readRunBytes as first call reads a legacy journal', () {
+      final String id = legacyJournal();
+      final r = readRunBytes(root.path, id);
+      expect(String.fromCharCodes(r.before['a.txt']!), 'before');
+      expect(String.fromCharCodes(r.after['a.txt']!), 'after');
+    });
+  });
+
+  group('moveEntry copy fallback', () {
+    test('does not overwrite an existing destination file', () {
+      File(legacy('x.json')).createSync(recursive: true);
+      File(legacy('x.json')).writeAsStringSync('old');
+      File(fresh('x.json')).createSync(recursive: true);
+      File(fresh('x.json')).writeAsStringSync('winner');
+      moveEntry(legacy('x.json'), fresh('x.json'), forceCopy: true);
+      expect(File(fresh('x.json')).readAsStringSync(), 'winner');
+      expect(File(legacy('x.json')).existsSync(), isTrue); // source kept
+    });
+
+    test('does not overwrite an existing destination directory', () {
+      File(legacy('d/a.txt')).createSync(recursive: true);
+      File(legacy('d/a.txt')).writeAsStringSync('old');
+      File(fresh('d/a.txt')).createSync(recursive: true);
+      File(fresh('d/a.txt')).writeAsStringSync('winner');
+      moveEntry(legacy('d'), fresh('d'), forceCopy: true);
+      expect(File(fresh('d/a.txt')).readAsStringSync(), 'winner');
+      expect(File(legacy('d/a.txt')).existsSync(), isTrue);
+    });
+
+    test('copies a directory fully, leaves no temp sibling', () {
+      File(legacy('d/sub/a.txt')).createSync(recursive: true);
+      File(legacy('d/sub/a.txt')).writeAsStringSync('a');
+      Directory(fresh()).createSync(recursive: true);
+      moveEntry(legacy('d'), fresh('d'), forceCopy: true);
+      expect(File(fresh('d/sub/a.txt')).readAsStringSync(), 'a');
+      expect(Directory(legacy('d')).existsSync(), isFalse);
+      final List<String> names = Directory(fresh())
+          .listSync()
+          .map((FileSystemEntity e) => p.basename(e.path))
+          .toList();
+      expect(names, <String>['d']);
+    });
+
+    test('failed copy leaves no destination or temp sibling, keeps source', () {
+      File(legacy('d/a.txt')).createSync(recursive: true);
+      File(legacy('d/a.txt')).writeAsStringSync('a');
+      // `.saropa` is a plain file, so no destination below it can be created:
+      // the copy fails and must not leave anything behind to block a retry.
+      File(p.join(root.path, '.saropa')).writeAsStringSync('not a dir');
+      expect(
+        () => moveEntry(legacy('d'), fresh('d'), forceCopy: true),
+        throwsA(isA<FileSystemException>()),
+      );
+      expect(File(legacy('d/a.txt')).readAsStringSync(), 'a');
+      expect(Directory(fresh('d')).existsSync(), isFalse);
+    });
   });
 }

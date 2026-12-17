@@ -31,3 +31,10 @@ The scanner's per-project state directory moved from `.saropa_scan` to `.saropa/
 - No new test covers the undo-after-upgrade or rename-race fixes.
 - state_dir.dart is 374 lines (was 235 before the range), above the 200-line guideline.
 - Skipped suites (process/git-spawning) not run.
+
+## Hardening
+- `state_dir.dart` split: constants and migration moved to `lib/src/state_migration.dart`, HMAC seal and user secret to `lib/src/state_integrity.dart`; `state_dir.dart` re-exports both so existing imports are unchanged. `stateDirName` remains defined once (state_migration.dart).
+- Copy fallback made atomic: a directory is copied to a `<dest>.migrating-*` sibling and renamed into place; any failure deletes the temp copy, so a partial `.saropa/scan` never exists to block a retry. The source is deleted only after the rename succeeds.
+- `_moveEntry` became public `moveEntry(from, to, {forceCopy})` so tests can reach the fallback; an existing destination is never overwritten.
+- New tests in `test/security2/state_migration_test.dart`: undo-after-upgrade via `undoRoot`, `restoreJournal` and `readRunBytes` as the first call; rename-race fallback leaves an existing destination file or directory untouched; full directory copy leaves no temp sibling; failed copy leaves no destination and keeps the source.
+- Unverified: a failure injected midway through a copy (only an up-front failure is tested); TypeScript extension still not run.
