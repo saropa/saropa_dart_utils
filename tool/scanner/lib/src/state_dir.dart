@@ -162,7 +162,6 @@ void pruneStateFiles(String root, String rel, bool Function(String name) test) {
   }
 }
 
-
 /// True when `.saropa/scan/<rel>` exists as a regular file.
 bool stateFileExists(String root, String rel) {
   try {

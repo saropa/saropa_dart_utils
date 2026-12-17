@@ -1017,7 +1017,8 @@ DoctorCheck _environment(String root, RunContext c) {
   final gi = File(p.join(root, '.gitignore'));
   final ignored = gi.existsSync() &&
       gi.readAsLinesSync().any(
-            (l) => RegExp(r'^/?\.saropa(/scan|_scan)/?\*{0,2}$').hasMatch(l.trim()),
+            (l) => RegExp(r'^/?\.saropa(/scan|_scan)/?\*{0,2}$')
+                .hasMatch(l.trim()),
           );
   var writable = false;
   try {

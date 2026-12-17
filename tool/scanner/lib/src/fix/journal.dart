@@ -205,7 +205,8 @@ String writeJournal(
 /// Restores a journal. Throws [StateError] if no journal exists or a file was
 /// modified after the run (unless [force]). Nothing is restored in that case.
 void restoreJournal(String root, {String? runId, bool force = false}) {
-  migrateLegacyState(root); // before the path check so legacy journals are found
+  migrateLegacyState(
+      root); // before the path check so legacy journals are found
   safeProjectPath(root, p.join(stateDirName, 'undo'));
   final Directory ur = undoRoot(root);
   if (!ur.existsSync()) throw StateError('No undo journal in ${ur.path}');

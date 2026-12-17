@@ -351,8 +351,7 @@ void _announceStateMigration(List<String> args, StringSink e) {
     return;
   }
   final int pi = args.indexOf('--progress');
-  final bool jsonl =
-      args.contains('--progress=jsonl') ||
+  final bool jsonl = args.contains('--progress=jsonl') ||
       (pi >= 0 && pi + 1 < args.length && args[pi + 1] == 'jsonl');
   if (!jsonl) {
     e.writeln(notice);

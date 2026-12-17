@@ -220,7 +220,8 @@ String computeManifestDigest(Map<String, dynamic> m) =>
     digestOf(Map<String, dynamic>.of(m)..remove('digest'));
 
 /// Root-relative path of a manifest.
-String manifestRelPath(String stepId) => '$stateDirName/provenance/$stepId.json';
+String manifestRelPath(String stepId) =>
+    '$stateDirName/provenance/$stepId.json';
 
 /// Writes the sealed manifest; returns its root-relative path.
 String writeManifest(String root, Map<String, dynamic> sealed) {

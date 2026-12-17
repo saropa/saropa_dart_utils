@@ -264,7 +264,8 @@ void main() {
     cmds.forEach((String name, List<String> args) {
       test(name, () async {
         final Directory r = w.repo(name: 'p3');
-        Link(p.join(r.path, '.saropa', 'scan')).createSync(w.outside, recursive: true);
+        Link(p.join(r.path, '.saropa', 'scan'))
+            .createSync(w.outside, recursive: true);
         final List<String> a = <String>[...args];
         final Res res = await w.run(a, cwd: r.path);
         expect(res.timedOut, isFalse, reason: res.all);
@@ -347,7 +348,8 @@ void main() {
         'json',
       ], cwd: r.path);
       expect(a.out, contains('string.ensurePrefix'), reason: a.all);
-      final Directory cd = Directory(p.join(r.path, '.saropa', 'scan', 'cache'));
+      final Directory cd =
+          Directory(p.join(r.path, '.saropa', 'scan', 'cache'));
       final File cf = cd.listSync().whereType<File>().firstWhere(
             (File f) => f.path.contains('scan-v'),
           );
@@ -478,10 +480,11 @@ void main() {
           'json',
         ], cwd: r2.path);
         expect(a.code, anyOf(0, 1));
-        final File theirs = Directory(p.join(r2.path, '.saropa', 'scan', 'cache'))
-            .listSync()
-            .whereType<File>()
-            .firstWhere((File f) => f.path.contains('scan-v'));
+        final File theirs =
+            Directory(p.join(r2.path, '.saropa', 'scan', 'cache'))
+                .listSync()
+                .whereType<File>()
+                .firstWhere((File f) => f.path.contains('scan-v'));
         final Map<String, dynamic> td =
             jsonDecode(theirs.readAsStringSync()) as Map<String, dynamic>;
         final Map<String, dynamic> evil = forge(td, (Map<String, dynamic> e) {
@@ -528,8 +531,9 @@ void main() {
       () async {
         final Directory r = w.repo(name: 'p4d');
         await primedCache(r);
-        final Directory cd = Directory(p.join(r.path, '.saropa', 'scan', 'cache'))
-          ..deleteSync(recursive: true);
+        final Directory cd =
+            Directory(p.join(r.path, '.saropa', 'scan', 'cache'))
+              ..deleteSync(recursive: true);
         Link(cd.path).createSync(w.outside);
         File(p.join(r.path, 'lib', 'a.dart'))
             .writeAsStringSync('${ensurePrefixSrc}// changed\n');

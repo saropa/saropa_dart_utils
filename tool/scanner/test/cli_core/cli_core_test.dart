@@ -358,7 +358,8 @@ int f$i(List<int> xs) {
       () async {
         await cli(['dupes', proj.path]);
         expect(
-          File(p.join(proj.path, '.saropa', 'scan', 'last_run.json')).existsSync(),
+          File(p.join(proj.path, '.saropa', 'scan', 'last_run.json'))
+              .existsSync(),
           isTrue,
         );
         final h = (await cli(['dupes', '--help'])).$2;

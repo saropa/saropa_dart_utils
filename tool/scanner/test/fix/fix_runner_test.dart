@@ -280,7 +280,8 @@ void main() {
       expect(r.runId, isNull);
       expect(r.changedFiles, <String>['lib/a.dart']);
       expect(read('lib/a.dart'), startsWith('void f'));
-      expect(Directory(p.join(tmp.path, '.saropa', 'scan')).existsSync(), isFalse);
+      expect(
+          Directory(p.join(tmp.path, '.saropa', 'scan')).existsSync(), isFalse);
       expect(r.diff, contains('--- a/lib/a.dart'));
       expect(r.diff, contains('+import \'$kExt\';'));
       expect(r.diff, contains('-  s == null || s.isEmpty;'));

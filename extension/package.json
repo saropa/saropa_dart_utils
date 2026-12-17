@@ -2,7 +2,7 @@
   "name": "saropa-utils",
   "displayName": "%extension.displayName%",
   "description": "%extension.description%",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "publisher": "saropa",
   "icon": "media/icon.png",
   "license": "MIT",

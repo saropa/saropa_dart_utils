@@ -1,6 +1,6 @@
 # Capabilities Index
 
-**Release 2.3.0** · Generated 2026-12-14
+**Release 2.4.0** · Generated 2026-12-17
 
 A complete, per-symbol catalog of every public utility in `saropa_dart_utils` — for teams evaluating or adopting the library. Covers **2639 public symbols** across **479 files**.
 

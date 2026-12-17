@@ -271,7 +271,8 @@ void main() {
       addTearDown(() => d.deleteSync(recursive: true));
       final outside = Directory(p.join(d.path, 'out'))..createSync();
       final root = Directory(p.join(d.path, 'proj'))..createSync();
-      Link(p.join(root.path, '.saropa', 'scan')).createSync(outside.path, recursive: true);
+      Link(p.join(root.path, '.saropa', 'scan'))
+          .createSync(outside.path, recursive: true);
       expect(
         () => writeManifest(root.path, <String, dynamic>{'runId': 'r1'}),
         throwsA(isA<FileSystemException>()),

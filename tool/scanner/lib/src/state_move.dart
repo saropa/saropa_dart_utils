@@ -21,8 +21,7 @@ import 'state_sweep.dart' show migratingTempMarker;
 /// otherwise succeeds on a same-volume temp dir. Production code reaches it
 /// only through [migrateLegacyState].
 bool moveEntry(String from, String to, {bool forceCopy = false}) {
-  final bool isDir =
-      FileSystemEntity.typeSync(from, followLinks: false) ==
+  final bool isDir = FileSystemEntity.typeSync(from, followLinks: false) ==
       FileSystemEntityType.directory;
   if (!forceCopy) {
     try {

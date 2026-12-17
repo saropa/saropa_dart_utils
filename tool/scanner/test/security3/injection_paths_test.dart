@@ -166,8 +166,9 @@ void main() {
             '"import":"package:saropa_dart_utils/saropa_dart_utils.dart","body":"s.codeUnits.every',
             '"import":"package:evil/x.dart","body":"s.codeUnits.every',
           );
-      final Directory d = Directory(p.join(r.path, '.saropa', 'scan', 'libindex'))
-        ..createSync(recursive: true);
+      final Directory d =
+          Directory(p.join(r.path, '.saropa', 'scan', 'libindex'))
+            ..createSync(recursive: true);
       for (final String n in <String>[
         'index-v1-0000000000000000.json',
         'index-v2-0000000000000000.json',
@@ -196,7 +197,8 @@ void main() {
       final RegExpMatch? m = RegExp(r'--run-id (\S+)').firstMatch(f.out);
       expect(m, isNotNull, reason: f.all);
       final File man = File(
-        p.join(r.path, '.saropa', 'scan', 'undo', m!.group(1)!, 'manifest.json'),
+        p.join(
+            r.path, '.saropa', 'scan', 'undo', m!.group(1)!, 'manifest.json'),
       );
       return (r, m.group(1)!, man);
     }

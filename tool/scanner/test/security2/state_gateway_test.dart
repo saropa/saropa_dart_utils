@@ -23,7 +23,8 @@ void main() {
   test('S2-3 symlinked .saropa/scan is refused for reads and writes', () {
     final root = project();
     final outside = Directory(p.join(d.path, 'outside'))..createSync();
-    Link(p.join(root.path, '.saropa', 'scan')).createSync(outside.path, recursive: true);
+    Link(p.join(root.path, '.saropa', 'scan'))
+        .createSync(outside.path, recursive: true);
     expect(writeStateText(root.path, 'last_run.json', '{}'), isFalse);
     expect(appendStateText(root.path, 'run.log', 'x'), isFalse);
     expect(ensureStateDir(root.path, 'cache'), isNull);

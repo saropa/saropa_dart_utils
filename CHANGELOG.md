@@ -36,6 +36,12 @@ cspell:disable
 
 ---
 
+## [2.4.1]
+
+v2-4-0 was skipped by the compiler. [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-4-1)
+
+---
+
 ## [2.4.0]
 
 The scanner keeps its working files in a tidier spot (`.saropa/scan/`) and moves old ones over for you, releases got safer about what they commit, and the scanner says once when it moves old files.  [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-4-0)

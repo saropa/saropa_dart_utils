@@ -913,7 +913,8 @@ void main() {
     test('--no-log writes nothing', () async {
       final d = copyDemo();
       await cli(<String>['scan', d.path, '--no-log']);
-      expect(Directory(p.join(d.path, '.saropa', 'scan')).existsSync(), isFalse);
+      expect(
+          Directory(p.join(d.path, '.saropa', 'scan')).existsSync(), isFalse);
     });
 
     test('fix writes an undo journal under .saropa/scan/undo', () async {
