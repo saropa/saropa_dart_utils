@@ -95,6 +95,29 @@ class StripSuffixTest(unittest.TestCase):
         self.assertFalse(changed)
         self.assertEqual(out, text)
 
+    def run_raw(self, data: bytes) -> tuple[bool, bytes]:
+        """Write raw bytes (exact newlines), strip, return (changed, bytes)."""
+        self.log.write_bytes(data)
+        changed = vc.strip_unreleased_suffix(self.log, VERSION)
+        return changed, self.log.read_bytes()
+
+    def test_crlf_preserved(self) -> None:
+        changed, out = self.run_raw(b"## [2.4.0] - WIP  \r\nbody\r\n## [2.3.0]\r\n")
+        self.assertTrue(changed)
+        self.assertEqual(out, b"## [2.4.0]\r\nbody\r\n## [2.3.0]\r\n")
+
+    def test_lf_preserved_and_no_trailing_newline(self) -> None:
+        changed, out = self.run_raw(b"a\n## [2.4.0] - TBD")
+        self.assertTrue(changed)
+        self.assertEqual(out, b"a\n## [2.4.0]")
+
+    def test_title_after_colon_or_pipe_untouched(self) -> None:
+        for text in ("## [2.4.0] - Next: Plugin API\n", "## [2.4.0] - Draft | notes\n"):
+            with self.subTest(text=text):
+                changed, out = self.run_strip(text)
+                self.assertFalse(changed)
+                self.assertEqual(out, text)
+
     def test_idempotent(self) -> None:
         self.assertTrue(self.run_strip("## [2.4.0] - Unreleased\n")[0])
         self.assertFalse(vc.strip_unreleased_suffix(self.log, VERSION))

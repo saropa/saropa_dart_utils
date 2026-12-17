@@ -118,12 +118,16 @@ def _suffix_pattern(version: str) -> re.Pattern[str]:
     seps = re.escape(_PLACEHOLDER_SEPARATORS)
     # The lookahead keeps a trailing real date (`Unreleased - 2026-01-01`) and
     # stops a word from matching as a prefix of a longer one ("Nextgen").
-    separated = rf"[ \t]*[{seps}][ \t]*(?:{words})(?=[ \t]*(?:[{seps}]|$))"
+    # Only a dash or end of line may follow: `:`/`|` after the word would mean a
+    # real title ("- Next: Plugin API") and must not be mangled. `\r?` lets a
+    # CRLF file match because the file is read without newline translation.
+    dashes = r"\-\u2013\u2014"
+    separated = rf"[ \t]*[{seps}][ \t]*(?:{words})(?=[ \t]*(?:[{dashes}]|\r?$))"
     wrapped = rf"[ \t]*(?:[{seps}][ \t]*)?[(\[][ \t]*(?:{words})[ \t]*[)\]]"
     # `^` + MULTILINE anchors to a real header line, so body text never matches;
     # the version is escaped so only the release being published is touched.
     return re.compile(
-        rf"^(##[ \t]*\[?{re.escape(version)}\]?)({separated}|{wrapped})(?:[ \t]+$)?",
+        rf"^(##[ \t]*\[?{re.escape(version)}\]?)({separated}|{wrapped})(?:[ \t]+(?=\r?$))?",
         re.IGNORECASE | re.MULTILINE,
     )
 
@@ -143,14 +147,18 @@ def strip_unreleased_suffix(changelog_path: Path, version: str) -> bool:
     `## [Unreleased]` and real dates are untouched, and anything after the
     placeholder (such as a real date) stays. Returns True when one was removed.
     """
-    content = changelog_path.read_text(encoding="utf-8")
+    # newline="" keeps CRLF/LF exactly as authored: default text mode would
+    # normalize to LF on read and write CRLF on Windows, rewriting every line.
+    with changelog_path.open(encoding="utf-8", newline="") as handle:
+        content = handle.read()
     # Replace the whole match with group 1 (header up to the version); the
     # optional end-of-line whitespace in the pattern drops stray trailing
     # spaces only when nothing (e.g. a real date) follows; newline kept.
     updated, count = _suffix_pattern(version).subn(r"\g<1>", content, count=1)
     if count == 0:
         return False
-    changelog_path.write_text(updated, encoding="utf-8")
+    with changelog_path.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(updated)
     return True
 
 
