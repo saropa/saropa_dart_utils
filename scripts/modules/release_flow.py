@@ -160,7 +160,7 @@ def resolve_version(project_dir: Path, bump: str) -> str:
     # is safe because the commit step only stages paths git reports as changed.
     release_manifest.register("CHANGELOG.md")
     if vc.strip_unreleased_suffix(changelog, version):
-        ui.print_success(f"CHANGELOG.md: stripped '- Unreleased' from [{version}]")
+        ui.print_success(f"CHANGELOG.md: stripped placeholder suffix from [{version}]")
     return version
 
 

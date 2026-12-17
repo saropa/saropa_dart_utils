@@ -76,28 +76,78 @@ def update_changelog_unreleased(changelog_path: Path, new_version: str) -> None:
     changelog_path.write_text(updated, encoding="utf-8")
 
 
+# Single source of truth for the "not shipped yet" words authors put in a
+# version header's date slot. Matched case-insensitively; a space matches any
+# run of spaces/tabs. Add new placeholder wording here and nowhere else.
+PLACEHOLDER_WORDS: tuple[str, ...] = (
+    "unreleased",
+    "pending",
+    "draft",
+    "wip",
+    "tbd",
+    "in progress",
+    "in-progress",
+    "upcoming",
+    "next",
+    "not released",
+    "not yet released",
+    "coming soon",
+)
+
+# Separators that may precede a placeholder: hyphen, en dash, em dash, colon, pipe.
+_PLACEHOLDER_SEPARATORS = "-\u2013\u2014:|"
+
+
+def _placeholder_pattern() -> str:
+    """Build the regex alternation for PLACEHOLDER_WORDS (longest first)."""
+    # Longest first so "not yet released" is tried before any shorter prefix.
+    words = sorted(PLACEHOLDER_WORDS, key=len, reverse=True)
+    # re.escape turns a space into "\ "; widen it to tolerate extra whitespace.
+    return "|".join(re.escape(w).replace(r"\ ", r"[ \t]+") for w in words)
+
+
+def _suffix_pattern(version: str) -> re.Pattern[str]:
+    """Compile the header-suffix matcher for one version.
+
+    Group 1 is the header up to and including the version (kept verbatim);
+    group 2 is the placeholder run that gets removed. Two shapes are handled:
+    a separated word (`- Unreleased`, `: WIP`, `| TBD`) and a wrapped word
+    (`(Unreleased)`, `[WIP]`, optionally after a separator).
+    """
+    words = _placeholder_pattern()
+    seps = re.escape(_PLACEHOLDER_SEPARATORS)
+    # The lookahead keeps a trailing real date (`Unreleased - 2026-01-01`) and
+    # stops a word from matching as a prefix of a longer one ("Nextgen").
+    separated = rf"[ \t]*[{seps}][ \t]*(?:{words})(?=[ \t]*(?:[{seps}]|$))"
+    wrapped = rf"[ \t]*(?:[{seps}][ \t]*)?[(\[][ \t]*(?:{words})[ \t]*[)\]]"
+    # `^` + MULTILINE anchors to a real header line, so body text never matches;
+    # the version is escaped so only the release being published is touched.
+    return re.compile(
+        rf"^(##[ \t]*\[?{re.escape(version)}\]?)({separated}|{wrapped})(?:[ \t]+$)?",
+        re.IGNORECASE | re.MULTILINE,
+    )
+
+
 def strip_unreleased_suffix(changelog_path: Path, version: str) -> bool:
-    """Remove a trailing "- Unreleased" placeholder from a version's header.
+    """Remove a placeholder suffix ("- Unreleased", "(WIP)", ...) from a header.
 
     This handles a header shape distinct from `## [Unreleased]` (covered by
     `has_unreleased_section`/`update_changelog_unreleased`): the in-flight
-    section is written as `## [1.1.1] - Unreleased`, where "Unreleased" is a
-    placeholder sitting in the date slot. `get_latest_changelog_version` reads
-    `1.1.1` straight through that suffix, so without this step the placeholder
-    reaches pub.dev and labels a shipped release as unreleased.
+    section is written as `## [1.1.1] - Unreleased`, where a placeholder word
+    sits in the date slot. `get_latest_changelog_version` reads `1.1.1`
+    straight through that suffix, so without this step the placeholder reaches
+    pub.dev and labels a shipped release as unreleased. Any word in
+    PLACEHOLDER_WORDS counts, after `- – — : |` or wrapped in () or [].
 
-    Targets only the header for `version`, leaving older dated entries intact,
-    and drops the entire " - Unreleased" run (separator included) so the header
-    reads `## [1.1.1]`. Returns True when a placeholder was removed.
+    Targets only the header for `version`: other versions, body text, bare
+    `## [Unreleased]` and real dates are untouched, and anything after the
+    placeholder (such as a real date) stays. Returns True when one was removed.
     """
     content = changelog_path.read_text(encoding="utf-8")
-    # Capture the bracketed-version portion so it survives verbatim; consume the
-    # separator, the literal "Unreleased", and any trailing spaces/tabs, but
-    # stop at the newline ([ \t]* never crosses it) so the line break is kept.
-    pattern = rf"(##\s*\[?{re.escape(version)}\]?)\s*-\s*Unreleased[ \t]*"
-    updated, count = re.subn(
-        pattern, r"\g<1>", content, count=1, flags=re.IGNORECASE
-    )
+    # Replace the whole match with group 1 (header up to the version); the
+    # optional end-of-line whitespace in the pattern drops stray trailing
+    # spaces only when nothing (e.g. a real date) follows; newline kept.
+    updated, count = _suffix_pattern(version).subn(r"\g<1>", content, count=1)
     if count == 0:
         return False
     changelog_path.write_text(updated, encoding="utf-8")
