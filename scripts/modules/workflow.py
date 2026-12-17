@@ -12,13 +12,12 @@ from pathlib import Path
 
 from . import platform as platform_mod
 from . import run as run_mod
-from . import dependency_sync
 from . import doc_runner
+from . import release_manifest
 from . import test_runner
 from . import test_selection
 from . import ui
 from . import version_changelog as vc
-from . import version_sync
 
 
 def check_prerequisites(project_dir: Path) -> bool:
@@ -448,37 +447,72 @@ def pre_publish_validation(project_dir: Path) -> bool:
     return False
 
 
-def _release_paths(project_dir: Path) -> list[str]:
-    """Return the modified paths the release steps wrote, relative to the repo.
+def _parse_porcelain_z(raw: str) -> list[tuple[str, str, str | None]]:
+    """Parse `git status --porcelain -z` into (XY, path, orig_path-or-None) tuples.
 
-    Release writers: the version sync (pubspec, extension package files), the
-    CHANGELOG.md rewrite, the example pubspec constraint sync, and `dart format`
-    (modified tracked .dart files). Only paths git reports as changed are
-    returned so `git add` never receives an unchanged or missing path.
+    WHY -z: paths are emitted verbatim (no quoting or octal escapes for non-ASCII
+    names) and a rename/copy entry is `XY new\0old\0`, so the `old -> new` text
+    form never has to be split on a separator a filename could contain.
     """
-    candidates = [
-        version_sync.PUBSPEC,
-        version_sync.PACKAGE_JSON,
-        version_sync.PACKAGE_LOCK,
-        "CHANGELOG.md",
-        # retarget_old_major_links also rewrites the history archive on a new
-        # major; omitting it left that edit unstaged after the release commit.
-        "CHANGELOG_HISTORY.md",
-        dependency_sync.EXAMPLE_PUBSPEC,
-    ]
+    fields = raw.split("\0")
+    entries: list[tuple[str, str, str | None]] = []
+    index = 0
+    while index < len(fields):
+        field = fields[index]
+        index += 1
+        if len(field) < 4:
+            continue
+        status, path = field[:2], field[3:]
+        orig = None
+        # Renames and copies carry the original path as the next NUL field.
+        if ("R" in status or "C" in status) and index < len(fields):
+            orig = fields[index]
+            index += 1
+        entries.append((status, path, orig))
+    return entries
+
+
+def _is_tracked(project_dir: Path, path: str) -> bool:
+    """True when `path` is still in the index (so `git add` can stage its removal)."""
+    result = run_mod.run_capture(
+        ["git", "ls-files", "--error-unmatch", "--", path], project_dir
+    )
+    return result.returncode == 0
+
+
+def _release_paths(project_dir: Path) -> list[str]:
+    """Return the manifest paths (plus formatter-changed .dart) git reports changed.
+
+    The manifest (release_manifest) lists every file a release step wrote;
+    `dart format` output is the one writer discovered through git instead, since
+    which .dart files it touches is unknown in advance. Only paths git reports as
+    changed are returned so `git add` never receives an unchanged or missing path.
+    """
+    candidates = release_manifest.registered()
+    if not candidates:
+        # No writer registered anything: an empty pathspec would make git report
+        # EVERY change, so return before querying (also keeps the empty-manifest
+        # warn-and-skip behavior of the commit step).
+        return []
     # Tracked .dart files modified in the working tree are the formatter output.
     dart = run_mod.run_capture(
-        ["git", "diff", "--name-only", "--", "*.dart"], project_dir
+        ["git", "diff", "--name-only", "-z", "--", "*.dart"], project_dir
     )
-    candidates.extend(line.strip() for line in dart.stdout.splitlines() if line.strip())
+    candidates.extend(name for name in dart.stdout.split("\0") if name)
     status = run_mod.run_capture(
-        # quotepath=off keeps non-ASCII names literal; the default octal-escaped
-        # form would be passed to `git add` verbatim and fail to match the file.
-        ["git", "-c", "core.quotepath=off", "status", "--porcelain", "--", *candidates],
+        # -z keeps non-ASCII names literal (the default octal-escaped quoting
+        # would be passed to `git add` verbatim and fail to match the file).
+        ["git", "status", "--porcelain", "-z", "--", *candidates],
         project_dir,
     )
-    # Porcelain lines are "XY path"; the path starts at column 3.
-    paths = (line[3:].strip().strip('"') for line in status.stdout.splitlines())
+    paths: list[str] = []
+    for _status, path, orig in _parse_porcelain_z(status.stdout):
+        paths.append(path)
+        # A staged rename already records the old path's deletion; only a path
+        # still tracked needs staging explicitly (otherwise `git add` errors with
+        # "pathspec did not match").
+        if orig and _is_tracked(project_dir, orig):
+            paths.append(orig)
     return [path for path in paths if path]
 
 

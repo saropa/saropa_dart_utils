@@ -22,6 +22,7 @@ from . import dependency_sync
 from . import extension
 from . import parallel_extension
 from . import platform as platform_mod
+from . import release_manifest
 from . import ui
 from . import version_changelog as vc
 from . import version_sync
@@ -81,6 +82,13 @@ def _bump(version: str, kind: str) -> str:
             "major": vc.bump_major_version}[kind](version)
 
 
+def _register_version_files() -> None:
+    """Register every file version_sync.raise_versions may rewrite (see release_manifest)."""
+    release_manifest.register(
+        version_sync.PUBSPEC, version_sync.PACKAGE_JSON, version_sync.PACKAGE_LOCK
+    )
+
+
 def _resolve_unreleased(project_dir: Path, version: str, bump: str) -> str:
     """Convert an [Unreleased] section to a concrete version; return the version.
 
@@ -93,15 +101,18 @@ def _resolve_unreleased(project_dir: Path, version: str, bump: str) -> str:
         return version
     if vc.validate_changelog_version(project_dir, version) is None:
         vc.update_changelog_unreleased(changelog, version)
+        release_manifest.register("CHANGELOG.md")
         ui.print_success(f"CHANGELOG.md: [Unreleased] -> [{version}]")
         return version
     nxt = _bump(version, bump)
     ui.print_info(f"[Unreleased] changes beyond v{version}: auto {bump} bump -> {nxt} "
                   "(override with --bump minor|major).")
     vc.update_changelog_unreleased(changelog, nxt)
+    release_manifest.register("CHANGELOG.md")
     ui.print_success(f"CHANGELOG.md: [Unreleased] -> [{nxt}]")
     # The bump creates a new highest version: carry every version file up to it.
     version_sync.raise_versions(project_dir, nxt)
+    _register_version_files()
     return nxt
 
 
@@ -129,6 +140,7 @@ def sync_release_version(project_dir: Path) -> str:
     # Build metadata is not part of the release number (tags and .vsix names).
     target = target.split("+")[0]
     version_sync.raise_versions(project_dir, target)
+    _register_version_files()
     if version_sync.precedence(top) < version_sync.precedence(target):
         raise StepError(f"version files are at {target} but CHANGELOG.md latest is "
                         f"{top}; add a CHANGELOG.md entry for {target}")
@@ -144,6 +156,9 @@ def resolve_version(project_dir: Path, bump: str) -> str:
     changelog = project_dir / "CHANGELOG.md"
     version = sync_release_version(project_dir)
     version = _resolve_unreleased(project_dir, version, bump)
+    # strip_unreleased_suffix may rewrite CHANGELOG.md; registering unconditionally
+    # is safe because the commit step only stages paths git reports as changed.
+    release_manifest.register("CHANGELOG.md")
     if vc.strip_unreleased_suffix(changelog, version):
         ui.print_success(f"CHANGELOG.md: stripped '- Unreleased' from [{version}]")
     return version
@@ -158,6 +173,7 @@ def check_intro(project_dir: Path, version: str) -> None:
     """
     changelog = project_dir / "CHANGELOG.md"
     link_ok = vc.update_log_link(changelog, version)
+    release_manifest.register("CHANGELOG.md")
     intro_ok = vc.has_release_intro(changelog, version)
     if intro_ok and link_ok:
         ui.print_success(f"Release intro and v{version} log link present.")
@@ -182,6 +198,8 @@ def check_tag_free(project_dir: Path, version: str) -> None:
 
 def sync_example(project_dir: Path) -> bool:
     """Raise the example app's shared constraints before the release commit."""
+    # The example pubspec is the only file this step writes.
+    release_manifest.register(dependency_sync.EXAMPLE_PUBSPEC)
     if not dependency_sync.sync_example_constraints(project_dir):
         ui.print_success("Example constraints are not behind the root pubspec.")
     return True
@@ -505,6 +523,9 @@ def _version_steps(project_dir: Path, version: str, args: Any, rep: Report) -> N
     # A new major pushes the previous one onto its N.x/ page; rewrite now so the
     # release commit carries them.
     def links() -> bool:
+        # retarget_old_major_links rewrites CHANGELOG.md and, on a new major, the
+        # history archive; omitting the archive once left it out of the commit.
+        release_manifest.register("CHANGELOG.md", "CHANGELOG_HISTORY.md")
         for name in vc.retarget_old_major_links(project_dir, version):
             ui.print_success(f"{name}: moved older-major links to their N.x/ pages")
         return True
