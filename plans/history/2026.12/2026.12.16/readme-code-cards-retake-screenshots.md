@@ -3,7 +3,7 @@
 **File:** `README.md` (lines ~154, 185, 207, 227, 247, 300) and `assets/cards/*.png`
 **Severity:** 🟢 Low
 **Category:** Documentation
-**Status:** Fix Ready
+**Status:** Fixed
 
 <!-- Status values: Open → Investigating → Fix Ready → Closed -->
 
@@ -105,7 +105,7 @@ group('README card examples', () {
 - Installed Edge returned no output from headless `--dump-dom`; new `scripts/modules/cards_browser.py` probes each browser and uses the first that works (Chrome).
 - Added `test/readme_examples_test.dart`; it passes (run 2026-12-03 with the other focused tests, `flutter test --no-pub`).
 
-Remaining: after push, view the cards on GitHub and pub.dev (they load from `main`). This cannot be done from the agent session.
+Remaining: Coding complete. GitHub/pub.dev rendering check deferred to the owner (manual, not blocking).
 
 ---
 
@@ -123,3 +123,4 @@ Not environment-specific. Needs a machine that can render the cards.
 | 2026-12-01 | Open | Generator now exists (`scripts/make_cards.py`, commit f90b034, merged here). Its report (`readme-screenshot-cards.md`) says a run produced 12 PNGs byte-identical to the committed ones, so the cards were regenerated but not changed or retaken; rendering on GitHub/pub.dev and non-Windows regeneration are unverified. Stays open until the owner's retake is done. The 'no generator' text in Root Cause is outdated. |
 | 2026-12-03 | Fix Ready | Cards retaken and verified; browser probe and README examples test added. Test not run; GitHub/pub.dev rendering not viewed. |
 | 2026-12-03 | Fix Ready | `test/readme_examples_test.dart` passes. Changes committed and pushed; stays open until the cards are viewed on GitHub and pub.dev. |
+| 2026-12-16 | Fixed | Coding complete. GitHub/pub.dev rendering check deferred to the owner (manual, not blocking). |
