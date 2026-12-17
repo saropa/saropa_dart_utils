@@ -461,6 +461,9 @@ def _release_paths(project_dir: Path) -> list[str]:
         version_sync.PACKAGE_JSON,
         version_sync.PACKAGE_LOCK,
         "CHANGELOG.md",
+        # retarget_old_major_links also rewrites the history archive on a new
+        # major; omitting it left that edit unstaged after the release commit.
+        "CHANGELOG_HISTORY.md",
         dependency_sync.EXAMPLE_PUBSPEC,
     ]
     # Tracked .dart files modified in the working tree are the formatter output.
@@ -469,7 +472,10 @@ def _release_paths(project_dir: Path) -> list[str]:
     )
     candidates.extend(line.strip() for line in dart.stdout.splitlines() if line.strip())
     status = run_mod.run_capture(
-        ["git", "status", "--porcelain", "--", *candidates], project_dir
+        # quotepath=off keeps non-ASCII names literal; the default octal-escaped
+        # form would be passed to `git add` verbatim and fail to match the file.
+        ["git", "-c", "core.quotepath=off", "status", "--porcelain", "--", *candidates],
+        project_dir,
     )
     # Porcelain lines are "XY path"; the path starts at column 3.
     paths = (line[3:].strip().strip('"') for line in status.stdout.splitlines())
