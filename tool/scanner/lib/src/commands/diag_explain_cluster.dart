@@ -8,6 +8,7 @@ import 'package:path/path.dart' as p;
 
 import '../clones/clone_models.dart';
 import '../clones/clone_runner.dart';
+import '../cli.dart' show findProjectRoot;
 import '../config.dart';
 import '../discovery.dart';
 import '../explain/explain.dart';
@@ -69,13 +70,16 @@ class ExplainClusterCommand implements SubcommandRunner {
     }
     // BUG FIX: with `--root` pointing elsewhere, the context config belongs to
     // the launch directory, so excludes (and excludeWorktrees) of the target
-    // project were silently ignored. Load the target's own config instead and
-    // re-apply the CLI `--exclude`/`--exclude-from` globs carried by the context.
-    // (Runner commands have no `--config` option, so no path is lost.)
-    final cfg = p.equals(root, c.root) ? c.config : _retarget(c, root);
+    // project were silently ignored. `--root` may also be a SUBDIRECTORY of a
+    // project (no saropa_scan.yaml of its own), so resolve the project root
+    // first, load that config, and walk from the project root so the config's
+    // root-relative globs match; the given directory is only the walk start.
+    final projectRoot = findProjectRoot(root);
+    final cfg =
+        _sameDir(projectRoot, c.root) ? c.config : _retarget(c, projectRoot);
     final errs = <String>[];
     final files = walkDartFiles(
-      root: root,
+      root: projectRoot,
       starts: <String>[root],
       excludes: GlobSet(<String>[
         ...defaultCloneExcludes,
@@ -88,7 +92,7 @@ class ExplainClusterCommand implements SubcommandRunner {
       errors: errs,
     );
     final (clusters, units) = await CloneRunner(jobs: c.jobs).detectClusters(
-      root: root,
+      root: projectRoot,
       files: files,
       minStatements: minSt,
       minOccurrences: minOcc,
@@ -192,13 +196,31 @@ class ExplainClusterCommand implements SubcommandRunner {
 
 String _ok(bool b) => b ? 'ok' : 'FAIL';
 
-/// Config of the `--root` project plus the CLI excludes carried by [c].
+/// True when [a] and [b] are the same directory, resolving symlinks and
+/// differing spellings (case, `..`, trailing separator) so an equivalent path
+/// never takes the retarget path and double-applies the CLI excludes.
+bool _sameDir(String a, String b) {
+  String canon(String d) {
+    try {
+      return p.canonicalize(Directory(d).resolveSymbolicLinksSync());
+    } on FileSystemException {
+      // Unresolvable path: fall back to lexical canonicalization.
+      return p.canonicalize(d);
+    }
+  }
+
+  return canon(a) == canon(b);
+}
+
+/// Config of the project at [root] plus the CLI excludes carried by [c].
 ///
 /// [RunContext.cliExcludes] holds the command-line globs explicitly, so they
-/// are re-applied even when an identical glob also sits in a config file
-/// (a set difference against the launch config would wrongly drop those).
+/// are re-applied even when an identical glob also sits in a config file.
+/// The runner path (`cli.dart`) overrides nothing else in the launch config
+/// (only `exclude` gets the CLI globs), so carrying `exclude` is complete.
 ScanConfig _retarget(RunContext c, String root) {
   final target = ScanConfig.load(root);
-  return target
-      .copyWith(exclude: <String>[...target.exclude, ...c.cliExcludes]);
+  return target.copyWith(
+    exclude: <String>[...target.exclude, ...c.cliExcludes],
+  );
 }

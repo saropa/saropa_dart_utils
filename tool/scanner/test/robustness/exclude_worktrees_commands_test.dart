@@ -164,8 +164,67 @@ void main() {
       expect(r.$1, 0, reason: r.$3);
       expect(r.$2.replaceAll(r'\\', '/'), isNot(contains('lib/c.dart')));
     } finally {
+      // Restore the cwd BEFORE deleting `launch`: Windows cannot delete the
+      // process's current directory.
       Directory.current = prev;
       launch.deleteSync(recursive: true);
+    }
+  });
+
+  test('explain-cluster --root a subdirectory uses the project config',
+      () async {
+    // Worktree nested under lib/; the project config (at the repo root, not in
+    // the --root directory) turns the option on.
+    File(p.join(root.path, 'lib', 'wt2', '.git'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('gitdir: /x/.git/worktrees/wt2\n');
+    File(p.join(root.path, 'lib', 'wt2', 'b.dart'))
+        .writeAsStringSync(_fn('fb'));
+    Future<String> run() async {
+      final r = await cli([
+        'explain-cluster',
+        'clone-001',
+        ...dupes,
+        '--root',
+        p.join(root.path, 'lib'),
+        '--json',
+      ]);
+      expect(r.$1, 0, reason: r.$3);
+      return r.$2.replaceAll(r'\\', '/');
+    }
+
+    config(true);
+    final on = await run();
+    config(false);
+    final off = await run();
+    expect(on, contains('lib/a.dart'));
+    expect(on, isNot(contains('wt2/b.dart')));
+    expect(off, contains('wt2/b.dart'));
+  });
+
+  test('explain-cluster --root via a symlinked path behaves the same',
+      () async {
+    final link = '${root.path}_link';
+    try {
+      Link(link).createSync(root.path);
+    } on FileSystemException {
+      // Symlink creation needs privileges on Windows; nothing to assert then.
+      return;
+    }
+    try {
+      config(true);
+      final r = await cli([
+        'explain-cluster',
+        'clone-001',
+        ...dupes,
+        '--root',
+        link,
+        '--json',
+      ]);
+      expect(r.$1, 0, reason: r.$3);
+      expect(r.$2.replaceAll(r'\\', '/'), isNot(contains('wt/lib/b.dart')));
+    } finally {
+      Link(link).deleteSync();
     }
   });
 
