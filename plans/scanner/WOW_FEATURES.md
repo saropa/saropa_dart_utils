@@ -2,24 +2,27 @@
 
 Code: `tool/scanner/lib/src/wow/` (pure Dart, only `dart:*` imports; consumes/produces contract
 Findings as `Map<String, dynamic>`). Tests: `tool/scanner/test/wow/`.
-WS-A owns the CLI entry; the "CLI flag" column is the proposed wiring. Each module exposes plain
-functions, so wiring is a one-liner per flag.
+Wiring: `tool/scanner/lib/src/commands/group_wow.dart` registers the subcommands below; each lives
+in `tool/scanner/lib/src/commands/wow_*.dart` and calls the module. Command tests:
+`tool/scanner/test/commands_wow/`.
 
-Status legend: **implemented+tested** = code exists and its tests passed under Dart 3.5.4 (see
-"Verification" below). **Not wired** = not yet reachable from the `saropa_scan` binary (WS-A).
+Status legend: **implemented+tested** = module code exists and its tests passed under Dart 3.5.4 (see
+"Verification" below). **wired** = reachable as the `saropa_scan` subcommand shown, which calls the
+module; command-level tests exist in `test/commands_wow/`. Anything the originally proposed wiring
+had that does not exist is listed in the Status cell.
 
-| # | Feature | File | CLI flag | Status |
-|---|---------|------|----------|--------|
-| 1 | Adoption score + trend | `adoption_score.dart` | `score [--history]` | implemented+tested, not wired |
-| 2 | SARIF / GitHub annotations / baseline CI gate | `sarif_ci.dart` | `--format sarif\|github`, `--baseline f`, `ci-init` | implemented+tested, not wired |
-| 3 | Pre-commit hook (staged files only) | `precommit.dart` | `hook install\|uninstall [--force]` | implemented+tested, not wired |
-| 4 | Equivalence proof before "safe" | `equivalence.dart` | `fix --verify-equivalence` | implemented+tested, not wired |
-| 5 | Reverse suggestions (new utils to add) | `reverse_suggest.dart` | `suggest-utils [--export f] [--merge a.json b.json]` | implemented+tested, not wired |
-| 6 | Redundant local helper detection | `redundant_helpers.dart` | `helpers [--fix]` | implemented+tested (regex-based), not wired |
-| 7 | Intent search over the catalog | `intent_search.dart` | `find "<query>" [--top N]` | implemented+tested, not wired |
-| 8 | Impact estimates + PR description / CHANGELOG | `impact.dart`, `pr_description.dart` | `scan --impact`, `fix --pr-description f --changelog` | implemented+tested, not wired |
-| 9 | Incremental content-hash cache + watch mode | `incremental_cache.dart` | `scan --cache`, `watch` | implemented+tested, not wired |
-| 10 | Heatmap HTML treemap | `heatmap.dart` | `--format heatmap` | implemented+tested (visual layout not eyeballed), not wired |
+| # | Feature | File | Invocation | Status |
+|---|---------|------|------------|--------|
+| 1 | Adoption score + trend | `adoption_score.dart` | `stats [--record] [--history] [--badge f] [--top N] [--min-adoption PCT] [--files-from f] [--json]` | implemented+tested, wired |
+| 2 | SARIF / GitHub annotations / baseline CI gate | `sarif_ci.dart` | `ci init [--workflow f] [--dart-version v] [--dry-run] [--force]`; `ci check [--baseline f] [--write-baseline f] [--fail-on info\|warning] [--annotations] [--files-from f]` | implemented+tested, wired. Proposed `--format sarif\|github` and `ci-init` do not exist; `ci init`/`ci check` replace them |
+| 3 | Pre-commit hook (staged files only) | `precommit.dart` | `hooks install\|uninstall [--force] [--command c]` | implemented+tested, wired. Proposed `hook` is named `hooks` |
+| 4 | Equivalence proof before "safe" | `equivalence.dart` | `verify-equivalence --allow-exec (--rule id \| --original e --replacement e) [--type T] [--param n] [--package-root d] [--timeout s]` | partly wired: standalone command calls `generateHarness`/`runEquivalence`; `applyVerdict` is not called by any command and `fix --verify-equivalence` does not exist, so `fix` safety is not gated |
+| 5 | Reverse suggestions (new utils to add) | `reverse_suggest.dart` | `share export [--output f] [--preview] [--repo-name n] [--pepper-file f] [--from-findings f]`; `share rank <files...> [--k N] [--limit N] [--local-findings f]` | implemented+tested, wired (calls `exportShareV2`; proposed `suggest-utils` is `share`) |
+| 6 | Redundant local helper detection | `redundant_helpers.dart` | `helpers [--json] [--output f]`, then `fix --from-findings f` to apply | implemented+tested (regex-based), wired. No `--fix` flag; `helpers` only emits findings |
+| 7 | Intent search over the catalog | `intent_search.dart` | `search "<query>" [--top N] [--capabilities f] [--json]` | implemented+tested, wired. Proposed `find` is `search` |
+| 8 | Impact estimates + PR description / CHANGELOG | `impact.dart`, `pr_description.dart` | `stats` (prints impact); `pr-description [--output f.md] [--changelog] [--from-findings f] [--lib-version v] [--version v] [--date d] [--json]` | implemented+tested, wired. Proposed `scan --impact` and `fix --pr-description` do not exist |
+| 9 | Incremental content-hash cache + watch mode | `incremental_cache.dart` | `watch [--interval ms] [--max-cycles N] [--json]` (cache file `.saropa/scan/watch_cache.json`) | implemented+tested, wired. Proposed `scan --cache` does not exist; `scan` uses its own `lib/src/cache.dart` |
+| 10 | Heatmap HTML treemap | `heatmap.dart` | `heatmap [--output f.html] [--title t] [--json]` | implemented+tested (visual layout not eyeballed), wired. Proposed `--format heatmap` does not exist |
 
 Shared helpers: `common.dart` (FNV-1a hash, range/line helpers for Findings).
 
@@ -32,10 +35,10 @@ because `CAPABILITIES.md` already flags deprecated members (e.g. `isNotNullOrEmp
 ---
 
 ## 1. Adoption score + trend history
-**What.** `adopted / (adopted + replaceable) * 100` per file, per package (first two path
+**What.** Run via `stats`. `adopted / (adopted + replaceable) * 100` per file, per package (first two path
 segments) and overall. `adopted` = call sites of util members in files that import
 `package:saropa_dart_utils/` (`countUtilUsages`); `replaceable` = `replaceable` Findings.
-Snapshots are written to `.saropa_scan/history/adoption_<ts>.json`; `loadAdoptionTrend` returns the
+Snapshots (`stats --record`) are written under `.saropa/scan/history`; `loadAdoptionTrend` returns the
 series with deltas (corrupt snapshots skipped).
 **Why.** A single number a team can put on a dashboard and watch rise; gives migration a goal and
 makes regressions visible ("adoption -4.0 vs last").
@@ -45,7 +48,7 @@ library inflates `adopted`.
 ## 2. SARIF + GitHub Actions + baseline gate
 **What.** `toSarif` (SARIF 2.1.0 with stable `partialFingerprints`), `githubAnnotations`
 (`::warning file=..,line=..::msg` with correct escaping), `createBaseline`/`gate`, and
-`githubWorkflowYaml` (checkout, setup-dart, annotated scan, SARIF upload to code scanning).
+`githubWorkflowYaml` (written by `ci init`; checkout, setup-dart, annotated scan, SARIF upload to code scanning).
 The baseline key is `ruleId + file + hash-or-normalised-snippet`, **not** the line number, and is
 a multiset, so inserting code above a known finding doesn't make it "new", while an extra copy is.
 **Why.** Adoptable on a legacy repo on day one: accept today's findings, fail only on new ones.
@@ -57,11 +60,11 @@ a multiset, so inserting code above a known finding doesn't make it "new", while
 comment and **never overwrites a foreign hook** without `--force`; `uninstallHook` only removes
 ours. `stagedDartFiles` takes an injectable git runner.
 **Why.** Scans in milliseconds and stops new hand-rolled code at the source.
-**Limits.** Assumes the scanner supports `--files <paths...>` (to be added by WS-A). Husky /
-`core.hooksPath` setups are not detected.
+**Limits.** The hook calls `scan --files-from <list>` when the installed scanner supports it, else scans
+staged files one by one. Husky / `core.hooksPath` setups are not detected.
 
 ## 4. Behavioural equivalence check
-**What.** For a candidate fix, `generateHarness` emits a standalone Dart program evaluating the
+**What.** For a candidate fix, `generateHarness` (via `verify-equivalence`) emits a standalone Dart program evaluating the
 original expression and the util replacement over edge-case samples per type (null, empty,
 whitespace, Unicode, NaN, ...), comparing value, runtime type and thrown exception type.
 `runEquivalence` executes it; `applyVerdict` sets `fix.safety` to `safe` only on proof, downgrades
@@ -91,19 +94,19 @@ single-identifier call sites across all given files to the util (`isBlank(name)`
 `name.isNullOrEmpty`). If any use can't be redirected (tear-off, complex argument) the fix is
 downgraded to `review` and `unredirectedUses` says how many.
 **Why.** Removes the *definition*, not just call sites, which per-expression matching never does.
-**Limits.** Regex/brace-matching, not AST (WS-A's normaliser should replace `_header` parsing);
-rule table is a 5-entry seed set to be fed from the WS-A catalog. Imports for call sites in other
+**Limits.** Regex/brace-matching, not AST (a real normaliser should replace `_header` parsing);
+rule table is a 5-entry seed set. Imports for call sites in other
 files go in `fix.addImports` of the one finding only.
 
 ## 7. Intent search
 **What.** Parses `CAPABILITIES.md` (2,520 symbols) and builds a TF-IDF index (camelCase-aware
 tokenizer, light stemming, stop words, a few synonyms, symbol name weighted x3, a coverage
-multiplier). `find "truncate string with ellipsis"` returns `truncateWithEllipsis` first with its
+multiplier). `search "truncate string with ellipsis"` returns `truncateWithEllipsis` first with its
 import line.
 **Why.** Discovery: people reimplement what they can't find.
-**Limits.** Lexical, not semantic. Queries worded differently from the docs can miss (the sample
-"trim and null if empty" does *not* surface `String.nullIfEmpty` in the top 4 on the real catalog;
-"null if blank or only whitespace" does in the unit test corpus).
+**Limits.** Lexical, not semantic. Queries worded differently from the docs can miss. On the real
+catalog, "trim and null if empty" ranks `String.nullIfEmpty` first (score 2.21; Map and List variants
+2.07 and 2.04), pinned by a regression test in `tool/scanner/test/wow/intent_search_test.dart`.
 
 ## 8. Impact estimates + PR description
 **What.** Per finding: lines saved (span minus replacement lines), decision points removed
@@ -132,7 +135,11 @@ fill = share of LOC covered by `replaceable` findings (green -> red, union of li
 not double counted), tooltips with exact numbers, dark-mode aware, names HTML-escaped.
 **Why.** Shows at a glance which folders carry the migration debt.
 **Limits.** Slice-and-dice produces thin rectangles for very uneven trees; not squarified. Labels
-are hidden on tiny cells. Layout was not visually inspected in a browser.
+are hidden on tiny cells. Layout was not visually inspected in a browser. Structural check of a
+generated report (not viewed in a browser; Chrome extension unavailable): 851 of 1327 leaves
+unlabeled, 66 leaves under 0.3% of parent width/height, small top-level folders (e.g. `scripts`,
+`example`) render as slivers, dark mode themes only body background/text, and the page header
+replaceable count (334) differs from the report summary (299).
 
 ---
 
@@ -145,5 +152,5 @@ are hidden on tiny cells. Layout was not visually inspected in a browser.
   (3 consecutive runs, including the polling watch-loop test and tests that really spawn `dart` for
   the equivalence harness and `sh -n` for the hook script).
 - Not verified: the real-catalog intent-search test self-skips unless run from `tool/scanner`
-  (needs `../../CAPABILITIES.md`); it was exercised manually. Nothing is run through the real
-  `saropa_scan` CLI; GitHub workflow/SARIF were not validated against GitHub's schema validator.
+  (needs `../../CAPABILITIES.md`); it was exercised manually. Command-level tests for the wired subcommands live in
+  `tool/scanner/test/commands_wow/` and were not re-run for this edit; GitHub workflow/SARIF were not validated against GitHub's schema validator.
