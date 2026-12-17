@@ -21,7 +21,6 @@
     ```markdown
       ### Internal
 
-- Scanner option `excludeWorktrees` (config key and `scan --exclude-worktrees` flag, default off): the file walker skips nested linked git worktrees, detected as a directory whose `.git` is a file with a `gitdir: .../worktrees/...` pointer (submodules and the scan root are never skipped). Default behavior is unchanged. `tool/scanner/test/robustness/exclude_worktrees_test.dart` covers it.
       - **Publish pipeline: store propagation polling** — After publishing, the pipeline now polls pub.dev, VS Code Marketplace, and/or Open VSX APIs until the new version is visible (30 s interval, 10 min max). Timeout is non-fatal
 
     ```
@@ -43,6 +42,7 @@ The scanner keeps its working files in a tidier spot (`.saropa/scan/`) and moves
 
 ### Internal
 
+- Scanner option `excludeWorktrees` (config key; `scan --exclude-worktrees` flag; default off): the file walker skips nested linked git worktrees, detected as a directory whose `.git` is a file (symlinks followed) with a `gitdir: .../worktrees/<name>` pointer. Submodules (including ones inside a worktree or named `worktrees/x`) and the scan root are never skipped. `dupes`, `libmatch`, `doctor`, `explain` and the clone-based commands honor the config key (no CLI flag there). Default behavior is unchanged. `tool/scanner/test/robustness/exclude_worktrees_test.dart` covers it.
 - Scanner intent search: added a real-catalog regression test that "trim and null if empty" ranks the `String.nullIfEmpty` in the top 4 (it ranks first; no ranking change was needed).
 - Scanner state directory moved from `<root>/.saropa_scan/` to `<root>/.saropa/scan/` (the shared `.saropa/` folder holds other tools' data and is never touched beyond `scan`). The scanner and the VS Code extension migrate an existing `.saropa_scan` automatically on first access; `.gitignore` lists both paths and `.pubignore` excludes the new one.
 - Release script stages only the files the release wrote (version files, `CHANGELOG.md`, example pubspec, formatted `.dart` files) instead of `git add -A`, and skips the commit when none changed. The VSIX ignore list now excludes `__pycache__/` and `.pytest_cache/`. The `require_url_validation` ignore in `removeQuery` now states its reason. Release staging also includes `CHANGELOG_HISTORY.md` (rewritten by the old-major link sweep) and reads git paths unquoted so non-ASCII names stage correctly; `scripts/tests/test_release_paths.py` covers the path selection.
