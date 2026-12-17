@@ -42,6 +42,7 @@ cspell:disable
 
 - Scanner state directory moved from `<root>/.saropa_scan/` to `<root>/.saropa/scan/` (the shared `.saropa/` folder holds other tools' data and is never touched beyond `scan`). The scanner and the VS Code extension migrate an existing `.saropa_scan` automatically on first access; `.gitignore` lists both paths and `.pubignore` excludes the new one.
 - Release script stages only the files the release wrote (version files, `CHANGELOG.md`, example pubspec, formatted `.dart` files) instead of `git add -A`, and skips the commit when none changed. The VSIX ignore list now excludes `__pycache__/` and `.pytest_cache/`. The `require_url_validation` ignore in `removeQuery` now states its reason. Release staging also includes `CHANGELOG_HISTORY.md` (rewritten by the old-major link sweep) and reads git paths unquoted so non-ASCII names stage correctly; `scripts/tests/test_release_paths.py` covers the path selection.
+- Release script auto-commit now stages from a write manifest (`scripts/modules/release_manifest.py`): each release step registers the files it writes, replacing the hard-coded list in `_release_paths`; formatter-changed `.dart` files are still found via git. Porcelain output is parsed with `-z`, so staged renames and non-ASCII filenames stage correctly. `scripts/tests/test_release_paths.py` covers both (10 tests).
 
 ## [2.3.0]
 
