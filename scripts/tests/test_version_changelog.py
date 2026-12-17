@@ -28,7 +28,9 @@ class ChangelogLinkTest(unittest.TestCase):
 
     def write(self, body: str, name: str = "CHANGELOG.md") -> None:
         """Create a changelog file in the test directory."""
-        (self.dir / name).write_text(body, encoding="utf-8")
+        # newline="\n" pins LF: the helpers now preserve line endings, so a
+        # platform-default CRLF here would leak into the parsed note text.
+        (self.dir / name).write_text(body, encoding="utf-8", newline="\n")
 
     def read(self, name: str = "CHANGELOG.md") -> str:
         """Read a changelog file back from the test directory."""

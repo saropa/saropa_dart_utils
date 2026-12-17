@@ -38,9 +38,33 @@ def parse_version(version: str) -> tuple[int, int, int]:
     return int(parts[0]), int(parts[1]), int(parts[2])
 
 
+_BOM = "\ufeff"
+
+
+def read_changelog(path: Path) -> tuple[str, bool]:
+    """Read a changelog exactly as stored; return (text, had_utf8_bom).
+
+    WHY: default text mode normalizes CRLF to LF on read, and write_text then
+    emits CRLF on Windows, rewriting every line ending. newline="" keeps the
+    bytes' line endings (and final-newline state) intact. The BOM is split off
+    so a header on the first line still matches `^`; write_changelog restores it.
+    """
+    with path.open(encoding="utf-8", newline="") as handle:
+        text = handle.read()
+    if text.startswith(_BOM):
+        return text[len(_BOM):], True
+    return text, False
+
+
+def write_changelog(path: Path, text: str, bom: bool = False) -> None:
+    """Write text back without newline translation, restoring a stripped BOM."""
+    with path.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(_BOM + text if bom else text)
+
+
 def has_unreleased_section(changelog_path: Path) -> bool:
     """Check if CHANGELOG.md has an [Unreleased] section."""
-    content = changelog_path.read_text(encoding="utf-8")
+    content, _ = read_changelog(changelog_path)
     return bool(re.search(r"##\s*\[Unreleased\]", content, re.IGNORECASE))
 
 
@@ -64,7 +88,7 @@ def bump_major_version(version: str) -> str:
 
 def update_changelog_unreleased(changelog_path: Path, new_version: str) -> None:
     """Replace [Unreleased] header with versioned header and today's date."""
-    content = changelog_path.read_text(encoding="utf-8")
+    content, bom = read_changelog(changelog_path)
     today = datetime.now().strftime("%Y-%m-%d")
     updated = re.sub(
         r"(##\s*)\[Unreleased\]",
@@ -73,7 +97,7 @@ def update_changelog_unreleased(changelog_path: Path, new_version: str) -> None:
         count=1,
         flags=re.IGNORECASE,
     )
-    changelog_path.write_text(updated, encoding="utf-8")
+    write_changelog(changelog_path, updated, bom)
 
 
 # Single source of truth for the "not shipped yet" words authors put in a
@@ -147,18 +171,15 @@ def strip_unreleased_suffix(changelog_path: Path, version: str) -> bool:
     `## [Unreleased]` and real dates are untouched, and anything after the
     placeholder (such as a real date) stays. Returns True when one was removed.
     """
-    # newline="" keeps CRLF/LF exactly as authored: default text mode would
-    # normalize to LF on read and write CRLF on Windows, rewriting every line.
-    with changelog_path.open(encoding="utf-8", newline="") as handle:
-        content = handle.read()
+    # read/write_changelog keep CRLF/LF and any BOM exactly as authored.
+    content, bom = read_changelog(changelog_path)
     # Replace the whole match with group 1 (header up to the version); the
     # optional end-of-line whitespace in the pattern drops stray trailing
     # spaces only when nothing (e.g. a real date) follows; newline kept.
     updated, count = _suffix_pattern(version).subn(r"\g<1>", content, count=1)
     if count == 0:
         return False
-    with changelog_path.open("w", encoding="utf-8", newline="") as handle:
-        handle.write(updated)
+    write_changelog(changelog_path, updated, bom)
     return True
 
 
@@ -176,7 +197,7 @@ def get_latest_changelog_version(changelog_path: Path) -> str | None:
     if not changelog_path.exists():
         return None
 
-    content = changelog_path.read_text(encoding="utf-8")
+    content, _ = read_changelog(changelog_path)
     match = re.search(r"##\s*\[?(\d+\.\d+\.\d+)\]?", content)
     if match:
         return match.group(1)
@@ -190,7 +211,7 @@ def validate_changelog_version(project_dir: Path, version: str) -> str | None:
     if not changelog_path.exists():
         return None
 
-    content = changelog_path.read_text(encoding="utf-8")
+    content, _ = read_changelog(changelog_path)
     version_pattern = rf"##\s*\[?{re.escape(version)}\]?"
     if not re.search(version_pattern, content):
         return None
@@ -236,7 +257,7 @@ def has_release_intro(changelog_path: Path, version: str) -> bool:
     if not changelog_path.exists():
         return False
 
-    content = changelog_path.read_text(encoding="utf-8")
+    content, _ = read_changelog(changelog_path)
     bounds = _release_section_bounds(content, version)
     if bounds is None:
         return False
@@ -280,7 +301,7 @@ def update_log_link(changelog_path: Path, version: str) -> bool:
     if not changelog_path.exists():
         return False
 
-    content = changelog_path.read_text(encoding="utf-8")
+    content, bom = read_changelog(changelog_path)
     bounds = _release_section_bounds(content, version)
     if bounds is None:
         return False
@@ -300,7 +321,7 @@ def update_log_link(changelog_path: Path, version: str) -> bool:
     # Skip the write when already correct, to leave the file untouched.
     if new_body != body:
         content = content[:start] + new_body + content[end:]
-        changelog_path.write_text(content, encoding="utf-8")
+        write_changelog(changelog_path, content, bom)
     return True
 
 
@@ -330,10 +351,10 @@ def retarget_old_major_links(project_dir: Path, version: str) -> list[str]:
         # The history archive is optional.
         if not path.exists():
             continue
-        content = path.read_text(encoding="utf-8")
+        content, bom = read_changelog(path)
         updated = re.sub(pattern, retarget, content)
         if updated != content:
-            path.write_text(updated, encoding="utf-8")
+            write_changelog(path, updated, bom)
             changed.append(name)
     return changed
 
@@ -346,7 +367,7 @@ def display_changelog(project_dir: Path) -> str | None:
         ui.print_warning("CHANGELOG.md not found")
         return None
 
-    content = changelog_path.read_text(encoding="utf-8")
+    content, _ = read_changelog(changelog_path)
     match = re.search(
         r"^(## \[?\d+\.\d+\.\d+\]?.*?)(?=^## |\Z)", content, re.MULTILINE | re.DOTALL
     )
@@ -356,7 +377,8 @@ def display_changelog(project_dir: Path) -> str | None:
         print()
         ui.print_colored("  CHANGELOG (latest entry):", ui.Color.WHITE)
         ui.print_colored("  " + "-" * 50, ui.Color.CYAN)
-        for line in latest_entry.split("\n"):
+        # splitlines tolerates CRLF so no stray \r reaches the console.
+        for line in latest_entry.splitlines():
             ui.print_colored(f"  {line}", ui.Color.CYAN)
         ui.print_colored("  " + "-" * 50, ui.Color.CYAN)
         print()

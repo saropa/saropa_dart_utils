@@ -104,6 +104,14 @@ def _resolve_unreleased(project_dir: Path, version: str, bump: str) -> str:
         release_manifest.register("CHANGELOG.md")
         ui.print_success(f"CHANGELOG.md: [Unreleased] -> [{version}]")
         return version
+    # Ordering case: `## [X] - Unreleased` (X = current version) plus a bare
+    # `## [Unreleased]`. The bump below seals X as an older release, and the
+    # later strip only targets the bumped version, so X's placeholder would
+    # survive on a header that is no longer in flight. Strip it here, before the
+    # bump, so whichever version ends up released or sealed has a clean header.
+    if vc.strip_unreleased_suffix(changelog, version):
+        release_manifest.register("CHANGELOG.md")
+        ui.print_success(f"CHANGELOG.md: stripped placeholder suffix from [{version}]")
     nxt = _bump(version, bump)
     ui.print_info(f"[Unreleased] changes beyond v{version}: auto {bump} bump -> {nxt} "
                   "(override with --bump minor|major).")
