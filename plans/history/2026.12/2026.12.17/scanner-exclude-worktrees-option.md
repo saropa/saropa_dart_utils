@@ -16,11 +16,17 @@ The scanner walked nested git worktrees under the scan root, so duplicate checko
 - Changelog bullet was inside a fenced block; moved.
 - `.git` symlink not recognized; links followed.
 
+### Hardening (2026-12-17)
+- `doctor` reported `excludeWorktrees` as an unknown config key; exempted.
+- `explain-cluster --root <dir>` used the launch directory's config instead of the target's, so the option (and excludes) were ignored; now loads the target config like `doctor`.
+
 ### Tests
-- `tool/scanner/test/robustness/exclude_worktrees_test.dart`: 10 of 10 pass (`dart test` on that file only).
-- `dart analyze` on touched files: pre-existing infos/warnings only.
+- `tool/scanner/test/robustness/exclude_worktrees_test.dart`: 10 of 10 pass.
+- `tool/scanner/test/robustness/exclude_worktrees_commands_test.dart`: 7 of 7 pass; drives `runCli` for `dupes`, `libmatch`, `doctor`, `explain-cluster` (option on vs off against a fake linked worktree) and `scan` (flag with config unset, config true without flag, config false).
+- Symlink test executes its assertion: symlink creation succeeds on this machine (verified separately), so it is not skipped.
+- `dart analyze` on touched files: no errors; pre-existing infos/warnings only.
 
 ### Not verified
-- No end-to-end test of `dupes`, `libmatch`, `doctor`, `explain-cluster` with the option.
-- `--exclude-worktrees` CLI flag untested.
-- Symlink test passes or skips when symlink creation fails; which occurred is unconfirmed.
+- Flag-only behavior of `dupes`, `libmatch`, `doctor`, `explain-cluster`: they have no `--exclude-worktrees` flag by design (config only).
+- Symlink case on machines without symlink privileges (skips there).
+- `test/commands_diag/diag_commands_test.dart` is tagged slow and was skipped, so the `explain-cluster` and `doctor` config-source changes are not regression-checked by it.

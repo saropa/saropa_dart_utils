@@ -7,6 +7,7 @@ import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
 import '../clones/clone_models.dart';
+import '../config.dart';
 import '../clones/clone_runner.dart';
 import '../discovery.dart';
 import '../explain/explain.dart';
@@ -66,7 +67,11 @@ class ExplainClusterCommand implements SubcommandRunner {
       c.err.writeln('Root not found: $root');
       return 2;
     }
-    final cfg = c.config;
+    // BUG FIX: with `--root` pointing elsewhere, the context config belongs to
+    // the launch directory, so excludes (and excludeWorktrees) of the target
+    // project were silently ignored. Load the target's own config instead
+    // (same approach as `doctor`).
+    final cfg = p.equals(root, c.root) ? c.config : ScanConfig.load(root);
     final errs = <String>[];
     final files = walkDartFiles(
       root: root,

@@ -614,7 +614,11 @@ DoctorCheck _config(String root, ScanConfig cfg, ScanConfig fileCfg) {
     rows.add(<String, dynamic>{'key': k, 'value': v, 'source': source});
     lines.add('$k = $v  <- $source');
   }
-  final unknown = fileKeys.keys.where((k) => !known.contains(k)).toList();
+  // `excludeWorktrees` is a valid config key that has no row in the table above;
+  // without this exemption doctor would warn that it is an unknown key.
+  final unknown = fileKeys.keys
+      .where((k) => !known.contains(k) && k != 'excludeWorktrees')
+      .toList();
   if (unknown.isNotEmpty)
     lines.add('unknown keys ignored: ${unknown.join(', ')}');
   if (parseError != null) {
