@@ -605,6 +605,7 @@ Future<int> _runRunner(
       useCache: common.useCache,
       useGitignore: common.useGitignore,
       maxFileBytes: common.maxFileBytes,
+      cliExcludes: common.excludes,
     ),
   );
 }

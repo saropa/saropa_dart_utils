@@ -19,6 +19,7 @@ The scanner walked nested git worktrees under the scan root, so duplicate checko
 ### Hardening (2026-12-17)
 - `doctor`: `excludeWorktrees` is a regular known key (default row, file-layer value, display row with value and source) instead of an unknown-key exemption.
 - `explain-cluster --root <dir>` loads the target project's config (previously the launch directory's) and re-applies CLI `--exclude`/`--exclude-from` globs, identified as the context excludes absent from the launch directory's file config. Runner commands have no `--config` option, so no config path is dropped.
+- `RunContext.cliExcludes` (set by the CLI from `--exclude`/`--exclude-from`) now carries the CLI globs explicitly; `explain-cluster --root` appends them to the target config. Replaces the earlier set-difference recovery, which dropped a CLI glob that also appeared in the launch directory's config. Test added (cwd config contains the same glob).
 - `directives_ordering` fixed in `diag_explain_cluster.dart`.
 - explain-cluster test asserts exit 0 and that `lib/a.dart` is present (no silent "cluster not found"), normalizes separators, and a new test covers `--exclude` surviving `--root`.
 
@@ -26,9 +27,9 @@ The scanner walked nested git worktrees under the scan root, so duplicate checko
 - `tool/scanner/test/robustness/exclude_worktrees_test.dart`: 10 of 10 pass.
 - `tool/scanner/test/robustness/exclude_worktrees_commands_test.dart`: 7 of 7 pass; drives `runCli` for `dupes`, `libmatch`, `doctor`, `explain-cluster` (option on vs off against a fake linked worktree) and `scan` (flag with config unset, config true without flag, config false).
 - Symlink test executes its assertion: symlink creation succeeds on this machine (verified separately), so it is not skipped.
-- `dart analyze` on touched files: no errors; pre-existing infos/warnings only.
+- `test/commands_diag/diag_commands_test.dart` (slow-tagged, run with `-P all`): 12 of 12 pass after the doctor/explain-cluster changes.
+- `dart analyze` on touched files: 12 infos, all `curly_braces_in_flow_control_structures` at lines last changed in the v2.1.0 release commit (`diag_doctor.dart` 148, 252, 261, 306, 624, 904, 953; `config.dart` 157, 176, 332; `discovery.dart` 23, 299). None introduced by this work; none on lines this work added. `cli.dart`, `runner_api.dart`, `diag_explain_cluster.dart` and the two test files are clean of new issues.
 
 ### Not verified
 - Flag-only behavior of `dupes`, `libmatch`, `doctor`, `explain-cluster`: they have no `--exclude-worktrees` flag by design (config only).
 - Symlink case on machines without symlink privileges (skips there).
-- `test/commands_diag/diag_commands_test.dart` is tagged slow and was skipped, so the `explain-cluster` and `doctor` config-source changes are not regression-checked by it.

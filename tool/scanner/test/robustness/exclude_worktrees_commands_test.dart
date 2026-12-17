@@ -138,6 +138,37 @@ void main() {
     expect(r.$2.replaceAll(r'\\', '/'), isNot(contains('lib/c.dart')));
   });
 
+  test('explain-cluster --root: CLI --exclude also present in launch config',
+      () async {
+    // The launch directory (cwd) config already lists the same glob the CLI
+    // passes; a set-difference recovery would drop it. Run from a cwd whose
+    // saropa_scan.yaml contains `lib/c.dart` in its exclude list.
+    final launch = Directory.systemTemp.createTempSync('wtlaunch');
+    File(p.join(launch.path, 'pubspec.yaml')).writeAsStringSync('name: l\n');
+    File(p.join(launch.path, 'saropa_scan.yaml'))
+        .writeAsStringSync('exclude:\n  - lib/c.dart\n');
+    final prev = Directory.current;
+    Directory.current = launch;
+    try {
+      config(false);
+      final r = await cli([
+        'explain-cluster',
+        'clone-001',
+        ...dupes,
+        '--root',
+        root.path,
+        '--json',
+        '--exclude',
+        'lib/c.dart',
+      ]);
+      expect(r.$1, 0, reason: r.$3);
+      expect(r.$2.replaceAll(r'\\', '/'), isNot(contains('lib/c.dart')));
+    } finally {
+      Directory.current = prev;
+      launch.deleteSync(recursive: true);
+    }
+  });
+
   group('scan', () {
     test('--exclude-worktrees flag excludes with config unset', () async {
       config(null);

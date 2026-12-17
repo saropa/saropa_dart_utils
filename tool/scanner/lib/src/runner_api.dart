@@ -27,6 +27,7 @@ class RunContext {
     this.useCache = true,
     this.useGitignore = true,
     this.maxFileBytes = 4 * 1024 * 1024,
+    this.cliExcludes = const <String>[],
   }) : progress = progress ?? ProgressReporter.none();
 
   /// Project root (directory holding saropa_scan.yaml / pubspec.yaml).
@@ -49,6 +50,12 @@ class RunContext {
 
   /// `--max-file-bytes`: source files larger than this are skipped ("skipped: too large").
   final int maxFileBytes;
+
+  /// Globs given on the command line (`--exclude`, `--exclude-from`), kept
+  /// separate from [config] so a command that re-loads another project's
+  /// config (`--root`) can re-apply exactly these, even when the same glob
+  /// also appears in a config file.
+  final List<String> cliExcludes;
 }
 
 /// A CLI subcommand.
