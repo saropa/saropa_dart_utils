@@ -6,7 +6,7 @@ import 'dart:io';
 import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
-import '../state_dir.dart';
+import '../state_dir.dart' show migrateLegacyState, stateDirName;
 
 /// FNV-1a 64-bit over [bytes], hex encoded. Change detection, not security.
 String fnv64(List<int> bytes) {
@@ -145,8 +145,13 @@ void atomicWrite(
   }
 }
 
-Directory undoRoot(String root) =>
-    Directory(p.join(root, stateDirName, 'undo'));
+/// Undo directory. Migrates a legacy `.saropa_scan` first: `fix --undo` can be
+/// the first command run after an upgrade and must still find old journals
+/// (it does not go through `statePath`, which is what normally migrates).
+Directory undoRoot(String root) {
+  migrateLegacyState(root);
+  return Directory(p.join(root, stateDirName, 'undo'));
+}
 
 /// Creates a journal directory holding the original bytes of [originals]
 /// (root-relative path -> bytes) and the expected post-run hashes.
@@ -200,6 +205,7 @@ String writeJournal(
 /// Restores a journal. Throws [StateError] if no journal exists or a file was
 /// modified after the run (unless [force]). Nothing is restored in that case.
 void restoreJournal(String root, {String? runId, bool force = false}) {
+  migrateLegacyState(root); // before the path check so legacy journals are found
   safeProjectPath(root, p.join(stateDirName, 'undo'));
   final Directory ur = undoRoot(root);
   if (!ur.existsSync()) throw StateError('No undo journal in ${ur.path}');

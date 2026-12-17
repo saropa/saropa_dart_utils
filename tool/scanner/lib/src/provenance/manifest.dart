@@ -17,7 +17,7 @@ import '../fix/journal.dart' show atomicWrite, safeProjectPath;
 import '../fix/text_utils.dart';
 import 'comments.dart' show kProvenanceEditKey;
 import 'hashing.dart';
-import '../state_dir.dart' show stateDirName;
+import '../state_dir.dart' show migrateLegacyState, stateDirName;
 import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 const int kManifestSchema = 1;
@@ -243,6 +243,7 @@ String writeManifest(String root, Map<String, dynamic> sealed) {
   String root,
   String fixRunId,
 ) {
+  migrateLegacyState(root); // journal may still sit in the legacy dir
   final Directory dir = Directory(
     p.join(root, stateDirName, 'undo', fixRunId),
   );

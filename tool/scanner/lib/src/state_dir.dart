@@ -130,6 +130,13 @@ void _moveEntry(String from, String to) {
       File(from).renameSync(to);
     }
   } on FileSystemException {
+    // Lost a race with another process that already created [to] (e.g. the
+    // extension and CLI migrating at once): the winner's copy stands; falling
+    // through would overwrite its newer files, then delete the source.
+    if (FileSystemEntity.typeSync(to, followLinks: false) !=
+        FileSystemEntityType.notFound) {
+      return;
+    }
     if (isDir) {
       _copyTree(from, to);
       Directory(from).deleteSync(recursive: true);
