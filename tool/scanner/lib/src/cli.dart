@@ -714,6 +714,12 @@ Future<int> _scan(
           'tune with the `dupes` command options or the `dupes:` config section',
     )
     ..addFlag(
+      'exclude-worktrees',
+      negatable: false,
+      help:
+          'Skip nested git worktrees (config `excludeWorktrees: true`; default off)',
+    )
+    ..addFlag(
       'no-log',
       negatable: false,
       help: 'Do not write .saropa/scan/ project log',
@@ -792,6 +798,8 @@ Future<int> _scanBody(
   final cfg = cfg0.copyWith(
     lowPriorityMode: res.option('low-priority'),
     exclude: <String>[...cfg0.exclude, ...common.excludes],
+    // CLI flag can only turn the option on; absent flag keeps the config value.
+    excludeWorktrees: res['exclude-worktrees'] == true ? true : null,
   );
   final load = await _loadCatalog(
     cfg,

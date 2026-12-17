@@ -155,14 +155,40 @@ String relPosix(String root, String abs, {p.Context? context}) {
   return p.posix.joinAll(c.split(rel));
 }
 
+/// True when [dirAbs] is the root of a linked git worktree.
+///
+/// A linked worktree has a `.git` FILE (not a directory) whose content is
+/// `gitdir: <repo>/.git/worktrees/<name>`. Submodules also use a `.git` file
+/// but point into `.git/modules/`, so the `worktrees` segment is required to
+/// avoid excluding submodules. Unreadable files count as "not a worktree" so
+/// a permission error never hides code from the scan.
+bool isLinkedWorktree(String dirAbs) {
+  final f = File(p.join(dirAbs, '.git'));
+  // A `.git` directory is a full clone (or the main worktree): never a linked one.
+  if (FileSystemEntity.typeSync(f.path, followLinks: false) !=
+      FileSystemEntityType.file) {
+    return false;
+  }
+  try {
+    final text = f.readAsStringSync().replaceAll('\\', '/');
+    return RegExp(r'^gitdir:.*/worktrees/', multiLine: true).hasMatch(text);
+  } on FileSystemException {
+    return false;
+  }
+}
+
 /// Walks [starts] (absolute files or directories under [root]) and returns
 /// the sorted, de-duplicated relative paths of `.dart` files that pass the
 /// exclude globs and (optionally) .gitignore. Missing starts are reported in [errors].
+///
+/// With [excludeWorktrees], nested linked git worktrees are pruned (see
+/// [isLinkedWorktree]); the root and any explicit start are never pruned.
 List<String> walkDartFiles({
   required String root,
   required List<String> starts,
   required GlobSet excludes,
   bool useGitignore = true,
+  bool excludeWorktrees = false,
   bool Function(String rel)? skipFile,
   List<String>? errors,
 }) {
@@ -211,6 +237,10 @@ List<String> walkDartFiles({
         if (name == '.git') continue;
         final rel = relPosix(rootN, e.path);
         if (excludes.matchesDir(rel)) continue;
+        // Opt-in: a nested worktree duplicates the tree being scanned, so its
+        // findings would be reported twice. Only child dirs are tested here,
+        // so the scan root itself is never excluded.
+        if (excludeWorktrees && isLinkedWorktree(e.path)) continue;
         if (useGitignore && _ignored(stack, rel, true)) continue;
         final g = useGitignore ? _loadGitignore(e.path, rel) : null;
         walkDir(e.path, g == null ? stack : <GitignoreFile>[...stack, g]);

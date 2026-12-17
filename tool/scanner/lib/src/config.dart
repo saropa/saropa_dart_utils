@@ -53,6 +53,7 @@ class ScanConfig {
     this.libMatch = true,
     this.strictVerification = true,
     this.repeatedCode = false,
+    this.excludeWorktrees = false,
     this.dupes = const <String, Object>{},
   });
 
@@ -86,6 +87,9 @@ class ScanConfig {
   /// `scan.repeatedCode: true` adds repeated-code clusters to `scan`.
   final bool repeatedCode;
 
+  /// `excludeWorktrees: true` skips nested linked git worktrees (default off).
+  final bool excludeWorktrees;
+
   /// `dupes:` section: preset, similarity, minTokens, minOccurrences,
   /// minOccurrencesLarge, minOccurrencesSmall, largeBlockStatements,
   /// largeBlockTokens, ... (validated by `dupes` / `scan --repeated`).
@@ -97,6 +101,7 @@ class ScanConfig {
     bool? libMatch,
     bool? strictVerification,
     bool? repeatedCode,
+    bool? excludeWorktrees,
   }) =>
       ScanConfig(
         include: include,
@@ -112,6 +117,7 @@ class ScanConfig {
         libMatch: libMatch ?? this.libMatch,
         strictVerification: strictVerification ?? this.strictVerification,
         repeatedCode: repeatedCode ?? this.repeatedCode,
+        excludeWorktrees: excludeWorktrees ?? this.excludeWorktrees,
         dupes: dupes,
       );
 
@@ -176,6 +182,7 @@ class ScanConfig {
       libMatch: boolKey('libMatch', true),
       strictVerification: boolKey('strictVerification', true),
       repeatedCode: repeated,
+      excludeWorktrees: boolKey('excludeWorktrees', false),
       dupes: dupes,
       include: strs(jsonOpt<Object>(doc, 'include')),
       exclude: <String>[
@@ -224,6 +231,8 @@ lowPriorityFactor: 0.5
 libMatch: true
 # A catalog rule stays `safe` only when verification proved it; false keeps unverified rules safe
 strictVerification: true
+# true skips nested git worktrees (directories whose .git is a file); default false
+excludeWorktrees: false
 scan:
   # true adds repeated-code clusters (the `dupes` analysis) to every scan
   repeatedCode: false

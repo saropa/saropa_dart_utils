@@ -39,6 +39,7 @@ Exit codes for every command: `0` clean, `1` findings at or above `--fail-on`, `
 | `--resolve` | Check the receiver type of every typed rule with the Dart analyzer (best after `dart pub get`; slower, fewer false positives) |
 | `--no-resolve` | Skip the default check of type-ambiguous rules (those stay hidden or at low confidence, `safe` fixes become `review`) |
 | `--no-lib-match` | Skip the library-match stage (config `libMatch: false`) |
+| `--exclude-worktrees` | Skip nested git worktrees (directories whose `.git` is a file pointing into `.git/worktrees/`); config `excludeWorktrees: true`; default off. The scan root is never skipped |
 | `--repeated` | Also report repeated-code clusters (config `scan.repeatedCode`); tune with the `dupes` options or `dupes:` config |
 | `--lenient-verification` | Keep `safe` rules that verification could not prove (default strict: they become `review`) |
 | `--max-file-bytes N` | Skip larger files (default 4 MiB) |

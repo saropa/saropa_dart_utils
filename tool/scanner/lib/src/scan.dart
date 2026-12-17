@@ -699,6 +699,7 @@ List<String> discoverFiles(ScanOptions o, List<String> errors) {
     starts: starts,
     excludes: excludes,
     useGitignore: o.useGitignore,
+    excludeWorktrees: o.config.excludeWorktrees,
     skipFile: skip,
     errors: errors,
   );
