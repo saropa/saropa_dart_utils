@@ -7,8 +7,8 @@ import 'package:args/args.dart';
 import 'package:path/path.dart' as p;
 
 import '../clones/clone_models.dart';
-import '../config.dart';
 import '../clones/clone_runner.dart';
+import '../config.dart';
 import '../discovery.dart';
 import '../explain/explain.dart';
 import '../runner_api.dart';
@@ -69,9 +69,11 @@ class ExplainClusterCommand implements SubcommandRunner {
     }
     // BUG FIX: with `--root` pointing elsewhere, the context config belongs to
     // the launch directory, so excludes (and excludeWorktrees) of the target
-    // project were silently ignored. Load the target's own config instead
-    // (same approach as `doctor`).
-    final cfg = p.equals(root, c.root) ? c.config : ScanConfig.load(root);
+    // project were silently ignored. Load the target's own config instead and
+    // re-apply the CLI `--exclude`/`--exclude-from` globs: they are the context
+    // excludes that the launch directory's own file config does not contain.
+    // (Runner commands have no `--config` option, so no path is lost.)
+    final cfg = p.equals(root, c.root) ? c.config : _retarget(c, root);
     final errs = <String>[];
     final files = walkDartFiles(
       root: root,
@@ -190,3 +192,14 @@ class ExplainClusterCommand implements SubcommandRunner {
 }
 
 String _ok(bool b) => b ? 'ok' : 'FAIL';
+
+/// Config of the `--root` project plus the CLI excludes carried by [c].
+///
+/// CLI excludes are the context globs missing from the launch directory's own
+/// file config; they are appended so `--exclude` still applies to the target.
+ScanConfig _retarget(RunContext c, String root) {
+  final launchGlobs = ScanConfig.load(c.root).exclude.toSet();
+  final cliGlobs = c.config.exclude.where((g) => !launchGlobs.contains(g));
+  final target = ScanConfig.load(root);
+  return target.copyWith(exclude: <String>[...target.exclude, ...cliGlobs]);
+}

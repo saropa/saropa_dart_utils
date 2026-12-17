@@ -554,6 +554,7 @@ DoctorCheck _config(String root, ScanConfig cfg, ScanConfig fileCfg) {
         'lowPriority': defaultLowPriority,
         'lowPriorityMode': 'low',
         'lowPriorityFactor': 0.5,
+        'excludeWorktrees': false,
       },
     ),
     (
@@ -571,6 +572,7 @@ DoctorCheck _config(String root, ScanConfig cfg, ScanConfig fileCfg) {
             'lowPriority' => cfg.lowPriority,
             'lowPriorityMode' => cfg.lowPriorityMode,
             'lowPriorityFactor' => cfg.lowPriorityFactor,
+            'excludeWorktrees' => cfg.excludeWorktrees,
             _ => null,
           },
       },
@@ -591,6 +593,8 @@ DoctorCheck _config(String root, ScanConfig cfg, ScanConfig fileCfg) {
     'lowPriority',
     'lowPriorityMode',
     'lowPriorityFactor',
+    // Shown like every other key so its value and source are visible.
+    'excludeWorktrees',
   };
   for (final k in known.toList()..sort()) {
     final s = merged[k]!;
@@ -609,16 +613,13 @@ DoctorCheck _config(String root, ScanConfig cfg, ScanConfig fileCfg) {
           ? '${cfg.lowPriority.length} globs'
           : cfg.lowPriority,
       'lowPriorityMode' => cfg.lowPriorityMode,
+      'excludeWorktrees' => cfg.excludeWorktrees,
       _ => cfg.lowPriorityFactor,
     };
     rows.add(<String, dynamic>{'key': k, 'value': v, 'source': source});
     lines.add('$k = $v  <- $source');
   }
-  // `excludeWorktrees` is a valid config key that has no row in the table above;
-  // without this exemption doctor would warn that it is an unknown key.
-  final unknown = fileKeys.keys
-      .where((k) => !known.contains(k) && k != 'excludeWorktrees')
-      .toList();
+  final unknown = fileKeys.keys.where((k) => !known.contains(k)).toList();
   if (unknown.isNotEmpty)
     lines.add('unknown keys ignored: ${unknown.join(', ')}');
   if (parseError != null) {

@@ -17,8 +17,10 @@ The scanner walked nested git worktrees under the scan root, so duplicate checko
 - `.git` symlink not recognized; links followed.
 
 ### Hardening (2026-12-17)
-- `doctor` reported `excludeWorktrees` as an unknown config key; exempted.
-- `explain-cluster --root <dir>` used the launch directory's config instead of the target's, so the option (and excludes) were ignored; now loads the target config like `doctor`.
+- `doctor`: `excludeWorktrees` is a regular known key (default row, file-layer value, display row with value and source) instead of an unknown-key exemption.
+- `explain-cluster --root <dir>` loads the target project's config (previously the launch directory's) and re-applies CLI `--exclude`/`--exclude-from` globs, identified as the context excludes absent from the launch directory's file config. Runner commands have no `--config` option, so no config path is dropped.
+- `directives_ordering` fixed in `diag_explain_cluster.dart`.
+- explain-cluster test asserts exit 0 and that `lib/a.dart` is present (no silent "cluster not found"), normalizes separators, and a new test covers `--exclude` surviving `--root`.
 
 ### Tests
 - `tool/scanner/test/robustness/exclude_worktrees_test.dart`: 10 of 10 pass.

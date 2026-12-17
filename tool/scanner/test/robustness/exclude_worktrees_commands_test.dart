@@ -88,24 +88,54 @@ void main() {
     expect((check(off.$2, 'excludes')['data'] as Map)['scanned'], 3);
     // The key is valid config; doctor must not report it as unknown.
     expect(on.$2, isNot(contains('unknown keys ignored')));
+    // ...and must list it as a normal row whose source is the config file.
+    final rows = (check(on.$2, 'config')['data'] as Map)['values'] as List;
+    final row =
+        rows.cast<Map>().firstWhere((r) => r['key'] == 'excludeWorktrees');
+    expect(row['value'], true);
+    expect(row['source'], startsWith('saropa_scan.yaml'));
   });
 
   test('explain-cluster honors excludeWorktrees from config', () async {
-    Future<String> run() async => (await cli([
-          'explain-cluster',
-          'clone-001',
-          ...dupes,
-          '--root',
-          root.path,
-          '--json',
-        ]))
-            .$2;
+    /// Runs explain-cluster; asserts success so a "cluster not found" result
+    /// (exit 2, empty stdout) can never satisfy the exclusion check silently.
+    Future<String> run() async {
+      final r = await cli([
+        'explain-cluster',
+        'clone-001',
+        ...dupes,
+        '--root',
+        root.path,
+        '--json',
+      ]);
+      expect(r.$1, 0, reason: r.$3);
+      // Windows separators would otherwise hide a `wt/...` match.
+      return r.$2.replaceAll(r'\\', '/');
+    }
+
     config(true);
     final on = await run();
     config(false);
     final off = await run();
+    expect(on, contains('lib/a.dart'));
     expect(on, isNot(contains('wt/lib/b.dart')));
     expect(off, contains('wt/lib/b.dart'));
+  });
+
+  test('explain-cluster --root keeps CLI --exclude globs', () async {
+    config(false);
+    final r = await cli([
+      'explain-cluster',
+      'clone-001',
+      ...dupes,
+      '--root',
+      root.path,
+      '--json',
+      '--exclude',
+      'lib/c.dart',
+    ]);
+    expect(r.$1, 0, reason: r.$3);
+    expect(r.$2.replaceAll(r'\\', '/'), isNot(contains('lib/c.dart')));
   });
 
   group('scan', () {
