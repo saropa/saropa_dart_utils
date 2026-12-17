@@ -7,6 +7,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versioning: [S
 
 Purpose, restated: find where code could use `saropa_dart_utils` (primary), and find repeated code worth extracting (useful without the package too).
 
+### Changed
+
+- The per-project state directory moved from `<root>/.saropa_scan/` to `<root>/.saropa/scan/`; `<root>/.saropa/` is shared with other tools, so only the `scan` child is ever read, written or removed. Every path derives from one constant (`stateDirName` in `lib/src/state_dir.dart`). An existing `.saropa_scan` is migrated once per root on first access (rename; recursive copy+delete only if the rename fails): symlinked legacy dirs, symlinked entries and a symlinked `.saropa` are refused, and when both locations exist only missing entries move while conflicts stay in the old directory. The default excludes (`saropa_scan.yaml`, clone detection) cover both paths; the user-home `~/.saropa_scan/share_pepper` is unchanged. The VS Code extension runs the same migration before reading or writing the directory. Add `.saropa/scan/` to `.gitignore` (the old `.saropa_scan/` line can stay until every checkout has migrated).
+
 ### Fixed
 
 - `string.isContainsAnyInList` (both forms) no longer fires on `list.any((e) => set.contains(e))` when the receiver is declared in the same file as a `Set`/`List` (typed declaration or collection literal): that is exact membership, and the String-extension rewrite did not compile. A name also declared as `String` in the file keeps the finding. New catalog guard `receiverNotDeclaredCollection` (`lib/src/match/receiver_decl.dart`); the embedded catalog was regenerated. BUG-047.

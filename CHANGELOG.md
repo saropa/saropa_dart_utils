@@ -36,6 +36,12 @@ cspell:disable
 
 ---
 
+## [Unreleased]
+
+### Internal
+
+- Scanner state directory moved from `<root>/.saropa_scan/` to `<root>/.saropa/scan/` (the shared `.saropa/` folder holds other tools' data and is never touched beyond `scan`). The scanner and the VS Code extension migrate an existing `.saropa_scan` automatically on first access; `.gitignore` lists both paths and `.pubignore` excludes the new one.
+
 ## [2.3.0]
 
 The scanner now understands the standard `// ignore:` comments and no longer flags `set.contains` inside `list.any(...)` as a String problem.  [log](https://saropa.com/developers/saropa-dart-utils/changelog/#v2-3-0)
