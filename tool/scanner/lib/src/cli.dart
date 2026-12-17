@@ -336,6 +336,26 @@ Future<int> runCli(
     for (final s in subs) {
       unawaited(s.cancel());
     }
+    _announceStateMigration(args, e);
+  }
+}
+
+/// Prints the one-time state-dir migration notice to [e] (stderr, so stdout
+/// and `--format json` stay clean). The notice is always consumed so it can
+/// never leak into a later run in the same process, but it is printed only
+/// when the run is allowed to be chatty: `--no-log` promises no side-effect
+/// noise, and `--progress jsonl` makes stderr pure JSON lines.
+void _announceStateMigration(List<String> args, StringSink e) {
+  final String? notice = takeMigrationNotice();
+  if (notice == null || args.contains('--no-log')) {
+    return;
+  }
+  final int pi = args.indexOf('--progress');
+  final bool jsonl =
+      args.contains('--progress=jsonl') ||
+      (pi >= 0 && pi + 1 < args.length && args[pi + 1] == 'jsonl');
+  if (!jsonl) {
+    e.writeln(notice);
   }
 }
 

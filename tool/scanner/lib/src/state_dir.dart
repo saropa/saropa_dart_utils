@@ -72,9 +72,13 @@ List<int>? readStateBytes(
   try {
     final path = statePath(root, rel);
     if (FileSystemEntity.typeSync(path, followLinks: false) !=
-        FileSystemEntityType.file) return null;
+        FileSystemEntityType.file) {
+      return null;
+    }
     final f = File(path);
-    if (f.lengthSync() > maxBytes) return null;
+    if (f.lengthSync() > maxBytes) {
+      return null;
+    }
     return f.readAsBytesSync();
   } on FileSystemException {
     return null;
@@ -88,7 +92,9 @@ String? readStateText(
   int maxBytes = maxStateReadBytes,
 }) {
   final b = readStateBytes(root, rel, maxBytes: maxBytes);
-  if (b == null) return null;
+  if (b == null) {
+    return null;
+  }
   try {
     return utf8.decode(b);
   } on FormatException {
@@ -100,7 +106,9 @@ String? readStateText(
 bool writeStateBytes(String root, String rel, List<int> bytes) {
   try {
     final dir = rel.contains(RegExp(r'[\\/]')) ? p.dirname(rel) : '';
-    if (ensureStateDir(root, dir) == null) return false;
+    if (ensureStateDir(root, dir) == null) {
+      return false;
+    }
     atomicWrite(_rel(rel), bytes, root: root);
     return true;
   } on FileSystemException {
@@ -116,11 +124,14 @@ bool writeStateText(String root, String rel, String text) =>
 bool appendStateText(String root, String rel, String text) {
   try {
     final dir = rel.contains(RegExp(r'[\\/]')) ? p.dirname(rel) : '';
-    if (ensureStateDir(root, dir) == null) return false;
+    if (ensureStateDir(root, dir) == null) {
+      return false;
+    }
     final path = statePath(root, rel);
     final t = FileSystemEntity.typeSync(path, followLinks: false);
-    if (t != FileSystemEntityType.file && t != FileSystemEntityType.notFound)
+    if (t != FileSystemEntityType.file && t != FileSystemEntityType.notFound) {
       return false;
+    }
     File(path).writeAsStringSync(text, mode: FileMode.append);
     return true;
   } on FileSystemException {
@@ -133,7 +144,9 @@ void pruneStateFiles(String root, String rel, bool Function(String name) test) {
   try {
     final path = statePath(root, rel);
     if (FileSystemEntity.typeSync(path, followLinks: false) !=
-        FileSystemEntityType.directory) return;
+        FileSystemEntityType.directory) {
+      return;
+    }
     for (final e in Directory(path).listSync(followLinks: false)) {
       final n = p.basename(e.path);
       if (e is File && test(n)) {

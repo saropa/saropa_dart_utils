@@ -21,11 +21,15 @@ bool _secretTried = false;
 /// Per-user secret outside any repository (created exclusively, mode 600 where supported).
 /// Null when it cannot be read or created: callers then neither trust nor write caches.
 List<int>? userSecret({String? dirOverride}) {
-  if (dirOverride == null && _secretTried) return _secret;
+  if (dirOverride == null && _secretTried) {
+    return _secret;
+  }
   List<int>? out;
   try {
     final dir = Directory(dirOverride ?? machineCacheDir());
-    if (FileSystemEntity.isLinkSync(dir.path)) return null;
+    if (FileSystemEntity.isLinkSync(dir.path)) {
+      return null;
+    }
     dir.createSync(recursive: true);
     final f = File(p.join(dir.path, 'state_secret'));
     if (FileSystemEntity.typeSync(f.path, followLinks: false) ==
@@ -38,8 +42,9 @@ List<int>? userSecret({String? dirOverride}) {
       try {
         f.createSync(exclusive: true);
         f.writeAsBytesSync(bytes, flush: true);
-        if (!Platform.isWindows)
+        if (!Platform.isWindows) {
           Process.runSync('chmod', <String>['600', f.path]);
+        }
         out = bytes;
       } on FileSystemException {
         // lost a creation race: read what the winner wrote
@@ -70,15 +75,21 @@ String sha256Hex(String body) => sha256.convert(utf8.encode(body)).toString();
 /// Null when no secret is available.
 String? sealBody(Iterable<String> parts, {List<int>? secret}) {
   final k = secret ?? userSecret();
-  if (k == null) return null;
+  if (k == null) {
+    return null;
+  }
   return Hmac(sha256, k).convert(utf8.encode(parts.join('\n'))).toString();
 }
 
 /// True when [tag] matches [parts] (constant-time compare).
 bool verifySeal(String? tag, Iterable<String> parts, {List<int>? secret}) {
-  if (tag == null) return false;
+  if (tag == null) {
+    return false;
+  }
   final want = sealBody(parts, secret: secret);
-  if (want == null || want.length != tag.length) return false;
+  if (want == null || want.length != tag.length) {
+    return false;
+  }
   var d = 0;
   for (var i = 0; i < want.length; i++) {
     d |= want.codeUnitAt(i) ^ tag.codeUnitAt(i);
