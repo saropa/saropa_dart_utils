@@ -16,9 +16,11 @@
 /reports/
 /scripts/
 /coverage/
-# VS Code extension (extension/) and scanner run output (.saropa_scan/ holds tracked cache/history
+# VS Code extension (extension/) and scanner run output (.saropa/scan/ holds tracked cache/history
 # JSON). tool/scanner and tool/scanner/demo are already covered by /tool/ above.
 /extension/
+/.saropa/scan/
+# Legacy pre-2.4 location (un-migrated checkouts).
 /.saropa_scan/
 # Build output. .pubignore overrides .gitignore at the root, so .gitignore's
 # `build/` rule no longer applies here — without this line the CI runner's

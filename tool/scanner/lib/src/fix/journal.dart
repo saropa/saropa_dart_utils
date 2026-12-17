@@ -1,4 +1,4 @@
-/// Undo journal under `<root>/.saropa_scan/undo/<runId>/`.
+/// Undo journal under `<root>/.saropa/scan/undo/<runId>/`.
 library;
 
 import 'dart:convert';
@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:math' show Random;
 
 import 'package:path/path.dart' as p;
+import '../state_dir.dart';
 
 /// FNV-1a 64-bit over [bytes], hex encoded. Change detection, not security.
 String fnv64(List<int> bytes) {
@@ -31,7 +32,7 @@ int _tmpCounter = 0;
 
 /// Output path chosen by the USER on the command line (`--output`, `--write-baseline`,
 /// `--badge` ...). Inside the project root it must pass [safeProjectPath] (no symlink
-/// components, so a planted `.saropa_scan` symlink cannot redirect the write). An
+/// components, so a planted `.saropa/scan` symlink cannot redirect the write). An
 /// explicit ABSOLUTE path outside the root is the user's own decision and is allowed
 /// (the destination itself may not be a symlink: [atomicWrite] refuses). A RELATIVE path
 /// that escapes the root with `..` is refused. Do not use this for paths that come from
@@ -145,7 +146,7 @@ void atomicWrite(
 }
 
 Directory undoRoot(String root) =>
-    Directory(p.join(root, '.saropa_scan', 'undo'));
+    Directory(p.join(root, stateDirName, 'undo'));
 
 /// Creates a journal directory holding the original bytes of [originals]
 /// (root-relative path -> bytes) and the expected post-run hashes.
@@ -165,9 +166,9 @@ String writeJournal(
   while (Directory(p.join(undoRoot(root).path, id)).existsSync()) {
     id = '$base-${n++}';
   }
-  // `.saropa_scan` lives in the (untrusted) repo: never write backups through
+  // `.saropa/scan` lives in the (untrusted) repo: never write backups through
   // a symlink planted there.
-  safeProjectPath(root, p.join('.saropa_scan', 'undo', id));
+  safeProjectPath(root, p.join(stateDirName, 'undo', id));
   final Directory dir = Directory(p.join(undoRoot(root).path, id))
     ..createSync(recursive: true);
   final List<Map<String, dynamic>> files = <Map<String, dynamic>>[];
@@ -199,7 +200,7 @@ String writeJournal(
 /// Restores a journal. Throws [StateError] if no journal exists or a file was
 /// modified after the run (unless [force]). Nothing is restored in that case.
 void restoreJournal(String root, {String? runId, bool force = false}) {
-  safeProjectPath(root, p.join('.saropa_scan', 'undo'));
+  safeProjectPath(root, p.join(stateDirName, 'undo'));
   final Directory ur = undoRoot(root);
   if (!ur.existsSync()) throw StateError('No undo journal in ${ur.path}');
   Directory? dir;

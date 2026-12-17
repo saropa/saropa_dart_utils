@@ -96,7 +96,7 @@ void main() {
     );
     expect(codes..sort(), <int>[0, 75]);
     expect(
-      File(p.join(root, '.saropa_scan', 'scan.lock')).existsSync(),
+      File(p.join(root, '.saropa', 'scan', 'scan.lock')).existsSync(),
       isFalse,
       reason: 'released',
     );
@@ -114,7 +114,7 @@ void main() {
     await a.exitCode;
     expect(oa.result, startsWith('RESULT acquired'));
     expect(
-      File(p.join(root, '.saropa_scan', 'scan.lock')).existsSync(),
+      File(p.join(root, '.saropa', 'scan', 'scan.lock')).existsSync(),
       isTrue,
       reason: 'crash leaves the lock',
     );
@@ -142,7 +142,7 @@ void main() {
     });
     final oa = Out(a);
     await oa.waitFor('HOLDING');
-    final hb = File(p.join(root, '.saropa_scan', 'scan.lock.hb'));
+    final hb = File(p.join(root, '.saropa', 'scan', 'scan.lock.hb'));
     final t1 = hb.statSync().modified;
     await Future<void>.delayed(const Duration(milliseconds: 900));
     final t2 = hb.statSync().modified;
@@ -151,7 +151,7 @@ void main() {
   }, timeout: const Timeout(Duration(seconds: 60)));
 
   group('in-process', () {
-    String lockFile() => p.join(root, '.saropa_scan', 'scan.lock');
+    String lockFile() => p.join(root, '.saropa', 'scan', 'scan.lock');
 
     test('heartbeat expiry: live pid but old heartbeat is stale', () {
       final a = FileLease(
@@ -281,7 +281,7 @@ void main() {
       expect(await b.exitCode, 75);
       expect(ob.result, startsWith('RESULT busy 75'));
       expect(
-        File(p.join(root2, '.saropa_scan', 'scan.lock')).existsSync(),
+        File(p.join(root2, '.saropa', 'scan', 'scan.lock')).existsSync(),
         isFalse,
         reason: 'project lock released when the slot is refused',
       );
@@ -416,7 +416,7 @@ void main() {
         expect(r.exitCode, 0);
         expect(File(r.lastRunPath!).existsSync(), isTrue);
         expect(
-          File(p.join(root, '.saropa_scan', 'scan.lock')).existsSync(),
+          File(p.join(root, '.saropa', 'scan', 'scan.lock')).existsSync(),
           isFalse,
           reason: 'attach holds nothing',
         );

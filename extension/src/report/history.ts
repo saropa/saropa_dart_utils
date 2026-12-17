@@ -1,4 +1,4 @@
-/** Adoption trend from `.saropa_scan/history/*.json` (pure parsing + async fs reader; never blocks the host). */
+/** Adoption trend from `.saropa/scan/history/*.json` (pure parsing + async fs reader; never blocks the host). */
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { MAX_JSON_BYTES } from '../core/safe-path';
@@ -34,7 +34,7 @@ async function readEntry(dir: string, name: string): Promise<TrendPoint | undefi
 }
 
 export async function readTrend(root: string): Promise<TrendPoint[]> {
-  const dir = path.join(root, '.saropa_scan', 'history');
+  const dir = path.join(logDir(root), 'history');
   try {
     const names = (await fs.readdir(dir)).filter((n) => n.endsWith('.json')).sort().slice(-MAX_HISTORY_FILES);
     const out: TrendPoint[] = [];

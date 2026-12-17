@@ -20,10 +20,10 @@ void main() {
     return root;
   }
 
-  test('S2-3 symlinked .saropa_scan is refused for reads and writes', () {
+  test('S2-3 symlinked .saropa/scan is refused for reads and writes', () {
     final root = project();
     final outside = Directory(p.join(d.path, 'outside'))..createSync();
-    Link(p.join(root.path, '.saropa_scan')).createSync(outside.path);
+    Link(p.join(root.path, '.saropa', 'scan')).createSync(outside.path, recursive: true);
     expect(writeStateText(root.path, 'last_run.json', '{}'), isFalse);
     expect(appendStateText(root.path, 'run.log', 'x'), isFalse);
     expect(ensureStateDir(root.path, 'cache'), isNull);
@@ -39,12 +39,12 @@ void main() {
     expect(readStateText(root.path, 'secret.json'), isNull);
   });
 
-  test('S2-3 symlinked file inside .saropa_scan is not written through', () {
+  test('S2-3 symlinked file inside .saropa/scan is not written through', () {
     final root = project();
-    Directory(p.join(root.path, '.saropa_scan')).createSync();
+    Directory(p.join(root.path, '.saropa', 'scan')).createSync(recursive: true);
     final victim = File(p.join(d.path, 'victim.txt'))
       ..writeAsStringSync('PRECIOUS');
-    Link(p.join(root.path, '.saropa_scan', 'last_run.json'))
+    Link(p.join(root.path, '.saropa', 'scan', 'last_run.json'))
         .createSync(victim.path);
     expect(writeStateText(root.path, 'last_run.json', 'overwritten'), isFalse);
     expect(victim.readAsStringSync(), 'PRECIOUS');
@@ -58,7 +58,7 @@ void main() {
       expect(writeStateText(root.path, 'a/b.json', '2'), isTrue);
       expect(readStateText(root.path, 'a/b.json'), '2');
       expect(
-        Directory(p.join(root.path, '.saropa_scan', 'a'))
+        Directory(p.join(root.path, '.saropa', 'scan', 'a'))
             .listSync()
             .map((e) => p.basename(e.path)),
         <String>['b.json'],
@@ -78,7 +78,7 @@ void main() {
     final forgedFinding = <String, dynamic>{'ruleId': 'evil'};
     good.store('lib/a.dart', 'deadbeef', <Map<String, dynamic>>[forgedFinding]);
     good.save(root.path);
-    final cacheFile = Directory(p.join(root.path, '.saropa_scan', 'cache'))
+    final cacheFile = Directory(p.join(root.path, '.saropa', 'scan', 'cache'))
         .listSync()
         .whereType<File>()
         .single;

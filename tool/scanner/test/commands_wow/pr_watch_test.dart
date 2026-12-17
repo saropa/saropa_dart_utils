@@ -117,7 +117,7 @@ void main() {
       expect(lines.last, contains('lib/extra.dart'));
       expect(lines.last, contains('(+1)'));
       expect(
-        File(p.join(proj.path, '.saropa_scan', 'watch_cache.json'))
+        File(p.join(proj.path, '.saropa', 'scan', 'watch_cache.json'))
             .existsSync(),
         isTrue,
       );

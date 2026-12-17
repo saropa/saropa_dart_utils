@@ -266,12 +266,12 @@ void main() {
       },
     );
 
-    test('manifest writer refuses a symlinked .saropa_scan', () {
+    test('manifest writer refuses a symlinked .saropa/scan', () {
       final d = Directory.systemTemp.createTempSync('bs_sec2');
       addTearDown(() => d.deleteSync(recursive: true));
       final outside = Directory(p.join(d.path, 'out'))..createSync();
       final root = Directory(p.join(d.path, 'proj'))..createSync();
-      Link(p.join(root.path, '.saropa_scan')).createSync(outside.path);
+      Link(p.join(root.path, '.saropa', 'scan')).createSync(outside.path, recursive: true);
       expect(
         () => writeManifest(root.path, <String, dynamic>{'runId': 'r1'}),
         throwsA(isA<FileSystemException>()),

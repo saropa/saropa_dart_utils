@@ -28,7 +28,7 @@ void main() {
       expect(dry.out, contains('upload-sarif'));
       expect(
         dry.out,
-        contains('ci check --baseline .saropa_scan/baseline.json'),
+        contains('ci check --baseline .saropa/scan/baseline.json'),
       );
       expect(dry.out, contains('dart compile exe'));
       expect(File(p.join(proj.path, '.github')).existsSync(), isFalse);

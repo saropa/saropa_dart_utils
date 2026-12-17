@@ -47,7 +47,7 @@ function rows(list, truncated) {
 }
 function trend(points) {
   const svg = $('trend'); clear(svg);
-  if (points.length < 2) { $('trendNote').textContent = 'Not enough history yet (needs two runs in .saropa_scan/history).'; return; }
+  if (points.length < 2) { $('trendNote').textContent = 'Not enough history yet (needs two runs in .saropa/scan/history).'; return; }
   const max = Math.max(1, ...points.map((p) => p.total));
   const pts = points.map((p, i) => (i / (points.length - 1) * 600 + 10) + ',' + (110 - p.total / max * 100)).join(' ');
   const ns = 'http://www.w3.org/2000/svg';

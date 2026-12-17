@@ -123,7 +123,7 @@ class WatchCommand implements SubcommandRunner {
 
     final IncrementalCache cache = IncrementalCache(
       stateUsable(root, 'watch_cache.json')
-          ? p.join(root, '.saropa_scan', 'watch_cache.json')
+          ? p.join(root, stateDirName, 'watch_cache.json')
           : p.join(
               Directory.systemTemp.createTempSync('saropa_watch_').path,
               'watch_cache.json',

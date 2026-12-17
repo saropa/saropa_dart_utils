@@ -24,7 +24,7 @@ void main() {
       'demo',
     ).listSync(recursive: true).whereType<File>()) {
       final rel = p.relative(f.path, from: 'demo');
-      if (rel.startsWith('.dart_tool') || rel.startsWith('.saropa_scan'))
+      if (rel.startsWith('.dart_tool') || rel.startsWith('.saropa/scan'))
         continue;
       File(p.join(dest.path, rel))
         ..parent.createSync(recursive: true)

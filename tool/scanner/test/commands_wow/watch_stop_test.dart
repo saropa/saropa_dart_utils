@@ -96,7 +96,7 @@ Future<(int, String)> _watchAndSignal(
 
 /// The watch cache text, or empty when nothing was saved.
 String _cache(Directory root) {
-  final File f = File(p.join(root.path, '.saropa_scan', 'watch_cache.json'));
+  final File f = File(p.join(root.path, '.saropa', 'scan', 'watch_cache.json'));
   return f.existsSync() ? f.readAsStringSync() : '';
 }
 

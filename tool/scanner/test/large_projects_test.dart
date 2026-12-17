@@ -297,7 +297,7 @@ severities:
       final cold = await scan(jobs: 1);
       expect(cold.cachedFiles, 0);
       expect(
-        Directory(p.join(proj.path, '.saropa_scan', 'cache')).existsSync(),
+        Directory(p.join(proj.path, '.saropa', 'scan', 'cache')).existsSync(),
         isTrue,
       );
       final warm = await scan(jobs: 1);
@@ -353,7 +353,7 @@ severities:
         );
         // Only one cache file is kept.
         final files =
-            Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync();
+            Directory(p.join(proj.path, '.saropa', 'scan', 'cache')).listSync();
         expect(files.length, 1);
       },
     );
@@ -382,14 +382,14 @@ severities:
       final r = await cli(['scan', proj.path, '--no-log', '--no-cache']);
       expect(r.$1, 1);
       expect(
-        Directory(p.join(proj.path, '.saropa_scan')).existsSync(),
+        Directory(p.join(proj.path, '.saropa', 'scan')).existsSync(),
         isFalse,
       );
     });
 
     test('corrupt cache is ignored', () async {
       await scan(jobs: 1);
-      final dir = Directory(p.join(proj.path, '.saropa_scan', 'cache'));
+      final dir = Directory(p.join(proj.path, '.saropa', 'scan', 'cache'));
       for (final f in dir.listSync().whereType<File>()) {
         f.writeAsStringSync('{not json');
       }
@@ -575,7 +575,7 @@ severities:
       expect(ev.last['event'], 'done');
       expect((ev.last['summary'] as Map)['cancelled'], isTrue);
       expect(
-        Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync(),
+        Directory(p.join(proj.path, '.saropa', 'scan', 'cache')).listSync(),
         isNotEmpty,
       );
       pr.dispose();
@@ -641,7 +641,7 @@ severities:
         expect(last['event'], 'done');
         expect((last['summary'] as Map)['cancelled'], isTrue);
         expect(
-          Directory(p.join(proj.path, '.saropa_scan', 'cache')).listSync(),
+          Directory(p.join(proj.path, '.saropa', 'scan', 'cache')).listSync(),
           isNotEmpty,
         );
       },

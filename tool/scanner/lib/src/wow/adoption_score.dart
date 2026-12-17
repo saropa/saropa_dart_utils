@@ -3,7 +3,7 @@
 // adoption% = adopted / (adopted + replaceable) * 100, where `adopted` is the
 // number of call sites already using saropa_dart_utils members and
 // `replaceable` is the number of `replaceable` findings still left.
-// CLI: saropa_scan score [--history] ; history lives in .saropa_scan/history.
+// CLI: saropa_scan score [--history] ; history lives in .saropa/scan/history.
 import 'dart:convert';
 import 'dart:io';
 
@@ -105,7 +105,7 @@ AdoptionReport computeAdoption(
   return AdoptionReport(AdoptionScore(a, r), perFile, perPackage);
 }
 
-/// Writes a snapshot to `<projectDir>/.saropa_scan/history/adoption_<ts>.json`.
+/// Writes a snapshot to `<projectDir>/.saropa/scan/history/adoption_<ts>.json`.
 /// [now] is injectable for tests. Returns the file written.
 File appendAdoptionHistory(
   String projectDir,
@@ -126,10 +126,10 @@ File appendAdoptionHistory(
   );
   if (!ok)
     throw FileSystemException(
-      'refusing to write .saropa_scan state (symlink or outside project)',
+      'refusing to write .saropa/scan state (symlink or outside project)',
       projectDir,
     );
-  return File('$projectDir/.saropa_scan/$rel');
+  return File('$projectDir/$stateDirName/$rel');
 }
 
 /// One point of the trend.
@@ -144,7 +144,7 @@ class TrendPoint {
 
 /// Loads adoption history oldest-first with deltas. Corrupt files are skipped.
 List<TrendPoint> loadAdoptionTrend(String projectDir) {
-  final Directory dir = Directory('$projectDir/.saropa_scan/history');
+  final Directory dir = Directory('$projectDir/$stateDirName/history');
   if (!dir.existsSync()) return <TrendPoint>[];
   final List<File> files = dir
       .listSync()

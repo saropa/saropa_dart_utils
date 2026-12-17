@@ -26,6 +26,8 @@ const List<String> defaultCloneExcludes = <String>[
   '**/.dart_tool/**',
   '**/.git/**',
   '**/build/**',
+  '**/.saropa/scan/**',
+  // Pre-2.4 state dir (kept until migrated).
   '**/.saropa_scan/**',
   '**/node_modules/**',
   '**/*.g.dart',

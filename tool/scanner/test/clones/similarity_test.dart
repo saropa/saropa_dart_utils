@@ -245,7 +245,7 @@ void main() {
           ),
         );
       }
-      final gpath = '${d.path}/.saropa_scan/graph.json';
+      final gpath = '${d.path}/.saropa/scan/graph.json';
       final r1 = CloneRunner(jobs: 1);
       final o = CloneOptions.legacy(
         minOccurrences: 2,

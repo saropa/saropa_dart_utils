@@ -36,7 +36,7 @@ export interface ScanOptions {
   /** Parallel isolates; 0 or undefined lets the CLI pick (cores-1). */
   jobs?: number;
   lowPriority?: LowPriorityMode;
-  /** Pass `--no-log` so a partial (single-file) scan never overwrites the project's `.saropa_scan/` log. */
+  /** Pass `--no-log` so a partial (single-file) scan never overwrites the project's `.saropa/scan/` log. */
   noLog?: boolean;
   /** dupes only: false passes `--no-complexity-weight` (rank clusters by size only). */
   complexityWeight?: boolean;

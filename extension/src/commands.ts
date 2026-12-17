@@ -119,7 +119,7 @@ export function registerCommands(d: CommandDeps): void {
     if (!vscode.workspace.isTrusted) { void vscode.window.showWarningMessage('Saropa Utils: trust this workspace to open its HTML report.', 'Manage Workspace Trust').then((c) => { if (c) { void vscode.commands.executeCommand('workbench.trust.manage'); } }); return; }
     const p = reportPath(d.root());
     if (p) { await vscode.env.openExternal(vscode.Uri.file(p)); return; }
-    void vscode.window.showInformationMessage('No HTML report found in .saropa_scan/. Run the CLI with --format html.');
+    void vscode.window.showInformationMessage('No HTML report found in .saropa/scan/. Run the CLI with --format html.');
   });
   reg('showRunLog', async () => {
     try { await vscode.window.showTextDocument(vscode.Uri.file(resolveInsideWorkspace(d.root(), `${LOG_DIR}/run.log`) ?? '')); } catch { d.output.show(); }

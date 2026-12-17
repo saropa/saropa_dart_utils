@@ -8,6 +8,7 @@ import '../runner_api.dart';
 import '../wow/common.dart' as w;
 import '../wow/heatmap.dart';
 import 'wow_support.dart';
+import '../state_dir.dart';
 
 /// `saropa_scan heatmap [path] [--output f.html]`.
 class HeatmapCommand implements SubcommandRunner {
@@ -24,7 +25,7 @@ class HeatmapCommand implements SubcommandRunner {
       ..addOption(
         'output',
         abbr: 'o',
-        defaultsTo: '.saropa_scan/heatmap.html',
+        defaultsTo: '$stateDirName/heatmap.html',
         help: 'HTML file to write (relative to the project root)',
       )
       ..addOption('title', defaultsTo: 'saropa_scan heatmap')

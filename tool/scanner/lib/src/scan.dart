@@ -51,7 +51,7 @@ class ScanOptions {
   /// Worker isolates for [runScanAsync] (null = cores - 1, 1 = in-process).
   final int? jobs;
 
-  /// Use `.saropa_scan/cache/` ([runScanAsync] only).
+  /// Use `.saropa/scan/cache/` ([runScanAsync] only).
   final bool useCache;
 
   /// Honour `.gitignore` files.

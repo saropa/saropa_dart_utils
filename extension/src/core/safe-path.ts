@@ -1,8 +1,8 @@
-/** Path and file-size guards for data read from `.saropa_scan/` or CLI output (both untrusted: the repo controls them). */
+/** Path and file-size guards for data read from `.saropa/scan/` or CLI output (both untrusted: the repo controls them). */
 import * as fs from 'fs';
 import * as path from 'path';
 
-/** Cap on any JSON file read from `.saropa_scan/` so a hostile repo cannot exhaust extension-host memory. */
+/** Cap on any JSON file read from `.saropa/scan/` so a hostile repo cannot exhaust extension-host memory. */
 export const MAX_JSON_BYTES = 32 * 1024 * 1024;
 
 /** Workspace-relative paths only (lexical): reject absolute paths, drive letters, UNC, NULs, `~` and `..` segments. */

@@ -1,4 +1,4 @@
-/** Report screen panel wiring (vscode side): model from the store, history from disk, export to .saropa_scan/exports. */
+/** Report screen panel wiring (vscode side): model from the store, history from disk, export to .saropa/scan/exports. */
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as vscode from 'vscode';
@@ -37,7 +37,7 @@ export function openReportPanel(ctx: vscode.ExtensionContext, store: FindingStor
       ed.revealRange(new vscode.Range(pos, pos), vscode.TextEditorRevealType.InCenter);
     },
     export: async (format, filter) => {
-      const dir = path.join(workspaceRoot(), '.saropa_scan', 'exports');
+      const dir = path.join(logDir(workspaceRoot()), 'exports');
       await fs.mkdir(dir, { recursive: true });
       const file = path.join(dir, `report-${new Date().toISOString().replace(/[:.]/g, '-')}.${format}`);
       await fs.writeFile(file, exportReport(format, await model(filter)));

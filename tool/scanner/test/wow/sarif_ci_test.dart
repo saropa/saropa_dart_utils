@@ -94,6 +94,6 @@ void main() {
   test('workflow yaml mentions baseline and sarif upload', () {
     final String y = githubWorkflowYaml();
     expect(y, contains('upload-sarif'));
-    expect(y, contains('--baseline .saropa_scan/baseline.json'));
+    expect(y, contains('--baseline .saropa/scan/baseline.json'));
   });
 }

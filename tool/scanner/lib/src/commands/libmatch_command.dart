@@ -120,7 +120,7 @@ class LibMatchCommand implements SubcommandRunner {
       ..addFlag(
         'cache',
         defaultsTo: true,
-        help: 'Use .saropa_scan/ content-hash caches',
+        help: 'Use .saropa/scan/ content-hash caches',
       )
       ..addOption(
         'root',

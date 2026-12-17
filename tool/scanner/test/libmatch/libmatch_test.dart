@@ -244,7 +244,7 @@ String abbrev(String phrase) =>
       expect(b.index!.origin, startsWith('cache:'));
       expect(b.index!.members.length, a.index!.members.length);
       expect(
-        Directory(p.join(proj.path, '.saropa_scan', 'libindex')).listSync(),
+        Directory(p.join(proj.path, '.saropa', 'scan', 'libindex')).listSync(),
         hasLength(1),
       );
     });
@@ -670,7 +670,7 @@ String abbrev(String phrase) =>
       final third = await r.run();
       expect(third.cachedFiles, 0);
       expect(
-        File(p.join(root.path, '.saropa_scan', 'libmatch', 'cache.json'))
+        File(p.join(root.path, '.saropa', 'scan', 'libmatch', 'cache.json'))
             .existsSync(),
         isTrue,
       );

@@ -94,7 +94,7 @@ void main() {
 
   test('project log is written', () async {
     await cli(['scan', proj.path]);
-    final dir = p.join(proj.path, '.saropa_scan');
+    final dir = p.join(proj.path, '.saropa', 'scan');
     final last = jsonDecode(
       File(p.join(dir, 'last_run.json')).readAsStringSync(),
     ) as Map;
@@ -110,10 +110,10 @@ void main() {
     expect(File(p.join(dir, 'run.log')).readAsLinesSync(), hasLength(2));
   });
 
-  test('.saropa_scan directory is never scanned', () async {
+  test('.saropa/scan directory is never scanned', () async {
     await cli(['scan', proj.path]);
     final r = await cli(['scan', proj.path, '-f', 'json', '--no-log']);
-    expect(r.$2, isNot(contains('.saropa_scan/')));
+    expect(r.$2, isNot(contains('.saropa/scan/')));
   });
 
   test('config: include/exclude, severities, ignore, failOn', () async {

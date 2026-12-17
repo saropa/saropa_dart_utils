@@ -112,7 +112,7 @@ void main() {
         <String, List<int>>{r'lib\a.dart': utf8.encode('y')},
       );
       final m = jsonDecode(
-        File(p.join(tmp.path, '.saropa_scan', 'undo', id, 'manifest.json'))
+        File(p.join(tmp.path, '.saropa', 'scan', 'undo', id, 'manifest.json'))
             .readAsStringSync(),
       ) as Map<String, dynamic>;
       expect(((m['files'] as List).single as Map)['path'], 'lib/a.dart');
@@ -131,7 +131,7 @@ void main() {
           <String, List<int>>{'a.dart': utf8.encode('y')},
         );
         final mf = File(
-          p.join(tmp.path, '.saropa_scan', 'undo', id, 'manifest.json'),
+          p.join(tmp.path, '.saropa', 'scan', 'undo', id, 'manifest.json'),
         );
         final m = jsonDecode(mf.readAsStringSync()) as Map<String, dynamic>;
         ((m['files'] as List).single as Map)['path'] = bad;

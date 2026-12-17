@@ -34,7 +34,7 @@ Future<void> main(List<String> args) async {
       Duration(milliseconds: int.parse(a['hold'] ?? '500')),
     );
     if (a['lastrun'] == '1') {
-      File('${a['root']}/.saropa_scan/last_run.json')
+      File('${a['root']}/.saropa/scan/last_run.json')
           .writeAsStringSync(jsonEncode(<String, dynamic>{'ok': true}));
     }
     s.release();

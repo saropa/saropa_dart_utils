@@ -29,12 +29,14 @@ String loadOrCreatePepper({String? pepperFile, required String root}) {
           p.join(
             (Platform.environment['HOME'] ??
                 Platform.environment['USERPROFILE'])!,
+            // User-home pepper is NOT project state: it keeps its original
+            // `~/.saropa_scan` location (only the per-project dir moved).
             '.saropa_scan',
             'share_pepper',
           ),
         ),
       if (stateUsable(root, 'share_pepper'))
-        File(p.join(root, '.saropa_scan', 'share_pepper')),
+        File(p.join(root, stateDirName, 'share_pepper')),
     ],
   ];
   for (final File f in candidates) {
@@ -87,7 +89,7 @@ class ShareCommand implements SubcommandRunner {
         'output',
         abbr: 'o',
         help:
-            'export: file to write (default .saropa_scan/share.json). Nothing is ever uploaded',
+            'export: file to write (default .saropa/scan/share.json). Nothing is ever uploaded',
       )
       ..addFlag(
         'preview',
@@ -168,7 +170,7 @@ class ShareCommand implements SubcommandRunner {
     final String text = shareText(share);
     final String path = userOutput(
       root,
-      (args['output'] as String?) ?? '.saropa_scan/share.json',
+      (args['output'] as String?) ?? '$stateDirName/share.json',
     );
     final bool preview = args['preview'] == true;
     if (!preview) writeText(path, '$text\n');

@@ -30,7 +30,7 @@ saropa_scan dupes path/to/project          # only the repeated-code report (need
 saropa_scan libmatch path/to/project       # only the library-match stage
 ```
 
-Add `.saropa_scan/` to your `.gitignore`: every run writes its log, cache and undo journal there (see [State directory](#state-directory)). Try it on the bundled sample first: [`demo/`](demo/README.md) (always work on a copy when you use `fix`).
+Add `.saropa/scan/` to your `.gitignore`: every run writes its log, cache and undo journal there (see [State directory](#state-directory)). Try it on the bundled sample first: [`demo/`](demo/README.md) (always work on a copy when you use `fix`).
 
 A finding looks like this (output on the bundled demo). Every finding states its reason after `Why:`, taken from the rule's catalog `why` (library-copy findings get a reason from their match tier):
 
@@ -103,7 +103,7 @@ Flags shared by `scan`, `fix`, `dupes` and `libmatch`:
 | --- | --- |
 | `--progress jsonl\|bar\|none\|auto` | `jsonl` writes one JSON event per line to stderr (stdout stays the report): `start`, `progress` (`phase`, `done`, `total`, `file`, `elapsedMs`, `etaMs`, `cached`; at most 10 per second), `lock`, `throttle`, `done` (`summary`), `error`. `auto` (default) draws a single-line bar on a terminal and prints nothing otherwise. |
 | `-j, --jobs auto\|N` | Worker isolates. `auto` (default) adapts to machine load; a number is used as given (`1` runs in-process). Output is identical for every N. |
-| `--no-cache` | Neither read nor write `.saropa_scan/cache/`. |
+| `--no-cache` | Neither read nor write `.saropa/scan/cache/`. |
 | `--no-gitignore` | Do not honour `.gitignore` files (root, nested and `.git/info/exclude`). |
 | `--exclude <glob>`, `--exclude-from <file>` | Extra exclude globs for this run. |
 | `--max-file-bytes N` | Skip source files larger than N bytes (default 4 MiB; reported as "skipped: too large"). |
@@ -116,7 +116,7 @@ Exit codes: `0` clean, `1` findings at or above `--fail-on`, `2` error (bad opti
 
 The scanner is meant to run next to the Dart analysis server and saropa_lints without piling on. Defaults (details: `plans/scanner/research/15_resource_governance.md`):
 
-- Single-flight lock per project (`.saropa_scan/scan.lock`) and one scan at a time per machine. `--lock wait` (default) waits 60 s and then exits 75; `fail` exits 75 at once (scan-on-save); `attach` reuses the other scan's finished result when it ran the same arguments; `off` disables the lock. `--lock-timeout`, `--max-concurrent-scans`.
+- Single-flight lock per project (`.saropa/scan/scan.lock`) and one scan at a time per machine. `--lock wait` (default) waits 60 s and then exits 75; `fail` exits 75 at once (scan-on-save); `attach` reuses the other scan's finished result when it ran the same arguments; `off` disables the lock. `--lock-timeout`, `--max-concurrent-scans`.
 - Low process priority (`--priority low`, nice 10 and best-effort I/O; `idle`, `normal`; `--no-priority-change`).
 - `--jobs auto` starts with a small pool and scales down when other load, pressure-stall data or free memory (`--min-free-memory`, default 512 MB) say the machine is busy.
 - `--max-cpu P` (duty cycling, approximate) and `--max-memory MB` (fewer workers; stops early and says "results may be incomplete" past 125 percent).
@@ -131,7 +131,7 @@ Verified on Linux: two simultaneous `scan --lock fail` runs on the same project,
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `include` | every `.dart` under the target | Roots or globs to scan. |
-| `exclude` | built-ins + yours | Built-ins: `.dart_tool`, `build`, `.saropa_scan`, `*.g.dart`, `*.freezed.dart`, `*.mocks.dart`. Your entries are added. |
+| `exclude` | built-ins + yours | Built-ins: `.dart_tool`, `build`, `.saropa/scan`, `*.g.dart`, `*.freezed.dart`, `*.mocks.dart`. Your entries are added. |
 | `severities` | none | Map `ruleId: info\|warning\|off`. |
 | `ignore` | `[]` | Rule ids to disable. |
 | `minConfidence` | `0.0` | Drop findings below this confidence. |
@@ -152,7 +152,7 @@ Verified on Linux: two simultaneous `scan --lock fail` runs on the same project,
 | --- | --- | --- |
 | `comment` | `brief` | `off`, `brief` (one comment above each fixed site) or `full`. |
 | `placement` | `above` | `above` or `eol` (end of line, used only where that is provably safe). |
-| `manifest` | `true` | Write `.saropa_scan/provenance/<runId>.json`. |
+| `manifest` | `true` | Write `.saropa/scan/provenance/<runId>.json`. |
 | `git.enabled` | `false` | Commit applied fixes (also switched on by `--git`, `--branch`, `--commit-per`). |
 | `git.branch` | off | `true` or a branch name; created before the fix. |
 | `git.commitPer` | `run` | `rule`, `cluster` or `run`. |
@@ -168,7 +168,7 @@ Environment: `SAROPA_SCAN_CATALOG=<dir>` points at a catalog directory. Catalog 
 
 ### State directory
 
-Every run may write `.saropa_scan/` inside the scanned project: cache, run log, `last_run.json`, history, undo journals, provenance manifests, the lock and reports. Because that directory sits inside a repository you may not trust, every read and write goes through one gateway (`lib/src/state_dir.dart`): a symlinked `.saropa_scan`, a symlinked entry below it or a path that leaves the project root is refused (reads return nothing, writes are skipped), and writes are atomic. Cache entries carry an HMAC-SHA256 tag keyed by a per-user secret stored outside the repository (`state_secret` in the user cache directory), so a cache file committed to a repository is ignored rather than trusted. `--no-log` leaves the directory untouched on `scan` and `dupes`. These protections come from a security re-check (`plans/scanner/research/16_security_recheck.md`); that document predates the fixes and lists other open items, so read its status before treating the tool as hardened against a hostile repository.
+Every run may write `.saropa/scan/` inside the scanned project: cache, run log, `last_run.json`, history, undo journals, provenance manifests, the lock and reports. Because that directory sits inside a repository you may not trust, every read and write goes through one gateway (`lib/src/state_dir.dart`): a symlinked `.saropa/scan`, a symlinked entry below it or a path that leaves the project root is refused (reads return nothing, writes are skipped), and writes are atomic. Cache entries carry an HMAC-SHA256 tag keyed by a per-user secret stored outside the repository (`state_secret` in the user cache directory), so a cache file committed to a repository is ignored rather than trusted. `--no-log` leaves the directory untouched on `scan` and `dupes`. These protections come from a security re-check (`plans/scanner/research/16_security_recheck.md`); that document predates the fixes and lists other open items, so read its status before treating the tool as hardened against a hostile repository.
 
 ## How matching works
 
@@ -201,7 +201,7 @@ Coverage today (`assets/catalog/VERIFICATION.md`): of 250 declared-`safe` patter
 
 Other protections:
 
-- `fix --dry-run` prints the unified diff and changes nothing. Each applied run is journalled under `.saropa_scan/undo/` and `fix --undo [--run-id id]` restores the files. Fixes refuse symlinked or out-of-tree targets; a journal that tries to write outside the project is rejected.
+- `fix --dry-run` prints the unified diff and changes nothing. Each applied run is journalled under `.saropa/scan/undo/` and `fix --undo [--run-id id]` restores the files. Fixes refuse symlinked or out-of-tree targets; a journal that tries to write outside the project is rejected.
 - Provenance: by default each fixed site gets a one-line comment (`// saropa_scan: <rule> (was: <old code>) [<hash>]`, remove them later with `comments strip`) and a manifest records file hashes before and after. With `--git` / `--commit-per` / `--branch` the fixes become commits with `Saropa-Scan-*` trailers (and optional notes, signing, co-author). `verify-provenance` checks the recorded hashes against the current tree; `revert` uses `git revert`. What this proves: that a commit was produced by this tool and what the files looked like right after. What it does not prove: that the change is correct, that the tool's catalog was trustworthy, or that nobody edited the trailers (a rebase or squash can drop them). `verify-provenance` also reports "drift" when a later commit, including a later scan commit touching the same file, changed a recorded file.
 - Nothing is executed by default. `catalog --verify` and `verify-equivalence` generate small Dart programs and run them; they refuse to run without `--allow-exec`. The child process gets a scrubbed environment (no inherited secrets, temporary HOME and working directory), output size limits and a hard timeout; extra imports given to `verify-equivalence --import` are limited to `dart:` core libraries and `package:saropa_dart_utils/...`. This is not an OS sandbox: network and filesystem are not isolated, so only run it on code you trust. The scanned project's `package_config.json` is never read unless you pass `--trust-repo-package-config`.
 - `share export` writes only hashes and rounded counts (no source, paths or repository name) to a local file; nothing is uploaded. `--preview` shows exactly what would be written.

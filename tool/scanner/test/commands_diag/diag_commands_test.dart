@@ -228,7 +228,7 @@ void main() {
       File(p.join(tmp.path, 'lib', 'b.dart')).writeAsStringSync('int y = 1;\n');
       File(p.join(tmp.path, 'saropa_scan.yaml'))
           .writeAsStringSync('minConfidence: 0.7\n');
-      await cli(<String>['scan', tmp.path]); // writes .saropa_scan/
+      await cli(<String>['scan', tmp.path]); // writes .saropa/scan/
       final j = jsonDecode(
         (await cli(<String>['doctor', tmp.path, '--json'])).$2,
       ) as Map<String, dynamic>;

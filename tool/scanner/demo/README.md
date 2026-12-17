@@ -70,7 +70,7 @@ compares against `test/e2e/golden/`.
 Captured on 2026-12-01 with a compiled executable (`saropa_scan` below stands for it; use
 `dart run bin/saropa_scan.dart` from `tool/scanner` to run from source). Paths are relative to
 `tool/scanner`; run everything on a **copy** (`cp -r demo /tmp/demo`), because every run writes
-`.saropa_scan/` and `fix` rewrites files in place.
+`.saropa/scan/` and `fix` rewrites files in place.
 
 ```
 saropa_scan scan demo
@@ -108,7 +108,7 @@ Notes:
   A `safe` rule only stays safe when `verification.json` proves it (see the README, Safety model).
 - With git: `git init` the copy, commit, then `saropa_scan fix demo --commit-per rule --branch auto`
   makes one commit per rule on a `saropa-scan/<timestamp>` branch (9 commits for the safe tier;
-  add `.saropa_scan/` to `.gitignore` and commit it first, since `--git` needs a clean tree);
+  add `.saropa/scan/` to `.gitignore` and commit it first, since `--git` needs a clean tree);
   `verify-provenance --root demo` (reports `ok`) and `revert --rule <id> --root demo --dry-run` work on them.
 - The compiled executable and `dart run` give the same findings for the demo; the catalog hash in the
   summary line (`#24e26015`, 543 rules, at the time of writing) tells you which catalog copy was used.

@@ -107,7 +107,7 @@ class StatsCommand implements SubcommandRunner {
       ..addFlag(
         'record',
         defaultsTo: true,
-        help: 'Append this run to .saropa_scan/history for the trend',
+        help: 'Append this run to .saropa/scan/history for the trend',
       )
       ..addFlag(
         'history',

@@ -21,6 +21,7 @@ import '../governor/governor.dart';
 import '../json_access.dart';
 import '../runner_api.dart';
 import 'diag_common.dart';
+import '../state_dir.dart';
 
 /// Requirements of this repository (saropa_dart_utils) for adopters. Read from
 /// its pubspec when it can be located, else these built-in defaults apply.
@@ -826,7 +827,7 @@ DoctorCheck _lowPriority(String root, ScanConfig cfg) {
 // --- cache ----------------------------------------------------------------------------------
 
 DoctorCheck _cache(String root, RunContext c, ScanConfig cfg) {
-  final dir = Directory(p.join(root, '.saropa_scan', 'cache'));
+  final dir = Directory(p.join(root, stateDirName, 'cache'));
   if (!dir.existsSync()) {
     return DoctorCheck(
       'cache',
@@ -870,7 +871,7 @@ DoctorCheck _cache(String root, RunContext c, ScanConfig cfg) {
     corrupt > 0 ? 'warn' : 'ok',
     '${files.length} cache file(s), $entries entries${corrupt > 0 ? ', $corrupt corrupt' : ''}',
     hint: corrupt > 0
-        ? 'delete .saropa_scan/cache; it is rebuilt automatically'
+        ? 'delete .saropa/scan/cache; it is rebuilt automatically'
         : null,
     data: <String, dynamic>{
       'files': files.length,
@@ -890,7 +891,7 @@ DoctorCheck _cache(String root, RunContext c, ScanConfig cfg) {
 // --- last run ---------------------------------------------------------------------------------------
 
 DoctorCheck _lastRun(String root) {
-  final f = File(p.join(root, '.saropa_scan', 'last_run.json'));
+  final f = File(p.join(root, stateDirName, 'last_run.json'));
   if (!f.existsSync())
     return DoctorCheck(
       'last-run',
@@ -920,7 +921,7 @@ DoctorCheck _lastRun(String root) {
     return DoctorCheck(
       'last-run',
       'warn',
-      '.saropa_scan/last_run.json is unreadable',
+      '$stateDirName/last_run.json is unreadable',
       hint: 'delete it; the next run rewrites it',
     );
   }
@@ -1008,11 +1009,11 @@ DoctorCheck _environment(String root, RunContext c) {
   final gi = File(p.join(root, '.gitignore'));
   final ignored = gi.existsSync() &&
       gi.readAsLinesSync().any(
-            (l) => RegExp(r'^/?\.saropa_scan/?\*{0,2}$').hasMatch(l.trim()),
+            (l) => RegExp(r'^/?\.saropa(/scan|_scan)/?\*{0,2}$').hasMatch(l.trim()),
           );
   var writable = false;
   try {
-    final d = Directory(p.join(root, '.saropa_scan'));
+    final d = Directory(p.join(root, stateDirName));
     final base = d.existsSync() ? d : Directory(root);
     final t = File(p.join(base.path, '.doctor_probe_$pid'))
       ..writeAsStringSync('x');
@@ -1025,7 +1026,7 @@ DoctorCheck _environment(String root, RunContext c) {
       (Platform.numberOfProcessors > 1 ? Platform.numberOfProcessors - 1 : 1);
   final lines = <String>[
     'git: ${git ? 'available' : 'not found (--changed-since needs it)'}',
-    '.gitignore lists .saropa_scan/: $ignored',
+    '.gitignore lists .saropa/scan/: $ignored',
     'cache/log directory writable: $writable',
     'jobs: $jobs (${Platform.numberOfProcessors} cores)',
   ];
@@ -1041,7 +1042,7 @@ DoctorCheck _environment(String root, RunContext c) {
     hint: !writable
         ? 'the project directory is read-only: use --no-cache and --no-log'
         : (!ignored
-            ? 'add `.saropa_scan/` to .gitignore'
+            ? 'add `.saropa/scan/` to .gitignore'
             : (!git ? 'install git' : null)),
     data: <String, dynamic>{
       'git': git,

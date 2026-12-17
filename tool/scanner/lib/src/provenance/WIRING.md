@@ -9,7 +9,7 @@ Everything lives in `lib/src/provenance/` (import `provenance.dart`). Nothing el
 provenance:
   comment: brief          # off | brief | full          (default brief)
   placement: above        # above | eol                 (default above)
-  manifest: true          # write .saropa_scan/provenance/<runId>.json (default true)
+  manifest: true          # write .saropa/scan/provenance/<runId>.json (default true)
   git:
     enabled: false        # true == always pass --git
     branch: false         # true or a name; true => saropa-scan/<yyyyMMddTHHmmssZ>
@@ -135,7 +135,7 @@ already within 3 lines above, and a finding whose result is already in place is 
 
 ## 7. Provenance manifest and `verify-provenance`
 
-`.saropa_scan/provenance/<stepId>.json` (usually git-ignored; force-added into the commit so `git show <rev>:...` works):
+`.saropa/scan/provenance/<stepId>.json` (usually git-ignored; force-added into the commit so `git show <rev>:...` works):
 `schema, runId, session, step, createdAt, tool{name,version}, catalog{hash,version}, rules, assurance[],
 files[{path, beforeHash, afterHash, afterBlob}], edits[{file, ruleId, range, assurance, beforeHash, afterHash}], digest`.
 Hashes are `sha256:` over raw bytes (edit hashes: over the replaced / replacement text). `afterBlob` is the git blob id

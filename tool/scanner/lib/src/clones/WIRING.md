@@ -15,8 +15,8 @@ o = o.copyWith(                                              // only the flags t
   ignoreIdentifiers: .., ignoreTypes: .., callOrderSignificant: .., crossFileOnly: ..,
   includeTests: .., excludeBoilerplate: .., minStatements: .., minOccurrences: ..,
   explainRatio: .., minInterest: ..);
-await CloneRunner(jobs: j).run(root: r, options: o, graphPath: '.saropa_scan/clone_graph.json',
-                               registryPath: '.saropa_scan/clone_ids.json', ...existing args);
+await CloneRunner(jobs: j).run(root: r, options: o, graphPath: '.saropa/scan/clone_graph.json',
+                               registryPath: '.saropa/scan/clone_ids.json', ...existing args);
 ```
 `options` supersedes `minStatements/minOccurrences/similarity` when given.
 `o.describe()` gives the UI label ("balanced +2").

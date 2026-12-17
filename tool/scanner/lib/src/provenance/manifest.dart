@@ -1,4 +1,4 @@
-/// Tool provenance manifest: `.saropa_scan/provenance/<stepId>.json`.
+/// Tool provenance manifest: `.saropa/scan/provenance/<stepId>.json`.
 ///
 /// Records what the TOOL did (file/edit hashes, rule, assurance, catalog and
 /// tool versions). The digest (SHA-256 of the canonical JSON without the
@@ -17,6 +17,7 @@ import '../fix/journal.dart' show atomicWrite, safeProjectPath;
 import '../fix/text_utils.dart';
 import 'comments.dart' show kProvenanceEditKey;
 import 'hashing.dart';
+import '../state_dir.dart' show stateDirName;
 import '../json_access.dart'; // jsonReq/jsonOpt: lint-clean JSON reads
 
 const int kManifestSchema = 1;
@@ -219,12 +220,12 @@ String computeManifestDigest(Map<String, dynamic> m) =>
     digestOf(Map<String, dynamic>.of(m)..remove('digest'));
 
 /// Root-relative path of a manifest.
-String manifestRelPath(String stepId) => '.saropa_scan/provenance/$stepId.json';
+String manifestRelPath(String stepId) => '$stateDirName/provenance/$stepId.json';
 
 /// Writes the sealed manifest; returns its root-relative path.
 String writeManifest(String root, Map<String, dynamic> sealed) {
   final String rel = manifestRelPath('${sealed['runId']}');
-  // `.saropa_scan` lives in the untrusted repo: refuse symlinked components
+  // `.saropa/scan` lives in the untrusted repo: refuse symlinked components
   // (UnsafePathException) before creating directories or writing.
   safeProjectPath(root, rel);
   Directory(p.dirname(p.join(root, rel))).createSync(recursive: true);
@@ -237,13 +238,13 @@ String writeManifest(String root, Map<String, dynamic> sealed) {
 }
 
 /// Reads the before/after bytes of a FixRunner run from its undo journal
-/// (`.saropa_scan/undo/<fixRunId>`) and the current files.
+/// (`.saropa/scan/undo/<fixRunId>`) and the current files.
 ({Map<String, List<int>> before, Map<String, List<int>> after}) readRunBytes(
   String root,
   String fixRunId,
 ) {
   final Directory dir = Directory(
-    p.join(root, '.saropa_scan', 'undo', fixRunId),
+    p.join(root, stateDirName, 'undo', fixRunId),
   );
   final Map<String, dynamic> m = jsonDecode(
     File(p.join(dir.path, 'manifest.json')).readAsStringSync(),

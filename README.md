@@ -413,7 +413,7 @@ Known limitations:
 - **Problems panel**: one diagnostic per finding (`source: saropa_scan`, `code: <ruleId>`), capped by `saropaUtils.maxFindings`.
 - **Quick fixes**: "Replace with ...", "Replace all <rule> in file", "Replace all <rule> in workspace (safe only)", "Ignore <rule> here". When a finding says its util needs a newer `saropa_dart_utils` than installed, the fix is "Upgrade package then replace" (runs the upgrade, then applies the fix). The scanner is expected to provide the requirement as `requiresVersion` (also read: `minUtilVersion`, `sinceVersion`, `needsUpgrade.minVersion`); without it nothing is marked.
 - **Report screen**: headline "N opportunities to use saropa_dart_utils", a `saropa_dart_utils <version> (catalog built for <version>)` line, the scanner in use and its version; section 1 opportunities by util and location, section 2 repeated-code clusters, then breakdowns, adoption trend and JSON/Markdown/CSV export.
-- **Version sync** (below), **Doctor**, **Explain This Finding**, **Add to Exclude List**, `.saropa_scan/` logs.
+- **Version sync** (below), **Doctor**, **Explain This Finding**, **Add to Exclude List**, `.saropa/scan/` logs.
 - **Startup self-check**: after an install or update, `saropa_scan doctor` runs in the background. Nothing is shown when the scanner runs (one log line). A failure, including a scanner that gives no answer within 120 seconds, is retried on later activations, at least 5 minutes apart; the third one shows a single warning with "Show Log", "Set Up" and "Copy Diagnostics". It runs only in a trusted workspace and adds no prompt of its own.
 - **Copy Diagnostics**: puts scanner and `doctor` details on the clipboard. The home directory is shown as `~`, the account name as `<user>` (very short or ordinary names such as `admin` are left as they are) and recognizable secrets (known token formats, credentials in URLs and headers, `password=`-style pairs, private keys) as `<redacted>`. The matching is by pattern: check the text before sharing it.
 - **Scanner setup check**: "Set Up Scanner" and a first build launch the scanner before reporting success; when it does not run, the warning names what repairs it. On the `dart run` fallback, "Set Up Scanner" first asks, naming the command and folder, then allows 5 minutes with a cancel button.
@@ -535,7 +535,7 @@ Stable deep-link command ids: `saropaUtils.revealFinding {id}`, `saropaUtils.fix
 ### Troubleshooting
 
 - **Nothing happens / "scanning is disabled"**: trust the workspace (Manage Workspace Trust).
-- **Scan fails to start**: check the scanner line in the Report (which CLI is used), then run "Saropa Utils: Doctor". Check `saropaUtils.scannerPath` points at the scanner package and `dart pub get` was run there; check the output channel and "Show Run Log" (`.saropa_scan/run.log`).
+- **Scan fails to start**: check the scanner line in the Report (which CLI is used), then run "Saropa Utils: Doctor". Check `saropaUtils.scannerPath` points at the scanner package and `dart pub get` was run there; check the output channel and "Show Run Log" (`.saropa/scan/run.log`).
 - **Settings in the workspace are ignored**: `command`, `scannerPath`, `cli.path`, `changedSince` and the `fix.*` options only work from user settings.
 - **View is missing**: it appears only in workspaces containing a `pubspec.yaml`.
 - **Too few findings**: lower `minConfidence`; tests, examples and tooling are reported as low priority by default (`lowPriority.mode`).

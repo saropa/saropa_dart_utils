@@ -119,7 +119,7 @@ void main() {
       expect(rep.steps.single.fix.dryRun, isTrue);
       expect(rep.steps.single.fix.diff, contains('// saropa_scan:'));
       expect(File('${d.path}/lib/a.dart').readAsStringSync(), kA);
-      expect(Directory('${d.path}/.saropa_scan').existsSync(), isFalse);
+      expect(Directory('${d.path}/.saropa/scan').existsSync(), isFalse);
     });
   });
 

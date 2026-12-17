@@ -74,7 +74,7 @@ are computed on first use. `LibMatchOptions.candidates` is part of the per-file 
 `--index` file; `--lib` dir (built, cached); prebuilt `assets/catalog/libindex.json`
 (`defaultCatalogDir()`, honours `SAROPA_SCAN_CATALOG`); embedded copy
 (`builtinCatalogTexts()['libindex.json']`); `SAROPA_DART_UTILS_LIB`; the installed package found via
-`<root>/.dart_tool/package_config.json` (built, cached in `.saropa_scan/libindex/index-v<N>-<hash>.json`,
+`<root>/.dart_tool/package_config.json` (built, cached in `.saropa/scan/libindex/index-v<N>-<hash>.json`,
 keyed by the content hash of `lib/`). A pure project therefore needs neither the util sources nor
 a prebuilt artefact when the pub package is installed.
 
@@ -101,9 +101,9 @@ anti-unifier in `clones/au/`: implement `Unifier` on top of it (template tokens 
 
 ## Caches and efficiency
 
-* `.saropa_scan/libmatch/cache.json`: per-file findings keyed by sha1(content) under one key of
+* `.saropa/scan/libmatch/cache.json`: per-file findings keyed by sha1(content) under one key of
   (index version, lib hash, option string); a changed file, index or threshold invalidates only
-  what it must. `.saropa_scan/libindex/`: built index per lib content hash.
+  what it must. `.saropa/scan/libindex/`: built index per lib content hash.
 * Files are processed one at a time (bounded memory), files > 1 MB skipped, excludes / `.gitignore` /
   `lowPriority` (`skip` drops, `low` scales confidence and downgrades `safe`) as in the main scan,
   the util package's own `lib/` is skipped, progress via `RunContext.progress` (`libmatch` phase).

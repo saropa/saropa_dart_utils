@@ -65,7 +65,7 @@ void main() {
       ),
       now: DateTime.utc(2026, 1, 2),
     );
-    File('${d.path}/.saropa_scan/history/adoption_zzz.json')
+    File('${d.path}/.saropa/scan/history/adoption_zzz.json')
         .writeAsStringSync('{bad');
     final List<TrendPoint> t = loadAdoptionTrend(d.path);
     expect(t.length, 2);

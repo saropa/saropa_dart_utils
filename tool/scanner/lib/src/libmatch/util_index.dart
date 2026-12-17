@@ -268,7 +268,7 @@ String? installedUtilsLib(String projectRoot) {
 
 /// Finds the util index. Order: [explicitIndex] file, [libDir] (built, cached),
 /// the prebuilt `assets/catalog/libindex.json`, the installed package found
-/// through package_config.json (built, cached under `.saropa_scan/libindex/`).
+/// through package_config.json (built, cached under `.saropa/scan/libindex/`).
 Future<LibIndexLoad> loadLibIndex({
   String? explicitIndex,
   String? libDir,

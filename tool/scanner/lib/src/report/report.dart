@@ -612,9 +612,9 @@ String render(
   }
 }
 
-/// Project log under `<root>/.saropa_scan/`: last_run.json, run.log, history/.
+/// Project log under `<root>/.saropa/scan/`: last_run.json, run.log, history/.
 class ProjectLog {
-  ProjectLog(this.root) : dir = p.join(root, '.saropa_scan');
+  ProjectLog(this.root) : dir = p.join(root, stateDirName);
 
   final String root;
   final String dir;
@@ -639,7 +639,7 @@ class ProjectLog {
             ..['elapsedMs'] = elapsed.inMilliseconds
             ..['errors'] = errors;
       final text = '${_pretty.convert(doc)}\n';
-      // All writes go through the state gateway: symlinked .saropa_scan (or files in it) are refused.
+      // All writes go through the state gateway: symlinked .saropa/scan (or files in it) are refused.
       if (!writeStateText(root, 'last_run.json', text)) return;
       final stamp = ts.toIso8601String().replaceAll(RegExp(r'[:.]'), '-');
       writeStateText(root, p.join('history', '$stamp.json'), text);

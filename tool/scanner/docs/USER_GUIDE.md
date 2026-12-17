@@ -24,7 +24,7 @@ saropa_scan fix path/to/project --dry-run  # prints the diff
 saropa_scan fix path/to/project            # applies the safe tier
 ```
 
-The project root is the nearest ancestor of the target that contains `saropa_scan.yaml` or `pubspec.yaml`. Add `.saropa_scan/` to `.gitignore`.
+The project root is the nearest ancestor of the target that contains `saropa_scan.yaml` or `pubspec.yaml`. Add `.saropa/scan/` to `.gitignore`.
 
 Exit codes for every command: `0` clean, `1` findings at or above `--fail-on`, `2` error (bad option, path not found, empty catalog), `75` another scan holds the project lock or machine slot, `130` / `143` interrupted.
 
@@ -49,7 +49,7 @@ Exit codes for every command: `0` clean, `1` findings at or above `--fail-on`, `
 | `--config <file>` | Path to `saropa_scan.yaml` |
 | `--low-priority skip\|low\|normal` | Treatment of tests, examples and tooling (default: config) |
 | `--catalog-dir <dir>` | Use this catalog instead of the built-in rules |
-| `--no-log` | Do not write the `.saropa_scan/` project log |
+| `--no-log` | Do not write the `.saropa/scan/` project log |
 
 Shared by `scan`, `fix`, `dupes` and `libmatch`: `--progress jsonl|bar|none|auto`, `-j/--jobs auto|N`, `--no-cache`, `--no-gitignore`, `--exclude <glob>`, `--exclude-from <file>`, `--max-file-bytes`, `--lenient-verification` and the resource flags (see Resource governor below).
 
@@ -61,7 +61,7 @@ Output: text lines `file:line:col: severity: message (ruleId) [fix:tier]`, then 
 
 ### Speed: cache, jobs, gitignore, excludes
 
-- Cache: `.saropa_scan/cache/scan-v1-<key>.json` stores per-file findings keyed by path and SHA-1 of the content, sealed with an HMAC keyed by a per-user secret kept outside the repository (a cache file from elsewhere is ignored). `<key>` hashes the tool version, the catalog and the findings-relevant config (`severities`, `ignore`, `minConfidence`), so changing any of them starts a fresh cache and removes the stale one. `lowPriority*` settings are applied after the cache and never invalidate it. A pre-filter skips parsing files that cannot match any active rule. `dupes` is not cached.
+- Cache: `.saropa/scan/cache/scan-v1-<key>.json` stores per-file findings keyed by path and SHA-1 of the content, sealed with an HMAC keyed by a per-user secret kept outside the repository (a cache file from elsewhere is ignored). `<key>` hashes the tool version, the catalog and the findings-relevant config (`severities`, `ignore`, `minConfidence`), so changing any of them starts a fresh cache and removes the stale one. `lowPriority*` settings are applied after the cache and never invalidate it. A pre-filter skips parsing files that cannot match any active rule. `dupes` is not cached.
 - `--jobs auto` (default) adapts the worker count to machine load; `--jobs N` uses N isolates as given. Output order is the same either way.
 - `.gitignore` files (root, nested, `.git/info/exclude`) are honoured; ignored directories are never walked. `--no-gitignore` turns that off.
 - `--exclude` / `--exclude-from` add globs for one run; `saropa_scan exclude add <glob>` persists one in `saropa_scan.yaml`, `exclude list [--all] [--json]` shows them, `exclude remove <glob>` removes one. Only the `exclude:` list is edited; comments and other lines are kept.
@@ -77,7 +77,7 @@ Output: text lines `file:line:col: severity: message (ruleId) [fix:tier]`, then 
 | `--low-priority ...` | As for `scan` |
 | `--undo [--run-id id]` | Undo the latest run, or a named one |
 | `--comment off\|brief\|full`, `--comment-placement above\|eol` | Comment left at each fixed site (default `brief`, above the line) |
-| `--[no-]provenance-manifest` | Write `.saropa_scan/provenance/<runId>.json` (default on) |
+| `--[no-]provenance-manifest` | Write `.saropa/scan/provenance/<runId>.json` (default on) |
 | `--[no-]git`, `--branch [name\|auto]`, `--commit-per rule\|cluster\|run`, `--allow-dirty`, `--sign auto\|always\|never`, `--sign-key`, `--[no-]notes`, `--co-author "Name <email>"` | Commit the fixes with provenance trailers (see below) |
 
 1. `fix --dry-run` prints the unified diff. Imports are added automatically.
@@ -127,8 +127,8 @@ The matcher is structural. Expect whole-function copies to be found far more rel
 
 ## Reports and project health
 
-- `stats [--json] [--badge file.svg|file.json] [--top N] [--min-adoption PCT] [--history]` reports an adoption score (adopted vs still-replaceable), the lowest packages and files, an effort estimate, and records a trend in `.saropa_scan/history`.
-- `heatmap [-o file.html] [--json]` writes an HTML treemap (default `.saropa_scan/heatmap.html`).
+- `stats [--json] [--badge file.svg|file.json] [--top N] [--min-adoption PCT] [--history]` reports an adoption score (adopted vs still-replaceable), the lowest packages and files, an effort estimate, and records a trend in `.saropa/scan/history`.
+- `heatmap [-o file.html] [--json]` writes an HTML treemap (default `.saropa/scan/heatmap.html`).
 - `helpers [--json] [-o findings.json]` finds project-local helpers that re-implement a util (delete the helper, redirect callers).
 - `tests [--findings f.json] [--duplicates] [--json]` classifies the project's tests against proposed replacements (report only). `upstream [util-id|hash] --out dir --consent` writes a scrubbed test pack for `saropa_dart_utils`; nothing is posted. `ulf <index|stats|lookup|dupes|...>` is a prototype of the unified hash index.
 - `search <words> [-n N] [--capabilities CAPABILITIES.md]` finds utils by intent.
@@ -139,7 +139,7 @@ The matcher is structural. Expect whole-function copies to be found far more rel
 
 ## Configuration: saropa_scan.yaml
 
-Paths are relative to the file. Globs: `*` (no `/`), `**` (any), `?`. The full key table (including the `provenance:` section) is in the README. Summary of defaults: `include` all `.dart`; built-in excludes (`.dart_tool`, `build`, `.saropa_scan`, generated `*.g.dart`, `*.freezed.dart`, `*.mocks.dart`); `minConfidence: 0.0`; `failOn: info`; `lowPriority` for tests, `integration_test`, `example`, `benchmark`, `tool`; `lowPriorityMode: low`; `lowPriorityFactor: 0.5`; `catalog: []`.
+Paths are relative to the file. Globs: `*` (no `/`), `**` (any), `?`. The full key table (including the `provenance:` section) is in the README. Summary of defaults: `include` all `.dart`; built-in excludes (`.dart_tool`, `build`, `.saropa/scan`, generated `*.g.dart`, `*.freezed.dart`, `*.mocks.dart`); `minConfidence: 0.0`; `failOn: info`; `lowPriority` for tests, `integration_test`, `example`, `benchmark`, `tool`; `lowPriorityMode: low`; `lowPriorityFactor: 0.5`; `catalog: []`.
 
 ## Suppression
 
@@ -157,8 +157,8 @@ Code matching `lowPriority` globs: `skip` = not scanned; `low` = info severity, 
 saropa_scan scan --write-baseline saropa_baseline.json                       # adopt: record today's findings
 saropa_scan scan --baseline saropa_baseline.json --fail-on warning           # CI: only new findings fail
 saropa_scan ci init                                                          # write .github/workflows/saropa_scan.yml
-saropa_scan ci check --baseline .saropa_scan/baseline.json --annotations     # fail only on NEW findings
-saropa_scan ci check --write-baseline .saropa_scan/baseline.json            # accept everything, exit 0
+saropa_scan ci check --baseline .saropa/scan/baseline.json --annotations     # fail only on NEW findings
+saropa_scan ci check --write-baseline .saropa/scan/baseline.json            # accept everything, exit 0
 saropa_scan hooks install                                                    # pre-commit: scan staged files only
 ```
 
@@ -183,7 +183,7 @@ Scan-on-save integrations should pass `--lock fail` and treat exit 75 as "alread
 
 ## Project log
 
-Every run writes `.saropa_scan/` (all access goes through a gateway that refuses symlinks and path escapes): `last_run.json`, `run.log`, `history/<timestamp>.json`, `cache/`, and for fixes `undo/` and `provenance/` (plus `libmatch/` caches, `scan.lock` while a scan runs, and `heatmap.html`, `share.json`, `baseline.json` when those commands run). Use `--no-log` on `scan`/`dupes` to leave the directory untouched.
+Every run writes `.saropa/scan/` (all access goes through a gateway that refuses symlinks and path escapes): `last_run.json`, `run.log`, `history/<timestamp>.json`, `cache/`, and for fixes `undo/` and `provenance/` (plus `libmatch/` caches, `scan.lock` while a scan runs, and `heatmap.html`, `share.json`, `baseline.json` when those commands run). Use `--no-log` on `scan`/`dupes` to leave the directory untouched.
 
 ## Troubleshooting
 

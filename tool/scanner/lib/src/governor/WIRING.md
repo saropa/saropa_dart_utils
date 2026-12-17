@@ -23,7 +23,7 @@ Per command (`scan`, `dupes`, `fix`; not `doctor`, `explain`, ...), around the r
         fingerprint: <sha1 of the args that change the result: paths, rules, confidence; NOT format/progress/jobs>);
     final acq = await session.acquire();          // lock + machine slot + low priority + --defer-if-busy
     if (acq.attached) {                           // --lock attach: the other scan finished
-      // Fast path: stream acq.lastRunPath (a complete .saropa_scan/last_run.json) for --format json.
+      // Fast path: stream acq.lastRunPath (a complete .saropa/scan/last_run.json) for --format json.
       // Otherwise just fall through to a normal scan: the cache is warm, so it is nearly free:
       //   final again = await session.acquire();
     } else if (!acq.mayScan) {
@@ -40,7 +40,7 @@ heartbeat window or immediately by dead pid). Add `75` to the exit-code table in
 The extension should pass `--lock fail` for scan-on-save (treat 75 as "already running, skip") and
 `--lock attach` for explicit user scans, plus `--progress jsonl`.
 
-`--no-log`: the session removes `.saropa_scan/` on release if it created it and left it empty.
+`--no-log`: the session removes `.saropa/scan/` on release if it created it and left it empty.
 
 ## 2. scan.dart (`runScanAsync`, `_runPool`)
 

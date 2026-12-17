@@ -22,7 +22,7 @@ Future<(int, String, String)> cli(List<String> args) async {
 Directory project({Map<String, String> extra = const <String, String>{}}) {
   final Directory d = makeRepo(<String, String>{
     'pubspec.yaml': 'name: demo\n',
-    '.gitignore': '.saropa_scan/\n',
+    '.gitignore': '.saropa/scan/\n',
     for (final String n in <String>['a.dart', 'b.dart'])
       'lib/$n': File('test/fixtures/sample/lib/$n').readAsStringSync(),
     ...extra,

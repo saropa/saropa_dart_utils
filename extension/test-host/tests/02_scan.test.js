@@ -79,7 +79,7 @@ describe('scan flow against the real compiled scanner (trusted workspace)', func
     await vscode.commands.executeCommand('saropaUtils.doctor');
   });
 
-  it('showRunLog opens .saropa_scan/run.log', async () => {
+  it('showRunLog opens .saropa/scan/run.log', async () => {
     await vscode.commands.executeCommand('saropaUtils.showRunLog');
     const ed = vscode.window.activeTextEditor;
     assert.ok(ed && /run\.log$/.test(ed.document.uri.fsPath), `active editor: ${ed && ed.document.uri.fsPath}`);

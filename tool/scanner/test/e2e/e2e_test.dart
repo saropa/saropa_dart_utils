@@ -41,7 +41,7 @@ Directory copyDemo({bool includeKnownBugFile = false}) {
     demoSrc,
   ).listSync(recursive: true).whereType<File>()) {
     final rel = p.relative(f.path, from: demoSrc);
-    if (rel.startsWith('.saropa_scan') || rel.startsWith('.dart_tool'))
+    if (rel.startsWith('.saropa/scan') || rel.startsWith('.dart_tool'))
       continue;
     if (!includeKnownBugFile && p.posix.joinAll(p.split(rel)) == knownBugFile)
       continue;
@@ -54,7 +54,7 @@ Directory copyDemo({bool includeKnownBugFile = false}) {
 
 Map<String, String> snapshot(Directory d) => <String, String>{
       for (final f in d.listSync(recursive: true).whereType<File>())
-        if (!p.relative(f.path, from: d.path).startsWith('.saropa_scan'))
+        if (!p.relative(f.path, from: d.path).startsWith('.saropa/scan'))
           p.relative(f.path, from: d.path): f.readAsStringSync(),
     };
 
@@ -585,7 +585,7 @@ void main() {
       expect(r.code, 0, reason: r.err);
       expect(snapshot(d), before);
       expect(
-        Directory(p.join(d.path, '.saropa_scan', 'undo')).existsSync(),
+        Directory(p.join(d.path, '.saropa', 'scan', 'undo')).existsSync(),
         isFalse,
       );
       expectGolden('fix_dry_run_safe.diff', r.out);
@@ -885,11 +885,11 @@ void main() {
 
   group('project log', () {
     test(
-        'scan and dupes create .saropa_scan/{last_run.json,run.log,history/*.json}',
+        'scan and dupes create .saropa/scan/{last_run.json,run.log,history/*.json}',
         () async {
       final d = copyDemo();
       expect((await cli(<String>['scan', d.path, '-f', 'json'])).code, 1);
-      final dir = Directory(p.join(d.path, '.saropa_scan'));
+      final dir = Directory(p.join(d.path, '.saropa', 'scan'));
       expect(dir.existsSync(), isTrue);
       final last = jsonDecode(
         File(p.join(dir.path, 'last_run.json')).readAsStringSync(),
@@ -913,14 +913,14 @@ void main() {
     test('--no-log writes nothing', () async {
       final d = copyDemo();
       await cli(<String>['scan', d.path, '--no-log']);
-      expect(Directory(p.join(d.path, '.saropa_scan')).existsSync(), isFalse);
+      expect(Directory(p.join(d.path, '.saropa', 'scan')).existsSync(), isFalse);
     });
 
-    test('fix writes an undo journal under .saropa_scan/undo', () async {
+    test('fix writes an undo journal under .saropa/scan/undo', () async {
       final d = copyDemo();
       await cli(<String>['fix', d.path]);
       expect(
-        Directory(p.join(d.path, '.saropa_scan', 'undo')).listSync(),
+        Directory(p.join(d.path, '.saropa', 'scan', 'undo')).listSync(),
         isNotEmpty,
       );
     });

@@ -108,7 +108,10 @@ bugs/lints.json
 # Scanner binaries copied in by the release workflow (never committed)
 extension/bin/
 
-# Scanner run output (cache, history, logs): never committed
+# Scanner run output (cache, history, logs): never committed. Only the scanner's own
+# child of .saropa/ is ignored (other tools keep data there). The legacy pre-2.4 path
+# stays listed so an un-migrated directory is still ignored.
+.saropa/scan/
 .saropa_scan/
 
 # Release extension package built by scripts/publish.py (kept in project root)

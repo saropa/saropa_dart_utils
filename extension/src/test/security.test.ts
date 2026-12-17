@@ -106,8 +106,8 @@ describe('path validation', () => {
     const f = (file: string): object => ({ kind: 'replaceable', ruleId: 'r', file, message: 'm', severity: 'info', range: { startLine: 1, startCol: 1, endLine: 1, endCol: 2 } });
     expect(parseFindings(JSON.stringify([f('lib/a.dart'), f('../../etc/passwd'), f('/abs')]))).toHaveLength(1);
   });
-  it('caps and validates .saropa_scan JSON', () => {
-    const dir = path.join(root, '.saropa_scan'); fs.mkdirSync(dir, { recursive: true });
+  it('caps and validates .saropa/scan JSON', () => {
+    const dir = path.join(root, '.saropa', 'scan'); fs.mkdirSync(dir, { recursive: true });
     const lr = path.join(dir, 'last_run.json');
     fs.writeFileSync(lr, JSON.stringify({ findings: [{ bad: 1 }, { kind: 'replaceable', ruleId: 'r', file: '../x', message: 'm', range: { startLine: 1, startCol: 1, endLine: 1, endCol: 1 } }] }));
     expect(readLastRun(root)).toEqual([]);

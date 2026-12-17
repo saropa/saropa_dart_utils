@@ -16,6 +16,7 @@ import 'platform.dart';
 import 'priority.dart';
 import 'progress_events.dart';
 import 'sampler.dart';
+import '../state_dir.dart';
 
 enum AcquireStatus { acquired, attached, busy, timeout }
 
@@ -223,7 +224,7 @@ class Governor {
     final co = await detector.detect(force: true);
     final (plan, _) = await _plan();
     final lock = FileLease(
-      p.join(root, '.saropa_scan', 'scan.lock'),
+      p.join(root, stateDirName, 'scan.lock'),
       staleAfter: options.staleAfter,
     ).read();
     final slots = <Map<String, dynamic>>[];
@@ -242,7 +243,7 @@ class Governor {
       'platform': Platform.operatingSystem,
       'pid': pid,
       'projectLock': <String, dynamic>{
-        'path': p.join(root, '.saropa_scan', 'scan.lock'),
+        'path': p.join(root, stateDirName, 'scan.lock'),
         'held': lock != null && !lock.stale,
         if (lock != null) ...lock.toJson(),
       },
@@ -302,14 +303,19 @@ class GovernorSession {
   bool _released = false;
   bool _dirExisted = true;
 
+  /// Whether the shared `.saropa` parent existed before this run: the lock
+  /// recreates it, and a `--no-log` run must not leave an empty one behind
+  /// (it is only removed when empty, so other tools' data is never touched).
+  bool _parentExisted = true;
+
   /// Workers currently allowed (updated by [onBatch]).
   int get jobs => _jobs;
 
   /// True when the memory budget forced an early stop: report "results may be incomplete".
   bool get incomplete => _incomplete;
 
-  String get lockPath => p.join(root, '.saropa_scan', 'scan.lock');
-  String get lastRunPath => p.join(root, '.saropa_scan', 'last_run.json');
+  String get lockPath => p.join(root, stateDirName, 'scan.lock');
+  String get lastRunPath => p.join(root, stateDirName, 'last_run.json');
 
   void _say(String msg) {
     final e = err;
@@ -332,7 +338,11 @@ class GovernorSession {
     }
     final notes = <String>[];
     final sw = Stopwatch()..start();
-    _dirExisted = Directory(p.join(root, '.saropa_scan')).existsSync();
+    // Relocate a legacy `.saropa_scan` BEFORE the existence probe, otherwise a
+    // migrated dir would look freshly created and be deleted on release.
+    migrateLegacyState(root);
+    _dirExisted = Directory(p.join(root, stateDirName)).existsSync();
+    _parentExisted = Directory(p.join(root, stateParentDirName)).existsSync();
 
     if (_o.lock != LockPolicy.off) {
       final r = await _acquireProject(notes, sw);
@@ -638,10 +648,18 @@ class GovernorSession {
     _slot = null;
     if (!_dirExisted) {
       try {
-        Directory(p.join(root, '.saropa_scan'))
+        Directory(p.join(root, stateDirName))
             .deleteSync(); // non-recursive: only if we left it empty (--no-log)
       } on Object {
         // not empty or already gone
+      }
+      if (!_parentExisted) {
+        try {
+          Directory(p.join(root, stateParentDirName))
+              .deleteSync(); // non-recursive: only when nothing else lives there
+        } on Object {
+          // other tools' data present or already gone
+        }
       }
     }
   }

@@ -208,7 +208,7 @@
       "id": "environment",
       "status": "ok",
       "summary": "git ok, writable true, jobs 3",
-      "hint": "add `.saropa_scan/` to .gitignore",
+      "hint": "add `.saropa/scan/` to .gitignore",
       "data": {
         "git": true,
         "gitignoreHasScanDir": false,
@@ -216,7 +216,7 @@
         "jobs": 3,
         "lines": [
           "git: available",
-          ".gitignore lists .saropa_scan/: false",
+          ".gitignore lists .saropa/scan/: false",
           "cache/log directory writable: true",
           "jobs: 3 (4 cores)"
         ]

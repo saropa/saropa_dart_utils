@@ -30,7 +30,7 @@ The single interchange record is `Finding`; JSON, JSONL, SARIF and the extension
 | `clones/`, `hash/` | Duplicate detection for `dupes`: block extraction, normalisation, fingerprints, token-LCS verification, clustering, `noise/` filters (generated code, data tables, test/docs paths, tiny and boilerplate clusters), suggested helper signature. |
 | `libmatch/`, `ulf/`, `inline/`, `assure/`, `canon/` | Library matching: util index, candidate providers (k-gram, unified logic fingerprint hashes), alignment and argument binding, inlining round trip and assurance grading. `ulf` is also exposed as a prototype command. |
 | `governor/` | Project lock, machine slots, process priority, adaptive worker count, CPU and memory budgets, coexistence with the analysis server and saropa_lints (`WIRING.md` there describes the integration). |
-| `state_dir.dart` | Single gateway to `.saropa_scan/`: refuses symlinks and escapes, atomic writes, HMAC-sealed cache entries. |
+| `state_dir.dart` | Single gateway to `.saropa/scan/`: refuses symlinks and escapes, atomic writes, HMAC-sealed cache entries. |
 | `resolve/` | Receiver-type checks with the analyzer, SDK discovery, syntactic fallback when no SDK exists (`plans/scanner/research/19_resolve_without_sdk.md`). |
 | `tests_delta/` | Classification of project tests against proposed replacements (`tests`, `upstream`). |
 | `explain/`, `commands/diag_*.dart` | `explain`, `why-not`, `explain-cluster`, `doctor`. |

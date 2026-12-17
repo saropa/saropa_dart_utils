@@ -11,5 +11,5 @@ dart run corpus/run_corpus.dart --exe $WORK/saropa_scan --corpus $WORK/corpus \
 
 `results.json` has per package: LOC, exit code, wall ms, crash flag (exit >= 2, timeout, uncaught exception,
 or `error` events) and stderr tail; the per-package `*.scan.json` / `*.dupes.json` are the raw reports.
-Exit 1 if any crash. Note: `dupes` has no `--no-log`, so it writes `.saropa_scan/` inside each corpus dir.
+Exit 1 if any crash. Note: `dupes` has no `--no-log`, so it writes `.saropa/scan/` inside each corpus dir.
 See `plans/scanner/research/13_corpus_testing.md` for the plan and baseline numbers.

@@ -109,7 +109,7 @@ class ProvenanceConfig {
   final CommentMode comment;
   final CommentPlacement placement;
 
-  /// Write `.saropa_scan/provenance/<runId>.json` for every applied run.
+  /// Write `.saropa/scan/provenance/<runId>.json` for every applied run.
   final bool manifest;
   final GitOptions git;
 
@@ -149,7 +149,7 @@ class ProvenanceConfig {
         'provenance-manifest',
         defaultsTo: null,
         negatable: true,
-        help: 'Write .saropa_scan/provenance/<runId>.json.',
+        help: 'Write .saropa/scan/provenance/<runId>.json.',
       )
       ..addFlag(
         'git',

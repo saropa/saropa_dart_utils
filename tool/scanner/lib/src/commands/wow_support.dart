@@ -251,7 +251,7 @@ List<Map<String, dynamic>> parseFindingsText(String text) {
   ];
 }
 
-/// Findings of the last `scan` run recorded under `<root>/.saropa_scan/`, or null.
+/// Findings of the last `scan` run recorded under `<root>/.saropa/scan/`, or null.
 List<Map<String, dynamic>>? lastRunFindings(String root) {
   final String? text = readStateText(root, 'last_run.json');
   if (text == null) return null;
@@ -309,7 +309,7 @@ void writeText(String path, String text) {
 
 /// Resolves [path] against [root] and verifies that the real path stays inside
 /// the project root without traversing any symlink component (the state dir
-/// `.saropa_scan` included). Throws [UnsafePathException] (a
+/// `.saropa/scan` included). Throws [UnsafePathException] (a
 /// [FileSystemException]) for absolute / `..` paths that leave the root and for
 /// symlinked components.
 String underRoot(String root, String path) => safeProjectPath(root, path);

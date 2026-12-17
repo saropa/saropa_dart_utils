@@ -127,7 +127,7 @@ void main() {
     });
 
     test('journal dir symlink planted in the repo is refused', () {
-      Link(p.join(root.path, '.saropa_scan')).createSync(outside.path);
+      Link(p.join(root.path, '.saropa', 'scan')).createSync(outside.path, recursive: true);
       expect(
         () => writeJournal(
           root.path,
@@ -151,7 +151,7 @@ void main() {
       victim = File(p.join(outside.path, 'victim'))
         ..writeAsStringSync('precious');
       run = Directory(
-        p.join(root.path, '.saropa_scan', 'undo', '20240101T000000000'),
+        p.join(root.path, '.saropa', 'scan', 'undo', '20240101T000000000'),
       )..createSync(recursive: true);
     });
 

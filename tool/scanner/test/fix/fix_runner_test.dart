@@ -280,7 +280,7 @@ void main() {
       expect(r.runId, isNull);
       expect(r.changedFiles, <String>['lib/a.dart']);
       expect(read('lib/a.dart'), startsWith('void f'));
-      expect(Directory(p.join(tmp.path, '.saropa_scan')).existsSync(), isFalse);
+      expect(Directory(p.join(tmp.path, '.saropa', 'scan')).existsSync(), isFalse);
       expect(r.diff, contains('--- a/lib/a.dart'));
       expect(r.diff, contains('+import \'$kExt\';'));
       expect(r.diff, contains('-  s == null || s.isEmpty;'));
@@ -636,7 +636,7 @@ void main() {
       );
       expect(r.runId, isNotNull);
       final File manifest = File(
-        p.join(tmp.path, '.saropa_scan', 'undo', r.runId!, 'manifest.json'),
+        p.join(tmp.path, '.saropa', 'scan', 'undo', r.runId!, 'manifest.json'),
       );
       expect(manifest.existsSync(), isTrue);
       await runner.undo(tmp.path);

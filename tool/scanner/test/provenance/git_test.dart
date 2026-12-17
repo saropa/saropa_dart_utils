@@ -68,7 +68,7 @@ void main() {
       ]).split('\n').where((String s) => s.isNotEmpty).toList()
         ..sort();
       expect(files, <String>[
-        '.saropa_scan/provenance/${rep.sessionId}.json',
+        '.saropa/scan/provenance/${rep.sessionId}.json',
         'lib/a.dart',
         'lib/b.dart',
       ]);
@@ -754,7 +754,7 @@ void main() {
             '',
           );
           // the undo journal still restores the original file
-          expect(Directory('${d.path}/.saropa_scan/undo').existsSync(), isTrue);
+          expect(Directory('${d.path}/.saropa/scan/undo').existsSync(), isTrue);
         },
         skip: Platform.isWindows ? '/bin/false' : false,
       );

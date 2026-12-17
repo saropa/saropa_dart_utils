@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:yaml/yaml.dart';
 
 import 'json_access.dart';
+import 'state_dir.dart';
 
 const String configFileName = 'saropa_scan.yaml';
 
@@ -15,7 +16,9 @@ const List<String> defaultExcludes = <String>[
   '**/.dart_tool/**',
   'build/**',
   '**/build/**',
-  '.saropa_scan/**',
+  '$stateDirName/**',
+  // Un-migrated pre-2.4 state dir stays excluded until the gateway moves it.
+  '$legacyStateDirName/**',
   '**/*.g.dart',
   '**/*.freezed.dart',
   '**/*.mocks.dart',

@@ -1,7 +1,7 @@
 /**
  * Runs the REAL compiled CLI against tool/scanner/demo. Skipped unless SAROPA_SCAN_BIN points at the binary:
  *   dart compile exe tool/scanner/bin/saropa_scan.dart -o /tmp/saropa_scan && SAROPA_SCAN_BIN=/tmp/saropa_scan npm test
- * The demo is copied to a temp dir first so the CLI's .saropa_scan/ and yaml edits never touch the repository.
+ * The demo is copied to a temp dir first so the CLI's .saropa/scan/ and yaml edits never touch the repository.
  */
 import * as fs from 'node:fs';
 import * as os from 'node:os';

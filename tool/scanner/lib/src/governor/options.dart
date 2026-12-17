@@ -18,7 +18,7 @@ enum LockPolicy {
   /// Fail immediately with exit 75.
   fail,
 
-  /// Wait for the running scan, then reuse its `.saropa_scan/last_run.json` instead of scanning again.
+  /// Wait for the running scan, then reuse its `.saropa/scan/last_run.json` instead of scanning again.
   attach,
 
   /// No single-flight lock (escape hatch; machine slots still apply unless max is 0).

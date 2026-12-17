@@ -1,6 +1,6 @@
 /// Content-hash incremental cache for per-file scan findings.
 ///
-/// Stored in `.saropa_scan/cache/scan-v<N>-<key>.json` where `<key>` hashes
+/// Stored in `.saropa/scan/cache/scan-v<N>-<key>.json` where `<key>` hashes
 /// the tool version, the catalog and the findings-relevant configuration. A
 /// different catalog or config therefore selects a different file; stale
 /// cache files are pruned on save. Entries are keyed by relative path and

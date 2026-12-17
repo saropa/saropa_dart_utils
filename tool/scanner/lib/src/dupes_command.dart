@@ -180,7 +180,7 @@ Future<RepeatedCodeRun> runRepeatedCode({
   );
   final runner = CloneRunner(jobs: c.jobs);
   final state = writeState && ensureStateDir(target) != null
-      ? p.join(target, '.saropa_scan')
+      ? p.join(target, stateDirName)
       : null;
   final (clusters, units) = await runner.detectClusters(
     root: target,
@@ -410,7 +410,7 @@ class CoreDupesCommand implements SubcommandRunner {
         'no-log',
         negatable: false,
         help:
-            'Do not write .saropa_scan/ (leave the scanned directory untouched)',
+            'Do not write .saropa/scan/ (leave the scanned directory untouched)',
       );
   }
 
@@ -442,7 +442,7 @@ class CoreDupesCommand implements SubcommandRunner {
     final sw = Stopwatch()..start();
     final state = noLog || ensureStateDir(target) == null
         ? null
-        : p.join(target, '.saropa_scan');
+        : p.join(target, stateDirName);
 
     final sweepSpec = args.option('sweep');
     if (sweepSpec != null)

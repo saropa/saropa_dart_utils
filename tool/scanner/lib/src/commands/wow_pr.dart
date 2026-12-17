@@ -12,11 +12,12 @@ import '../wow/impact.dart';
 import '../wow/pr_description.dart';
 import 'wow_support.dart';
 import '../json_access.dart';
+import '../state_dir.dart';
 
 /// Files recorded by the newest fix run's undo manifest that is not undone,
 /// or null when there is none. Returns (runId, files).
 ({String runId, Set<String> files})? latestFixManifest(String root) {
-  final Directory undo = Directory(p.join(root, '.saropa_scan', 'undo'));
+  final Directory undo = Directory(p.join(root, stateDirName, 'undo'));
   if (!undo.existsSync()) return null;
   final List<Directory> runs = undo.listSync().whereType<Directory>().toList()
     ..sort((Directory a, Directory b) => a.path.compareTo(b.path));
@@ -86,7 +87,7 @@ class PrDescriptionCommand implements SubcommandRunner {
       )
       ..addOption(
         'from-findings',
-        help: 'Use this findings JSON instead of .saropa_scan/last_run.json',
+        help: 'Use this findings JSON instead of .saropa/scan/last_run.json',
       )
       ..addOption(
         'lib-version',
@@ -132,7 +133,7 @@ class PrDescriptionCommand implements SubcommandRunner {
     } else {
       basis = 'all fixable findings of the last scan (no fix run recorded)';
       c.err.writeln(
-        'warning: no fix run found under .saropa_scan/undo; describing every fixable finding from the last scan.',
+        'warning: no fix run found under .saropa/scan/undo; describing every fixable finding from the last scan.',
       );
     }
     if (applied.isEmpty) {

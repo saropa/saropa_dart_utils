@@ -46,7 +46,7 @@ List<Finding>? _loadFindings(
 }) {
   var path = args['findings'] as String?;
   if (path == null) {
-    final last = p.join(root, '.saropa_scan', 'last_run.json');
+    final last = p.join(root, stateDirName, 'last_run.json');
     if (stateFileExists(root, 'last_run.json')) path = last;
   }
   if (path == null || !File(path).existsSync()) {
@@ -74,7 +74,7 @@ void _commonFlags(ArgParser parser) => parser
   ..addOption(
     'findings',
     help:
-        'Findings JSON from `saropa_scan scan --format json` (default: .saropa_scan/last_run.json)',
+        'Findings JSON from `saropa_scan scan --format json` (default: .saropa/scan/last_run.json)',
   )
   ..addOption(
     'util-index',
@@ -178,7 +178,7 @@ class UpstreamCommand implements SubcommandRunner {
     parser
       ..addOption(
         'out',
-        help: 'Output directory (default <root>/.saropa_scan/upstream)',
+        help: 'Output directory (default <root>/.saropa/scan/upstream)',
       )
       ..addFlag(
         'force',
@@ -269,7 +269,7 @@ class UpstreamCommand implements SubcommandRunner {
       }
     }
     final out =
-        (args['out'] as String?) ?? p.join(root, '.saropa_scan', 'upstream');
+        (args['out'] as String?) ?? p.join(root, stateDirName, 'upstream');
     for (final k in pack.keys) {
       if (p.isAbsolute(k) ||
           p.split(k).contains('..') ||
@@ -293,12 +293,12 @@ class UpstreamCommand implements SubcommandRunner {
       }
     }
     final inState = p.isWithin(
-      p.join(root, '.saropa_scan'),
+      p.join(root, stateDirName),
       p.normalize(p.absolute(out)),
     );
     if (inState && !stateUsable(root, 'upstream')) {
       c.err.writeln(
-        'Refusing to write through a symlinked .saropa_scan. Nothing was written.',
+        'Refusing to write through a symlinked .saropa/scan. Nothing was written.',
       );
       return 2;
     }

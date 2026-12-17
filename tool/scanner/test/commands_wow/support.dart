@@ -21,13 +21,13 @@ Future<Run> cli(List<String> args) async {
 }
 
 /// Copies `tool/scanner/demo` to a fresh temp directory (the scanner writes
-/// `.saropa_scan/` into the project it scans).
+/// `.saropa/scan/` into the project it scans).
 Directory copyDemo() {
   final Directory dst = Directory.systemTemp.createTempSync('wow_demo');
   void copy(Directory from, Directory to) {
     for (final FileSystemEntity e in from.listSync(followLinks: false)) {
       final String name = p.basename(e.path);
-      if (name == '.saropa_scan' || name == '.dart_tool') continue;
+      if (name == '.saropa/scan' || name == '.dart_tool') continue;
       if (e is Directory) {
         copy(e, Directory(p.join(to.path, name))..createSync(recursive: true));
       } else if (e is File) {

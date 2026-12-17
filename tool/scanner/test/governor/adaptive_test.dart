@@ -348,7 +348,7 @@ void main() {
   });
 
   test(
-      'release leaves no .saropa_scan/ directory behind when the session created it (--no-log)',
+      'release leaves no .saropa/scan/ directory behind when the session created it (--no-log)',
       () async {
     final tmp = Directory.systemTemp.createTempSync('gov_nolog');
     addTearDown(() => tmp.deleteSync(recursive: true));
@@ -363,9 +363,9 @@ void main() {
     );
     final s = await g.session(tmp.path);
     await s.acquire();
-    expect(Directory('${tmp.path}/.saropa_scan').existsSync(), isTrue);
+    expect(Directory('${tmp.path}/.saropa/scan').existsSync(), isTrue);
     s.release();
-    expect(Directory('${tmp.path}/.saropa_scan').existsSync(), isFalse);
+    expect(Directory('${tmp.path}/.saropa/scan').existsSync(), isFalse);
   });
 
   group('WorkerGate', () {

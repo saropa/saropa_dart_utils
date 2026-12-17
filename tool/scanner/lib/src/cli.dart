@@ -139,7 +139,7 @@ void addCommonFlags(ArgParser parser) {
     ..addFlag(
       'no-cache',
       negatable: false,
-      help: 'Ignore and do not write .saropa_scan/cache/',
+      help: 'Ignore and do not write .saropa/scan/cache/',
     )
     ..addFlag(
       'no-gitignore',
@@ -696,7 +696,7 @@ Future<int> _scan(
     ..addFlag(
       'no-log',
       negatable: false,
-      help: 'Do not write .saropa_scan/ project log',
+      help: 'Do not write .saropa/scan/ project log',
     );
   addCommonFlags(parser);
   addLenientFlag(parser);
@@ -824,7 +824,7 @@ Future<int> _scanBody(
         baselinePath: res.option('baseline'),
         jobs: common.jobs,
         useCache: common.useCache &&
-            res['no-log'] != true, // --no-log = leave no .saropa_scan/ files
+            res['no-log'] != true, // --no-log = leave no .saropa/scan/ files
         useGitignore: common.useGitignore,
         progress: progress,
         cancel: cancel,
@@ -923,13 +923,13 @@ Future<int> _scanBody(
   );
   final outFile = res.option('output');
   if (outFile != null) {
-    final stateRoot = p.join(p.normalize(p.absolute(root)), '.saropa_scan');
+    final stateRoot = p.join(p.normalize(p.absolute(root)), stateDirName);
     final absOut = p.normalize(p.absolute(outFile));
     if (p.isWithin(stateRoot, absOut)) {
-      // Report outputs inside .saropa_scan go through the state gateway (no symlinks).
+      // Report outputs inside .saropa/scan go through the state gateway (no symlinks).
       if (!writeStateText(root, p.relative(absOut, from: stateRoot), text)) {
         e.writeln(
-          'Error: refusing to write $outFile (symlinked .saropa_scan or file).',
+          'Error: refusing to write $outFile (symlinked .saropa/scan or file).',
         );
         return 2;
       }
@@ -1264,7 +1264,7 @@ int _init(List<String> rest, StringSink o, StringSink e) {
   }
   f.writeAsStringSync(initTemplate);
   o.writeln('Wrote ${f.path}');
-  o.writeln('Tip: add ".saropa_scan/" to your .gitignore.');
+  o.writeln('Tip: add ".saropa/scan/" to your .gitignore.');
   return 0;
 }
 

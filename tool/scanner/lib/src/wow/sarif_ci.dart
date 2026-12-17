@@ -6,6 +6,7 @@ import 'package:crypto/crypto.dart';
 
 import '../report/report.dart' as rep;
 import 'common.dart';
+import '../state_dir.dart';
 import '../json_access.dart'; // jsonReq: lint-clean map reads
 
 String _level(Finding f) => f['severity'] == 'warning' ? 'warning' : 'note';
@@ -149,7 +150,7 @@ GateResult gate(
 
 /// Ready-to-use GitHub Actions workflow (SARIF upload + PR annotations + gate).
 String githubWorkflowYaml({
-  String baselineFile = '.saropa_scan/baseline.json',
+  String baselineFile = '$stateDirName/baseline.json',
   String dartVersion = 'stable',
 }) =>
     '''

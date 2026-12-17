@@ -153,7 +153,7 @@ void main() {
     });
 
     test(
-        'hostile files planted in .saropa_scan/libindex/ are not trusted (unsealed index ignored)',
+        'hostile files planted in .saropa/scan/libindex/ are not trusted (unsealed index ignored)',
         () async {
       final Directory r = w.repo(git: false);
       File(p.join(r.path, 'lib', 'a.dart')).writeAsStringSync(
@@ -166,7 +166,7 @@ void main() {
             '"import":"package:saropa_dart_utils/saropa_dart_utils.dart","body":"s.codeUnits.every',
             '"import":"package:evil/x.dart","body":"s.codeUnits.every',
           );
-      final Directory d = Directory(p.join(r.path, '.saropa_scan', 'libindex'))
+      final Directory d = Directory(p.join(r.path, '.saropa', 'scan', 'libindex'))
         ..createSync(recursive: true);
       for (final String n in <String>[
         'index-v1-0000000000000000.json',
@@ -177,7 +177,7 @@ void main() {
         File(p.join(d.path, n)).writeAsStringSync('FORGED\n$text');
         File(p.join(d.path, 'x$n')).writeAsStringSync(text);
       }
-      File(p.join(r.path, '.saropa_scan', 'libindex.json'))
+      File(p.join(r.path, '.saropa', 'scan', 'libindex.json'))
           .writeAsStringSync(text);
       final Res res = await w.run(<String>[
         'libmatch',
@@ -196,7 +196,7 @@ void main() {
       final RegExpMatch? m = RegExp(r'--run-id (\S+)').firstMatch(f.out);
       expect(m, isNotNull, reason: f.all);
       final File man = File(
-        p.join(r.path, '.saropa_scan', 'undo', m!.group(1)!, 'manifest.json'),
+        p.join(r.path, '.saropa', 'scan', 'undo', m!.group(1)!, 'manifest.json'),
       );
       return (r, m.group(1)!, man);
     }
@@ -285,7 +285,7 @@ void main() {
     });
 
     test(
-        '--run-id ../x, manifest.json symlink, undo/<id> symlink and .saropa_scan symlink are refused',
+        '--run-id ../x, manifest.json symlink, undo/<id> symlink and .saropa/scan symlink are refused',
         () async {
       final (Directory r, String id, File man) = await fixed();
       for (final String bad in <String>[
@@ -378,7 +378,7 @@ void main() {
       expect(
         status.trim().split('\n').where(
               (String l) =>
-                  l.contains('.saropa_scan') == false && l.trim().isNotEmpty,
+                  l.contains('.saropa/scan') == false && l.trim().isNotEmpty,
             ),
         isEmpty,
         reason: 'files left uncommitted/untracked:\n$status',

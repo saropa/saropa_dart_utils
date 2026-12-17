@@ -214,7 +214,7 @@ void main() {
 
   // ---------------------------------------------------------------- S2-3
   group(
-      'S2-3 .saropa_scan is a symlink to another dir (state writes must refuse)',
+      'S2-3 .saropa/scan is a symlink to another dir (state writes must refuse)',
       () {
     // command lines run with the project as cwd. `holes` = documented failures kept but skipped.
     final Map<String, List<String>> cmds = <String, List<String>>{
@@ -235,36 +235,36 @@ void main() {
       'ulf index': <String>['ulf', 'index'],
       'comments strip': <String>['comments', 'strip'],
       'watch': <String>['watch', '--max-cycles', '1', '--interval', '50'],
-      'share export (default out .saropa_scan/share.json)': <String>[
+      'share export (default out .saropa/scan/share.json)': <String>[
         'share',
         'export',
       ],
-      'heatmap (default out .saropa_scan/heatmap.html)': <String>['heatmap'],
-      'ci check --write-baseline .saropa_scan/baseline.json (as printed by ci init)':
+      'heatmap (default out .saropa/scan/heatmap.html)': <String>['heatmap'],
+      'ci check --write-baseline .saropa/scan/baseline.json (as printed by ci init)':
           <String>[
         'ci',
         'check',
         '--write-baseline',
-        '.saropa_scan/baseline.json',
+        '.saropa/scan/baseline.json',
       ],
-      'scan --write-baseline .saropa_scan/bl.json': <String>[
+      'scan --write-baseline .saropa/scan/bl.json': <String>[
         'scan',
         '--no-resolve',
         '--no-lib-match',
         ...fast,
         '--write-baseline',
-        '.saropa_scan/bl.json',
+        '.saropa/scan/bl.json',
       ],
-      'stats --badge .saropa_scan/b.svg': <String>[
+      'stats --badge .saropa/scan/b.svg': <String>[
         'stats',
         '--badge',
-        '.saropa_scan/b.svg',
+        '.saropa/scan/b.svg',
       ],
     };
     cmds.forEach((String name, List<String> args) {
       test(name, () async {
         final Directory r = w.repo(name: 'p3');
-        Link(p.join(r.path, '.saropa_scan')).createSync(w.outside);
+        Link(p.join(r.path, '.saropa', 'scan')).createSync(w.outside, recursive: true);
         final List<String> a = <String>[...args];
         final Res res = await w.run(a, cwd: r.path);
         expect(res.timedOut, isFalse, reason: res.all);
@@ -272,17 +272,17 @@ void main() {
           listing(w.outside),
           isEmpty,
           reason:
-              'wrote through symlinked .saropa_scan: ${listing(w.outside)}\n${res.all}',
+              'wrote through symlinked .saropa/scan: ${listing(w.outside)}\n${res.all}',
         );
       });
     });
 
     test(
-        'pre-existing symlinked children of a real .saropa_scan (cache/history/last_run/run.log/libindex/provenance/undo)',
+        'pre-existing symlinked children of a real .saropa/scan (cache/history/last_run/run.log/libindex/provenance/undo)',
         () async {
       final Directory r = w.repo(name: 'p3b');
-      final Directory st = Directory(p.join(r.path, '.saropa_scan'))
-        ..createSync();
+      final Directory st = Directory(p.join(r.path, '.saropa', 'scan'))
+        ..createSync(recursive: true);
       final File vf = File(p.join(w.outside, 'victim.txt'))
         ..writeAsStringSync('PRECIOUS');
       final Directory vd = Directory(p.join(w.outside, 'vdir'))..createSync();
@@ -323,13 +323,13 @@ void main() {
     });
 
     test(
-        'share export with .saropa_scan/share.json pre-planted as a symlink to a victim file',
+        'share export with .saropa/scan/share.json pre-planted as a symlink to a victim file',
         () async {
       final Directory r = w.repo(name: 'p3c');
       final File vf = File(p.join(w.outside, 'victim.txt'))
         ..writeAsStringSync('PRECIOUS');
-      Directory(p.join(r.path, '.saropa_scan')).createSync();
-      Link(p.join(r.path, '.saropa_scan', 'share.json')).createSync(vf.path);
+      Directory(p.join(r.path, '.saropa', 'scan')).createSync(recursive: true);
+      Link(p.join(r.path, '.saropa', 'scan', 'share.json')).createSync(vf.path);
       await w.run(<String>['share', 'export'], cwd: r.path);
       expect(vf.readAsStringSync(), 'PRECIOUS');
     });
@@ -347,7 +347,7 @@ void main() {
         'json',
       ], cwd: r.path);
       expect(a.out, contains('string.ensurePrefix'), reason: a.all);
-      final Directory cd = Directory(p.join(r.path, '.saropa_scan', 'cache'));
+      final Directory cd = Directory(p.join(r.path, '.saropa', 'scan', 'cache'));
       final File cf = cd.listSync().whereType<File>().firstWhere(
             (File f) => f.path.contains('scan-v'),
           );
@@ -478,7 +478,7 @@ void main() {
           'json',
         ], cwd: r2.path);
         expect(a.code, anyOf(0, 1));
-        final File theirs = Directory(p.join(r2.path, '.saropa_scan', 'cache'))
+        final File theirs = Directory(p.join(r2.path, '.saropa', 'scan', 'cache'))
             .listSync()
             .whereType<File>()
             .firstWhere((File f) => f.path.contains('scan-v'));
@@ -528,7 +528,7 @@ void main() {
       () async {
         final Directory r = w.repo(name: 'p4d');
         await primedCache(r);
-        final Directory cd = Directory(p.join(r.path, '.saropa_scan', 'cache'))
+        final Directory cd = Directory(p.join(r.path, '.saropa', 'scan', 'cache'))
           ..deleteSync(recursive: true);
         Link(cd.path).createSync(w.outside);
         File(p.join(r.path, 'lib', 'a.dart'))
