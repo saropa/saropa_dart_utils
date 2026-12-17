@@ -14,14 +14,14 @@ had that does not exist is listed in the Status cell.
 | # | Feature | File | Invocation | Status |
 |---|---------|------|------------|--------|
 | 1 | Adoption score + trend | `adoption_score.dart` | `stats [--record] [--history] [--badge f] [--top N] [--min-adoption PCT] [--files-from f] [--json]` | implemented+tested, wired |
-| 2 | SARIF / GitHub annotations / baseline CI gate | `sarif_ci.dart` | `ci init [--workflow f] [--dart-version v] [--dry-run] [--force]`; `ci check [--baseline f] [--write-baseline f] [--fail-on info\|warning] [--annotations] [--files-from f]` | implemented+tested, wired. Proposed `--format sarif\|github` and `ci-init` do not exist; `ci init`/`ci check` replace them |
+| 2 | SARIF / GitHub annotations / baseline CI gate | `sarif_ci.dart` | `ci init [--workflow f] [--dart-version v] [--dry-run] [--force]`; `ci check [--baseline f] [--write-baseline f] [--fail-on info\|warning] [--annotations] [--files-from f]` | implemented+tested, wired, partly: `ci check` calls `createBaseline`, `gate`, `githubAnnotations`; `ci init` writes a workflow from the command's own `ciWorkflowYaml` (not `githubWorkflowYaml`); no command calls `toSarif` (SARIF comes from the separate `scan --format sarif` in `report/report.dart`). Extra options: `--json`, `--exe`, `--tool-dir`. Proposed `--format sarif\|github` and `ci-init` do not exist; `ci init`/`ci check` replace them |
 | 3 | Pre-commit hook (staged files only) | `precommit.dart` | `hooks install\|uninstall [--force] [--command c]` | implemented+tested, wired. Proposed `hook` is named `hooks` |
 | 4 | Equivalence proof before "safe" | `equivalence.dart` | `verify-equivalence --allow-exec (--rule id \| --original e --replacement e) [--type T] [--param n] [--package-root d] [--timeout s]` | partly wired: standalone command calls `generateHarness`/`runEquivalence`; `applyVerdict` is not called by any command and `fix --verify-equivalence` does not exist, so `fix` safety is not gated |
-| 5 | Reverse suggestions (new utils to add) | `reverse_suggest.dart` | `share export [--output f] [--preview] [--repo-name n] [--pepper-file f] [--from-findings f]`; `share rank <files...> [--k N] [--limit N] [--local-findings f]` | implemented+tested, wired (calls `exportShareV2`; proposed `suggest-utils` is `share`) |
+| 5 | Reverse suggestions (new utils to add) | `reverse_suggest.dart` | `share export [--output f] [--preview] [--repo-name n] [--pepper-file f] [--from-findings f]`; `share rank <files...> [--k N] [--limit N] [--local-findings f]` | implemented+tested, wired (`share export` calls `exportShareV2`; `share rank` calls `rankShares`, not `rankCandidates`; extra option `--json`; proposed `suggest-utils` is `share`) |
 | 6 | Redundant local helper detection | `redundant_helpers.dart` | `helpers [--json] [--output f]`, then `fix --from-findings f` to apply | implemented+tested (regex-based), wired. No `--fix` flag; `helpers` only emits findings |
 | 7 | Intent search over the catalog | `intent_search.dart` | `search "<query>" [--top N] [--capabilities f] [--json]` | implemented+tested, wired. Proposed `find` is `search` |
 | 8 | Impact estimates + PR description / CHANGELOG | `impact.dart`, `pr_description.dart` | `stats` (prints impact); `pr-description [--output f.md] [--changelog] [--from-findings f] [--lib-version v] [--version v] [--date d] [--json]` | implemented+tested, wired. Proposed `scan --impact` and `fix --pr-description` do not exist |
-| 9 | Incremental content-hash cache + watch mode | `incremental_cache.dart` | `watch [--interval ms] [--max-cycles N] [--json]` (cache file `.saropa/scan/watch_cache.json`) | implemented+tested, wired. Proposed `scan --cache` does not exist; `scan` uses its own `lib/src/cache.dart` |
+| 9 | Incremental content-hash cache + watch mode | `incremental_cache.dart` | `watch [--interval ms] [--max-cycles N] [--json]` (cache file `.saropa/scan/watch_cache.json`) | implemented+tested, wired: `watch` uses `IncrementalCache` (`findingsFor`/`changed`/`store`/`prune`/`save`) with its own polling loop; `watchLoop` and `scanIncremental` are not called by any command. Proposed `scan --cache` does not exist; `scan` uses its own `lib/src/cache.dart` |
 | 10 | Heatmap HTML treemap | `heatmap.dart` | `heatmap [--output f.html] [--title t] [--json]` | implemented+tested (visual layout not eyeballed), wired. Proposed `--format heatmap` does not exist |
 
 Shared helpers: `common.dart` (FNV-1a hash, range/line helpers for Findings).
@@ -48,7 +48,7 @@ library inflates `adopted`.
 ## 2. SARIF + GitHub Actions + baseline gate
 **What.** `toSarif` (SARIF 2.1.0 with stable `partialFingerprints`), `githubAnnotations`
 (`::warning file=..,line=..::msg` with correct escaping), `createBaseline`/`gate`, and
-`githubWorkflowYaml` (written by `ci init`; checkout, setup-dart, annotated scan, SARIF upload to code scanning).
+`githubWorkflowYaml` (module function, not called by any command; `ci init` writes the equivalent `ciWorkflowYaml` from `wow_ci.dart`: checkout, setup-dart, `scan --format sarif`, SARIF upload to code scanning).
 The baseline key is `ruleId + file + hash-or-normalised-snippet`, **not** the line number, and is
 a multiset, so inserting code above a known finding doesn't make it "new", while an extra copy is.
 **Why.** Adoptable on a legacy repo on day one: accept today's findings, fail only on new ones.
@@ -120,9 +120,8 @@ per-rule table, new imports, reviewer checklist, optional attribution trailer) a
 ## 9. Incremental cache + watch mode
 **What.** `IncrementalCache` is keyed by `length:fnv1a64(content)`, so touching a file or switching
 branches does not trigger rescans, and a different `fingerprint` (tool/catalog version) invalidates
-everything. `scanIncremental` rescans only changed files, prunes deleted ones and reports
-`(rescanned, reused)`. `watchLoop` polls (default 1 s), skips unchanged snapshots and re-emits
-merged findings.
+everything. `watch` drives the cache directly (changed files rescanned, deleted ones pruned); the module's
+`scanIncremental` and `watchLoop` are tested but not called by the command. Polling default 1 s.
 **Why.** Makes scan-on-save in VS Code (WS-D) and CI re-runs near-instant.
 **Limits.** Findings that depend on *other* files (cross-file clones, redundant-helper callers)
 must be recomputed globally; only per-file findings should go through this cache. FNV-1a is
